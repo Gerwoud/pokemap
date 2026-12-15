@@ -247,10 +247,21 @@ class Trainers:
                 t["rematches"] = [self.trainer(i) for i in later]
             teams.append(t)
         entry = dict(teams[0])
+        gives = self._gives(found + [g for f in battles if f.get("after") for g in self.walker.walk(f["after"])])
+        if gives:
+            entry["gives"] = gives
         if len(teams) > 1:
             labels = self._variant_labels(teams)
             entry["variants"] = [{**t, "label": lab} for t, lab in zip(teams, labels)]
         return entry
+
+    def _gives(self, found: list[dict]) -> list[dict]:
+        """Items handed over (a gym leader's TM): {"item", "name", "qty"}."""
+        out = []
+        for f in found:
+            if f["kind"] == "giveitem" and not any(g["item"] == f["item"] for g in out):
+                out.append({"item": f["item"], "name": self.item_names.get(f["item"], f"Item {f['item']}"), "qty": f["qty"]})
+        return out
 
     @staticmethod
     def _variant_labels(teams: list[dict]) -> list[str]:

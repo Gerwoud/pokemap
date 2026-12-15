@@ -42,6 +42,10 @@ OP_COMPARE, OP_COMPARE_VARS, OP_CHECKCOINS = 0x21, 0x22, 0xB3
 OP_LOADWORD, OP_MESSAGE, OP_ADDOBJECT, OP_APPLYMOVEMENT = 0x0F, 0x67, 0x55, 0x4F
 OP_GIVEMON, OP_GIVEEGG, OP_POKEMART, OP_SETWILDBATTLE = 0x79, 0x7A, 0x86, 0xB6
 OP_SETFLAG, OP_CHECKFLAG, OP_CHECKPARTYMOVE = 0x29, 0x2B, 0x7C
+OP_CALLSTD, OP_GOTOSTD = 0x09, 0x08
+GIVE_STDS = (0, 9)  # STD_OBTAIN_ITEM, STD_RECEIVED_ITEM: the item is in VAR_0x8000
+VAR_ITEM, VAR_QTY = 0x8000, 0x8001
+OP_ADDITEM = 0x44
 VAR_START = 0x4000  # arguments at or above this are variables, not constants
 
 
@@ -55,7 +59,8 @@ class ScriptWalker:
         """Every interesting command reachable from `start`, in the order found:
         {"kind": "wild" | "gift", species, level, item}, {"kind": "egg", species},
         {"kind": "mart", items}, {"kind": "trainer", trainer, battle, intro, defeat, after},
-        {"kind": "setflag" | "checkflag", flag}, {"kind": "fieldmove", move} (checkpartymove).
+        {"kind": "setflag" | "checkflag", flag}, {"kind": "fieldmove", move} (checkpartymove),
+        {"kind": "giveitem", item, qty}.
 
         Constants put in variables with setvar/copyvar are followed along each path, so a
         `givemon VAR_TEMP_1` resolves, and a compare on a known variable only takes the
@@ -156,6 +161,17 @@ class ScriptWalker:
                         vars_["coins"] = vars_[b]  # price the player's coins are checked against
                     pc += 5
                     continue
+                if op in (OP_CALLSTD, OP_GOTOSTD) and d[pc + 1] in GIVE_STDS and VAR_ITEM in vars_:
+                    self._add_item(found, vars_[VAR_ITEM], vars_.get(VAR_QTY, 1))
+                    if op == OP_GOTOSTD:
+                        break
+                    pc += 2
+                    continue
+                if op == OP_ADDITEM:
+                    item, qty = struct.unpack_from("<HH", d, pc + 1)
+                    self._add_item(found, vars_.get(item, item), vars_.get(qty, qty))
+                    pc += 5
+                    continue
                 if op in (OP_SETFLAG, OP_CHECKFLAG):
                     entry = {"kind": "setflag" if op == OP_SETFLAG else "checkflag", "flag": rom.u16(pc + 1)}
                     if entry not in found:
@@ -201,6 +217,10 @@ class ScriptWalker:
                     break
                 pc += length
         return found
+
+    def _add_item(self, found: list[dict], item: int, qty: int):
+        if 0 < item <= self.max_item and not any(f.get("kind") == "giveitem" and f["item"] == item for f in found):
+            found.append({"kind": "giveitem", "item": item, "qty": qty if 0 < qty < 100 else 1})
 
     @staticmethod
     def _add_text(found: list[dict], ptr: int | None):
