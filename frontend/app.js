@@ -348,6 +348,7 @@ function drawOverlays(w) {
   drawMissing(w);
   drawTerrain(w);
   if (typeof drawNuzlocke === "function") drawNuzlocke(w);
+  if (typeof drawPins === "function") drawPins(w);
   drawPlayer(w);
 }
 
