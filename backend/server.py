@@ -32,6 +32,7 @@ from trainers import Trainers  # noqa: E402
 from dex import Dex  # noqa: E402
 from events import MapEvents  # noqa: E402
 from npcs import Npcs  # noqa: E402
+from terrain import terrain_rgba, tile_info  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
@@ -391,6 +392,14 @@ class Handler(BaseHTTPRequestHandler):
         kind = parts[2]
         if kind == "encounters" and len(parts) == 3:
             enc = lr.encounters.to_json() if lr.encounters else {"maps": {}, "species": {}}
+            if lr.dex and lr.dex.stats is not None:
+                # What wild Pokémon can be holding, for the encounter tooltips.
+                held = {}
+                for sp in enc["species"]:
+                    items = lr.dex.held_items(int(sp))
+                    if items:
+                        held[sp] = items
+                enc = {**enc, "held": held}
             return self.json(enc)
         if kind == "arrow.png":
             if ("arrow",) not in lr.pngs:
@@ -438,6 +447,19 @@ class Handler(BaseHTTPRequestHandler):
                 arr[mask] = (*rgb, 255)
                 lr.pngs[key] = png_bytes(arr)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
+        if kind in ("terrain", "tileinfo") and len(parts) == 4:
+            # /terrain/{map}.png: walls, water, grass and ledges; /tileinfo/{map}: per-tile data
+            key = parts[3].removesuffix(".png")
+            m = lr.rom.maps.get(key)
+            if m is None:
+                return self.json({"error": "unknown map"}, 404)
+            enc = lr.encounters.map_grids(m)[0] if lr.encounters else np.zeros((m.height, m.width), dtype=np.uint8)
+            if kind == "tileinfo":
+                return self.json(tile_info(lr.rom, m, enc))
+            ck = ("terrain", key)
+            if ck not in lr.pngs:
+                lr.pngs[ck] = png_bytes(terrain_rgba(lr.rom, m, enc))
+            return self.send(200, lr.pngs[ck], "image/png", cache=True)
         if kind == "npcs" and len(parts) == 3:
             badges = []
             if lr.npcs and lr.npcs.badges:

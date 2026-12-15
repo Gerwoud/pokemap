@@ -26,17 +26,13 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Nerdy tools
 
-- Terrain overlay: walkable tiles, ledges with their jump direction, surfable water, elevation.
 - Encounter calculator: encounter chance per step, Repel and lead-Pokémon level effects.
-- Wild held items and their chances in the encounter tooltips.
 - Trainer Tower and other Sevii Island battle facilities with their teams.
 
 ## Map extras
 
 - Fly destinations and healing spots from the heal-location table, shown on the overview.
 - Weather and map type from the map header (rain, fog, ash, cave, indoors) as a light overlay.
-- Tile inspector: click a tile to see its metatile id, behaviour, collision, elevation and
-  tileset, handy for ROM hackers.
 - Shiny toggle: swap Pokémon sprites to their shiny palettes, which are in the ROM too.
 - Poster export: render a whole world at full resolution as one big PNG.
 
