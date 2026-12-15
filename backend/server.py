@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import json
 import mimetypes
+import os
 import re
 import sys
 import threading
@@ -29,7 +30,7 @@ from sprites import FieldEffects, ObjectSprites  # noqa: E402
 from trainers import Trainers  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-ROM_DIR = ROOT / "roms"
+ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
 FRONTEND_DIR = ROOT / "frontend"
 TILE = 256
 MIN_ZOOM, MAX_ZOOM = -6, 3
@@ -373,14 +374,17 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     global APP
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 8000))
+    # Only this machine by default; Docker sets POKEMAP_HOST=0.0.0.0 to accept connections
+    # forwarded into the container.
+    host = os.environ.get("POKEMAP_HOST", "127.0.0.1")
     APP = App()
     if not APP.roms:
         print(f"No supported ROMs found in {ROM_DIR}")
     # Pre-build the zoomed-out tile pyramid of each ROM's main world in the background.
     for lr in APP.roms.values():
         threading.Thread(target=lr.tile_png, args=(lr.worlds[0], MIN_ZOOM, 0, 0), daemon=True).start()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    httpd = ThreadingHTTPServer((host, port), Handler)
     print(f"PokéMap running at http://localhost:{port}")
     try:
         httpd.serve_forever()

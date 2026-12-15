@@ -1,0 +1,9 @@
+services:
+  pokemap:
+    build: .
+    ports:
+      - "8000:8000"
+    volumes:
+      # Put your own .gba ROM(s) in ./roms; mounted read-only.
+      - ./roms:/app/roms:ro
+    restart: unless-stopped

@@ -22,10 +22,29 @@ scanning for their structure rather than by hardcoded offsets.
 
 ## Run
 
-1. Install Python 3.10+ and the two dependencies: `pip install numpy pillow`
+### With Docker (easiest)
+
+1. Clone this repository and create a `roms/` folder in it with your `.gba` file.
+2. Run `docker compose up -d --build`
+3. Open http://localhost:8000.
+
+The ROM folder is mounted read-only into the container; no ROM is ever copied into the image.
+Without Compose:
+
+```
+docker build -t pokemap .
+docker run -d -p 8000:8000 -v "$(pwd)/roms:/app/roms:ro" pokemap
+```
+
+### With Python
+
+1. Install Python 3.10+ and the dependencies: `pip install -r requirements.txt`
 2. Create a `roms/` folder next to `backend/` and put your `.gba` file in it.
 3. Start the server: `python backend/server.py` (or double-click `start.bat` on Windows).
 4. Open http://localhost:8000.
+
+Settings (environment variables): `PORT` (default `8000`), `POKEMAP_HOST` (default `127.0.0.1`,
+only this machine; the Docker image uses `0.0.0.0`) and `POKEMAP_ROM_DIR` (default `./roms`).
 
 ### Show it to someone else
 
