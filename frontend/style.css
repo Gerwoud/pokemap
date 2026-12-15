@@ -439,3 +439,10 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .nuz-summary .open { color: #f2c94c; }
 .nuz-badge div { display: inline-flex; background: rgba(16, 22, 30, .9); border: 2px solid; border-radius: 8px; padding: 0 2px; }
 .nuz-badge img { width: 28px; height: 28px; margin: -4px -2px; image-rendering: pixelated; }
+
+/* map weather */
+path.wx { pointer-events: none; }
+path.wx-shade { fill: #0a1a10; opacity: .22; }
+path.wx-fog { fill: #dfe6ee; animation: wx-fog 6s ease-in-out infinite alternate; }
+@keyframes wx-fog { from { opacity: .12; } to { opacity: .32; } }
+path.wx-rain { fill: #3a5a8a; opacity: .18; }
