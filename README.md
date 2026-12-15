@@ -50,6 +50,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   and elevation. Wild Pokémon also show the items they can be holding.
 - **Fly destinations and shinies**: FLY tags mark where Fly lands in every town, and the Pokédex
   sprite has a ✦ button for its shiny colours.
+- **Roaming legendaries**: Raikou, Entei and Suicune say which starter makes them roam, and
+  "Show on map" lights up the 25 routes they move between.
 - **Animated tiles and weather**: water, shorelines, waterfalls and fountains move like in the
   game, fog drifts through Pokémon Tower and the forests are in shade.
 - **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
@@ -134,7 +136,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
   HM obstacles.
 - `backend/obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.
 - `backend/trades.py`: The in-game trade table.
-- `backend/places.py`: Fly destinations (the heal location table).
+- `backend/places.py`: Fly destinations (the heal location table) and the roamer route table.
 - `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
 - `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
 - `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex).

@@ -370,7 +370,26 @@ function heatPlaces(sp) {
       }
     }
   }
+  // A roaming legendary can turn up in the grass of any route it roams.
+  const roam = roamerInfo(sp);
+  if (roam) {
+    for (const key of roam.routes) {
+      if (!out.has(key)) out.set(key, new Map());
+      const g = out.get(key).get("land") || { chance: 0, lines: [] };
+      g.lines.push(`Roaming · Lv 50 · ${roam.note}`);
+      out.get(key).set("land", g);
+    }
+  }
   return out;
+}
+
+// Raikou, Entei or Suicune: which starter makes it roam, and the routes it moves between.
+function roamerInfo(sp) {
+  const r = state.npcs.roamers;
+  if (!r || !r.routes.length || !(sp in r.starter)) return null;
+  const starter = r.starter[sp];
+  const name = (state.dex.find((d) => d.species === starter) || {}).name || `#${starter}`;
+  return { routes: r.routes, starter, note: `if you picked ${name}` };
 }
 
 function drawHeat(w) {
@@ -1089,9 +1108,12 @@ function dexHtml(d) {
       <div class="evo-mon ${e.species === d.species ? "cur" : ""}" data-dex="${e.species}">
         <img src="${iconUrl(e.species)}" alt="" width="32" height="32"><span>${esc(e.name)}</span>
         ${e.how ? `<small>${esc(e.how)}</small>` : ""}</div>`).join("")}</div>`).join("")}</div>` : "";
-  const wild = findSpecies(d.species), specials = findSpecials(d.species);
-  const where = wild.length || specials.length
-    ? specials.map(specialRow).join("") + wild.map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("")
+  const wild = findSpecies(d.species), specials = findSpecials(d.species), roam = roamerInfo(d.species);
+  const roamRows = roam ? `<div class="dex-version">Roams Kanto's routes after you enter the Hall of Fame, ${esc(roam.note)}. It moves to a
+    neighbouring route each time you change maps and flees from battle.</div>` +
+    roam.routes.map((key) => `<div class="item place" data-map="${esc(key)}"><span>${esc(mapName(key))}</span><small>Roaming · Lv 50</small></div>`).join("") : "";
+  const where = wild.length || specials.length || roam
+    ? roamRows + specials.map(specialRow).join("") + wild.map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("")
     : `<div class="muted">Not found in the wild in this game: evolve, breed or trade for it.</div>`;
   let version = "";
   if (exclusive.other && exclusive.mine.has(d.species)) {
@@ -1132,7 +1154,7 @@ function dexHtml(d) {
     <div class="dex-sec">Base stats <small>total ${total}</small></div><div class="stats">${stats}</div>
     <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === "string" && v.includes("<") ? v : esc(v)}</dd>`).join("")}</dl>
     ${chain}
-    <div class="dex-sec">Where to find${wild.length ? ` <button type="button" class="heat-btn" data-heat="${d.species}">Show on map</button>` : ""}</div><div class="dex-where">${where}${version}</div>
+    <div class="dex-sec">Where to find${wild.length || roam ? ` <button type="button" class="heat-btn" data-heat="${d.species}">Show on map</button>` : ""}</div><div class="dex-where">${where}${version}</div>
     <div class="dex-sec">Level-up moves</div>
     ${moveTable("Lv", moves)}
     ${tmhm ? `<div class="dex-sec">TM &amp; HM moves <small>${d.tmhm.length}</small></div>${moveTable("", tmhm)}` : ""}
