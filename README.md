@@ -32,8 +32,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Your save file**: load a FireRed/LeafGreen `.sav` to see where you saved, grey out the items
   you've picked up, the trainers you've beaten and the people and Pokémon that are gone (Snorlax
   after you woke it, a starter after you chose it), and fill the Pokédex checklist. It also shows
-  your party (hover for IVs and moves) and money, and the Repel calculator can use your lead's
-  level. The file is read in your browser and never uploaded.
+  your party (hover for IVs and moves) and money, "Boxes & bag" lists your PC boxes and every
+  bag pocket, and the Repel calculator can use your lead's level. The file is read in your browser and never uploaded.
 - **Nuzlocke mode**: record the first encounter of every area (caught, fainted or missed); the
   map colours each area by its status and shows which ones are still open.
 - **Pokédex checklist**: tick off what you've caught (saved in your browser, per game), filter
@@ -149,7 +149,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 - `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
 - `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
 - `frontend/pins.js`: your own pins and notes, kept in the browser.
-- `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex, party, money).
+- `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex, party, boxes, bag, money).
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
 - `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
   tilesets' own tiles.
