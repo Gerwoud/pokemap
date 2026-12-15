@@ -49,6 +49,7 @@ const shopsLayer = L.layerGroup();
 const sightLayer = L.layerGroup().addTo(map);
 const highlightLayer = L.layerGroup().addTo(map);
 const heatLayer = L.layerGroup().addTo(map);
+const allSightLayer = L.layerGroup().addTo(map);
 
 const GridLayer = L.GridLayer.extend({
   createTile(coords) {
@@ -318,6 +319,7 @@ function drawOverlays(w) {
     }
   }
   drawHeat(w);
+  drawAllSight(w);
 }
 
 // ---------- species heatmap ----------
@@ -396,14 +398,30 @@ function showSight(t, tx, ty, m) {
       color: "#f2c94c", weight: 2, dashArray: "3 3", fillColor: "#f2c94c", fillOpacity: 0.25, interactive: false,
     }).addTo(sightLayer);
   }
+  drawSight(t, tx, ty, sightLayer, 0.25);
+}
+
+// A trainer's line of sight in every direction they look, cut short by walls (t.reach).
+function drawSight(t, tx, ty, layer, fill) {
   if (!t.sight) return;
   for (const dir of t.looks) {
+    const n = t.reach ? t.reach[dir] ?? t.sight : t.sight;
+    if (!n) continue;
     const [dx, dy] = STEP[dir];
-    const x0 = Math.min(tx + dx, tx + dx * t.sight), y0 = Math.min(ty + dy, ty + dy * t.sight);
-    const w = dx ? t.sight : 1, h = dy ? t.sight : 1;
+    const x0 = Math.min(tx + dx, tx + dx * n), y0 = Math.min(ty + dy, ty + dy * n);
+    const w = dx ? n : 1, h = dy ? n : 1;
     L.rectangle(L.latLngBounds(ll(x0 * MT, (y0 + h) * MT), ll((x0 + w) * MT, y0 * MT)), {
-      color: "#ff6b6b", weight: 1, fillColor: "#ff6b6b", fillOpacity: 0.25, interactive: false,
-    }).addTo(sightLayer);
+      color: "#ff6b6b", weight: 1, fillColor: "#ff6b6b", fillOpacity: fill, interactive: false,
+    }).addTo(layer);
+  }
+}
+
+// Every trainer's sight at once, to plan a route that avoids battles.
+function drawAllSight(w) {
+  allSightLayer.clearLayers();
+  if (!w || !$("#opt-sight").checked) return;
+  for (const m of w.maps) {
+    for (const t of state.trainers.maps[m.key] || []) drawSight(t, m.x + t.x, m.y + t.y, allSightLayer, 0.3);
   }
 }
 
@@ -1152,6 +1170,7 @@ $("#opt-shops").addEventListener("change", updateZoomClasses);
 $("#opt-npcs").addEventListener("change", updateZoomClasses);
 $("#opt-signs").addEventListener("change", updateZoomClasses);
 $("#opt-obstacles").addEventListener("change", updateZoomClasses);
+$("#opt-sight").addEventListener("change", () => drawAllSight(state.world));
 $("#opt-anim").addEventListener("change", () => { animTiles.clear(); if (tileLayer) tileLayer.redraw(); });
 $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.addTo(map) : map.removeLayer(gridLayer));
 

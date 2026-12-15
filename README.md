@@ -12,6 +12,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   full party (levels, held items, movesets) in a tooltip with the trainer portrait and what they
   say. The rival shows a team for each starter you could pick, battles that start when you step
   on a tile mark that tile, and VS Seeker rematch teams are listed too.
+  Sight lines stop at walls like in the game, and a "Sight lines" toggle shows them all at once
+  to sneak past.
 - **People and signs**: every NPC with their dialogue, wandering and looking around like in the
   game; hover over signs, bookshelves and the like to read them.
 - **HM obstacles**: Cut trees, Strength boulders, Rock Smash rocks and waterfalls, with the HM

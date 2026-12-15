@@ -303,6 +303,7 @@ class Trainers:
         n_objs = d[ev] if objs is not None and d[ev] < 128 else 0
         local_ids = {d[objs + i * 24]: objs + i * 24 for i in range(n_objs)}
         out = []
+        walkable = None
         for i in range(n_objs):
             o = objs + i * 24
             script = rom.ptr(o + 16)
@@ -316,8 +317,14 @@ class Trainers:
                 continue  # a neighbouring map's trainer, copied across the border
             movement, trainer_type, sight = d[o + 9], rom.u16(o + 12), rom.u16(o + 14)
             looks = FACING.get(movement, ["down"])
-            out.append({**entry, "x": x, "y": y, "gfx": d[o + 1], "facing": looks[0],
-                        "looks": looks, "sight": sight if trainer_type else 0})
+            sight = sight if trainer_type else 0
+            t = {**entry, "x": x, "y": y, "gfx": d[o + 1], "facing": looks[0], "looks": looks, "sight": sight}
+            if sight:
+                if walkable is None:
+                    walkable = ((np.frombuffer(d, dtype="<u2", count=m.width * m.height, offset=m.blocks_ptr)
+                                 .reshape(m.height, m.width) >> 10) & 3) == 0
+                t["reach"] = {look: self._reach(walkable, x, y, look, sight) for look in looks}
+            out.append(t)
         # Battles that start when you step on a tile (the rival, some Rockets): one marker per
         # battle, on the person the script brings in, or else on the first trigger tile.
         coords = rom.ptr(ev + 12)
@@ -350,6 +357,20 @@ class Trainers:
             out.append({**entry, "x": x, "y": y, "gfx": gfx, "facing": facing, "looks": [facing],
                         "sight": 0, "trigger": [tx, ty]})
         return out
+
+    @staticmethod
+    def _reach(walkable: np.ndarray, x: int, y: int, look: str, sight: int) -> int:
+        """How many tiles a trainer really sees in one direction: the game checks every tile
+        between you and them, so a wall, tree or ledge in the way cuts the line short."""
+        dx, dy = {"down": (0, 1), "up": (0, -1), "left": (-1, 0), "right": (1, 0)}[look]
+        h, w = walkable.shape
+        for k in range(1, sight + 1):
+            nx, ny = x + dx * k, y + dy * k
+            if not (0 <= nx < w and 0 <= ny < h):
+                return sight  # the line continues into the next map; we don't follow it there
+            if not walkable[ny, nx]:
+                return k - 1
+        return sight
 
     # ---------- graphics ----------
     def pic_rgba(self, pic: int) -> np.ndarray | None:
