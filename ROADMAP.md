@@ -21,8 +21,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Map extras
 
-- Poster export: Download PNG already saves a whole world at full size; a poster version would
-  also draw in the map names, Fly tags and your pins.
 
 ## Sharing and usability
 
