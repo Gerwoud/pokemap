@@ -258,13 +258,23 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .sign-spot { position: absolute; left: 0; top: 0; width: 16px; height: 16px; cursor: help; border-radius: 2px;
   transform-origin: 50% 0; transform: translateX(-50%) scale(var(--tile-scale, 1)); transition: box-shadow .15s, background-color .15s; }
 .sign-spot:hover { background: rgba(140, 200, 255, .3); box-shadow: 0 0 0 1px rgba(255,255,255,.85), 0 0 6px 1px rgba(140,200,255,.9); }
-.talk-tooltip { width: 300px; padding: 6px; white-space: normal; background: transparent !important; border: none !important;
+.talk-tooltip { opacity: 1 !important; width: 340px; padding: 6px; white-space: normal; background: transparent !important; border: none !important;
   box-shadow: none !important; }
 .talk-tooltip::before { display: none; }
 .talk { display: flex; flex-direction: column; gap: 4px; }
-/* the game's text box: white, rounded, a dark double border */
-.talk-box { background: #fbfbf8; color: #303038; border: 3px solid #5f6b7a; outline: 2px solid #fbfbf8;
-  border-radius: 8px; padding: 7px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+/* The FRLG text box: a pale blue rounded frame with a darker outer line, light blue strips
+   down the inner sides, grey text with a soft shadow, and the red ▼ "more" arrow. */
+.talk-box { position: relative; color: #606068;
+  font: 22px/1.1 "VT323", "Lucida Console", monospace; letter-spacing: 1px;
+  text-shadow: 1px 1px 0 #d0d0c8, 2px 1px 0 #d0d0c8, 1px 2px 0 #d0d0c8;
+  border: 5px solid #b8dcf0; border-radius: 12px; padding: 7px 18px 8px;
+  background: linear-gradient(#cfe6f4, #cfe6f4) left 3px center / 4px 56% no-repeat,
+              linear-gradient(#cfe6f4, #cfe6f4) right 3px center / 4px 56% no-repeat, #f8f8f8;
+  box-shadow: 0 0 0 2px #5f90b8, 0 4px 14px rgba(0,0,0,.5); }
+.talk-box:last-child::after { content: ""; display: inline-block; width: 14px; height: 8px; margin-left: 3px;
+  background: #e03828; clip-path: polygon(0 0, 100% 0, 50% 100%); vertical-align: 2px;
+  filter: drop-shadow(1px 1px 0 #f0a090); animation: more-arrow .8s steps(2) infinite; }
+@keyframes more-arrow { 50% { transform: translateY(2px); } }
 .talk-box.muted { color: #888; }
 .talk-note { align-self: flex-start; font-size: 11px; background: var(--panel); color: var(--muted);
   border: 1px solid var(--line); border-radius: 8px; padding: 1px 8px; }
