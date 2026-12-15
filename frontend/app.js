@@ -857,16 +857,41 @@ function trainersHtml(m) {
 }
 
 function trainerSearchHtml(q) {
-  const hits = [];
+  const hits = [], withMon = [];
   for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) {
-      if (trainerTitle(t).toLowerCase().includes(q)) hits.push({ key, t });
+      if (trainerTitle(t).toLowerCase().includes(q)) { hits.push({ key, t }); continue; }
+      // Trainers whose team (any variant or rematch) has a Pokémon of that name.
+      const teams = [t, ...(t.variants || []), ...(t.rematches || [])];
+      const mon = teams.flatMap((v) => v.party).find((p) => p.name.toLowerCase().includes(q));
+      if (mon && q.length >= 3) withMon.push({ key, t, mon });
     }
   }
-  if (!hits.length) return "";
-  let html = `<h2>Trainers</h2>`;
-  for (const { key, t } of hits.slice(0, 40)) {
-    html += trainerRow(key, t, `${trainerTitle(t)} — ${mapName(key)}`);
+  if (!hits.length && !withMon.length) return "";
+  let html = "";
+  if (hits.length) {
+    html += `<h2>Trainers</h2>`;
+    for (const { key, t } of hits.slice(0, 40)) html += trainerRow(key, t, `${trainerTitle(t)} — ${mapName(key)}`);
+  }
+  if (withMon.length) {
+    html += `<h2>Trainers with ${esc(withMon[0].mon.name)}</h2>`;
+    for (const { key, t } of withMon.slice(0, 40)) html += trainerRow(key, t, `${trainerTitle(t)} — ${mapName(key)}`);
+  }
+  return html;
+}
+
+// "water", "type:water": every Pokémon of that type you can find in the wild here.
+function typeSearchHtml(q) {
+  const t = q.replace(/^type:\s*/, "");
+  const types = new Set(state.dex.flatMap((d) => d.types.map((x) => x.toLowerCase())));
+  if (!types.has(t)) return "";
+  const mons = state.dex.filter((d) => d.types.some((x) => x.toLowerCase() === t));
+  const wild = mons.filter((d) => findSpecies(d.species).length || findSpecials(d.species).length);
+  if (!wild.length) return "";
+  let html = `<h2>${esc(t[0].toUpperCase() + t.slice(1))}-type Pokémon you can find (${wild.length})</h2>`;
+  for (const d of wild) {
+    const n = findSpecies(d.species).length + findSpecials(d.species).length;
+    html += `<div class="mon-result"><div class="mon-title" data-dex="${d.species}" title="Open in the Pokédex"><img src="${iconUrl(d.species)}" alt="" width="32" height="32"><b>${esc(d.name)}</b><small>${n} place${n === 1 ? "" : "s"}</small>${findSpecies(d.species).length ? `<button type="button" class="heat-btn" data-heat="${d.species}">Show on map</button>` : ""}</div></div>`;
   }
   return html;
 }
@@ -1130,6 +1155,7 @@ function renderList() {
   let html = "";
 
   if (q) {
+    html += typeSearchHtml(q);
     html += pokemonSearchHtml(q);
     html += trainerSearchHtml(q);
     html += itemSearchHtml(q);
