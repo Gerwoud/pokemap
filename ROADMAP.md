@@ -10,7 +10,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Finding things
 
-- Search by egg group or ability (type search and trainers by team member are done).
 - Route planner: shortest walk between two places, following warps and connections, with
   the HMs it needs (builds on the HM obstacles below).
 

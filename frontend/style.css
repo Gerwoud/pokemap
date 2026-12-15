@@ -446,3 +446,5 @@ path.wx-shade { fill: #0a1a10; opacity: .22; }
 path.wx-fog { fill: #dfe6ee; animation: wx-fog 6s ease-in-out infinite alternate; }
 @keyframes wx-fog { from { opacity: .12; } to { opacity: .32; } }
 path.wx-rain { fill: #3a5a8a; opacity: .18; }
+.dex-find { color: #9fd3ff; cursor: pointer; text-decoration: underline dotted; }
+.dex-find:hover { color: #fff; }
