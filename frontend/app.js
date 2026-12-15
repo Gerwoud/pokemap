@@ -569,6 +569,13 @@ function itemRow(key, it, place) {
 
 // ---------- people and signs ----------
 // What someone says, as the game's text boxes.
+// Items someone hands over, as a strip under their text box or tooltip.
+function givesHtml(gives) {
+  if (!gives || !gives.length) return "";
+  return `<div class="gives"><small>Gives</small>${gives.map((g) =>
+    `<span><img src="${itemIconUrl(g.item)}" alt="" width="24" height="24">${esc(g.name)}${g.qty > 1 ? ` ×${g.qty}` : ""}</span>`).join("")}</div>`;
+}
+
 function talkHtml(texts, extra = "") {
   const boxes = texts.length
     ? texts.map((t) => `<div class="talk-box">${esc(t).replace(/\n\n/g, "<br><br>")}</div>`).join("")
@@ -607,7 +614,7 @@ function addWalker(m, n) {
     riseOnHover: true,
   });
   const note = n.hidden ? `<div class="talk-note">Only here at some points in the story</div>` : "";
-  mk.bindTooltip(talkHtml(n.texts, note), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
+  mk.bindTooltip(talkHtml(n.texts, note) + givesHtml(n.gives), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
   mk.on("click", () => selectMap(m.key));
   const wk = { mk, n, m, x, y, facing: n.facing, busy: false, alt: false, size: null,
     tiles: n.tiles ? new Set(n.tiles.map(([tx, ty]) => `${m.x + tx},${m.y + ty}`)) : null };
@@ -714,7 +721,8 @@ function trainerTooltip(t) {
         ${t.items.length ? `<small>Uses ${t.items.map(esc).join(", ")}</small>` : ""}</div></div>
     ${t.intro ? `<p class="tr-quote">“${esc(t.intro)}”</p>` : ""}
     <div class="tr-party">${body}</div>
-    ${rematches ? `<div class="tr-rematch">${rematches}</div>` : ""}</div>`;
+    ${rematches ? `<div class="tr-rematch">${rematches}</div>` : ""}
+    ${givesHtml(t.gives)}</div>`;
 }
 
 function trainerRow(key, t, place) {
@@ -782,6 +790,28 @@ function itemSearchHtml(q) {
     html += `</div>`;
   }
   return html;
+}
+
+// "TM24" -> Set of places it can be found: on the ground, hidden, or in a shop.
+function tmWhere() {
+  const out = new Map();
+  const add = (name, where) => {
+    const m = /^(TM|HM)\d\d/.exec(name || "");
+    if (!m) return;
+    if (!out.has(m[0])) out.set(m[0], new Set());
+    out.get(m[0]).add(where);
+  };
+  for (const [key, list] of Object.entries(state.items.maps)) for (const it of list) add(it.name, mapName(key));
+  for (const [key, list] of Object.entries(state.trainers.maps)) {
+    for (const t of list) for (const g of t.gives || []) add(g.name, `from ${t.name}`);
+  }
+  for (const [key, ppl] of Object.entries(state.npcs.maps)) {
+    for (const n of ppl.npcs) for (const g of n.gives || []) add(g.name, `gift in ${mapName(key)}`);
+  }
+  for (const [key, list] of Object.entries(state.events.maps)) {
+    for (const ev of list) if (ev.kind === "shop") for (const it of ev.items) add(it.name, `${mapName(key)} (shop)`);
+  }
+  return out;
 }
 
 async function goToItem(key, x, y) {
@@ -862,8 +892,16 @@ function dexHtml(d) {
     ["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"],
   ];
   if (d.items.length) facts.push(["Held items", d.items.map((i) => `${esc(i.name)} (${i.chance}%)`).join(", ")]);
-  const moves = d.learnset.map((m) => `<tr><td>${m.level}</td><td>${esc(m.name)}</td><td>${typeTag(m.type)}</td>
-    <td>${m.power > 1 ? m.power : "—"}</td><td>${m.accuracy ? m.accuracy : "—"}</td><td>${m.pp}</td></tr>`).join("");
+  const moveRow = (first, m, note = "") => `<tr>${first === null ? "" : `<td>${first}</td>`}<td>${esc(m.name)}${note}</td><td>${typeTag(m.type)}</td>
+    <td>${m.power > 1 ? m.power : "—"}</td><td>${m.accuracy ? m.accuracy : "—"}</td><td>${m.pp}</td></tr>`;
+  const moveTable = (head, rows) => `<table class="moves"><thead><tr>${head === null ? "" : `<th>${head}</th>`}<th>Move</th><th>Type</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const moves = d.learnset.map((m) => moveRow(m.level, m)).join("");
+  const tmPlaces = tmWhere();
+  const tmhm = (d.tmhm || []).map((m) => {
+    const where = tmPlaces.get(m.tm);
+    return moveRow(m.tm, m, where ? `<small class="tm-where">${esc([...where].join(" · "))}</small>` : "");
+  }).join("");
+  const egg = (d.eggMoves || []).map((m) => moveRow(null, m)).join("");
   return `<div class="dex-top"><button type="button" class="dex-back" title="All Pokémon">☰ All</button>
       <b>#${String(d.no).padStart(3, "0")}</b><button type="button" class="dex-close" title="Close">×</button></div>
     <div class="dex-head"><img src="${pokePicUrl(d.species)}" alt="" width="96" height="96">
@@ -874,7 +912,9 @@ function dexHtml(d) {
     ${chain}
     <div class="dex-sec">Where to find</div><div class="dex-where">${where}${version}</div>
     <div class="dex-sec">Level-up moves</div>
-    <table class="moves"><thead><tr><th>Lv</th><th>Move</th><th>Type</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody>${moves}</tbody></table>`;
+    ${moveTable("Lv", moves)}
+    ${tmhm ? `<div class="dex-sec">TM &amp; HM moves <small>${d.tmhm.length}</small></div>${moveTable("", tmhm)}` : ""}
+    ${egg ? `<div class="dex-sec">Egg moves <small>bred from a parent that knows them</small></div>${moveTable(null, egg)}` : ""}`;
 }
 
 $("#dex").addEventListener("click", (e) => {

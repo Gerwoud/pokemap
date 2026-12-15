@@ -120,7 +120,7 @@ class LoadedRom:
             self.npcs = Npcs(self.rom, self.items.ball_gfx_id if self.items else None,
                              move_name=self.dex.move_name if self.dex else None,
                              trainer_name=(lambda t: self.trainers.trainer(t)["name"]) if self.trainers else None,
-                             item_by_name={v: k for k, v in item_names.items()})
+                             item_names=item_names)
         except Exception as e:  # keep the map viewer working without people and signs
             print(f"NPC data unavailable for {path.name}: {e}")
             self.npcs = None

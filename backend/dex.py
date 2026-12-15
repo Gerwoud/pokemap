@@ -20,6 +20,11 @@ MOVE_SIZE = 12
 TYPE_NAME_LEN = 7
 ABILITY_NAME_LEN = 13
 NATIONAL_DEX_MAX = 386
+NUM_TMS, NUM_HMS = 50, 8
+MEW = 151  # learns every TM and HM: its compatibility entry has all 58 bits set
+EGG_SPECIES_BASE = 20000  # egg move lists: 20000 + species, then the moves; 0xFFFF ends
+MAX_MOVE = 354
+GEN3_HM_MOVES = [15, 19, 57, 70, 148, 249, 127, 291]  # Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Dive
 
 # Bulbasaur: 45 HP, 49 Atk, 49 Def, 45 Spe, 65 SpA, 65 SpD, Grass/Poison.
 BULBASAUR_STATS = bytes([45, 49, 49, 45, 65, 65, 12, 3])
@@ -53,6 +58,9 @@ class Dex:
         self.abilities = self._find_names(d, ["-------", "STENCH", "DRIZZLE"], ABILITY_NAME_LEN)
         self.moves = self._find_moves(d)
         self.learnsets = self._find_learnsets(d)
+        self.tmhm_compat = self._find_tmhm_compat(d)
+        self.tmhm_moves = self._find_tmhm_moves() if self.tmhm_compat is not None else []
+        self.egg_moves = self._find_egg_moves()
         self.evolutions = self._find_evolutions(d)
         self.national = self._find_national(d)
         self.entries = self._find_entries(d)
@@ -92,6 +100,59 @@ class Dex:
         ptr = struct.pack("<I", i + ROM_BASE)
         j = d.find(ptr + ptr)
         return None if j < 0 else j
+
+    def _find_tmhm_compat(self, d: bytes) -> int | None:
+        """u64 bitfield per species (bit n = TM n+1, bits 50-57 the HMs), found by Mew's row."""
+        everything = struct.pack("<Q", (1 << (NUM_TMS + NUM_HMS)) - 1)
+        i = d.find(everything)
+        while i >= 0:
+            start = i - MEW * 8
+            if start >= 0 and start % 4 == 0:
+                rows = np.frombuffer(d, dtype="<u8", count=MEW + 1, offset=start)
+                if rows[0] == 0 and (rows >> (NUM_TMS + NUM_HMS) == 0).all() and np.count_nonzero(rows) > MEW * 0.8:
+                    return start
+            i = d.find(everything, i + 1)
+        return None
+
+    def _find_tmhm_moves(self) -> list[int]:
+        """The 58 TM/HM moves (u16): 50 distinct valid moves followed by the 8 HM moves."""
+        d = bytes(self.rom.data)
+        hms = struct.pack("<8H", *GEN3_HM_MOVES)
+        i = d.find(hms)
+        while i >= 0:
+            start = i - NUM_TMS * 2
+            if start >= 0 and start % 2 == 0:
+                table = list(struct.unpack_from(f"<{NUM_TMS + NUM_HMS}H", d, start))
+                if min(table) >= 1 and max(table) <= MAX_MOVE and len(set(table)) == len(table):
+                    return table
+            i = d.find(hms, i + 1)
+        return []
+
+    def _find_egg_moves(self) -> dict[int, list[int]]:
+        """species -> egg moves. The list starts with Bulbasaur (20001); the longest valid
+        list starting there is the real one."""
+        arr = np.frombuffer(self.rom.data, dtype="<u2", count=self.rom.size // 2)
+        best: dict[int, list[int]] = {}
+        for i in np.flatnonzero(arr == EGG_SPECIES_BASE + 1):
+            out: dict[int, list[int]] = {}
+            sp = None
+            for v in arr[i:i + 4000].tolist():
+                if v == 0xFFFF:
+                    break
+                if v > EGG_SPECIES_BASE:
+                    sp = v - EGG_SPECIES_BASE
+                    if sp > 500 or sp in out:
+                        out = {}
+                        break
+                    out[sp] = []
+                elif 1 <= v <= MAX_MOVE and sp is not None:
+                    out[sp].append(v)
+                else:
+                    out = {}
+                    break
+            if len(out) > len(best):
+                best = out
+        return best
 
     def _find_evolutions(self, d: bytes) -> int | None:
         # Bulbasaur evolves at level 16 (method 4) into Ivysaur (2); entry 0 is empty.
@@ -230,11 +291,15 @@ class Dex:
             "eggGroups": [EGG_GROUPS[g] for g in dict.fromkeys((egg1, egg2)) if 0 < g < len(EGG_GROUPS)],
             "evolutions": self._evolutions(sp), "preEvolution": None,
             "learnset": self._learnset(sp),
+            "tmhm": self._tmhm(sp),
+            "eggMoves": [],
         }
         pre = self._pre_evolution(sp)
         if pre:
             out["preEvolution"] = pre
         out["chain"] = self._chain(sp)
+        root = out["chain"][0][0]["species"]  # egg moves belong to the family's base form
+        out["eggMoves"] = [self.move(mv) for mv in self.egg_moves.get(root, self.egg_moves.get(sp, []))]
         if self.entries is not None and 1 <= no <= NATIONAL_DEX_MAX:
             e = self.entries + no * DEX_ENTRY_SIZE
             cat = decode_text(d, e, 12, lenient=True) or ""
@@ -317,6 +382,18 @@ class Dex:
             if v == 0xFFFF:
                 break
             out.append({"level": v >> 9, **self.move(v & 0x1FF)})
+        return out
+
+    def _tmhm(self, sp: int) -> list[dict]:
+        """TMs and HMs this species can learn: {"tm": "TM06" | "HM01", move...}."""
+        if self.tmhm_compat is None or not self.tmhm_moves:
+            return []
+        bits = struct.unpack_from("<Q", self.rom.data, self.tmhm_compat + sp * 8)[0]
+        out = []
+        for k, mv in enumerate(self.tmhm_moves):
+            if bits >> k & 1:
+                label = f"TM{k + 1:02d}" if k < NUM_TMS else f"HM{k - NUM_TMS + 1:02d}"
+                out.append({"tm": label, **self.move(mv)})
         return out
 
     def pic_rgba(self, sp: int) -> np.ndarray | None:

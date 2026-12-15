@@ -46,13 +46,14 @@ class Npcs:
     obstacle tooltips nicer (move, gym leader and HM item names)."""
 
     def __init__(self, rom: Rom, ball_gfx: int | None, move_name=None, trainer_name=None,
-                 item_by_name: dict[str, int] | None = None):
+                 item_names: dict[int, str] | None = None):
         self.rom = rom
         self.walker = ScriptWalker(rom)
         self.ball_gfx = ball_gfx
         self.move_name = move_name or (lambda mv: f"Move {mv}")
         self.trainer_name = trainer_name or (lambda t: "")
-        self.item_by_name = item_by_name or {}
+        self.item_names = item_names or {}
+        self.item_by_name = {v: k for k, v in self.item_names.items()}
         self.obstacle_gfx: dict[int, tuple[int, int | None]] = {}  # gfx -> (field move, badge flag)
         self.badges: Badges | None = None
         per_map = {m.key: (m, *self._people(m)) for m in rom.maps.values()}
@@ -131,6 +132,10 @@ class Npcs:
             looks = FACING.get(movement, ["down"])
             npc = {"x": x, "y": y, "gfx": gfx, "facing": looks[0], "texts": texts_of(rom, found),
                    "hidden": rom.u16(o + 20) != 0}
+            gives = [{"item": f["item"], "name": self.item_names.get(f["item"], f"Item {f['item']}"), "qty": f["qty"]}
+                     for f in found if f["kind"] == "giveitem"]
+            if gives:
+                npc["gives"] = gives
             field = next((f["move"] for f in found if f["kind"] == "fieldmove"), None)
             if field is not None:
                 # The badge is the flag checked before the party is: the first checkflag.

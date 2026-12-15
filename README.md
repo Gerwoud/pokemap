@@ -23,7 +23,10 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   Hitmon choice, Game Corner prizes with their coin prices) where they are in the game.
 - **Shops**: every Poké Mart and Celadon Dept. Store counter with its stock and prices.
 - **Pokédex**: click any Pokémon for its front sprite, types, base stats, abilities, dex entry,
-  evolution chain, level-up moves and every place to find it.
+  evolution chain, level-up, TM/HM and egg moves (with where to get each TM) and every place
+  to find it.
+- **Gifts from people**: what NPCs and gym leaders hand over (TMs, HMs, key items) is shown in
+  their tooltip.
 - **Animated tiles**: water, shorelines, waterfalls and fountains move like in the game.
 - **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
   encounter tables, and the Pokédex shows where the other version has a Pokémon.
@@ -101,8 +104,8 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
   branches, tracks constants in variables and evaluates compares on them, and reports wild
   battles, gifts, eggs, shops and trainer battles.
 - `backend/events.py`: Static and gift Pokémon and shops on each map, found with `scripts.py`.
-- `backend/dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, move
-  data, dex entries and front sprites.
+- `backend/dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, TM/HM
+  compatibility, egg moves, move data, dex entries and front sprites.
 - `backend/npcs.py`: Regular people (dialogue, movement, where wanderers can walk), signs and
   HM obstacles.
 - `backend/obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.

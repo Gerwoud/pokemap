@@ -306,3 +306,12 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .npc.obstacle .hm-tag { position: absolute; left: 0; bottom: 4px; transform: translateX(-50%); cursor: pointer;
   font: 700 10px/1 system-ui, sans-serif; color: #10324a; background: #bfe4ff; border: 1px solid #2e6e9e;
   border-radius: 4px; padding: 2px 4px; box-shadow: 0 1px 3px rgba(0,0,0,.5); white-space: nowrap; }
+.moves .tm-where { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.2; }
+
+/* items someone gives */
+.gives { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 6px; padding: 5px 8px;
+  background: rgba(20, 24, 32, .92); border: 1px solid var(--line); border-radius: 8px; color: #e8e8e8; font: 12px system-ui, sans-serif; }
+.gives small { color: var(--muted); text-transform: uppercase; letter-spacing: .5px; font-size: 10px; }
+.gives span { display: inline-flex; align-items: center; gap: 2px; }
+.gives img { image-rendering: pixelated; }
+.tr-tip .gives { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 6px 0 0; }
