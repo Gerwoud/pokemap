@@ -326,7 +326,7 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .heat-mask { image-rendering: pixelated; animation: heat-pulse 1.6s ease-in-out infinite alternate; }
 @keyframes heat-pulse { from { opacity: .3; } to { opacity: .75; } }
 .leaflet-container.heat-on .spawn { opacity: .35; }
-#heat-chip { position: absolute; z-index: 1000; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center;
+#heat-chip { position: absolute; z-index: 1000; top: 56px; left: 56px; display: flex; align-items: center;
   gap: 8px; padding: 4px 6px 4px 8px; background: rgba(27,32,41,.94); border: 1px solid var(--line); border-radius: 10px;
   box-shadow: 0 4px 14px rgba(0,0,0,.4); font-size: 13px; }
 #heat-chip[hidden] { display: none; }
