@@ -920,18 +920,30 @@ function trainerSearchHtml(q) {
   return html;
 }
 
-// "water", "type:water": every Pokémon of that type you can find in the wild here.
-function typeSearchHtml(q) {
-  const t = q.replace(/^type:\s*/, "");
-  const types = new Set(state.dex.flatMap((d) => d.types.map((x) => x.toLowerCase())));
-  if (!types.has(t)) return "";
-  const mons = state.dex.filter((d) => d.types.some((x) => x.toLowerCase() === t));
-  const wild = mons.filter((d) => findSpecies(d.species).length || findSpecials(d.species).length);
-  if (!wild.length) return "";
-  let html = `<h2>${esc(t[0].toUpperCase() + t.slice(1))}-type Pokémon you can find (${wild.length})</h2>`;
-  for (const d of wild) {
-    const n = findSpecies(d.species).length + findSpecials(d.species).length;
-    html += `<div class="mon-result"><div class="mon-title" data-dex="${d.species}" title="Open in the Pokédex"><img src="${iconUrl(d.species)}" alt="" width="32" height="32"><b>${esc(d.name)}</b><small>${n} place${n === 1 ? "" : "s"}</small>${findSpecies(d.species).length ? `<button type="button" class="heat-btn" data-heat="${d.species}">Show on map</button>` : ""}</div></div>`;
+// Pokémon that share a type, ability or egg group: "water", "type:water", "ability:levitate",
+// "egg:monster". Without a prefix the query has to match a name exactly.
+const GROUP_KINDS = [
+  { prefix: "type", field: "types", title: (n) => `${n}-type Pokémon` },
+  { prefix: "ability", field: "abilities", title: (n) => `Pokémon with ${n}` },
+  { prefix: "egg", field: "eggGroups", title: (n) => `${n} egg group` },
+];
+
+function groupSearchHtml(q) {
+  const m = q.match(/^(type|ability|egg|egg group)\s*:\s*(.+)$/);
+  let html = "";
+  for (const kind of GROUP_KINDS) {
+    if (m && !(m[1] === kind.prefix || (m[1] === "egg group" && kind.prefix === "egg"))) continue;
+    const want = m ? m[2] : q;
+    const mons = state.dex.filter((d) => (d[kind.field] || []).some((x) => x.toLowerCase() === want));
+    if (!mons.length) continue;
+    const label = mons[0][kind.field].find((x) => x.toLowerCase() === want);
+    const places = (d) => findSpecies(d.species).length + findSpecials(d.species).length;
+    const wild = mons.filter(places);
+    html += `<h2>${esc(kind.title(label))} (${wild.length} to find${mons.length > wild.length ? `, ${mons.length - wild.length} not in the wild` : ""})</h2>`;
+    for (const d of wild) {
+      const n = places(d);
+      html += `<div class="mon-result"><div class="mon-title" data-dex="${d.species}" title="Open in the Pokédex"><img src="${iconUrl(d.species)}" alt="" width="32" height="32"><b>${esc(d.name)}</b><small>${n} place${n === 1 ? "" : "s"}</small>${findSpecies(d.species).length ? `<button type="button" class="heat-btn" data-heat="${d.species}">Show on map</button>` : ""}</div></div>`;
+    }
   }
   return html;
 }
@@ -1126,11 +1138,12 @@ function dexHtml(d) {
     version = `<div class="dex-version">${esc(exclusive.other.game)} exclusive. There it's found at:</div>` +
       there.sort((a, b) => b.chance - a.chance).map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("");
   }
+  const find = (prefix, n) => `<a class="dex-find" data-search="${esc(prefix)}:${esc(n.toLowerCase())}" title="Pokémon that share this">${esc(n)}</a>`;
   const facts = [
     ["Height", `${d.height ?? "?"} m`], ["Weight", `${d.weight ?? "?"} kg`],
-    ["Abilities", d.abilities.join(" / ") || "—"], ["Gender", d.gender],
+    ["Abilities", d.abilities.map((a) => find("ability", a)).join(" / ") || "—"], ["Gender", d.gender],
     ["Catch rate", d.catchRate], ["Base EXP", d.expYield], ["Growth", d.growth],
-    ["Egg groups", d.eggGroups.join(", ") || "—"], ["Hatch", `${d.eggCycles} cycles`],
+    ["Egg groups", d.eggGroups.map((g) => find("egg", g)).join(", ") || "—"], ["Hatch", `${d.eggCycles} cycles`],
     ["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"],
   ];
   if (d.items.length) facts.push(["Held items", d.items.map((i) => `${esc(i.name)} (${i.chance}%)`).join(", ")]);
@@ -1172,6 +1185,13 @@ $("#dex").addEventListener("click", (e) => {
   }
   const ct = e.target.closest("[data-catch]");
   if (ct) return toggleCaught(+ct.dataset.catch);
+  const fs = e.target.closest("[data-search]");
+  if (fs) {
+    $("#search").value = fs.dataset.search;
+    renderList();
+    if (narrow()) document.body.classList.add("sidebar-open");
+    return;
+  }
   if (e.target.closest(".dex-close")) return closeDex();
   const heatBtn = e.target.closest(".heat-btn");
   if (heatBtn) return showHeat(+heatBtn.dataset.heat);
@@ -1207,7 +1227,7 @@ function renderList() {
   let html = "";
 
   if (q) {
-    html += typeSearchHtml(q);
+    html += groupSearchHtml(q);
     html += pokemonSearchHtml(q);
     html += trainerSearchHtml(q);
     html += itemSearchHtml(q);

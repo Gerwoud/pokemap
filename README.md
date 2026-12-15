@@ -38,7 +38,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   the dex to what you still need, and "Still to catch" outlines every area with a Pokémon you're
   missing.
 - **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
-  type you can find, and a Pokémon's name also lists the trainers who use it.
+  type you can find, and a Pokémon's name also lists the trainers who use it. `ability:levitate`
+  and `egg:monster` do the same for abilities and egg groups (or click one in the Pokédex).
 - **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
   anything shows its tooltip, panned into view.
 - **Shareable links**: the address bar (or "Copy link to this view") keeps the map, the open
