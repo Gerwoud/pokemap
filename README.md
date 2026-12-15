@@ -1,0 +1,91 @@
+# PokéMap
+
+A "Google Maps" for Gen 3 Pokémon games. A small Python backend reads a `.gba` ROM, decodes
+its maps, tilesets and game data, and serves a zoomable map with a Leaflet frontend:
+
+- **Seamless world map**: connected maps are stitched together (all of Kanto in one view),
+  with interiors, caves and the Sevii Islands as separate areas.
+- **Wild Pokémon**: encounter tables per map (grass, surfing, Rock Smash, each fishing rod)
+  with odds and levels, and Pokémon drawn on the tiles where you can actually meet them.
+- **Items**: item balls and hidden items, with the real item, bag icon and description on hover.
+- **Trainers**: overworld sprites facing their real direction, line of sight on hover, and their
+  full party (levels, held items, movesets) in a tooltip with the trainer portrait.
+- **Doors and warps**: doors play their opening animation on hover, exit mats and stairs show
+  the game's warp arrow, and clicking takes you to the destination.
+- **Search** across maps, Pokémon, trainers and items.
+
+Everything (graphics, names, data) is read from the ROM at runtime; the tables are found by
+scanning for their structure rather than by hardcoded offsets.
+
+> **No game files are included.** You need your own legally obtained ROM. PokéMap is a fan
+> project and is not affiliated with or endorsed by Nintendo, Game Freak or The Pokémon Company.
+
+## Run
+
+1. Install Python 3.10+ and the two dependencies: `pip install numpy pillow`
+2. Create a `roms/` folder next to `backend/` and put your `.gba` file in it.
+3. Start the server: `python backend/server.py` (or double-click `start.bat` on Windows).
+4. Open http://localhost:8000.
+
+### Show it to someone else
+
+The server only listens on your own machine. To share it temporarily, run a free
+[Cloudflare quick tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)
+next to it, no account needed:
+
+```
+cloudflared tunnel --url http://localhost:8000
+```
+
+It prints a `https://….trycloudflare.com` link that works until you stop it. Anyone with the
+link can view the site while it runs.
+
+## Supported ROMs
+
+FireRed and LeafGreen, English. Tested on LeafGreen (US) v1.1; other English FireRed/LeafGreen
+revisions use the same engine and should work. Other languages load the maps but lose most
+names (some tables are located through English text), and Ruby/Sapphire/Emerald are not
+supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
+
+## How it works
+
+- `backend/rom.py`: ROM parsing: map group table, map headers, layouts, connections,
+  tileset structs, LZ77 decompression, map-section names.
+- `backend/render.py`: Decodes 4bpp tiles and BGR555 palettes into 16×16 metatiles (numpy),
+  renders maps, places connected maps into worlds via BFS over map connections, reads warps.
+- `backend/encounters.py`: Wild encounter tables (slot odds merged per species), species
+  names and menu icons.
+- `backend/items.py`: Item balls (object events with a `finditem` script), hidden items
+  (bg events), item names/descriptions, TM moves, bag icons and the item-ball sprite.
+- `backend/trainers.py`: Trainers (object events whose script reaches `trainerbattle`, following
+  goto/call branches), the trainer table, class names, parties and portraits.
+- `backend/sprites.py`: Overworld object sprites (any graphics id, any facing), palettes and
+  field-effect sprites (the warp arrow).
+- `backend/doors.py`: Door opening animations, tile behaviors, arrow warps, and filtering of
+  leftover warp events that can never fire.
+- `backend/server.py`: HTTP server (stdlib) with the API and static frontend.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/roms` | Loaded ROMs and their worlds |
+| `GET /api/{rom}/world/{world}` | Maps in a world with positions and warps |
+| `GET /api/{rom}/tiles/{world}/{z}/{x}/{y}.png` | 256 px tile, zoom -6…3 (0 = 1:1) |
+| `GET /api/{rom}/world/{world}.png` | Full-resolution image of a world |
+| `GET /api/{rom}/encounters` | Wild encounters per map (grass, surf, Rock Smash, rods) with % and levels |
+| `GET /api/{rom}/icon/{species}.png` | 32 px Pokémon menu icon, decoded from the ROM |
+| `GET /api/{rom}/items` | Item balls and hidden items per map (item, amount, description) |
+| `GET /api/{rom}/itemball.png`, `/itemicon/{item}.png` | Overworld item-ball sprite and bag icons |
+| `GET /api/{rom}/trainers` | Trainers per map: class, name, party (levels, held items, moves), facing, sight range |
+| `GET /api/{rom}/npc/{gfx}/{facing}.png`, `/trainerpic/{pic}.png` | Overworld NPC sprites and trainer portraits |
+| `GET /api/{rom}/door/{map}/{x}/{y}.png` | A door's closed frame plus its 3 opening frames |
+| `GET /api/{rom}/arrow.png` | The 8 warp-arrow frames (2 per direction) |
+
+Zoomed-out tiles are built by downsampling four child tiles; zoomed-in tiles are
+nearest-neighbour upscaled so pixels stay crisp. Tiles are cached in memory.
+
+## Not yet
+
+- Ruby/Sapphire/Emerald (same overall format, but different tileset sizes, tile attributes,
+  name tables and trainer classes)
+- Non-English ROMs (text-based table lookups)
+- Animated tiles (water, flowers), regular NPCs, rival and rematch battles

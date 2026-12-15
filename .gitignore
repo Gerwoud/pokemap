@@ -1,0 +1,23 @@
+# Never commit game ROMs: bring your own copy.
+roms/
+*.gba
+*.gbc
+*.gb
+*.nds
+*.zip
+*.7z
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local Claude Code settings
+.claude/settings.local.json
