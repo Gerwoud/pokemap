@@ -1,0 +1,14 @@
+# Keep ROMs and local clutter out of the build context and image.
+roms/
+*.gba
+*.gbc
+*.gb
+*.nds
+*.zip
+*.7z
+.git/
+.claude/
+**/__pycache__/
+*.pyc
+.venv/
+venv/
