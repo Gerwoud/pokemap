@@ -11,6 +11,7 @@ const state = {
   roms: [],
   rom: null,          // rom summary
   world: null,        // world detail
+  save: null,         // what we read from a loaded save file (save.js)
   detailCache: new Map(),
   selected: null,     // selected map key
   enc: { maps: {}, species: {} }, // wild encounters of the current ROM
@@ -243,13 +244,14 @@ function drawOverlays(w) {
     for (const it of state.items.maps[m.key] || []) {
       const mk = L.marker(ll((m.x + it.x) * MT + MT / 2, (m.y + it.y) * MT + MT / 2), {
         icon: L.divIcon({
-          className: `item-ball${it.hidden ? " hidden" : ""}`,
+          className: `item-ball${it.hidden ? " hidden" : ""}${saveFlag(it.flag) ? " taken" : ""}`,
           html: `<div class="ball" style="background-image:url(/api/${state.rom.id}/itemball.png)"></div>`,
           iconSize: [0, 0],
         }),
         riseOnHover: true,
       });
-      mk.bindTooltip(itemTooltip(it), { direction: "top", offset: [0, -10], className: "item-tooltip" });
+      mk.bindTooltip(itemTooltip(it) + (saveFlag(it.flag) ? `<div class="save-note">Already picked up</div>` : ""),
+        { direction: "top", offset: [0, -10], className: "item-tooltip" });
       mk.on("click", () => selectMap(m.key));
       mk.addTo(it.hidden ? hiddenItemsLayer : itemsLayer);
     }
@@ -261,7 +263,7 @@ function drawOverlays(w) {
         ? `<div class="trigger-mark">!</div>`
         : `<img src="/api/${state.rom.id}/npc/${t.gfx}/${t.facing}.png" alt="">`;
       const mk = L.marker(ll(tx * MT + MT / 2, (ty + 1) * MT), {
-        icon: L.divIcon({ className: "npc", html, iconSize: [0, 0] }),
+        icon: L.divIcon({ className: `npc${trainerBeaten(t) ? " beaten" : ""}`, html, iconSize: [0, 0] }),
         riseOnHover: true,
       });
       // Several teams make a tall tooltip: open it beside the trainer so it stays on screen.
@@ -322,6 +324,7 @@ function drawOverlays(w) {
   drawHeat(w);
   drawAllSight(w);
   drawMissing(w);
+  drawPlayer(w);
 }
 
 // ---------- species heatmap ----------
@@ -816,7 +819,7 @@ function trainerTooltip(t) {
   return `<div class="tr-tip">
     <div class="tr-head"><img src="/api/${state.rom.id}/trainerpic/${t.pic}.png" alt="" width="64" height="64">
       <div><small>${esc(t.class)}</small><b>${esc(t.name)}</b>
-        <div>${t.double ? `<span class="tag">Double battle</span>` : ""}${t.sight ? `<span class="tag sight">Sight ${t.sight}</span>` : ""}${t.trigger ? `<span class="tag">Starts on the marked tile</span>` : ""}</div>
+        <div>${trainerBeaten(t) ? `<span class="tag beaten">Beaten</span>` : ""}${t.double ? `<span class="tag">Double battle</span>` : ""}${t.sight ? `<span class="tag sight">Sight ${t.sight}</span>` : ""}${t.trigger ? `<span class="tag">Starts on the marked tile</span>` : ""}</div>
         ${t.items.length ? `<small>Uses ${t.items.map(esc).join(", ")}</small>` : ""}</div></div>
     ${t.intro ? `<p class="tr-quote">“${esc(t.intro)}”</p>` : ""}
     <div class="tr-party">${body}</div>
@@ -1295,6 +1298,8 @@ async function selectRom(id, view = {}) {
   }
   state.dexCache.clear();
   closeDex();
+  loadStoredSave();
+  renderSaveCard();
   const wid = view.world && state.rom.worlds.some((w) => w.id === view.world) ? view.world : state.rom.worlds[0].id;
   hashLock = true;
   try {

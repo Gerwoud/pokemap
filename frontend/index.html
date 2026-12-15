@@ -14,6 +14,7 @@
       <h1>PokéMap <button id="dex-open" type="button" title="Browse the Pokédex">Pokédex</button></h1>
       <select id="rom-select" aria-label="ROM"></select>
     </header>
+    <section id="save-card" hidden></section>
     <input id="search" type="search" placeholder="Search maps, Pokémon, trainers, items" autocomplete="off">
     <nav id="world-list"></nav>
     <section id="details" hidden></section>
@@ -42,6 +43,7 @@
       <label><input type="checkbox" id="opt-anim" checked> Animate</label>
       <label><input type="checkbox" id="opt-grid"> Tile grid</label>
       <a id="download" href="#" download>Download PNG</a>
+      <label class="save-load" title="Your save is read in this browser and never uploaded">Load save file (.sav)<input type="file" id="save-file" accept=".sav,.srm,.fla,.sa1" hidden></label>
     </div>
     <div id="empty" hidden></div>
     <aside id="dex" class="panel" hidden></aside>
@@ -49,5 +51,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="app.js"></script>
+  <script src="save.js"></script>
 </body>
 </html>

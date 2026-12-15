@@ -22,6 +22,10 @@ _FINDITEM = re.compile(rb"\x1a\x00\x80(..)\x1a\x01\x80(..)\x09\x01", re.S)
 _TM_SIGNATURE = struct.pack("<HHH", 264, 337, 352)
 
 
+# Hidden items store their flag as an offset from this (FRLG's FLAG_HIDDEN_ITEMS_START).
+FLAG_HIDDEN_ITEMS_START = 0x3E8
+
+
 def _pretty(name: str) -> str:
     if re.fullmatch(r"(TM|HM)\d\d", name):
         return name
@@ -152,7 +156,8 @@ class Items:
                     continue
                 x, y = struct.unpack_from("<hh", d, o + 4)
                 ball_gfx[d[o + 1]] += 1
-                out.append({**self._item_entry(item, qty, False), "x": x, "y": y})
+                # The object's flag is set once you've picked the item up (save files use it).
+                out.append({**self._item_entry(item, qty, False), "x": x, "y": y, "flag": rom.u16(o + 20)})
         if bgs is not None and n_bg < 128:
             for i in range(n_bg):
                 o = bgs + i * 12
@@ -162,7 +167,8 @@ class Items:
                 item = rom.u16(o + 8)
                 qty = (d[o + 11] & 0x7F) or 1
                 if item in self.items:
-                    out.append({**self._item_entry(item, qty, True), "x": x, "y": y})
+                    out.append({**self._item_entry(item, qty, True), "x": x, "y": y,
+                                "flag": FLAG_HIDDEN_ITEMS_START + d[o + 10]})
         if ball_gfx and self.ball_gfx_id is None:
             self.ball_gfx_id = ball_gfx.most_common(1)[0][0]
         return out
