@@ -12,6 +12,7 @@ from collections import deque
 import numpy as np
 
 from rom import MapInfo, Rom
+from obstacles import OBSTACLE_NAMES, WATERFALL_HM, Badges, find_hm_moves, tile_behaviors, waterfalls
 from scripts import ScriptWalker
 from text import decode_dialogue, tidy, version_name
 from trainers import FACING
@@ -41,31 +42,82 @@ def texts_of(rom: Rom, found: list[dict], limit: int = MAX_TEXTS) -> list[str]:
 
 
 class Npcs:
-    def __init__(self, rom: Rom, ball_gfx: int | None):
+    """People, signs and HM obstacles per map. The name lookups are optional and only make the
+    obstacle tooltips nicer (move, gym leader and HM item names)."""
+
+    def __init__(self, rom: Rom, ball_gfx: int | None, move_name=None, trainer_name=None,
+                 item_by_name: dict[str, int] | None = None):
         self.rom = rom
         self.walker = ScriptWalker(rom)
         self.ball_gfx = ball_gfx
+        self.move_name = move_name or (lambda mv: f"Move {mv}")
+        self.trainer_name = trainer_name or (lambda t: "")
+        self.item_by_name = item_by_name or {}
+        self.obstacle_gfx: dict[int, tuple[int, int | None]] = {}  # gfx -> (field move, badge flag)
+        self.badges: Badges | None = None
+        per_map = {m.key: (m, *self._people(m)) for m in rom.maps.values()}
+        self.badges = Badges(rom, self.walker, {f for _, f in self.obstacle_gfx.values() if f is not None})
+        self.hm_moves = find_hm_moves(rom, {mv for mv, _ in self.obstacle_gfx.values()})
         self.by_map: dict[str, dict] = {}
-        for m in rom.maps.values():
-            people, signs = self._people(m), self._signs(m)
-            if people or signs:
-                self.by_map[m.key] = {"npcs": people, "signs": signs}
+        for key, (m, people, obstacles, unscripted) in per_map.items():
+            for n in unscripted:  # a tree or boulder without its own script still needs the HM
+                if n["gfx"] in self.obstacle_gfx:
+                    obstacles.append(self._obstacle(n, *self.obstacle_gfx[n["gfx"]]))
+                else:
+                    people.append(n)
+            obstacles = [o if "move" not in o or "hm" in o else self._describe(o) for o in obstacles]
+            obstacles += self._waterfalls(m)
+            signs = self._signs(m)
+            if people or signs or obstacles:
+                self.by_map[key] = {"npcs": people, "signs": signs, "obstacles": obstacles}
+
+    # ---------- HM obstacles ----------
+    @staticmethod
+    def _obstacle(n: dict, move: int, flag: int | None) -> dict:
+        return {"x": n["x"], "y": n["y"], "gfx": n["gfx"], "hidden": n["hidden"], "move": move, "flag": flag}
+
+    def _hm(self, move: int) -> dict:
+        out = {"moveName": self.move_name(move)}
+        if move in self.hm_moves:
+            n = self.hm_moves.index(move) + 1
+            out["hm"] = n
+            item = self.item_by_name.get(f"HM{n:02d}")
+            if item is not None:
+                out["hmItem"] = item
+        return out
+
+    def _describe(self, o: dict) -> dict:
+        flag = o.pop("flag")
+        o.update(self._hm(o["move"]), name=OBSTACLE_NAMES.get(o["move"], o.get("moveName", "")))
+        badge = self.badges.by_flag.get(flag) if self.badges and flag is not None else None
+        if badge:
+            o.update(badge=badge["badge"], leader=self.trainer_name(badge["leader"]))
+        return o
+
+    def _waterfalls(self, m: MapInfo) -> list[dict]:
+        if len(self.hm_moves) < WATERFALL_HM:
+            return []
+        spots = waterfalls(tile_behaviors(self.rom, m))
+        move = self.hm_moves[WATERFALL_HM - 1]
+        return [{"x": x, "y": y, "gfx": None, "hidden": False, "move": move, "name": "Waterfall", **self._hm(move)}
+                for x, y in spots]
 
     def _walkable(self, m: MapInfo) -> np.ndarray:
         blocks = np.frombuffer(self.rom.data, dtype="<u2", count=m.width * m.height,
                                offset=m.blocks_ptr).reshape(m.height, m.width)
         return ((blocks >> 10) & 3) == 0
 
-    def _people(self, m: MapInfo) -> list[dict]:
+    def _people(self, m: MapInfo) -> tuple[list[dict], list[dict], list[dict]]:
+        """(people, HM obstacles, people without a script: maybe obstacles, decided later)."""
         rom, d = self.rom, self.rom.data
         ev = rom.ptr(m.header_offset + 4)
         objs = rom.ptr(ev + 4) if ev is not None else None
         if objs is None or d[ev] >= 128:
-            return []
+            return [], [], []
         raw = [objs + i * OBJECT_SIZE for i in range(d[ev])]
         occupied = {struct.unpack_from("<hh", d, o + 4) for o in raw}
         walkable = None
-        out = []
+        out, obstacles, unscripted = [], [], []
         for o in raw:
             gfx = d[o + 1]
             script = rom.ptr(o + 16)
@@ -79,6 +131,16 @@ class Npcs:
             looks = FACING.get(movement, ["down"])
             npc = {"x": x, "y": y, "gfx": gfx, "facing": looks[0], "texts": texts_of(rom, found),
                    "hidden": rom.u16(o + 20) != 0}
+            field = next((f["move"] for f in found if f["kind"] == "fieldmove"), None)
+            if field is not None:
+                # The badge is the flag checked before the party is: the first checkflag.
+                flag = next((f["flag"] for f in found if f["kind"] == "checkflag"), None)
+                self.obstacle_gfx.setdefault(gfx, (field, flag))
+                obstacles.append(self._obstacle(npc, field, flag))
+                continue
+            if script is None:
+                unscripted.append(npc)
+                continue
             if movement in WANDER:
                 if walkable is None:
                     walkable = self._walkable(m)
@@ -89,7 +151,7 @@ class Npcs:
             elif movement == LOOK_AROUND or len(looks) > 1:
                 npc.update(move="look", looks=looks)
             out.append(npc)
-        return out
+        return out, obstacles, unscripted
 
     @staticmethod
     def _wander_tiles(m: MapInfo, walkable: np.ndarray, occupied: set, x: int, y: int,

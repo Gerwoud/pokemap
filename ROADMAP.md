@@ -26,9 +26,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## HM obstacles and progression
 
-- Mark Cut trees, Strength boulders, Rock Smash rocks and Surf/Waterfall spots on the map,
-  with the HM (and badge) each one needs. Trees, boulders and rocks are object events with
-  their own graphics ids; water comes from the tile behaviors.
 - A "what can I reach" filter: pick badges/HMs you have and grey out areas you can't get to
   yet, by flood-filling the walkable tiles and stopping at obstacles you can't pass.
 

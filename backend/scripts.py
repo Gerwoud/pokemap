@@ -41,6 +41,7 @@ OP_SETVAR, OP_ADDVAR, OP_SUBVAR, OP_COPYVAR, OP_SETORCOPYVAR = 0x16, 0x17, 0x18,
 OP_COMPARE, OP_COMPARE_VARS, OP_CHECKCOINS = 0x21, 0x22, 0xB3
 OP_LOADWORD, OP_MESSAGE, OP_ADDOBJECT, OP_APPLYMOVEMENT = 0x0F, 0x67, 0x55, 0x4F
 OP_GIVEMON, OP_GIVEEGG, OP_POKEMART, OP_SETWILDBATTLE = 0x79, 0x7A, 0x86, 0xB6
+OP_SETFLAG, OP_CHECKFLAG, OP_CHECKPARTYMOVE = 0x29, 0x2B, 0x7C
 VAR_START = 0x4000  # arguments at or above this are variables, not constants
 
 
@@ -53,7 +54,8 @@ class ScriptWalker:
     def walk(self, start: int, max_steps: int = 3000) -> list[dict]:
         """Every interesting command reachable from `start`, in the order found:
         {"kind": "wild" | "gift", species, level, item}, {"kind": "egg", species},
-        {"kind": "mart", items}, {"kind": "trainer", trainer, battle}.
+        {"kind": "mart", items}, {"kind": "trainer", trainer, battle, intro, defeat, after},
+        {"kind": "setflag" | "checkflag", flag}, {"kind": "fieldmove", move} (checkpartymove).
 
         Constants put in variables with setvar/copyvar are followed along each path, so a
         `givemon VAR_TEMP_1` resolves, and a compare on a known variable only takes the
@@ -106,6 +108,8 @@ class ScriptWalker:
                             entry["defeat"] = rom.ptr(pc + 6)
                         elif kind != 9:
                             entry["intro"], entry["defeat"] = rom.ptr(pc + 6), rom.ptr(pc + 10)
+                        if kind in (1, 2):  # a script that runs after winning (gym badges etc.)
+                            entry["after"] = rom.ptr(pc + 14)
                         if not any(f.get("kind") == "trainer" and f["trainer"] == tid for f in found):
                             found.append(entry)
                     break  # its length depends on the battle kind; the battle is what we wanted
@@ -151,6 +155,18 @@ class ScriptWalker:
                     if vars_.get("checkcoins") == a and b in vars_:
                         vars_["coins"] = vars_[b]  # price the player's coins are checked against
                     pc += 5
+                    continue
+                if op in (OP_SETFLAG, OP_CHECKFLAG):
+                    entry = {"kind": "setflag" if op == OP_SETFLAG else "checkflag", "flag": rom.u16(pc + 1)}
+                    if entry not in found:
+                        found.append(entry)
+                    pc += 3
+                    continue
+                if op == OP_CHECKPARTYMOVE:
+                    entry = {"kind": "fieldmove", "move": rom.u16(pc + 1)}
+                    if entry not in found:
+                        found.append(entry)
+                    pc += 3
                     continue
                 if op == OP_CHECKCOINS:
                     vars_["checkcoins"] = rom.u16(pc + 1)

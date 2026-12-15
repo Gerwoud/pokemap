@@ -300,3 +300,9 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 /* FireRed / LeafGreen exclusives */
 .tag.excl { background: #3d4a1f; color: #cde88e; }
 .dex-version { margin: 6px 0 2px; font-size: 12px; color: #cde88e; }
+
+/* HM obstacles: trees, boulders and rocks are drawn like people; waterfalls get a tag */
+.npc.obstacle:hover > img { filter: drop-shadow(0 0 3px #ffe58a); }
+.npc.obstacle .hm-tag { position: absolute; left: 0; bottom: 4px; transform: translateX(-50%); cursor: pointer;
+  font: 700 10px/1 system-ui, sans-serif; color: #10324a; background: #bfe4ff; border: 1px solid #2e6e9e;
+  border-radius: 4px; padding: 2px 4px; box-shadow: 0 1px 3px rgba(0,0,0,.5); white-space: nowrap; }
