@@ -335,6 +335,7 @@ function drawOverlays(w) {
   drawAllSight(w);
   drawMissing(w);
   drawTerrain(w);
+  if (typeof drawNuzlocke === "function") drawNuzlocke(w);
   drawPlayer(w);
 }
 
@@ -480,6 +481,7 @@ function selectMap(key) {
       Tilesets ${m.primaryTileset} / ${m.secondaryTileset}</div>
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
       `<li><a data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
+    ${typeof nuzlockeHtml === "function" ? nuzlockeHtml(m) : ""}
     ${encounterHtml(m.key)}
     ${eventsHtml(m)}
     ${trainersHtml(m)}
