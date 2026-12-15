@@ -15,8 +15,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Finding things
 
-- Species heatmap: pick a Pokémon and colour every tile where it can appear by its encounter
-  rate, across all worlds at once.
 - Search by type, egg group or ability ("every Water type on Route 12–15"), plus trainer search
   by name, class or the Pokémon on their team.
 - Roaming legendaries: which of Raikou, Entei or Suicune roams depending on the starter, and

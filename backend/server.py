@@ -15,7 +15,7 @@ import traceback
 from collections import OrderedDict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse
+from urllib.parse import parse_qs, unquote, urlparse
 
 import numpy as np
 from PIL import Image
@@ -410,6 +410,33 @@ class Handler(BaseHTTPRequestHandler):
                 lr.pngs[key] = None if arr is None else png_bytes(arr)
             if lr.pngs[key] is None:
                 return self.json({"error": "not a door"}, 404)
+            return self.send(200, lr.pngs[key], "image/png", cache=True)
+        if kind == "encmask" and len(parts) == 5 and lr.encounters:
+            # /encmask/{map}/{group}.png?c=rrggbb: one pixel per tile where that kind of
+            # encounter happens, for the species heatmap. Rock Smash marks the rocks.
+            m = lr.rom.maps.get(parts[3])
+            group = parts[4].removesuffix(".png")
+            color = parse_qs(urlparse(self.path).query).get("c", ["f2c94c"])[0][:6]
+            key = ("encmask", parts[3], group, color)
+            if m is None:
+                return self.json({"error": "unknown map"}, 404)
+            if key not in lr.pngs:
+                if group == "rock_smash":
+                    mask = np.zeros((m.height, m.width), dtype=bool)
+                    for ob in (lr.npcs.by_map.get(m.key, {}).get("obstacles", []) if lr.npcs else []):
+                        if ob.get("move") == 249 and 0 <= ob["y"] < m.height and 0 <= ob["x"] < m.width:
+                            mask[ob["y"], ob["x"]] = True
+                else:
+                    mask = lr.encounters.tile_mask(m, group)
+                if mask is None:
+                    return self.json({"error": "unknown group"}, 404)
+                try:
+                    rgb = bytes.fromhex(color)
+                except ValueError:
+                    rgb = bytes.fromhex("f2c94c")
+                arr = np.zeros((m.height, m.width, 4), dtype=np.uint8)
+                arr[mask] = (*rgb, 255)
+                lr.pngs[key] = png_bytes(arr)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
         if kind == "npcs" and len(parts) == 3:
             return self.json({"maps": lr.npcs.by_map if lr.npcs else {}})

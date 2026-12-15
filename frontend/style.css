@@ -321,3 +321,19 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .trade-mons b { margin: 0 6px; color: #f2c94c; font-size: 16px; }
 .trade-mons img { image-rendering: pixelated; margin: -6px 0; }
 .trade-mons span small { color: var(--muted); }
+
+/* species heatmap */
+.heat-mask { image-rendering: pixelated; animation: heat-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes heat-pulse { from { opacity: .3; } to { opacity: .75; } }
+.leaflet-container.heat-on .spawn { opacity: .35; }
+#heat-chip { position: absolute; z-index: 1000; top: 12px; left: 50%; transform: translateX(-50%); display: flex; align-items: center;
+  gap: 8px; padding: 4px 6px 4px 8px; background: rgba(27,32,41,.94); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4); font-size: 13px; }
+#heat-chip[hidden] { display: none; }
+#heat-chip img { image-rendering: pixelated; margin: -6px 0; }
+#heat-chip button { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
+#heat-chip button:hover { color: #fff; }
+.heat-legend { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 11px; margin-left: 4px; }
+.heat-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; }
+.heat-btn { margin-left: 8px; font: 600 10px system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: #1b2029;
+  background: #f2c94c; border: 0; border-radius: 4px; padding: 2px 6px; cursor: pointer; }
