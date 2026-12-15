@@ -567,7 +567,10 @@ function repelHtml(e) {
   const lead = repelLevel();
   return `<div class="repel"><label title="Wild Pokémon below your first Pokémon's level don't appear while a Repel is on">Repel, lead at Lv
     <input type="number" id="repel-level" min="1" max="100" value="${lead || ""}" placeholder="off"></label>
-    ${lead ? `<button type="button" id="repel-off">Off</button>` : ""}</div>`;
+    ${lead ? `<button type="button" id="repel-off">Off</button>` : ""}${(() => {
+      const mine = typeof saveLead === "function" && saveLead();
+      return mine && mine.level !== lead ? `<button type="button" id="repel-lead" data-level="${mine.level}" title="The first Pokémon in your saved party">Your lead: Lv ${mine.level}</button>` : "";
+    })()}</div>`;
 }
 
 function encounterHtml(key) {
@@ -602,7 +605,10 @@ function setRepel(n) {
   if (state.selected) selectMap(state.selected);
 }
 document.addEventListener("change", (e) => { if (e.target.id === "repel-level") setRepel(parseInt(e.target.value, 10)); });
-document.addEventListener("click", (e) => { if (e.target.id === "repel-off") setRepel(0); });
+document.addEventListener("click", (e) => {
+  if (e.target.id === "repel-off") setRepel(0);
+  if (e.target.id === "repel-lead") setRepel(+e.target.dataset.level);
+});
 
 // Every place a species appears: [{key, method label, chance, min, max}]
 function findSpecies(sp) {
@@ -1542,7 +1548,9 @@ async function selectRom(id, view = {}) {
   sheetSizes.clear();
   tileInfos.clear();
   try {
-    state.dex = (await api(`/api/${state.rom.id}/dex`)).species;
+    const dex = await api(`/api/${state.rom.id}/dex`);
+    state.dex = dex.species;
+    state.moveNames = dex.moves || [];
   } catch {
     state.dex = [];
   }

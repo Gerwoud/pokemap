@@ -489,7 +489,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"maps": lr.events.by_map if lr.events else {}})
         if kind == "dex" and lr.dex:
             if len(parts) == 3:
-                return self.json({"species": lr.dex.index()})
+                moves = [lr.dex.move_name(mv) for mv in range(355)] if lr.dex.move_names_base is not None else []
+                return self.json({"species": lr.dex.index(), "moves": moves})
             if len(parts) == 4 and parts[3].isdigit():
                 detail = lr.dex.detail(int(parts[3]))
                 return self.json(detail) if detail else self.json({"error": "unknown species"}, 404)
