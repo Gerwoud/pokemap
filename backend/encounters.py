@@ -155,9 +155,10 @@ class Encounters:
         for k, pct in enumerate(rates):
             lo, hi, sp = struct.unpack_from("<BBH", self.rom.data, mons + (first + k) * 4)
             e = merged.setdefault(sp, {"species": sp, "name": self.species_names.get(sp, f"#{sp}"),
-                                       "min": lo, "max": hi, "chance": 0})
+                                       "min": lo, "max": hi, "chance": 0, "slots": []})
             e["min"], e["max"] = min(e["min"], lo), max(e["max"], hi)
             e["chance"] += pct
+            e["slots"].append([min(lo, hi), max(lo, hi), pct])  # for the Repel calculator
         return sorted(merged.values(), key=lambda e: (-e["chance"], e["species"]))
 
     def _load_wild(self):
