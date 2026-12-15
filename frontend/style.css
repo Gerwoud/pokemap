@@ -486,3 +486,27 @@ path.wx-rain { fill: #3a5a8a; opacity: .18; }
 .party-mon.egg { width: 32px; height: 32px; align-items: center; justify-content: center; font-size: 18px; }
 .npc.gone .walker, .npc.gone > img, .npc.gone .ev-bubble { opacity: .28; filter: grayscale(1); }
 .gives em { font-style: normal; font-size: 11px; color: #f2c94c; margin-left: 4px; }
+
+/* your save in the side panel */
+.sv-mon { display: grid; grid-template-columns: 32px 1fr 64px; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.sv-mon:hover { background: rgba(255, 255, 255, .05); }
+.sv-mon img { image-rendering: pixelated; }
+.sv-mon > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; }
+.sv-mon small { color: #9aa6b5; font-size: 11px; }
+.sv-mon.fainted img { filter: grayscale(1); opacity: .5; }
+.sv-mon .shiny { color: #f2c94c; font-style: normal; }
+.sv-hp { display: flex; flex-direction: column; gap: 2px; }
+.sv-hp i { display: block; height: 5px; border-radius: 3px; background: #4fd06a; }
+.sv-hp { background: linear-gradient(#222c39, #222c39) top / 100% 5px no-repeat; border-radius: 3px; }
+.sv-box, .sv-pocket { margin: 6px 0 10px; }
+.sv-box-head { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+.sv-box-head small { color: #6b7686; font-weight: 400; }
+.sv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
+.sv-slot { position: relative; height: 34px; display: flex; align-items: center; justify-content: center; background: #121922; border-radius: 5px; }
+.sv-slot[data-dex] { cursor: pointer; }
+.sv-slot[data-dex]:hover { background: #1d2733; }
+.sv-slot.shiny { box-shadow: inset 0 0 0 1px #f2c94c; }
+.sv-slot img { image-rendering: pixelated; }
+.sv-slot small { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: #9aa6b5; }
+.sv-item { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; margin: 0 10px 2px 0; }
+.sv-item small { color: #9aa6b5; }

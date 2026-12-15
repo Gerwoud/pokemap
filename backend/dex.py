@@ -265,7 +265,7 @@ class Dex:
             types = [self.type_name(t1)] + ([self.type_name(t2)] if t2 != t1 else [])
             egg1, egg2, ab1, ab2 = self.rom.data[o + 20:o + 24]
             out.append({"species": sp, "no": self.national_no(sp), "name": self.species_names.get(sp, f"#{sp}"),
-                        "types": types,
+                        "types": types, "growth": self.rom.data[o + 19],
                         "abilities": [a for a in (self.ability_name(ab1), self.ability_name(ab2)) if a],
                         "eggGroups": [EGG_GROUPS[g] for g in dict.fromkeys((egg1, egg2)) if 0 < g < len(EGG_GROUPS)]})
         out.sort(key=lambda e: e["no"])

@@ -3,10 +3,6 @@
 Ideas for what PokéMap could do next, roughly in order of how much a Pokémon fan would miss
 them. Everything here is stored in the ROM, so it can all be read from the game like the rest.
 
-## Your own playthrough
-
-- More from the save file: PC boxes and the bag (party, money and story events are done).
-
 ## Finding things
 
 - Route planner: shortest walk between two places, following warps and connections, with

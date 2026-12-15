@@ -1575,6 +1575,7 @@ async function selectRom(id, view = {}) {
     const dex = await api(`/api/${state.rom.id}/dex`);
     state.dex = dex.species;
     state.moveNames = dex.moves || [];
+    state.itemNames = dex.items || {};
   } catch {
     state.dex = [];
   }

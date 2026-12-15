@@ -14,6 +14,11 @@ const SAVE = {
   // SaveBlock1
   posX: 0x00, posY: 0x02, mapGroup: 0x04, mapNum: 0x05, flags: 0x0ee0, flagBytes: 0x120,
   partyCount: 0x34, party: 0x38, monSize: 100, money: 0x0290,
+  // bag pockets: [offset, slots]; quantities (not in the PC) are XORed with the security key
+  pockets: { "PC": [0x0298, 30], "Items": [0x0310, 42], "Key items": [0x03b8, 30], "Poké Balls": [0x0430, 13],
+    "TMs & HMs": [0x0464, 58], "Berries": [0x054c, 43] },
+  // PC storage (sections 5-13): current box, then 14 boxes of 30 Pokémon, then the box names
+  boxes: 14, boxSlots: 30, boxMonSize: 80, boxNames: 4 + 14 * 30 * 80,
   trainerFlagsStart: 0x500, // a trainer's flag is set once you've beaten them
 };
 const SAVE_CHARS = (() => {
@@ -38,7 +43,9 @@ const saveText = (dv, off, len) => {
 const MON_ORDERS = ["GAEM", "GAME", "GEAM", "GEMA", "GMAE", "GMEA", "AGEM", "AGME", "AEGM", "AEMG", "AMGE", "AMEG",
   "EGAM", "EGMA", "EAGM", "EAMG", "EMGA", "EMAG", "MGAE", "MGEA", "MAGE", "MAEG", "MEGA", "MEAG"];
 
-function parseMon(dv, o) {
+// A Pokémon in the party (100 bytes) or a box (80 bytes, no level or stats: worked out from
+// its experience later).
+function parseMon(dv, o, inBox = false) {
   const pid = dv.getUint32(o, true), otId = dv.getUint32(o + 4, true);
   if (!pid && !otId) return null;
   const key = (pid ^ otId) >>> 0;
@@ -55,16 +62,38 @@ function parseMon(dv, o) {
   const g = block("G"), a = block("A"), m = block("M");
   const ivs = data.getUint32(m + 4, true);
   if ((ivs >> 30) & 1) return { egg: true, species: data.getUint16(g, true) };
-  return {
+  const mon = {
     species: data.getUint16(g, true),
     item: data.getUint16(g + 2, true),
+    exp: data.getUint32(g + 4, true),
     nickname: saveText(dv, o + 8, 10),
-    level: dv.getUint8(o + 84),
-    hp: dv.getUint16(o + 86, true), maxHp: dv.getUint16(o + 88, true),
     moves: [0, 1, 2, 3].map((k) => data.getUint16(a + k * 2, true)).filter(Boolean),
     ivs: [0, 1, 2, 3, 4, 5].map((k) => (ivs >> (k * 5)) & 31), // HP Atk Def Spe SpA SpD
     shiny: (((otId >>> 16) ^ (otId & 0xffff) ^ (pid >>> 16) ^ (pid & 0xffff)) < 8),
   };
+  if (!inBox) Object.assign(mon, { level: dv.getUint8(o + 84), hp: dv.getUint16(o + 86, true), maxHp: dv.getUint16(o + 88, true) });
+  return mon;
+}
+
+// Experience needed for a level, per growth rate (as in the Pokédex: 0 Medium Fast ... 5 Slow).
+function expForLevel(growth, n) {
+  const n3 = n ** 3;
+  switch (growth) {
+    case 1: return Math.floor(n <= 50 ? n3 * (100 - n) / 50 : n <= 68 ? n3 * (150 - n) / 100 : n <= 98 ? n3 * Math.floor((1911 - 10 * n) / 3) / 500 : n3 * (160 - n) / 100);
+    case 2: return Math.floor(n <= 15 ? n3 * (Math.floor((n + 1) / 3) + 24) / 50 : n <= 36 ? n3 * (n + 14) / 50 : n3 * (Math.floor(n / 2) + 32) / 50);
+    case 3: return Math.floor(1.2 * n3 - 15 * n * n + 100 * n - 140);
+    case 4: return Math.floor(4 * n3 / 5);
+    case 5: return Math.floor(5 * n3 / 4);
+    default: return n3;
+  }
+}
+function levelOf(mon) {
+  if (mon.level) return mon.level;
+  const d = state.dex.find((x) => x.species === mon.species);
+  if (!d || d.growth === undefined) return null;
+  let n = 1;
+  while (n < 100 && expForLevel(d.growth, n + 1) <= mon.exp) n++;
+  return n;
 }
 
 function parseSave(buf) {
@@ -97,7 +126,33 @@ function parseSave(buf) {
     const mon = parseMon(sb1, SAVE.party + i * SAVE.monSize);
     if (mon) party.push(mon);
   }
-  const money = (sb1.getUint32(SAVE.money, true) ^ sb2.getUint32(SAVE.securityKey, true)) >>> 0;
+  const secKey = sb2.getUint32(SAVE.securityKey, true);
+  const money = (sb1.getUint32(SAVE.money, true) ^ secKey) >>> 0;
+  const bag = {};
+  for (const [pocket, [off, slots]] of Object.entries(SAVE.pockets)) {
+    const list = [];
+    for (let i = 0; i < slots; i++) {
+      const id = sb1.getUint16(off + i * 4, true);
+      const qty = sb1.getUint16(off + i * 4 + 2, true) ^ (pocket === "PC" ? 0 : secKey & 0xffff);
+      if (id && id < 400 && qty > 0 && qty < 1000) list.push({ id, qty });
+    }
+    if (list.length) bag[pocket] = list;
+  }
+  // PC boxes, if the save has them (sections 5-13)
+  const boxes = [];
+  if ([5, 6, 7, 8, 9, 10, 11, 12, 13].every((id) => id in secs)) {
+    const pcBytes = new Uint8Array(9 * SAVE.sectionData);
+    for (let i = 5; i <= 13; i++) pcBytes.set(new Uint8Array(buf, secs[i], SAVE.sectionData), (i - 5) * SAVE.sectionData);
+    const pc = new DataView(pcBytes.buffer);
+    for (let b = 0; b < SAVE.boxes; b++) {
+      const mons = [];
+      for (let i = 0; i < SAVE.boxSlots; i++) {
+        const mon = parseMon(pc, 4 + (b * SAVE.boxSlots + i) * SAVE.boxMonSize, true);
+        if (mon) mons.push({ slot: i, ...mon });
+      }
+      boxes.push({ name: saveText(pc, SAVE.boxNames + b * 9, 9) || `BOX ${b + 1}`, mons });
+    }
+  }
   const dexBits = (off) => {
     const out = [];
     for (let no = 1; no <= 386; no++) if (sb2.getUint8(off + ((no - 1) >> 3)) >> ((no - 1) & 7) & 1) out.push(no);
@@ -105,7 +160,7 @@ function parseSave(buf) {
   };
   return {
     name: name || "Player",
-    party, money: money <= 999999 ? money : null,
+    party, money: money <= 999999 ? money : null, bag, boxes,
     gender: sb2.getUint8(SAVE.gender) ? "female" : "male",
     trainerId: sb2.getUint16(SAVE.trainerId, true),
     hours: sb2.getUint16(SAVE.playHours, true), minutes: sb2.getUint8(SAVE.playMinutes),
@@ -160,20 +215,13 @@ function renderSaveCard() {
     <div class="save-facts"><span>${badges.length} badge${badges.length === 1 ? "" : "s"}</span><span>${s.owned.length} caught · ${s.seen.length} seen</span>
       ${s.money !== null && s.money !== undefined ? `<span>₽${s.money.toLocaleString("en")}</span>` : ""}<span>at ${esc(mapName(s.map))}</span></div>
     ${s.party && s.party.length ? `<div class="save-party">${s.party.map(partyMonHtml).join("")}</div>` : ""}
-    <div class="save-actions"><button type="button" data-save="go">Where am I?</button><button type="button" data-save="forget">Forget save</button></div>`;
+    <div class="save-actions"><button type="button" data-save="go">Where am I?</button>${s.bag ? `<button type="button" data-save="view">Boxes &amp; bag</button>` : ""}<button type="button" data-save="forget">Forget</button></div>`;
   card.hidden = false;
 }
 
 function partyMonHtml(p) {
   if (p.egg) return `<span class="party-mon egg" title="An egg">🥚</span>`;
-  const d = state.dex.find((x) => x.species === p.species);
-  const name = d ? d.name : `#${p.species}`;
-  const nick = p.nickname && p.nickname.toLowerCase() !== name.toLowerCase() ? `${p.nickname} (${name})` : name;
-  const moves = p.moves.map((mv) => (state.moveNames && state.moveNames[mv]) || "").filter(Boolean);
-  const tip = `${nick}${p.shiny ? " ✦ shiny" : ""}, Lv ${p.level}, ${p.hp}/${p.maxHp} HP` +
-    `\nIVs ${p.ivs[0]}/${p.ivs[1]}/${p.ivs[2]}/${p.ivs[4]}/${p.ivs[5]}/${p.ivs[3]} (HP/Atk/Def/SpA/SpD/Spe)` +
-    (moves.length ? `\n${moves.join(", ")}` : "");
-  return `<span class="party-mon${p.hp ? "" : " fainted"}" data-dex="${p.species}" title="${esc(tip)}"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><small>${p.level}</small></span>`;
+  return `<span class="party-mon${p.hp ? "" : " fainted"}" data-dex="${p.species}" title="${esc(monTip(p))}"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><small>${p.level}</small></span>`;
 }
 
 // The lead for Repel: the first party Pokémon that isn't an egg and hasn't fainted.
@@ -208,5 +256,53 @@ $("#save-card").addEventListener("click", (e) => {
   const b = e.target.closest("[data-save]");
   if (!b) return;
   if (b.dataset.save === "go") goToPlayer();
+  else if (b.dataset.save === "view") openSaveView();
   else forgetSave();
 });
+
+// ---------- your save in the side panel: party, PC boxes and bag ----------
+function monTip(p) {
+  const d = state.dex.find((x) => x.species === p.species);
+  const name = d ? d.name : `#${p.species}`;
+  const nick = p.nickname && p.nickname.toLowerCase() !== name.toLowerCase() ? `${p.nickname} (${name})` : name;
+  const moves = p.moves.map((mv) => (state.moveNames && state.moveNames[mv]) || "").filter(Boolean);
+  const item = p.item && state.itemNames ? state.itemNames[p.item] : "";
+  return `${nick}${p.shiny ? " ✦ shiny" : ""}, Lv ${levelOf(p) ?? "?"}${p.maxHp ? `, ${p.hp}/${p.maxHp} HP` : ""}${item ? `, holds ${item}` : ""}` +
+    `\nIVs ${p.ivs[0]}/${p.ivs[1]}/${p.ivs[2]}/${p.ivs[4]}/${p.ivs[5]}/${p.ivs[3]} (HP/Atk/Def/SpA/SpD/Spe)` +
+    (moves.length ? `\n${moves.join(", ")}` : "");
+}
+
+function saveViewHtml() {
+  const s = state.save;
+  const name = (sp) => (state.dex.find((x) => x.species === sp) || {}).name || `#${sp}`;
+  const party = (s.party || []).map((p) => p.egg ? `<div class="sv-mon"><span class="party-mon egg">🥚</span><b>Egg</b></div>` : `
+    <div class="sv-mon${p.hp ? "" : " fainted"}" data-dex="${p.species}" title="${esc(monTip(p))}">
+      <img src="${iconUrl(p.species)}" alt="" width="32" height="32">
+      <span><b>${esc(p.nickname || name(p.species))}${p.shiny ? ` <em class="shiny">✦</em>` : ""}</b><small>${esc(name(p.species))} · Lv ${p.level}${p.item && state.itemNames[p.item] ? ` · ${esc(state.itemNames[p.item])}` : ""}</small>
+        <small>${p.moves.map((mv) => esc(state.moveNames[mv] || "")).join(" · ")}</small></span>
+      <span class="sv-hp"><i style="width:${p.maxHp ? Math.round((p.hp / p.maxHp) * 100) : 0}%"></i><small>${p.hp}/${p.maxHp}</small></span>
+    </div>`).join("");
+  const boxes = (s.boxes || []).filter((b) => b.mons.length).map((b) => `
+    <div class="sv-box"><div class="sv-box-head">${esc(b.name)} <small>${b.mons.length}/30</small></div><div class="sv-grid">${
+      Array.from({ length: 30 }, (_, i) => {
+        const p = b.mons.find((m) => m.slot === i);
+        if (!p) return `<span class="sv-slot"></span>`;
+        if (p.egg) return `<span class="sv-slot" title="An egg">🥚</span>`;
+        return `<span class="sv-slot${p.shiny ? " shiny" : ""}" data-dex="${p.species}" title="${esc(monTip(p))}"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><small>${levelOf(p) ?? ""}</small></span>`;
+      }).join("")}</div></div>`).join("");
+  const bag = Object.entries(s.bag || {}).map(([pocket, list]) => `
+    <div class="sv-pocket"><div class="sv-box-head">${esc(pocket === "PC" ? "Items in the PC" : pocket)} <small>${list.length}</small></div>${
+      list.map((it) => `<span class="sv-item"><img src="${itemIconUrl(it.id)}" alt="" width="24" height="24">${esc((state.itemNames && state.itemNames[it.id]) || `Item ${it.id}`)}${it.qty > 1 ? ` <small>×${it.qty}</small>` : ""}</span>`).join("")}</div>`).join("");
+  return `<div class="dex-top"><b>${esc(s.name)}'s save</b><button type="button" class="dex-close" title="Close">×</button></div>
+    <div class="dex-sec">Party</div>${party || `<div class="muted">No Pokémon with you.</div>`}
+    ${boxes ? `<div class="dex-sec">PC boxes</div>${boxes}` : (s.boxes && s.boxes.length ? "" : `<div class="muted">This save has no PC box data.</div>`)}
+    ${bag ? `<div class="dex-sec">Bag</div>${bag}` : ""}`;
+}
+
+function openSaveView() {
+  if (!state.save) return;
+  const panel = $("#dex");
+  panel.innerHTML = saveViewHtml();
+  panel.hidden = false;
+  panel.scrollTop = 0;
+}
