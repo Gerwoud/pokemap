@@ -32,6 +32,7 @@ from trainers import Trainers  # noqa: E402
 from dex import Dex  # noqa: E402
 from events import MapEvents  # noqa: E402
 from npcs import Npcs  # noqa: E402
+from places import find_fly_spots  # noqa: E402
 from terrain import terrain_rgba, tile_info  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -125,6 +126,11 @@ class LoadedRom:
         except Exception as e:  # keep the map viewer working without people and signs
             print(f"NPC data unavailable for {path.name}: {e}")
             self.npcs = None
+        try:
+            self.fly = find_fly_spots(self.rom)
+        except Exception as e:  # keep the map viewer working without fly destinations
+            print(f"Fly destinations unavailable for {path.name}: {e}")
+            self.fly = []
         self.pngs: dict[tuple, bytes | None] = {}  # misc sprite cache: npc, trainer and Pokémon pics
         self.world_by_id = {w.id: w for w in self.worlds}
         self.world_of_map: dict[str, tuple[World, int, int]] = {}
@@ -466,7 +472,7 @@ class Handler(BaseHTTPRequestHandler):
                 for flag, b in sorted(lr.npcs.badges.by_flag.items()):
                     leader = lr.trainers.trainer(b["leader"])["name"] if lr.trainers else ""
                     badges.append({"flag": flag, "badge": b["badge"], "leader": leader})
-            return self.json({"maps": lr.npcs.by_map if lr.npcs else {}, "badges": badges})
+            return self.json({"maps": lr.npcs.by_map if lr.npcs else {}, "badges": badges, "fly": lr.fly})
         if kind == "npcsheet" and len(parts) == 4:
             key = ("sheet", int(parts[3].removesuffix(".png")))
             if key not in lr.pngs:
@@ -484,9 +490,12 @@ class Handler(BaseHTTPRequestHandler):
                 detail = lr.dex.detail(int(parts[3]))
                 return self.json(detail) if detail else self.json({"error": "unknown species"}, 404)
         if kind == "pokepic" and len(parts) == 4 and lr.dex:
-            key = ("poke", int(parts[3].removesuffix(".png")))
+            # /pokepic/{species}.png, or {species}-shiny.png with the shiny palette
+            name = parts[3].removesuffix(".png")
+            shiny = name.endswith("-shiny")
+            key = ("poke", int(name.removesuffix("-shiny")), shiny)
             if key not in lr.pngs:
-                arr = lr.dex.pic_rgba(key[1])
+                arr = lr.dex.pic_rgba(key[1], shiny)
                 lr.pngs[key] = None if arr is None else png_bytes(arr)
             if lr.pngs[key] is None:
                 return self.json({"error": "no image"}, 404)
