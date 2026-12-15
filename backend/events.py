@@ -71,6 +71,8 @@ class MapEvents:
                 x, y = struct.unpack_from("<hh", d, o + 4)
                 if entry and 0 <= x < m.width and 0 <= y < m.height:
                     entry.update(x=x, y=y, gfx=d[o + 1], facing=FACING.get(d[o + 9], ["down"])[0])
+                    if rom.u16(o + 20):
+                        entry["flag"] = rom.u16(o + 20)  # set once it's gone (battled, taken)
                     out.append(entry)
         coords = rom.ptr(ev + 12)
         if coords is not None and d[ev + 2] < 128:

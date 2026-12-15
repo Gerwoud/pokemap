@@ -309,10 +309,10 @@ function drawOverlays(w) {
         ? `<div class="spawn-sprite ghost" style="background-image:url(${iconSheetUrl(ev.mons[0].species)})"></div>`
         : `<img src="/api/${state.rom.id}/npc/${ev.gfx}/${ev.facing}.png" alt="" onload="this.parentNode.style.setProperty('--h',this.naturalHeight)">${bubble}`;
       const mk = L.marker(ll(ex * MT + MT / 2, (ey + 1) * MT), {
-        icon: L.divIcon({ className: `npc event ${ev.kind}`, html, iconSize: [0, 0] }),
+        icon: L.divIcon({ className: `npc event ${ev.kind}${saveFlag(ev.flag) ? " gone" : ""}`, html, iconSize: [0, 0] }),
         riseOnHover: true,
       });
-      mk.bindTooltip(shop ? shopTooltip(ev) : eventTooltip(ev), {
+      mk.bindTooltip((shop ? shopTooltip(ev) : eventTooltip(ev)) + (saveFlag(ev.flag) ? `<div class="save-note">Not there in your save</div>` : ""), {
         direction: "top", offset: [0, -30], className: shop ? "item-tooltip shop-tooltip" : "trainer-tooltip",
       });
       mk.on("click", () => { selectMap(m.key); if (!shop) openDex(ev.mons[0].species); });
@@ -814,10 +814,12 @@ function setFrame(wk, col) {
 function addWalker(m, n) {
   const x = m.x + n.x, y = m.y + n.y;
   const mk = L.marker(ll(x * MT + MT / 2, (y + 1) * MT), {
-    icon: L.divIcon({ className: `npc person${n.hidden ? " maybe" : ""}`, html: `<div class="walker"></div>`, iconSize: [0, 0] }),
+    icon: L.divIcon({ className: `npc person${n.hidden && !state.save ? " maybe" : ""}${saveFlag(n.flag) ? " gone" : ""}`, html: `<div class="walker"></div>`, iconSize: [0, 0] }),
     riseOnHover: true,
   });
-  const note = n.hidden ? `<div class="talk-note">Only here at some points in the story</div>` : "";
+  const note = !n.hidden ? "" : state.save
+    ? (saveFlag(n.flag) ? `<div class="talk-note">Not there in your save</div>` : `<div class="talk-note">There in your save, but not at every point in the story</div>`)
+    : `<div class="talk-note">Only here at some points in the story</div>`;
   mk.bindTooltip(talkHtml(n.texts, note) + givesHtml(n.gives) + tradeHtml(n.trade), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
   mk.on("click", () => selectMap(m.key));
   const wk = { mk, n, m, x, y, facing: n.facing, busy: false, alt: false, size: null,

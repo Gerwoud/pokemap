@@ -158,6 +158,8 @@ class Npcs:
             looks = FACING.get(movement, ["down"])
             npc = {"x": x, "y": y, "gfx": gfx, "facing": looks[0], "texts": texts_of(rom, found),
                    "hidden": rom.u16(o + 20) != 0}
+            if npc["hidden"]:
+                npc["flag"] = rom.u16(o + 20)  # while it's set, this person isn't there
             gives = [{"item": f["item"], "name": self.item_names.get(f["item"], f"Item {f['item']}"), "qty": f["qty"]}
                      for f in found if f["kind"] == "giveitem"]
             if gives:
