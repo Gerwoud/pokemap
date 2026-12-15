@@ -28,8 +28,7 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Search** across maps, Pokémon, trainers and items (including where items are sold).
 
 
-https://github.com/user-attachments/assets/262cf448-57f9-465c-927a-e64d20e54cc1
-
+https://github.com/user-attachments/assets/c0a80f7c-5cac-42ba-9d3e-79aaa642a314
 
 Everything (graphics, names, data) is read from the ROM at runtime; the tables are found by
 scanning for their structure rather than by hardcoded offsets.
