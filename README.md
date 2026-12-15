@@ -44,6 +44,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Terrain and tile inspector**: the "Terrain" toggle tints walls, water and tall grass and
   draws every ledge's jump direction; hovering a tile shows its metatile, behavior, collision
   and elevation. Wild Pokémon also show the items they can be holding.
+- **Fly destinations and shinies**: FLY tags mark where Fly lands in every town, and the Pokédex
+  sprite has a ✦ button for its shiny colours.
 - **Animated tiles**: water, shorelines, waterfalls and fountains move like in the game.
 - **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
   encounter tables, and the Pokédex shows where the other version has a Pokémon.
@@ -127,6 +129,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
   HM obstacles.
 - `backend/obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.
 - `backend/trades.py`: The in-game trade table.
+- `backend/places.py`: Fly destinations (the heal location table).
 - `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
 - `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex).
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.

@@ -30,9 +30,7 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Map extras
 
-- Fly destinations and healing spots from the heal-location table, shown on the overview.
 - Weather and map type from the map header (rain, fog, ash, cave, indoors) as a light overlay.
-- Shiny toggle: swap Pokémon sprites to their shiny palettes, which are in the ROM too.
 - Poster export: render a whole world at full resolution as one big PNG.
 
 ## Sharing and usability

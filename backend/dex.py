@@ -24,6 +24,7 @@ NUM_TMS, NUM_HMS = 50, 8
 MEW = 151  # learns every TM and HM: its compatibility entry has all 58 bits set
 EGG_SPECIES_BASE = 20000  # egg move lists: 20000 + species, then the moves; 0xFFFF ends
 MAX_MOVE = 354
+SHINY_TAG = 500  # shiny palette tags are species + 500
 GEN3_HM_MOVES = [15, 19, 57, 70, 148, 249, 127, 291]  # Cut, Fly, Surf, Strength, Flash, Rock Smash, Waterfall, Dive
 
 # Bulbasaur: 45 HP, 49 Atk, 49 Def, 45 Spe, 65 SpA, 65 SpD, Grass/Poison.
@@ -64,7 +65,7 @@ class Dex:
         self.evolutions = self._find_evolutions(d)
         self.national = self._find_national(d)
         self.entries = self._find_entries(d)
-        self.pics, self.pals = self._find_pic_tables()
+        self.pics, self.pals, self.shiny_pals = self._find_pic_tables()
         self.count = max(species_names, default=0) + 1
         self._pics: dict[int, np.ndarray | None] = {}
         self._detail: dict[int, dict] = {}
@@ -187,22 +188,23 @@ class Dex:
             i = d.find(seed, i + 1)
         return None
 
-    def _find_pic_tables(self) -> tuple[int | None, int | None]:
-        """Pokémon front pics {ptr, u16 0x800, u16 species} and palettes {ptr, u16 species, pad}."""
+    def _find_pic_tables(self) -> tuple[int | None, int | None, int | None]:
+        """Pokémon front pics {ptr, u16 0x800, u16 species}, palettes {ptr, u16 species, pad} and
+        shiny palettes {ptr, u16 species + 500, pad}."""
         rom, d, words = self.rom, self.rom.data, self.rom._words
 
-        def run_length(o: int, pic: bool) -> int:
+        def run_length(o: int, pic: bool, tag: int = 0) -> int:
             n = 0
             while o + n * 8 + 8 <= rom.size:
                 ptr, a, b = struct.unpack_from("<IHH", d, o + n * 8)
                 if not rom.is_ptr(ptr) or d[ptr - ROM_BASE] != 0x10:
                     break
-                if (pic and (a, b) != (0x800, n)) or (not pic and (a, b) != (n, 0)):
+                if (pic and (a, b) != (0x800, n)) or (not pic and (a, b) != (n + tag, 0)):
                     break
                 n += 1
             return n
 
-        pics = pals = None
+        pics = pals = shiny = None
         for i in range(len(words) - 3):
             if not rom.is_ptr(words[i]):
                 continue
@@ -210,9 +212,12 @@ class Dex:
                 pics = i * 4
             if pals is None and words[i + 1] == 0 and words[i + 3] == 1 and run_length(i * 4, False) >= 400:
                 pals = i * 4
-            if pics is not None and pals is not None:
+            if shiny is None and words[i + 1] == SHINY_TAG and words[i + 3] == SHINY_TAG + 1 \
+                    and run_length(i * 4, False, SHINY_TAG) >= 400:
+                shiny = i * 4
+            if pics is not None and pals is not None and shiny is not None:
                 break
-        return pics, pals
+        return pics, pals, shiny
 
     # ---------- lookups ----------
     def type_name(self, t: int) -> str:
@@ -403,18 +408,20 @@ class Dex:
                 out.append({"tm": label, **self.move(mv)})
         return out
 
-    def pic_rgba(self, sp: int) -> np.ndarray | None:
-        if sp in self._pics:
-            return self._pics[sp]
+    def pic_rgba(self, sp: int, shiny: bool = False) -> np.ndarray | None:
+        key = (sp, shiny)
+        if key in self._pics:
+            return self._pics[key]
         img = None
-        if self.pics is not None and self.pals is not None and self.valid(sp):
+        pals = self.shiny_pals if shiny else self.pals
+        if self.pics is not None and pals is not None and self.valid(sp):
             rom = self.rom
-            gp, pp = rom.ptr(self.pics + sp * 8), rom.ptr(self.pals + sp * 8)
+            gp, pp = rom.ptr(self.pics + sp * 8), rom.ptr(pals + sp * 8)
             if gp is not None and pp is not None:
                 try:
                     img = decode_sprite(lz77_decompress(rom.data, gp)[:0x800],
                                         bgr555(lz77_decompress(rom.data, pp)), 64, 64)
                 except (ValueError, IndexError):
                     img = None
-        self._pics[sp] = img
+        self._pics[key] = img
         return img

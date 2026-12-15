@@ -206,6 +206,13 @@ function drawOverlays(w) {
         icon: L.divIcon({ className: `map-label ${major ? "major" : "minor"}`, html: `<span>${esc(m.name)}</span>`, iconSize: [0, 0] }),
       }).addTo(labelsLayer);
     }
+    for (const f of (state.npcs.fly || []).filter((ff) => ff.map === m.key)) {
+      // Where Fly takes you (outside the Pokémon Center).
+      L.marker(ll((m.x + f.x) * MT + MT / 2, (m.y + f.y) * MT + MT / 2), {
+        icon: L.divIcon({ className: "fly-spot", html: `<div title="Fly lands here">FLY</div>`, iconSize: [0, 0] }),
+        interactive: false,
+      }).addTo(labelsLayer);
+    }
     for (const wp of m.warps) {
       // An invisible hotspot on the warp tile. Doors play their real opening animation on
       // hover (tall doors also cover the tile above); other warps light up.
@@ -1103,7 +1110,8 @@ function dexHtml(d) {
   const egg = (d.eggMoves || []).map((m) => moveRow(null, m)).join("");
   return `<div class="dex-top"><button type="button" class="dex-back" title="All Pokémon">☰ All</button>
       <b>#${String(d.no).padStart(3, "0")}</b><button type="button" class="dex-close" title="Close">×</button></div>
-    <div class="dex-head"><img src="${pokePicUrl(d.species)}" alt="" width="96" height="96">
+    <div class="dex-head"><div class="dex-pic"><img src="${pokePicUrl(d.species)}" alt="" width="96" height="96" data-species="${d.species}">
+      <button type="button" class="shiny-btn" title="Show the shiny colours">✦</button></div>
       <div><h3>${esc(d.name)}</h3><small>${esc(d.category || "")} Pokémon</small><div>${d.types.map(typeTag).join("")}</div></div>
       ${catchButton(d.species, caughtSet())}</div>
     ${d.description ? `<p class="dex-desc">${esc(d.description)}</p>` : ""}
@@ -1118,6 +1126,14 @@ function dexHtml(d) {
 }
 
 $("#dex").addEventListener("click", (e) => {
+  const sh = e.target.closest(".shiny-btn");
+  if (sh) {
+    const img = sh.parentNode.querySelector("img");
+    const on = sh.classList.toggle("on");
+    img.src = `/api/${state.rom.id}/pokepic/${img.dataset.species}${on ? "-shiny" : ""}.png`;
+    sh.title = on ? "Show the normal colours" : "Show the shiny colours";
+    return;
+  }
   const ct = e.target.closest("[data-catch]");
   if (ct) return toggleCaught(+ct.dataset.catch);
   if (e.target.closest(".dex-close")) return closeDex();
