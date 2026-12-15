@@ -358,3 +358,28 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
   border: 1px solid #5ad1ff; border-radius: 6px; white-space: nowrap; }
 .missing-tag img { width: 24px; height: 24px; margin: -4px -2px; image-rendering: pixelated; }
 .missing-tag b { color: #5ad1ff; font-size: 11px; margin-left: 4px; }
+
+/* save files */
+.save-load { color: var(--accent); font-size: 12px; cursor: pointer; }
+.save-load:hover { text-decoration: underline; }
+#save-card { margin: 0 12px 8px; padding: 8px 10px; border: 1px solid #3a5a7a; border-radius: 10px;
+  background: linear-gradient(135deg, rgba(60, 110, 160, .25), rgba(30, 40, 55, .6)); font-size: 12px; }
+#save-card[hidden] { display: none; }
+.save-head b { font-size: 15px; margin-right: 6px; }
+.save-head small, .save-facts { color: var(--muted); }
+.save-facts { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 3px 0 6px; }
+.save-actions { display: flex; gap: 6px; }
+.save-actions button { flex: 1; font: 600 11px system-ui, sans-serif; padding: 4px 6px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: #232a35; color: #e6e6e6; }
+.save-actions button:hover { border-color: var(--accent); }
+.save-note { margin: 0 10px 6px; color: #7ddc6a; font-size: 11px; }
+.item-ball.taken { opacity: .35; filter: grayscale(1); }
+.npc.beaten > img { filter: grayscale(.8) brightness(.8); opacity: .7; }
+.tag.beaten { background: #27412a; color: #9be59b; }
+.player-pin .pin { position: absolute; left: 0; bottom: 0; transform: translate(-50%, 0); display: flex; flex-direction: column;
+  align-items: center; pointer-events: auto; animation: pin-bob 1.2s ease-in-out infinite alternate; }
+.player-pin .pin span { background: #e3350d; color: #fff; font: 700 11px system-ui, sans-serif; padding: 2px 6px; border-radius: 6px;
+  border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.5); white-space: nowrap; }
+.player-pin .pin::after { content: ""; width: 0; height: 0; border: 7px solid transparent; border-top: 10px solid #e3350d; margin-top: -1px;
+  filter: drop-shadow(0 2px 1px rgba(0,0,0,.4)); }
+@keyframes pin-bob { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -5px); } }

@@ -5,10 +5,8 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Your own playthrough
 
-- Load a save file (.sav) next to the ROM: show where you're standing, which items you've
-  already picked up and which trainers you've beaten (both are event flags we already know),
-  and grey them out on the map. The save never leaves the browser.
-- Read the Pokédex checklist from the save file instead of ticking it off by hand.
+- More from the save file: your party and PC boxes (they're encrypted per Pokémon), money,
+  and which story events are done (people who've left, Snorlax gone).
 - Nuzlocke mode: mark the first encounter of each area as caught/fainted/missed, kept in
   local storage, with a list of which areas are still open.
 

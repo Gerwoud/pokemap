@@ -439,7 +439,12 @@ class Handler(BaseHTTPRequestHandler):
                 lr.pngs[key] = png_bytes(arr)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
         if kind == "npcs" and len(parts) == 3:
-            return self.json({"maps": lr.npcs.by_map if lr.npcs else {}})
+            badges = []
+            if lr.npcs and lr.npcs.badges:
+                for flag, b in sorted(lr.npcs.badges.by_flag.items()):
+                    leader = lr.trainers.trainer(b["leader"])["name"] if lr.trainers else ""
+                    badges.append({"flag": flag, "badge": b["badge"], "leader": leader})
+            return self.json({"maps": lr.npcs.by_map if lr.npcs else {}, "badges": badges})
         if kind == "npcsheet" and len(parts) == 4:
             key = ("sheet", int(parts[3].removesuffix(".png")))
             if key not in lr.pngs:
