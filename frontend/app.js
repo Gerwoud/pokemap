@@ -17,6 +17,8 @@ const state = {
   items: { maps: {} },             // ground and hidden items of the current ROM
   trainers: { maps: {} },          // trainers standing on maps
   events: { maps: {} },            // static/gift Pokémon and shops on maps
+  npcs: { maps: {} },              // regular people and signs on maps
+  otherEnc: null,                  // the other version's encounters (FireRed <-> LeafGreen), if loaded
   dex: [],                         // Pokédex index: [{species, no, name, types}]
   dexCache: new Map(),             // species -> full Pokédex entry
 };
@@ -40,6 +42,8 @@ const itemsLayer = L.layerGroup();
 const hiddenItemsLayer = L.layerGroup();
 const trainersLayer = L.layerGroup();
 const specialsLayer = L.layerGroup();
+const npcsLayer = L.layerGroup();
+const signsLayer = L.layerGroup();
 const shopsLayer = L.layerGroup();
 const sightLayer = L.layerGroup().addTo(map);
 const highlightLayer = L.layerGroup().addTo(map);
@@ -65,6 +69,49 @@ const GridLayer = L.GridLayer.extend({
   },
 });
 const gridLayer = new GridLayer({ minZoom: -6, maxZoom: 3, zIndex: 5 });
+
+// ---------- map tiles ----------
+// Tiles are drawn on canvases. At zoom 0 and closer the server sends animated tiles (water,
+// waterfalls, ...) as a vertical strip of frames; one shared clock picks the frame for all of
+// them, so neighbouring tiles stay in step.
+const animTiles = new Set();
+let animStep = 0;
+
+function drawTileFrame(c) {
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, 256, 256);
+  g.drawImage(c._img, 0, (animStep % c._frames) * 256, 256, 256, 0, 0, 256, 256);
+}
+
+const MapTileLayer = L.GridLayer.extend({
+  createTile(coords, done) {
+    const c = document.createElement("canvas");
+    c.width = c.height = 256;
+    const animate = $("#opt-anim").checked && coords.z >= 0;
+    const img = new Image();
+    img.onload = () => {
+      c._img = img;
+      c._frames = Math.max(1, Math.round(img.naturalHeight / 256));
+      drawTileFrame(c);
+      if (c._frames > 1) animTiles.add(c);
+      done(null, c);
+    };
+    img.onerror = () => done(null, c);
+    img.src = `/api/${state.rom.id}/${animate ? "atiles" : "tiles"}/${encodeURIComponent(this.options.world)}/${coords.z}/${coords.x}/${coords.y}.png`;
+    return c;
+  },
+});
+
+let animTimer = null;
+function startAnimClock(ms) {
+  clearInterval(animTimer);
+  animTimer = setInterval(() => {
+    if (document.hidden || !animTiles.size) return;
+    animStep++;
+    for (const c of animTiles) drawTileFrame(c);
+  }, ms);
+}
 
 // ---------- data ----------
 async function api(path) {
@@ -92,10 +139,13 @@ async function openWorld(id, view = {}) {
   const bounds = L.latLngBounds(ll(0, H), ll(W, 0));
 
   if (tileLayer) map.removeLayer(tileLayer);
-  tileLayer = L.tileLayer(`/api/${state.rom.id}/tiles/${encodeURIComponent(w.id)}/{z}/{x}/{y}.png`, {
-    tileSize: 256, minZoom: -6, maxZoom: 3, minNativeZoom: w.minZoom, maxNativeZoom: w.maxZoom,
+  animTiles.clear();
+  tileLayer = new MapTileLayer({
+    world: w.id, tileSize: 256, minZoom: -6, maxZoom: 3, minNativeZoom: w.minZoom, maxNativeZoom: w.maxZoom,
     noWrap: true, bounds, keepBuffer: 4,
   }).addTo(map);
+  tileLayer.on("tileunload", (e) => animTiles.delete(e.tile));
+  startAnimClock(w.animStepMs || 267);
 
   map.setMaxBounds(bounds.pad(0.5));
   const fit = map.getBoundsZoom(bounds, false, L.point(40, 40));
@@ -128,6 +178,10 @@ function drawOverlays(w) {
   trainersLayer.clearLayers();
   specialsLayer.clearLayers();
   shopsLayer.clearLayers();
+  npcsLayer.clearLayers();
+  signsLayer.clearLayers();
+  walkers.length = 0;
+  occupied.clear();
   sightLayer.clearLayers();
   highlightLayer.clearLayers();
   const multi = w.maps.length > 1;
@@ -196,17 +250,21 @@ function drawOverlays(w) {
     }
     for (const t of state.trainers.maps[m.key] || []) {
       const tx = m.x + t.x, ty = m.y + t.y;
-      // Feet on the tile: anchor the sprite's bottom-centre at the tile's bottom edge.
+      // Feet on the tile: anchor the sprite's bottom-centre at the tile's bottom edge. A battle
+      // started by a trigger tile with nobody to show gets a "!" on that tile.
+      const html = t.gfx === null
+        ? `<div class="trigger-mark">!</div>`
+        : `<img src="/api/${state.rom.id}/npc/${t.gfx}/${t.facing}.png" alt="">`;
       const mk = L.marker(ll(tx * MT + MT / 2, (ty + 1) * MT), {
-        icon: L.divIcon({
-          className: "npc",
-          html: `<img src="/api/${state.rom.id}/npc/${t.gfx}/${t.facing}.png" alt="">`,
-          iconSize: [0, 0],
-        }),
+        icon: L.divIcon({ className: "npc", html, iconSize: [0, 0] }),
         riseOnHover: true,
       });
-      mk.bindTooltip(trainerTooltip(t), { direction: "top", offset: [0, -30], className: "trainer-tooltip" });
-      mk.on("mouseover", () => showSight(t, tx, ty));
+      // Several teams make a tall tooltip: open it beside the trainer so it stays on screen.
+      const tall = (t.variants && t.variants.length > 2) || (t.rematches && t.rematches.length > 1);
+      mk.bindTooltip(trainerTooltip(t), tall
+        ? { direction: "right", offset: [14, -16], className: "trainer-tooltip" }
+        : { direction: "top", offset: [0, -30], className: "trainer-tooltip" });
+      mk.on("mouseover", () => showSight(t, tx, ty, m));
       mk.on("mouseout", () => sightLayer.clearLayers());
       mk.on("click", () => selectMap(m.key));
       mk.addTo(trainersLayer);
@@ -231,6 +289,17 @@ function drawOverlays(w) {
       mk.on("click", () => { selectMap(m.key); if (!shop) openDex(ev.mons[0].species); });
       mk.addTo(shop ? shopsLayer : specialsLayer);
     }
+    const people = state.npcs.maps[m.key] || { npcs: [], signs: [] };
+    for (const n of people.npcs) addWalker(m, n);
+    for (const sg of people.signs) {
+      const mk = L.marker(ll((m.x + sg.x) * MT + MT / 2, (m.y + sg.y) * MT), {
+        icon: L.divIcon({ className: "sign-icon", html: `<div class="sign-spot"></div>`, iconSize: [0, 0] }),
+        riseOnHover: true,
+      });
+      mk.bindTooltip(talkHtml(sg.texts), { direction: "top", offset: [0, -2], className: "talk-tooltip" });
+      mk.on("click", () => selectMap(m.key));
+      mk.addTo(signsLayer);
+    }
   }
 }
 
@@ -243,8 +312,14 @@ function animateDoor(marker, open) {
 
 // Tiles a trainer can spot you on, for each direction they look in.
 const STEP = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
-function showSight(t, tx, ty) {
+function showSight(t, tx, ty, m) {
   sightLayer.clearLayers();
+  if (t.trigger && m) {
+    const [gx, gy] = [m.x + t.trigger[0], m.y + t.trigger[1]];
+    L.rectangle(L.latLngBounds(ll(gx * MT, (gy + 1) * MT), ll((gx + 1) * MT, gy * MT)), {
+      color: "#f2c94c", weight: 2, dashArray: "3 3", fillColor: "#f2c94c", fillOpacity: 0.25, interactive: false,
+    }).addTo(sightLayer);
+  }
   if (!t.sight) return;
   for (const dir of t.looks) {
     const [dx, dy] = STEP[dir];
@@ -326,7 +401,7 @@ function encounterHtml(key) {
       ${meth.mons.map((m) => `
         <div class="mon" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
           <img src="${iconUrl(m.species)}" alt="" width="32" height="32">
-          <span class="mon-name">${esc(m.name)}</span>
+          <span class="mon-name">${esc(m.name)}${exclusiveTag(m.species)}</span>
           <span class="mon-lv">${lv(m)}</span>
           <span class="mon-pct"><i style="width:${m.chance}%"></i><b>${m.chance}%</b></span>
         </div>`).join("")}
@@ -467,28 +542,161 @@ function itemRow(key, it, place) {
     ${it.hidden ? `<small class="tag">Hidden</small>` : ""}</div>`;
 }
 
+// ---------- people and signs ----------
+// What someone says, as the game's text boxes.
+function talkHtml(texts, extra = "") {
+  const boxes = texts.length
+    ? texts.map((t) => `<div class="talk-box">${esc(t).replace(/\n\n/g, "<br><br>")}</div>`).join("")
+    : `<div class="talk-box muted">…</div>`;
+  return `<div class="talk">${extra}${boxes}</div>`;
+}
+
+const sheetUrl = (gfx) => `/api/${state.rom.id}/npcsheet/${gfx}.png`;
+const sheetSizes = new Map(); // gfx -> Promise<{w, h}> of one frame
+function sheetSize(gfx) {
+  if (!sheetSizes.has(gfx)) {
+    sheetSizes.set(gfx, new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve({ w: img.naturalWidth / 3, h: img.naturalHeight / 4 });
+      img.onerror = () => resolve(null);
+      img.src = sheetUrl(gfx);
+    }));
+  }
+  return sheetSizes.get(gfx);
+}
+
+const ROW = { down: 0, up: 1, left: 2, right: 3 };
+const DIRS = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
+const walkers = []; // people on the current world: {mk, el, n, m, x, y, facing, busy, alt}
+const occupied = new Set(); // "x,y" world tiles taken by people
+
+function setFrame(wk, col) {
+  if (!wk.size) return;
+  wk.el.style.backgroundPosition = `-${col * wk.size.w}px -${ROW[wk.facing] * wk.size.h}px`;
+}
+
+function addWalker(m, n) {
+  const x = m.x + n.x, y = m.y + n.y;
+  const mk = L.marker(ll(x * MT + MT / 2, (y + 1) * MT), {
+    icon: L.divIcon({ className: `npc person${n.hidden ? " maybe" : ""}`, html: `<div class="walker"></div>`, iconSize: [0, 0] }),
+    riseOnHover: true,
+  });
+  const note = n.hidden ? `<div class="talk-note">Only here at some points in the story</div>` : "";
+  mk.bindTooltip(talkHtml(n.texts, note), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
+  mk.on("click", () => selectMap(m.key));
+  const wk = { mk, n, m, x, y, facing: n.facing, busy: false, alt: false, size: null,
+    tiles: n.tiles ? new Set(n.tiles.map(([tx, ty]) => `${m.x + tx},${m.y + ty}`)) : null };
+  mk.on("add", () => {
+    wk.el = mk.getElement().querySelector(".walker");
+    sheetSize(n.gfx).then((size) => {
+      if (!size || !wk.el) return;
+      wk.size = size;
+      Object.assign(wk.el.style, { width: `${size.w}px`, height: `${size.h}px`, backgroundImage: `url(${sheetUrl(n.gfx)})` });
+      setFrame(wk, 0);
+    });
+  });
+  occupied.add(`${x},${y}`);
+  walkers.push(wk);
+  mk.addTo(npcsLayer);
+}
+
+// People wander and look around like in the game: one step is 16 frames (~267 ms).
+const STEP_MS = 267;
+function stepWalker(wk) {
+  const options = Object.entries(DIRS).filter(([, [dx, dy]]) => {
+    const k = `${wk.x + dx},${wk.y + dy}`;
+    return wk.tiles.has(k) && !occupied.has(k);
+  });
+  if (!options.length) return;
+  const [dir, [dx, dy]] = options[Math.floor(Math.random() * options.length)];
+  wk.facing = dir;
+  occupied.delete(`${wk.x},${wk.y}`);
+  wk.x += dx; wk.y += dy;
+  occupied.add(`${wk.x},${wk.y}`);
+  wk.busy = true;
+  wk.alt = !wk.alt;
+  setFrame(wk, wk.alt ? 1 : 2);
+  const icon = wk.mk.getElement();
+  icon.classList.add("walking");
+  wk.mk.setLatLng(ll(wk.x * MT + MT / 2, (wk.y + 1) * MT));
+  setTimeout(() => setFrame(wk, 0), STEP_MS / 2);
+  setTimeout(() => { icon.classList.remove("walking"); wk.busy = false; }, STEP_MS);
+}
+
+setInterval(() => {
+  if (document.hidden || !$("#opt-anim").checked || !map.hasLayer(npcsLayer)) return;
+  const view = map.getBounds().pad(0.2);
+  for (const wk of walkers) {
+    if (wk.busy || !wk.el || !view.contains(wk.mk.getLatLng())) continue;
+    if (wk.n.move === "wander" && Math.random() < 0.08) stepWalker(wk);
+    else if (wk.n.move === "look" && Math.random() < 0.04) {
+      const looks = wk.n.looks;
+      wk.facing = looks[Math.floor(Math.random() * looks.length)];
+      setFrame(wk, 0);
+    } else if (wk.n.move === "wander" && Math.random() < 0.03) {
+      wk.facing = Object.keys(DIRS)[Math.floor(Math.random() * 4)];
+      setFrame(wk, 0);
+    }
+  }
+}, 250);
+
+// ---------- FireRed vs LeafGreen ----------
+// Species met in the wild anywhere in an encounter set.
+function wildSpecies(enc) {
+  const out = new Set();
+  for (const e of Object.values(enc.maps)) for (const meth of e.methods) for (const m of meth.mons) out.add(m.species);
+  return out;
+}
+
+let exclusive = { mine: new Set(), theirs: new Set(), other: null };
+function computeExclusives() {
+  exclusive = { mine: new Set(), theirs: new Set(), other: null };
+  if (!state.otherEnc) return;
+  const mine = wildSpecies(state.enc), theirs = wildSpecies(state.otherEnc);
+  for (const sp of mine) if (!theirs.has(sp)) exclusive.mine.add(sp);
+  for (const sp of theirs) if (!mine.has(sp)) exclusive.theirs.add(sp);
+  exclusive.other = state.roms.find((r) => r.id === state.rom.counterpart);
+}
+const exclusiveTag = (sp) => (exclusive.mine.has(sp) ? `<span class="tag excl" title="Not in the wild in ${esc(exclusive.other.game)}">${esc(state.rom.game)} only</span>` : "");
+
 // ---------- trainers ----------
 const trainerTitle = (t) => (t.class && t.class !== t.name ? `${t.class} ${t.name}` : t.name);
 
-function trainerTooltip(t) {
-  const party = t.party.map((p) => `
+function partyHtml(party) {
+  return party.map((p) => `
     <div class="tr-mon"><img src="${iconUrl(p.species)}" alt="" width="32" height="32">
       <span><b>${esc(p.name)}</b>${p.item ? ` <small>@ ${esc(p.item)}</small>` : ""}
       ${p.moves ? `<small class="moves">${p.moves.map(esc).join(" · ")}</small>` : ""}</span>
       <span class="lv">Lv ${p.level}</span></div>`).join("");
+}
+
+// One line per team: icons with levels underneath.
+function teamStrip(label, party) {
+  return `<div class="team"><small>${esc(label)}</small><div class="team-mons">${party.map((p) => `
+    <span title="${esc(p.name)}"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><i>${p.level}</i></span>`).join("")}</div></div>`;
+}
+
+function trainerTooltip(t) {
+  const teams = t.variants;
+  const body = teams
+    ? teams.map((v) => teamStrip(v.label, v.party)).join("")
+    : partyHtml(t.party);
+  const rematches = (t.rematches || []).map((r, i) => teamStrip(`VS Seeker rematch ${i + 1}`, r.party)).join("");
   return `<div class="tr-tip">
     <div class="tr-head"><img src="/api/${state.rom.id}/trainerpic/${t.pic}.png" alt="" width="64" height="64">
       <div><small>${esc(t.class)}</small><b>${esc(t.name)}</b>
-        <div>${t.double ? `<span class="tag">Double battle</span>` : ""}${t.sight ? `<span class="tag sight">Sight ${t.sight}</span>` : ""}</div>
+        <div>${t.double ? `<span class="tag">Double battle</span>` : ""}${t.sight ? `<span class="tag sight">Sight ${t.sight}</span>` : ""}${t.trigger ? `<span class="tag">Starts on the marked tile</span>` : ""}</div>
         ${t.items.length ? `<small>Uses ${t.items.map(esc).join(", ")}</small>` : ""}</div></div>
-    <div class="tr-party">${party}</div></div>`;
+    ${t.intro ? `<p class="tr-quote">“${esc(t.intro)}”</p>` : ""}
+    <div class="tr-party">${body}</div>
+    ${rematches ? `<div class="tr-rematch">${rematches}</div>` : ""}</div>`;
 }
 
 function trainerRow(key, t, place) {
   const lvs = t.party.map((p) => p.level);
   const lv = Math.min(...lvs) === Math.max(...lvs) ? `Lv ${lvs[0]}` : `Lv ${Math.min(...lvs)}–${Math.max(...lvs)}`;
   return `<div class="item-row trainer-row" data-item-map="${esc(key)}" data-x="${t.x}" data-y="${t.y}">
-    <img src="/api/${state.rom.id}/npc/${t.gfx}/down.png" alt="" class="npc-mini">
+    ${t.gfx === null ? `<span class="npc-mini trigger-mini">!</span>` : `<img src="/api/${state.rom.id}/npc/${t.gfx}/down.png" alt="" class="npc-mini">`}
     <span>${esc(place || trainerTitle(t))}</span>
     <small>${t.party.length}× · ${lv}</small></div>`;
 }
@@ -610,6 +818,17 @@ function dexHtml(d) {
   const where = wild.length || specials.length
     ? specials.map(specialRow).join("") + wild.map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("")
     : `<div class="muted">Not found in the wild in this game: evolve, breed or trade for it.</div>`;
+  let version = "";
+  if (exclusive.other && exclusive.mine.has(d.species)) {
+    version = `<div class="dex-version">Only in the wild in ${esc(state.rom.game)}, not in ${esc(exclusive.other.game)}.</div>`;
+  } else if (exclusive.other && exclusive.theirs.has(d.species)) {
+    const there = [];
+    for (const [key, e] of Object.entries(state.otherEnc.maps)) {
+      for (const meth of e.methods) for (const m of meth.mons) if (m.species === d.species) there.push({ key, label: meth.label, ...m });
+    }
+    version = `<div class="dex-version">${esc(exclusive.other.game)} exclusive. There it's found at:</div>` +
+      there.sort((a, b) => b.chance - a.chance).map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("");
+  }
   const facts = [
     ["Height", `${d.height ?? "?"} m`], ["Weight", `${d.weight ?? "?"} kg`],
     ["Abilities", d.abilities.join(" / ") || "—"], ["Gender", d.gender],
@@ -628,7 +847,7 @@ function dexHtml(d) {
     <div class="dex-sec">Base stats <small>total ${total}</small></div><div class="stats">${stats}</div>
     <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === "string" && v.includes("<") ? v : esc(v)}</dd>`).join("")}</dl>
     ${chain}
-    <div class="dex-sec">Where to find</div><div class="dex-where">${where}</div>
+    <div class="dex-sec">Where to find</div><div class="dex-where">${where}${version}</div>
     <div class="dex-sec">Level-up moves</div>
     <table class="moves"><thead><tr><th>Lv</th><th>Move</th><th>Type</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody>${moves}</tbody></table>`;
 }
@@ -757,7 +976,7 @@ function updateZoomClasses() {
   if (showWarps && !map.hasLayer(warpsLayer)) warpsLayer.addTo(map);
   if (!showWarps && map.hasLayer(warpsLayer)) map.removeLayer(warpsLayer);
   for (const [layer, opt] of [[itemsLayer, "#opt-items"], [hiddenItemsLayer, "#opt-hidden"], [trainersLayer, "#opt-trainers"],
-    [specialsLayer, "#opt-specials"], [shopsLayer, "#opt-shops"]]) {
+    [specialsLayer, "#opt-specials"], [shopsLayer, "#opt-shops"], [npcsLayer, "#opt-npcs"], [signsLayer, "#opt-signs"]]) {
     const show = $(opt).checked && z >= -2;
     if (show && !map.hasLayer(layer)) layer.addTo(map);
     if (!show && map.hasLayer(layer)) map.removeLayer(layer);
@@ -782,6 +1001,9 @@ $("#opt-hidden").addEventListener("change", updateZoomClasses);
 $("#opt-trainers").addEventListener("change", updateZoomClasses);
 $("#opt-specials").addEventListener("change", updateZoomClasses);
 $("#opt-shops").addEventListener("change", updateZoomClasses);
+$("#opt-npcs").addEventListener("change", updateZoomClasses);
+$("#opt-signs").addEventListener("change", updateZoomClasses);
+$("#opt-anim").addEventListener("change", () => { animTiles.clear(); if (tileLayer) tileLayer.redraw(); });
 $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.addTo(map) : map.removeLayer(gridLayer));
 
 // ---------- URL hash: #rom/world/zoom/x/y ----------
@@ -823,6 +1045,21 @@ async function selectRom(id, view = {}) {
   } catch {
     state.events = { maps: {} };
   }
+  try {
+    state.npcs = await api(`/api/${state.rom.id}/npcs`);
+  } catch {
+    state.npcs = { maps: {} };
+  }
+  state.otherEnc = null;
+  if (state.rom.counterpart) {
+    try {
+      state.otherEnc = await api(`/api/${state.rom.counterpart}/encounters`);
+    } catch {
+      state.otherEnc = null;
+    }
+  }
+  computeExclusives();
+  sheetSizes.clear();
   try {
     state.dex = (await api(`/api/${state.rom.id}/dex`)).species;
   } catch {

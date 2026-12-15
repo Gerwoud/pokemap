@@ -11,30 +11,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 - A "what can I reach" filter: pick badges/HMs you have and grey out areas you can't get to
   yet, by flood-filling the walkable tiles and stopping at obstacles you can't pass.
 
-## Signs and NPC dialogue
-
-- Show what signs and people say on hover. Signs are bg events with a script; people are
-  object events. Their `msgbox`/`message` commands point at text the decoder can already read.
-- Hidden hints, trivia and the regular NPCs themselves (currently only trainers, item balls
-  and special Pokémon are drawn).
-
-## Rival and rematch teams
-
-- The rival's team for each starter choice. Rival battles start from coordinate events (step
-  on a tile) rather than from a person on the map, so those triggers need to be read too.
-- VS Seeker rematch teams: the later trainer-table entries for each trainer.
-
-## FireRed vs LeafGreen side by side
-
-- Load both ROMs and highlight version exclusives in encounter tables and the Pokédex panel
-  ("Ekans here in FireRed, Sandshrew in LeafGreen"). Multiple ROMs already load; they just
-  need to be compared.
-
-## Visual polish
-
-- Animated tiles: water, flowers, waterfalls (tileset callbacks swap tile graphics).
-- Regular NPCs walking around with their movement types.
-
 ## Nerdy tools
 
 - Terrain overlay: walkable tiles, ledges with their jump direction, surfable water, elevation.

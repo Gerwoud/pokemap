@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import struct
-from collections import deque
+from collections import OrderedDict, deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -13,14 +13,19 @@ from rom import (DIR_EAST, DIR_NORTH, DIR_SOUTH, DIR_WEST, NUM_METATILES_IN_PRIM
 
 NUM_TILES_TOTAL = 1024
 NUM_METATILES_TOTAL = 1024
+STEP_CACHE_SIZE = 48
 
 
 class Renderer:
     def __init__(self, rom: Rom):
         self.rom = rom
         self._tiles_cache: dict[int, np.ndarray] = {}
-        self._metatile_cache: dict[tuple[int, int], np.ndarray] = {}
+        self._metatile_cache: dict[tuple, np.ndarray] = {}
         self._map_cache: dict[str, np.ndarray] = {}
+        self._entries_cache: dict[tuple[int, int], np.ndarray] = {}
+        self._anim_cache: dict[tuple[int, int], list] = {}
+        self._step_cache: OrderedDict[tuple, np.ndarray] = OrderedDict()  # animated metatile sets
+        self.anims = None  # TileAnims, set by the server when tile animations are available
 
     # ---------- primitives ----------
     def _palettes(self, ptr: int, first: int, count: int) -> np.ndarray:
@@ -59,20 +64,13 @@ class Renderer:
             s_ts.palettes_ptr, NUM_PALS_IN_PRIMARY, NUM_PALS_TOTAL - NUM_PALS_IN_PRIMARY)
         return pals
 
-    def metatiles(self, primary: int, secondary: int) -> np.ndarray:
-        """Return (1024, 16, 16, 3) RGB images of every metatile for a tileset pair."""
+    def _entries(self, primary: int, secondary: int) -> np.ndarray:
+        """(1024, 8) metatile entries: tile index, flips and palette of each 8x8 quarter."""
         key = (primary, secondary)
-        cached = self._metatile_cache.get(key)
-        if cached is not None:
-            return cached
+        if key in self._entries_cache:
+            return self._entries_cache[key]
         rom = self.rom
         p_ts, s_ts = rom.tileset(primary), rom.tileset(secondary)
-
-        tiles = np.concatenate([
-            self._tiles(primary, NUM_TILES_IN_PRIMARY),
-            self._tiles(secondary, NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY),
-        ])
-        pals = self.map_palettes(primary, secondary)
 
         def entries(ptr: int, count: int) -> np.ndarray:
             count = min(count, (rom.size - ptr) // 16)
@@ -85,6 +83,46 @@ class Renderer:
         se = entries(s_ts.metatiles_ptr, NUM_METATILES_TOTAL - NUM_METATILES_IN_PRIMARY)
         e[: len(pe)] = pe
         e[NUM_METATILES_IN_PRIMARY: NUM_METATILES_IN_PRIMARY + len(se)] = se
+        self._entries_cache[key] = e
+        return e
+
+    def anim_masks(self, primary: int, secondary: int) -> list:
+        """[(TileAnim, bool mask over the 1024 metatiles that show its tiles)] for a tileset pair."""
+        key = (primary, secondary)
+        if key not in self._anim_cache:
+            out = []
+            if self.anims is not None:
+                tile_idx = self._entries(primary, secondary) & 0x3FF
+                for a in self.anims.for_pair(primary, secondary):
+                    used = ((tile_idx >= a.dest) & (tile_idx < a.dest + a.count)).any(axis=1)
+                    if used.any():
+                        out.append((a, used))
+            self._anim_cache[key] = out
+        return self._anim_cache[key]
+
+    def metatiles(self, primary: int, secondary: int, step: int | None = None) -> np.ndarray:
+        """Return (1024, 16, 16, 3) RGB images of every metatile for a tileset pair, optionally
+        with animated tiles at animation step `step`."""
+        anims = self.anim_masks(primary, secondary) if step is not None else []
+        key = (primary, secondary, step if anims else None)
+        cache = self._step_cache if anims else self._metatile_cache
+        cached = cache.get(key)
+        if cached is not None:
+            if anims:
+                cache.move_to_end(key)
+            return cached
+
+        tiles = np.concatenate([
+            self._tiles(primary, NUM_TILES_IN_PRIMARY),
+            self._tiles(secondary, NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY),
+        ])
+        if anims:
+            tiles = tiles.copy()
+            for a, _mask in anims:
+                n = min(a.count, NUM_TILES_TOTAL - a.dest)
+                tiles[a.dest:a.dest + n] = self.anims.tiles_for_step(a, step)[:n]
+        pals = self.map_palettes(primary, secondary)
+        e = self._entries(primary, secondary)
 
         tile_idx = e & 0x3FF
         hflip = (e >> 10) & 1
@@ -106,7 +144,9 @@ class Renderer:
                 ys, xs = (q // 2) * 8, (q % 2) * 8
                 region = out[:, ys:ys + 8, xs:xs + 8]
                 np.copyto(region, colors[:, k], where=opaque[:, k][..., None])
-        self._metatile_cache[key] = out
+        cache[key] = out
+        if anims and len(cache) > STEP_CACHE_SIZE:  # ~0.8 MB each
+            cache.popitem(last=False)
         return out
 
     def render_map(self, m: MapInfo) -> np.ndarray:
