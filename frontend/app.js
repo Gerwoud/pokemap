@@ -1362,6 +1362,34 @@ function applyLayerOpts(h) {
   }
 }
 for (const o of LAYER_OPTS) o.el.addEventListener("change", () => writeHash());
+// ---------- phones ----------
+// On narrow screens the sidebar is a drawer and the layers panel folds away behind a button.
+const narrow = () => window.matchMedia("(max-width: 760px)").matches;
+$("#menu-btn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+$("#layers-btn").addEventListener("click", () => document.body.classList.toggle("layers-open"));
+map.on("click dragstart", () => { if (narrow()) document.body.classList.remove("sidebar-open", "layers-open"); });
+// A tapped tooltip near the edge would be cut off: nudge the map so it fits on screen.
+map.on("tooltipopen", (e) => {
+  if (!narrow()) return;
+  requestAnimationFrame(() => {
+    const el = e.tooltip.getElement();
+    if (!el) return;
+    const r = el.getBoundingClientRect(), box = map.getContainer().getBoundingClientRect();
+    const pad = 8;
+    let dx = 0, dy = 0;
+    if (r.left < box.left + pad) dx = r.left - box.left - pad;
+    else if (r.right > box.right - pad) dx = Math.min(r.right - box.right + pad, r.left - box.left - pad);
+    if (r.top < box.top + pad) dy = r.top - box.top - pad;
+    if (dx || dy) map.panBy([dx, dy], { animate: true, duration: 0.25, noMoveStart: true });
+  });
+});
+$("#world-list").addEventListener("click", (e) => {
+  // Picking a place in the list shows it: close the drawer so the map is visible.
+  if (narrow() && e.target.closest("[data-world], [data-map], [data-item-map], [data-world-id]")) {
+    setTimeout(() => document.body.classList.remove("sidebar-open"), 50);
+  }
+});
+
 $("#share").addEventListener("click", async (e) => {
   e.preventDefault();
   writeHash();
