@@ -317,6 +317,13 @@ class Dex:
         text = re.sub(r"(?<=\w)- (?=[a-z])", "-", " ".join(text.split()))
         return text.replace("POKéMON", "Pokémon")
 
+    def held_items(self, sp: int) -> list[dict]:
+        """Items a wild one can be holding, with their chance."""
+        if not self.valid(sp) or self.stats is None:
+            return []
+        o = self.stats + sp * STATS_SIZE
+        return self._held_items(self.rom.u16(o + 12), self.rom.u16(o + 14))
+
     def _held_items(self, common: int, rare: int) -> list[dict]:
         """Wild held items: the first slot is 50%, the second 5%; the same item twice is 100%."""
         name = lambda i: self.item_names.get(i, f"Item {i}")

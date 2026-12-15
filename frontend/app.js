@@ -52,6 +52,7 @@ const highlightLayer = L.layerGroup().addTo(map);
 const heatLayer = L.layerGroup().addTo(map);
 const allSightLayer = L.layerGroup().addTo(map);
 const missingLayer = L.layerGroup().addTo(map);
+const terrainLayer = L.layerGroup().addTo(map);
 
 const GridLayer = L.GridLayer.extend({
   createTile(coords) {
@@ -237,7 +238,7 @@ function drawOverlays(w) {
       const odds = sp.rods
         ? sp.rods.map((r) => `${esc(r.label)} · ${r.chance}% · ${lv(r)}`).join("<br>")
         : `${esc(sp.label)} · ${sp.chance}% · ${lv(sp)}`;
-      mk.bindTooltip(`<b>${esc(sp.name)}</b><br>${odds}`, { direction: "top", offset: [0, -28] });
+      mk.bindTooltip(`<b>${esc(sp.name)}</b><br>${odds}${heldLine(sp.species)}`, { direction: "top", offset: [0, -28] });
       mk.on("click", () => { selectMap(sp.map); openDex(sp.species); });
       mk.addTo(spawnsLayer);
     }
@@ -324,6 +325,7 @@ function drawOverlays(w) {
   drawHeat(w);
   drawAllSight(w);
   drawMissing(w);
+  drawTerrain(w);
   drawPlayer(w);
 }
 
@@ -489,6 +491,14 @@ $("#details").addEventListener("click", (e) => {
 // ---------- wild encounters ----------
 const iconUrl = (sp) => `/api/${state.rom.id}/icon/${sp}.png`;
 const iconSheetUrl = (sp) => `/api/${state.rom.id}/iconsheet/${sp}.png`;
+// "Holds Stick (50%)" for wild Pokémon that can carry an item.
+function heldLine(sp, small = false) {
+  const held = state.enc.held && state.enc.held[sp];
+  if (!held) return "";
+  const text = `Holds ${held.map((h) => `${h.name} (${h.chance}%)`).join(", ")}`;
+  return small ? `<small class="held">${esc(text)}</small>` : `<br><small>${esc(text)}</small>`;
+}
+
 const lv = (m) => (m.min === m.max ? `Lv ${m.min}` : `Lv ${m.min}–${m.max}`);
 
 function encounterHtml(key) {
@@ -501,7 +511,7 @@ function encounterHtml(key) {
       ${meth.mons.map((m) => `
         <div class="mon${caught.has(m.species) ? " caught" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
           <img src="${iconUrl(m.species)}" alt="" width="32" height="32">
-          <span class="mon-name">${esc(m.name)}${exclusiveTag(m.species)}</span>
+          <span class="mon-name">${esc(m.name)}${exclusiveTag(m.species)}${heldLine(m.species, true)}</span>
           <span class="mon-lv">${lv(m)}</span>
           <span class="mon-pct"><i style="width:${m.chance}%"></i><b>${m.chance}%</b></span>
         </div>`).join("")}
@@ -1185,9 +1195,34 @@ map.on("mousemove", (e) => {
   const px = e.latlng.lng, py = -e.latlng.lat;
   const hit = mapAt(px, py);
   $("#cursor-info").innerHTML = hit
-    ? `<b>${esc(hit.m.name)}</b> &nbsp;x ${hit.lx}, y ${hit.ly} &nbsp;· map ${hit.m.key}`
+    ? `<b>${esc(hit.m.name)}</b> &nbsp;x ${hit.lx}, y ${hit.ly} &nbsp;· map ${hit.m.key}${tileInfoLine(hit)}`
     : `x ${Math.floor(px / MT)}, y ${Math.floor(py / MT)}`;
 });
+
+// ---------- terrain overlay and tile inspector ----------
+const tileInfos = new Map(); // map key -> Promise | data
+function tileInfoLine(hit) {
+  if (!$("#opt-terrain").checked) return "";
+  const key = hit.m.key;
+  const info = tileInfos.get(key);
+  if (!info) {
+    tileInfos.set(key, api(`/api/${state.rom.id}/tileinfo/${encodeURIComponent(key)}`).then((d) => tileInfos.set(key, d)));
+    return "";
+  }
+  if (info instanceof Promise) return "";
+  const i = hit.ly * info.w + hit.lx;
+  const enc = ["", " · wild: land", " · wild: water"][info.encounter[i]] || "";
+  return `<br><small>metatile ${info.metatile[i]} · ${esc(info.behaviorNames[info.behavior[i]])} · ${info.collision[i] ? "blocked" : "walkable"} · elevation ${info.elevation[i]}${enc}</small>`;
+}
+
+function drawTerrain(w) {
+  terrainLayer.clearLayers();
+  if (!w || !$("#opt-terrain").checked) return;
+  for (const m of w.maps) {
+    const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
+    L.imageOverlay(`/api/${state.rom.id}/terrain/${encodeURIComponent(m.key)}.png`, b, { className: "terrain-mask" }).addTo(terrainLayer);
+  }
+}
 
 map.on("click", (e) => {
   const hit = mapAt(e.latlng.lng, -e.latlng.lat);
@@ -1234,6 +1269,7 @@ $("#opt-signs").addEventListener("change", updateZoomClasses);
 $("#opt-obstacles").addEventListener("change", updateZoomClasses);
 $("#opt-sight").addEventListener("change", () => drawAllSight(state.world));
 $("#opt-missing").addEventListener("change", () => drawMissing(state.world));
+$("#opt-terrain").addEventListener("change", () => drawTerrain(state.world));
 $("#opt-anim").addEventListener("change", () => { animTiles.clear(); if (tileLayer) tileLayer.redraw(); });
 $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.addTo(map) : map.removeLayer(gridLayer));
 
@@ -1291,6 +1327,7 @@ async function selectRom(id, view = {}) {
   }
   computeExclusives();
   sheetSizes.clear();
+  tileInfos.clear();
   try {
     state.dex = (await api(`/api/${state.rom.id}/dex`)).species;
   } catch {
