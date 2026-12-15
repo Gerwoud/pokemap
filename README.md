@@ -20,6 +20,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   evolution chain, level-up moves and every place to find it.
 - **Search** across maps, Pokémon, trainers and items (including where items are sold).
 
+**[▶ Watch the demo video](assets/demo.mp4)**
+
 Everything (graphics, names, data) is read from the ROM at runtime; the tables are found by
 scanning for their structure rather than by hardcoded offsets.
 
