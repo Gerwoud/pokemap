@@ -72,6 +72,5 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Smaller things
 
-- In-game trades (they use a `special`, so the trade table has to be read directly).
 - Game Corner TM prizes, the Celadon rooftop vending machines and other item counters that
   use their own menus instead of the shop command (gifts handed over by scripts are done).

@@ -29,9 +29,11 @@ CONTROL_ARGS = {0x01: 1, 0x02: 1, 0x03: 1, 0x04: 3, 0x05: 1, 0x06: 1, 0x07: 0, 0
 KEYS = {0: "A", 1: "B", 2: "L", 3: "R", 4: "START", 5: "SELECT", 6: "+", 7: "+", 8: "+", 9: "+"}
 
 
-def decode_dialogue(data: bytes, start: int, limit: int = 1200, version: str = "") -> str | None:
+def decode_dialogue(data: bytes, start: int, limit: int = 1200, version: str = "",
+                    strvars: dict[int, str] | None = None) -> str | None:
     """Decode a text box string. Paragraph breaks become blank lines, other line breaks
-    become newlines. Returns None when the bytes don't look like text."""
+    become newlines. `strvars` fills STR_VAR_1-3 (placeholders 2-4) when they're known.
+    Returns None when the bytes don't look like text."""
     out: list[str] = []
     i, end = start, min(start + limit, len(data))
     unknown = 0
@@ -48,7 +50,10 @@ def decode_dialogue(data: bytes, start: int, limit: int = 1200, version: str = "
         elif b == 0xFD:
             ph = data[i] if i < end else 0
             i += 1
-            out.append(version if ph == 7 and version else PLACEHOLDERS.get(ph, ""))
+            if strvars and ph in strvars:
+                out.append(strvars[ph])
+            else:
+                out.append(version if ph == 7 and version else PLACEHOLDERS.get(ph, ""))
         elif b == 0xFC:
             code = data[i] if i < end else 0
             i += 1 + CONTROL_ARGS.get(code, 0)

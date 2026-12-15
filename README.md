@@ -25,8 +25,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Pokédex**: click any Pokémon for its front sprite, types, base stats, abilities, dex entry,
   evolution chain, level-up, TM/HM and egg moves (with where to get each TM) and every place
   to find it.
-- **Gifts from people**: what NPCs and gym leaders hand over (TMs, HMs, key items) is shown in
-  their tooltip.
+- **Gifts and trades from people**: what NPCs and gym leaders hand over (TMs, HMs, key items),
+  and in-game trades with the nickname, OT, IVs and held item of the Pokémon you get.
 - **Animated tiles**: water, shorelines, waterfalls and fountains move like in the game.
 - **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
   encounter tables, and the Pokédex shows where the other version has a Pokémon.
@@ -109,6 +109,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 - `backend/npcs.py`: Regular people (dialogue, movement, where wanderers can walk), signs and
   HM obstacles.
 - `backend/obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.
+- `backend/trades.py`: The in-game trade table.
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
 - `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
   tilesets' own tiles.

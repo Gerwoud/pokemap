@@ -500,10 +500,16 @@ function findSpecials(sp) {
       for (const mon of ev.mons) if (mon.species === sp) out.push({ key, ev, mon });
     }
   }
+  for (const [key, ppl] of Object.entries(state.npcs.maps)) {
+    for (const n of ppl.npcs) if (n.trade && n.trade.species === sp) out.push({ key, ev: { ...n, kind: "trade" }, mon: n.trade });
+  }
   return out;
 }
 
 function specialRow({ key, ev, mon }) {
+  if (ev.kind === "trade") {
+    return `<div class="item place" data-item-map="${esc(key)}" data-x="${ev.x}" data-y="${ev.y}"><span>${esc(mapName(key))}</span><small>Trade for ${esc(mon.requestName)} · “${esc(mon.nickname)}”</small></div>`;
+  }
   return `<div class="item place" data-item-map="${esc(key)}" data-x="${ev.x}" data-y="${ev.y}"><span>${esc(mapName(key))}</span><small>${EVENT_LABEL[ev.kind]} · ${esc(eventMonLine(mon))}</small></div>`;
 }
 
@@ -569,6 +575,17 @@ function itemRow(key, it, place) {
 
 // ---------- people and signs ----------
 // What someone says, as the game's text boxes.
+// The Pokémon someone trades you, with what they want for it.
+function tradeHtml(t) {
+  if (!t) return "";
+  const ivs = Object.entries(t.ivs).map(([k, v]) => `${v} ${k}`).join(" · ");
+  return `<div class="gives trade">
+    <div class="trade-mons"><img src="${iconUrl(t.request)}" alt="" width="32" height="32"><span>${esc(t.requestName)}</span>
+      <b>⇄</b><img src="${iconUrl(t.species)}" alt="" width="32" height="32"><span>“${esc(t.nickname)}” <small>${esc(t.name)}</small></span></div>
+    <small>OT ${esc(t.ot)} · ID ${String(t.otId).padStart(5, "0")}${t.itemName ? ` · holds ${esc(t.itemName)}` : ""}</small>
+    <small>IVs ${esc(ivs)}</small></div>`;
+}
+
 // Items someone hands over, as a strip under their text box or tooltip.
 function givesHtml(gives) {
   if (!gives || !gives.length) return "";
@@ -614,7 +631,7 @@ function addWalker(m, n) {
     riseOnHover: true,
   });
   const note = n.hidden ? `<div class="talk-note">Only here at some points in the story</div>` : "";
-  mk.bindTooltip(talkHtml(n.texts, note) + givesHtml(n.gives), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
+  mk.bindTooltip(talkHtml(n.texts, note) + givesHtml(n.gives) + tradeHtml(n.trade), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
   mk.on("click", () => selectMap(m.key));
   const wk = { mk, n, m, x, y, facing: n.facing, busy: false, alt: false, size: null,
     tiles: n.tiles ? new Set(n.tiles.map(([tx, ty]) => `${m.x + tx},${m.y + ty}`)) : null };
