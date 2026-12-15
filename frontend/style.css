@@ -240,7 +240,7 @@ table.moves td { padding: 2px 4px; border-top: 1px solid rgba(255,255,255,.04); 
 table.moves td:first-child, table.moves td:nth-child(n+4) { color: var(--muted); }
 table.moves .type { font-size: 10px; padding: 0 6px; }
 #dex-filter { margin: 2px 0 8px; }
-.dex-row { display: grid; grid-template-columns: 34px 32px 1fr auto; gap: 6px; align-items: center; padding: 1px 4px;
+.dex-row { display: grid; grid-template-columns: 34px 32px 1fr auto 22px; gap: 6px; align-items: center; padding: 1px 4px;
   border-radius: 5px; cursor: pointer; font-size: 13px; }
 .dex-row:hover { background: rgba(255,255,255,.06); }
 .dex-row small { color: var(--muted); }
@@ -337,3 +337,24 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .heat-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; }
 .heat-btn { margin-left: 8px; font: 600 10px system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: #1b2029;
   background: #f2c94c; border: 0; border-radius: 4px; padding: 2px 6px; cursor: pointer; }
+
+/* Pokédex checklist */
+.dex-count { margin-left: auto; margin-right: 8px; color: var(--muted); font-size: 12px; }
+.dex-count b { color: #f2c94c; }
+.dex-missing { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); margin: 6px 2px 2px; cursor: pointer; }
+.catch { flex: none; width: 18px; height: 18px; margin-left: auto; border-radius: 50%; cursor: pointer; padding: 0;
+  border: 2px solid #5a6474; background: linear-gradient(#2a313d 0 44%, #5a6474 44% 56%, #2a313d 56%); position: relative; }
+.catch::after { content: ""; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: -4.5px; border-radius: 50%;
+  border: 2px solid #5a6474; background: #2a313d; }
+.catch.on { border-color: #222; background: linear-gradient(#e3350d 0 44%, #222 44% 56%, #f4f4f4 56%); }
+.catch.on::after { border-color: #222; background: #f4f4f4; }
+.catch:hover { transform: scale(1.15); }
+.dex-head .catch { width: 26px; height: 26px; align-self: flex-start; }
+.dex-head .catch::after { width: 8px; height: 8px; margin: -6px; }
+.dex-row.caught > span:first-of-type { color: var(--muted); }
+.mon.caught .mon-name::after { content: " ✓"; color: #7ddc6a; font-weight: 700; }
+.mon.caught img { opacity: .55; }
+.missing-tag div { display: flex; align-items: center; padding: 1px 4px; background: rgba(16, 40, 56, .88);
+  border: 1px solid #5ad1ff; border-radius: 6px; white-space: nowrap; }
+.missing-tag img { width: 24px; height: 24px; margin: -4px -2px; image-rendering: pixelated; }
+.missing-tag b { color: #5ad1ff; font-size: 11px; margin-left: 4px; }

@@ -50,6 +50,7 @@ const sightLayer = L.layerGroup().addTo(map);
 const highlightLayer = L.layerGroup().addTo(map);
 const heatLayer = L.layerGroup().addTo(map);
 const allSightLayer = L.layerGroup().addTo(map);
+const missingLayer = L.layerGroup().addTo(map);
 
 const GridLayer = L.GridLayer.extend({
   createTile(coords) {
@@ -320,6 +321,7 @@ function drawOverlays(w) {
   }
   drawHeat(w);
   drawAllSight(w);
+  drawMissing(w);
 }
 
 // ---------- species heatmap ----------
@@ -489,11 +491,12 @@ const lv = (m) => (m.min === m.max ? `Lv ${m.min}` : `Lv ${m.min}–${m.max}`);
 function encounterHtml(key) {
   const e = state.enc.maps[key];
   if (!e) return "";
+  const caught = caughtSet();
   return `<div class="enc">${e.methods.map((meth) => `
     <div class="enc-method">
       <div class="enc-head"><span>${esc(meth.label)}</span><small title="Base encounter rate">rate ${meth.rate}</small></div>
       ${meth.mons.map((m) => `
-        <div class="mon" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
+        <div class="mon${caught.has(m.species) ? " caught" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
           <img src="${iconUrl(m.species)}" alt="" width="32" height="32">
           <span class="mon-name">${esc(m.name)}${exclusiveTag(m.species)}</span>
           <span class="mon-lv">${lv(m)}</span>
@@ -948,12 +951,67 @@ function closeDex() {
 }
 
 function dexListHtml() {
-  return `<div class="dex-top"><b>Pokédex</b><button type="button" class="dex-close" title="Close">×</button></div>
+  const caught = caughtSet();
+  const n = state.dex.filter((d) => caught.has(d.species)).length;
+  return `<div class="dex-top"><b>Pokédex</b><span class="dex-count">Caught <b>${n}</b> / ${state.dex.length}</span><button type="button" class="dex-close" title="Close">×</button></div>
     <input id="dex-filter" type="search" placeholder="Filter by name, number or type" autocomplete="off">
+    <label class="dex-missing"><input type="checkbox" id="dex-missing"> Only show the ones I still need</label>
     <div class="dex-list">${state.dex.map((d) => `
-      <div class="dex-row" data-dex="${d.species}" data-filter="${esc(`${d.no} ${d.name} ${d.types.join(" ")}`.toLowerCase())}">
+      <div class="dex-row${caught.has(d.species) ? " caught" : ""}" data-dex="${d.species}" data-filter="${esc(`${d.no} ${d.name} ${d.types.join(" ")}`.toLowerCase())}">
         <small>#${String(d.no).padStart(3, "0")}</small><img src="${iconUrl(d.species)}" alt="" width="32" height="32">
-        <span>${esc(d.name)}</span><span class="types">${d.types.map(typeTag).join("")}</span></div>`).join("")}</div>`;
+        <span>${esc(d.name)}</span><span class="types">${d.types.map(typeTag).join("")}</span>${catchButton(d.species, caught)}</div>`).join("")}</div>`;
+}
+
+// ---------- Pokédex checklist ----------
+// What you've caught, per game, kept in this browser.
+const caughtKey = () => `pokemap:caught:${state.rom.game || state.rom.id}`;
+function caughtSet() {
+  try { return new Set(JSON.parse(localStorage.getItem(caughtKey()) || "[]")); } catch { return new Set(); }
+}
+function toggleCaught(sp) {
+  const set = caughtSet();
+  set.has(sp) ? set.delete(sp) : set.add(sp);
+  localStorage.setItem(caughtKey(), JSON.stringify([...set]));
+  for (const el of document.querySelectorAll(`[data-catch="${sp}"]`)) {
+    el.classList.toggle("on", set.has(sp));
+    el.closest(".dex-row")?.classList.toggle("caught", set.has(sp));
+  }
+  const count = $("#dex .dex-count b");
+  if (count) count.textContent = state.dex.filter((d) => set.has(d.species)).length;
+  filterDexList();
+  drawMissing(state.world);
+  if (state.selected) for (const el of document.querySelectorAll(`#details .mon[data-species="${sp}"]`)) el.classList.toggle("caught", set.has(sp));
+}
+const catchButton = (sp, caught) => `<button type="button" class="catch${caught.has(sp) ? " on" : ""}" data-catch="${sp}" title="Caught it"></button>`;
+
+function filterDexList() {
+  const box = $("#dex-filter");
+  if (!box) return;
+  const q = box.value.trim().toLowerCase();
+  const missing = $("#dex-missing") && $("#dex-missing").checked;
+  for (const row of $("#dex").querySelectorAll(".dex-row")) {
+    row.hidden = (q && !row.dataset.filter.includes(q)) || (missing && row.classList.contains("caught"));
+  }
+}
+
+// Outline every map that still has a wild Pokémon you haven't caught.
+function drawMissing(w) {
+  missingLayer.clearLayers();
+  if (!w || !$("#opt-missing").checked) return;
+  const caught = caughtSet();
+  for (const m of w.maps) {
+    const e = state.enc.maps[m.key];
+    if (!e) continue;
+    const need = new Set();
+    for (const meth of e.methods) for (const mon of meth.mons) if (!caught.has(mon.species)) need.add(mon.species);
+    if (!need.size) continue;
+    const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
+    L.rectangle(b, { color: "#5ad1ff", weight: 2, dashArray: "6 4", fillColor: "#5ad1ff", fillOpacity: 0.08, interactive: false }).addTo(missingLayer);
+    L.marker(ll(m.x * MT + 4, m.y * MT + 4), {
+      interactive: false,
+      icon: L.divIcon({ className: "missing-tag", html: `<div>${[...need].slice(0, 6).map((sp) => `<img src="${iconUrl(sp)}" alt="">`).join("")}${need.size > 6 ? `<b>+${need.size - 6}</b>` : ""}</div>`, iconSize: [0, 0] }),
+    }).addTo(missingLayer);
+  }
 }
 
 function dexHtml(d) {
@@ -1001,7 +1059,8 @@ function dexHtml(d) {
   return `<div class="dex-top"><button type="button" class="dex-back" title="All Pokémon">☰ All</button>
       <b>#${String(d.no).padStart(3, "0")}</b><button type="button" class="dex-close" title="Close">×</button></div>
     <div class="dex-head"><img src="${pokePicUrl(d.species)}" alt="" width="96" height="96">
-      <div><h3>${esc(d.name)}</h3><small>${esc(d.category || "")} Pokémon</small><div>${d.types.map(typeTag).join("")}</div></div></div>
+      <div><h3>${esc(d.name)}</h3><small>${esc(d.category || "")} Pokémon</small><div>${d.types.map(typeTag).join("")}</div></div>
+      ${catchButton(d.species, caughtSet())}</div>
     ${d.description ? `<p class="dex-desc">${esc(d.description)}</p>` : ""}
     <div class="dex-sec">Base stats <small>total ${total}</small></div><div class="stats">${stats}</div>
     <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === "string" && v.includes("<") ? v : esc(v)}</dd>`).join("")}</dl>
@@ -1014,6 +1073,8 @@ function dexHtml(d) {
 }
 
 $("#dex").addEventListener("click", (e) => {
+  const ct = e.target.closest("[data-catch]");
+  if (ct) return toggleCaught(+ct.dataset.catch);
   if (e.target.closest(".dex-close")) return closeDex();
   const heatBtn = e.target.closest(".heat-btn");
   if (heatBtn) return showHeat(+heatBtn.dataset.heat);
@@ -1030,9 +1091,7 @@ $("#dex").addEventListener("click", (e) => {
   if (mk) return goToMap(mk.dataset.map);
 });
 $("#dex").addEventListener("input", (e) => {
-  if (e.target.id !== "dex-filter") return;
-  const q = e.target.value.trim().toLowerCase();
-  for (const row of $("#dex").querySelectorAll(".dex-row")) row.hidden = q && !row.dataset.filter.includes(q);
+  if (e.target.id === "dex-filter" || e.target.id === "dex-missing") filterDexList();
 });
 $("#dex-open").addEventListener("click", () => {
   if (!state.dex.length) return;
@@ -1171,6 +1230,7 @@ $("#opt-npcs").addEventListener("change", updateZoomClasses);
 $("#opt-signs").addEventListener("change", updateZoomClasses);
 $("#opt-obstacles").addEventListener("change", updateZoomClasses);
 $("#opt-sight").addEventListener("change", () => drawAllSight(state.world));
+$("#opt-missing").addEventListener("change", () => drawMissing(state.world));
 $("#opt-anim").addEventListener("change", () => { animTiles.clear(); if (tileLayer) tileLayer.redraw(); });
 $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.addTo(map) : map.removeLayer(gridLayer));
 
