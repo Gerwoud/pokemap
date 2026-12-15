@@ -14,6 +14,7 @@ import numpy as np
 from rom import MapInfo, Rom
 from obstacles import OBSTACLE_NAMES, WATERFALL_HM, Badges, find_hm_moves, tile_behaviors, waterfalls
 from scripts import ScriptWalker
+from trades import find_trades
 from text import decode_dialogue, tidy, version_name
 from trainers import FACING
 
@@ -26,12 +27,12 @@ WANDER = {2: [(0, 1), (0, -1), (-1, 0), (1, 0)], 3: [(0, 1), (0, -1)], 4: [(0, 1
 SKIP_KINDS = {"trainer", "wild", "gift", "egg", "mart"}
 
 
-def texts_of(rom: Rom, found: list[dict], limit: int = MAX_TEXTS) -> list[str]:
+def texts_of(rom: Rom, found: list[dict], limit: int = MAX_TEXTS, strvars: dict[int, str] | None = None) -> list[str]:
     out = []
     for f in found:
         if f["kind"] != "text":
             continue
-        t = decode_dialogue(rom.data, f["ptr"], version=version_name(rom.code))
+        t = decode_dialogue(rom.data, f["ptr"], version=version_name(rom.code), strvars=strvars)
         if t:
             t = tidy(t)
             if t and t not in out:
@@ -46,7 +47,7 @@ class Npcs:
     obstacle tooltips nicer (move, gym leader and HM item names)."""
 
     def __init__(self, rom: Rom, ball_gfx: int | None, move_name=None, trainer_name=None,
-                 item_names: dict[int, str] | None = None):
+                 item_names: dict[int, str] | None = None, species_names: dict[int, str] | None = None):
         self.rom = rom
         self.walker = ScriptWalker(rom)
         self.ball_gfx = ball_gfx
@@ -56,7 +57,10 @@ class Npcs:
         self.item_by_name = {v: k for k, v in self.item_names.items()}
         self.obstacle_gfx: dict[int, tuple[int, int | None]] = {}  # gfx -> (field move, badge flag)
         self.badges: Badges | None = None
+        self.trades = find_trades(rom, species_names or {}, self.item_names)
+        self._trade_candidates: list[tuple[dict, list[dict]]] = []  # (npc, script results)
         per_map = {m.key: (m, *self._people(m)) for m in rom.maps.values()}
+        self._link_trades()
         self.badges = Badges(rom, self.walker, {f for _, f in self.obstacle_gfx.values() if f is not None})
         self.hm_moves = find_hm_moves(rom, {mv for mv, _ in self.obstacle_gfx.values()})
         self.by_map: dict[str, dict] = {}
@@ -71,6 +75,28 @@ class Npcs:
             signs = self._signs(m)
             if people or signs or obstacles:
                 self.by_map[key] = {"npcs": people, "signs": signs, "obstacles": obstacles}
+
+    # ---------- trades ----------
+    def _link_trades(self):
+        """The trade an NPC does is the value they put in one special variable before the trade
+        specials. That variable is the one whose values, over all people, are exactly the
+        trade indexes, each set by one person."""
+        n = len(self.trades)
+        by_var: dict[int, list[tuple[int, dict, list[dict]]]] = {}
+        for npc, found in self._trade_candidates:
+            for f in found:
+                if f["kind"] == "setvar" and f["value"] < n:
+                    by_var.setdefault(f["var"], []).append((f["value"], npc, found))
+        for var, uses in by_var.items():
+            if sorted(v for v, _, _ in uses) != list(range(n)):
+                continue
+            for idx, npc, found in uses:
+                t = self.trades[idx]
+                npc["trade"] = t
+                # The game puts the wanted Pokémon in STR_VAR_1 and the offered one in STR_VAR_2.
+                npc["texts"] = texts_of(self.rom, found, strvars={2: t["requestName"].upper(), 3: t["name"].upper()})
+            break
+        self._trade_candidates = []
 
     # ---------- HM obstacles ----------
     @staticmethod
@@ -146,6 +172,8 @@ class Npcs:
             if script is None:
                 unscripted.append(npc)
                 continue
+            if self.trades and any(f["kind"] == "setvar" and f["value"] < len(self.trades) for f in found):
+                self._trade_candidates.append((npc, found))
             if movement in WANDER:
                 if walkable is None:
                     walkable = self._walkable(m)

@@ -45,6 +45,7 @@ OP_SETFLAG, OP_CHECKFLAG, OP_CHECKPARTYMOVE = 0x29, 0x2B, 0x7C
 OP_CALLSTD, OP_GOTOSTD = 0x09, 0x08
 GIVE_STDS = (0, 9)  # STD_OBTAIN_ITEM, STD_RECEIVED_ITEM: the item is in VAR_0x8000
 VAR_ITEM, VAR_QTY = 0x8000, 0x8001
+SPECIAL_VARS = (0x8000, 0x800F)  # VAR_0x8000-VAR_0x800F
 OP_ADDITEM = 0x44
 VAR_START = 0x4000  # arguments at or above this are variables, not constants
 
@@ -60,7 +61,7 @@ class ScriptWalker:
         {"kind": "wild" | "gift", species, level, item}, {"kind": "egg", species},
         {"kind": "mart", items}, {"kind": "trainer", trainer, battle, intro, defeat, after},
         {"kind": "setflag" | "checkflag", flag}, {"kind": "fieldmove", move} (checkpartymove),
-        {"kind": "giveitem", item, qty}.
+        {"kind": "giveitem", item, qty}, {"kind": "setvar", var, value} (VAR_0x8000-0x800F only).
 
         Constants put in variables with setvar/copyvar are followed along each path, so a
         `givemon VAR_TEMP_1` resolves, and a compare on a known variable only takes the
@@ -140,6 +141,10 @@ class ScriptWalker:
                     var, arg = struct.unpack_from("<HH", d, pc + 1)
                     if op == OP_SETVAR or (op == OP_SETORCOPYVAR and arg < VAR_START):
                         vars_[var] = arg
+                        if SPECIAL_VARS[0] <= var <= SPECIAL_VARS[1]:  # arguments for specials (trades...)
+                            entry = {"kind": "setvar", "var": var, "value": arg}
+                            if entry not in found:
+                                found.append(entry)
                     elif arg in vars_:
                         vars_[var] = vars_[arg]
                     else:

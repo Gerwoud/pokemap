@@ -315,3 +315,9 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .gives span { display: inline-flex; align-items: center; gap: 2px; }
 .gives img { image-rendering: pixelated; }
 .tr-tip .gives { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 6px 0 0; }
+.gives.trade { flex-direction: column; align-items: flex-start; gap: 2px; }
+.gives.trade small { text-transform: none; letter-spacing: 0; font-size: 11px; }
+.trade-mons { display: flex; align-items: center; gap: 2px; }
+.trade-mons b { margin: 0 6px; color: #f2c94c; font-size: 16px; }
+.trade-mons img { image-rendering: pixelated; margin: -6px 0; }
+.trade-mons span small { color: var(--muted); }
