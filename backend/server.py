@@ -1,0 +1,392 @@
+"""PokéMap backend: reads ROMs from ../roms and serves map tiles + metadata.
+
+Run:  python backend/server.py   then open http://localhost:8000
+"""
+from __future__ import annotations
+
+import io
+import json
+import mimetypes
+import re
+import sys
+import threading
+import traceback
+from collections import OrderedDict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, str(Path(__file__).parent))
+from render import Renderer, World, build_worlds, read_warps, render_world  # noqa: E402
+from doors import Doors  # noqa: E402
+from rom import Rom  # noqa: E402
+from encounters import Encounters  # noqa: E402
+from items import Items  # noqa: E402
+from sprites import FieldEffects, ObjectSprites  # noqa: E402
+from trainers import Trainers  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+ROM_DIR = ROOT / "roms"
+FRONTEND_DIR = ROOT / "frontend"
+TILE = 256
+MIN_ZOOM, MAX_ZOOM = -6, 3
+
+_EMPTY_PNG: bytes
+_buf = io.BytesIO()
+Image.new("RGBA", (1, 1), (0, 0, 0, 0)).save(_buf, "PNG")
+_EMPTY_PNG = _buf.getvalue()
+
+
+def png_bytes(arr: np.ndarray) -> bytes:
+    buf = io.BytesIO()
+    Image.fromarray(arr).save(buf, "PNG", compress_level=3)
+    return buf.getvalue()
+
+
+class LRU(OrderedDict):
+    def __init__(self, cap: int):
+        super().__init__()
+        self.cap = cap
+
+    def get(self, k, default=None):
+        if k in self:
+            self.move_to_end(k)
+            return self[k]
+        return default
+
+    def put(self, k, v):
+        self[k] = v
+        self.move_to_end(k)
+        while len(self) > self.cap:
+            self.popitem(last=False)
+
+
+class LoadedRom:
+    """A parsed ROM with its worlds and a tile pyramid cache."""
+
+    def __init__(self, rid: str, path: Path):
+        self.id = rid
+        self.path = path
+        self.rom = Rom(str(path))
+        self.renderer = Renderer(self.rom)
+        self.doors = Doors(self.rom, self.renderer)
+        self.worlds = build_worlds(self.rom)
+        try:
+            self.encounters = Encounters(self.rom)
+        except Exception as e:  # keep the map viewer working without encounter data
+            print(f"Encounter data unavailable for {path.name}: {e}")
+            self.encounters = None
+        self.icons: dict[tuple[int, int], bytes | None] = {}
+        try:
+            self.items = Items(self.rom)
+        except Exception as e:  # keep the map viewer working without item data
+            print(f"Item data unavailable for {path.name}: {e}")
+            self.items = None
+        self.item_pngs: dict[str, bytes | None] = {}
+        self.sprites = ObjectSprites(self.rom)
+        self.field_effects = FieldEffects(self.rom, self.sprites)
+        try:
+            species = self.encounters.species_names if self.encounters else {}
+            item_names = {k: v["name"] for k, v in self.items.items.items()} if self.items else {}
+            move_base = self.items.move_names_base if self.items else None
+            self.trainers = Trainers(self.rom, species, item_names, move_base)
+        except Exception as e:  # keep the map viewer working without trainer data
+            print(f"Trainer data unavailable for {path.name}: {e}")
+            self.trainers = None
+        self.pngs: dict[tuple, bytes | None] = {}  # misc sprite cache: npc and trainer pics
+        self.world_by_id = {w.id: w for w in self.worlds}
+        self.world_of_map: dict[str, tuple[World, int, int]] = {}
+        for w in self.worlds:
+            for p in w.placed:
+                self.world_of_map[p.map.key] = (w, p.x, p.y)
+        self.tiles = LRU(20000)  # (world, z, x, y) -> png bytes | None (empty)
+        self.lock = threading.RLock()  # tile building is recursive and shares caches
+
+    # ----- metadata -----
+    def summary(self) -> dict:
+        return {"id": self.id, "file": self.path.name, "title": self.rom.title,
+                "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.rom.maps),
+                "worlds": [{"id": w.id, "name": w.name, "kind": w.kind,
+                            "width": w.width, "height": w.height,
+                            "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
+                           for w in self.worlds]}
+
+    def world_detail(self, w: World) -> dict:
+        maps = []
+        for p in w.placed:
+            m = p.map
+            warps = []
+            all_warps = read_warps(self.rom, m)
+            dead = self.doors.dead_warps(m, all_warps)
+            for i, wp in enumerate(all_warps):
+                if i in dead:  # leftover warp beside a real exit; it never fires in-game
+                    continue
+                dest = self.world_of_map.get(wp["dest"])
+                entry = {"x": p.x + wp["x"], "y": p.y + wp["y"], "destMap": wp["dest"]}
+                door = self.doors.door_at(m, wp["x"], wp["y"])
+                if door:  # animated door: height in tiles, and where to fetch its frames
+                    entry.update(door=door, doorUrl=f"door/{m.key}/{wp['x']}/{wp['y']}.png")
+                arrow = self.doors.arrow_at(m, wp["x"], wp["y"])
+                if arrow:
+                    entry["arrow"] = arrow
+                if dest:
+                    dw, dx, dy = dest
+                    dm = self.rom.maps[wp["dest"]]
+                    dwarps = read_warps(self.rom, dm)
+                    if wp["warpId"] < len(dwarps):
+                        tx, ty = dwarps[wp["warpId"]]["x"], dwarps[wp["warpId"]]["y"]
+                    else:
+                        tx, ty = dm.width // 2, dm.height // 2
+                    entry.update(destWorld=dw.id, destName=dw.name, destX=dx + tx, destY=dy + ty)
+                warps.append(entry)
+            spawns = []
+            if self.encounters:
+                for sp in self.encounters.spawns(m):
+                    spawns.append({**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": m.key})
+            maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width,
+                         "spawns": spawns,
+                         "h": m.height, "mapType": m.map_type, "warps": warps,
+                         "primaryTileset": f"{m.primary + 0x08000000:#010x}",
+                         "secondaryTileset": f"{m.secondary + 0x08000000:#010x}"})
+        return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width,
+                "height": w.height, "tile": TILE, "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM,
+                "maps": maps}
+
+    # ----- tiles -----
+    def _native_tile(self, w: World, tx: int, ty: int) -> np.ndarray | None:
+        x0, y0 = tx * TILE, ty * TILE
+        out = None
+        for p in w.placed:
+            px, py = p.x * 16, p.y * 16
+            pw, ph = p.map.width * 16, p.map.height * 16
+            ix0, iy0 = max(x0, px), max(y0, py)
+            ix1, iy1 = min(x0 + TILE, px + pw), min(y0 + TILE, py + ph)
+            if ix0 >= ix1 or iy0 >= iy1:
+                continue
+            if out is None:
+                out = np.zeros((TILE, TILE, 4), dtype=np.uint8)
+            img = self.renderer.render_map(p.map)
+            out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0, :3] = img[iy0 - py:iy1 - py, ix0 - px:ix1 - px]
+            out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0, 3] = 255
+        return out
+
+    def tile_array(self, w: World, z: int, x: int, y: int) -> np.ndarray | None:
+        span = TILE * 2.0 ** -z  # world pixels covered by this tile
+        if x < 0 or y < 0 or x * span >= w.width * 16 or y * span >= w.height * 16:
+            return None
+        if z == 0:
+            return self._native_tile(w, x, y)
+        if z > 0:
+            f = 2 ** z
+            base = self.tile_array(w, 0, x // f, y // f)
+            if base is None:
+                return None
+            s = TILE // f
+            crop = base[(y % f) * s:(y % f + 1) * s, (x % f) * s:(x % f + 1) * s]
+            return crop.repeat(f, axis=0).repeat(f, axis=1)
+        # z < 0: build from four children, downsampled 2x (box filter)
+        canvas = np.zeros((TILE * 2, TILE * 2, 4), dtype=np.uint8)
+        any_ = False
+        for dy in range(2):
+            for dx in range(2):
+                child = self.tile_png_array(w, z + 1, x * 2 + dx, y * 2 + dy)
+                if child is not None:
+                    canvas[dy * TILE:(dy + 1) * TILE, dx * TILE:(dx + 1) * TILE] = child
+                    any_ = True
+        if not any_:
+            return None
+        c = canvas.astype(np.uint16).reshape(TILE, 2, TILE, 2, 4)
+        rgb_w = c[..., 3:4]
+        rgb = (c[..., :3] * rgb_w).sum(axis=(1, 3)) // np.maximum(rgb_w.sum(axis=(1, 3)), 1)
+        alpha = c[..., 3].sum(axis=(1, 3)) // 4
+        return np.dstack([rgb, alpha]).astype(np.uint8)
+
+    def tile_png_array(self, w: World, z: int, x: int, y: int) -> np.ndarray | None:
+        png = self.tile_png(w, z, x, y)
+        if png is None:
+            return None
+        return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))
+
+    def tile_png(self, w: World, z: int, x: int, y: int) -> bytes | None:
+        key = (w.id, z, x, y)
+        with self.lock:
+            if key in self.tiles:
+                return self.tiles.get(key)
+            arr = self.tile_array(w, z, x, y)
+            png = None if arr is None else png_bytes(arr)
+            self.tiles.put(key, png)
+            return png
+
+
+class App:
+    def __init__(self):
+        self.roms: dict[str, LoadedRom] = {}
+        self.errors: list[dict] = []
+        self.lock = threading.Lock()
+        self.scan()
+
+    def scan(self):
+        self.errors.clear()
+        for path in sorted(ROM_DIR.glob("*.gba")):
+            rid = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-")
+            if rid in self.roms:
+                continue
+            try:
+                self.roms[rid] = LoadedRom(rid, path)
+                print(f"Loaded {path.name}: {len(self.roms[rid].rom.maps)} maps")
+            except Exception as e:  # unsupported or corrupt ROM
+                self.errors.append({"file": path.name, "error": str(e)})
+                print(f"Skipped {path.name}: {e}")
+
+
+APP: App
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "PokeMap/1.0"
+
+    def log_message(self, fmt, *args):  # keep the console quiet for tile requests
+        if "/tiles/" not in (self.path or ""):
+            super().log_message(fmt, *args)
+
+    def send(self, code: int, body: bytes, ctype: str, cache: bool = False):
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "public, max-age=86400" if cache else "no-cache")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def json(self, obj, code: int = 200):
+        self.send(code, json.dumps(obj).encode(), "application/json")
+
+    def do_GET(self):
+        try:
+            self.route(unquote(urlparse(self.path).path))
+        except Exception as e:
+            traceback.print_exc()
+            self.json({"error": str(e)}, 500)
+
+    def route(self, path: str):
+        parts = [p for p in path.split("/") if p]
+        if not parts or parts[0] != "api":
+            return self.static(path)
+        if parts[1:] == ["roms"]:
+            return self.json({"roms": [r.summary() for r in APP.roms.values()],
+                              "errors": APP.errors})
+        if len(parts) < 3 or parts[1] not in APP.roms:
+            return self.json({"error": "unknown rom"}, 404)
+        lr = APP.roms[parts[1]]
+        kind = parts[2]
+        if kind == "encounters" and len(parts) == 3:
+            enc = lr.encounters.to_json() if lr.encounters else {"maps": {}, "species": {}}
+            return self.json(enc)
+        if kind == "arrow.png":
+            if ("arrow",) not in lr.pngs:
+                arr = lr.field_effects.arrow_sheet()
+                lr.pngs[("arrow",)] = None if arr is None else png_bytes(arr)
+            if lr.pngs[("arrow",)] is None:
+                return self.json({"error": "no arrow sprite"}, 404)
+            return self.send(200, lr.pngs[("arrow",)], "image/png", cache=True)
+        if kind == "door" and len(parts) == 6:
+            # /door/{map}/{x}/{y}.png: closed + 3 opening frames, side by side
+            key = ("door", parts[3], int(parts[4]), int(parts[5].removesuffix(".png")))
+            m = lr.rom.maps.get(key[1])
+            if m is None:
+                return self.json({"error": "unknown map"}, 404)
+            if key not in lr.pngs:
+                arr = lr.doors.sheet(m, key[2], key[3])
+                lr.pngs[key] = None if arr is None else png_bytes(arr)
+            if lr.pngs[key] is None:
+                return self.json({"error": "not a door"}, 404)
+            return self.send(200, lr.pngs[key], "image/png", cache=True)
+        if kind == "trainers" and len(parts) == 3:
+            return self.json({"maps": lr.trainers.by_map if lr.trainers else {}})
+        if kind in ("npc", "trainerpic"):
+            # /npc/{gfx}/{facing}.png   /trainerpic/{pic}.png
+            if kind == "npc" and len(parts) == 5:
+                key = ("npc", int(parts[3]), parts[4].removesuffix(".png"))
+            elif kind == "trainerpic" and len(parts) == 4 and lr.trainers:
+                key = ("pic", int(parts[3].removesuffix(".png")))
+            else:
+                return self.json({"error": "not found"}, 404)
+            if key not in lr.pngs:
+                arr = lr.sprites.render(key[1], key[2]) if key[0] == "npc" else lr.trainers.pic_rgba(key[1])
+                lr.pngs[key] = None if arr is None else png_bytes(arr)
+            if lr.pngs[key] is None:
+                return self.json({"error": "no image"}, 404)
+            return self.send(200, lr.pngs[key], "image/png", cache=True)
+        if kind == "items" and len(parts) == 3:
+            return self.json({"maps": lr.items.by_map if lr.items else {}})
+        if kind in ("itemball.png", "itemicon") and lr.items:
+            name = parts[3] if kind == "itemicon" and len(parts) == 4 else "ball"
+            if name not in lr.item_pngs:
+                arr = (lr.sprites.render(lr.items.ball_gfx_id) if name == "ball" and lr.items.ball_gfx_id is not None
+                       else None if name == "ball" else lr.items.icon_rgba(int(name.removesuffix(".png"))))
+                lr.item_pngs[name] = None if arr is None else png_bytes(arr)
+            if lr.item_pngs[name] is None:
+                return self.json({"error": "no image"}, 404)
+            return self.send(200, lr.item_pngs[name], "image/png", cache=True)
+        if kind in ("icon", "iconsheet") and len(parts) == 4 and lr.encounters:
+            sp = int(parts[3].removesuffix(".png"))
+            frames = 2 if kind == "iconsheet" else 1
+            if (sp, frames) not in lr.icons:
+                arr = lr.encounters.icon_rgba(sp, frames)
+                lr.icons[(sp, frames)] = None if arr is None else png_bytes(arr)
+            if lr.icons[(sp, frames)] is None:
+                return self.json({"error": "no icon"}, 404)
+            return self.send(200, lr.icons[(sp, frames)], "image/png", cache=True)
+        if kind == "world" and len(parts) == 4:
+            wid = parts[3]
+            if wid.endswith(".png"):
+                w = lr.world_by_id.get(wid[:-4])
+                if not w:
+                    return self.json({"error": "unknown world"}, 404)
+                return self.send(200, png_bytes(render_world(lr.renderer, w)), "image/png")
+            w = lr.world_by_id.get(wid)
+            if not w:
+                return self.json({"error": "unknown world"}, 404)
+            return self.json(lr.world_detail(w))
+        if kind == "tiles" and len(parts) == 7:
+            w = lr.world_by_id.get(parts[3])
+            if not w:
+                return self.json({"error": "unknown world"}, 404)
+            z, x = int(parts[4]), int(parts[5])
+            y = int(parts[6].removesuffix(".png"))
+            if not MIN_ZOOM <= z <= MAX_ZOOM:
+                return self.json({"error": "zoom out of range"}, 400)
+            png = lr.tile_png(w, z, x, y)
+            return self.send(200, png or _EMPTY_PNG, "image/png", cache=True)
+        return self.json({"error": "not found"}, 404)
+
+    def static(self, path: str):
+        rel = path.lstrip("/") or "index.html"
+        target = (FRONTEND_DIR / rel).resolve()
+        if FRONTEND_DIR.resolve() not in target.parents or not target.is_file():
+            return self.send(404, b"not found", "text/plain")
+        ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+        self.send(200, target.read_bytes(), ctype)
+
+
+def main():
+    global APP
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    APP = App()
+    if not APP.roms:
+        print(f"No supported ROMs found in {ROM_DIR}")
+    # Pre-build the zoomed-out tile pyramid of each ROM's main world in the background.
+    for lr in APP.roms.values():
+        threading.Thread(target=lr.tile_png, args=(lr.worlds[0], MIN_ZOOM, 0, 0), daemon=True).start()
+    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    print(f"PokéMap running at http://localhost:{port}")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
