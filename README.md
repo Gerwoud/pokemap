@@ -35,6 +35,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Pokédex checklist**: tick off what you've caught (saved in your browser, per game), filter
   the dex to what you still need, and "Still to catch" outlines every area with a Pokémon you're
   missing.
+- **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
+  type you can find, and a Pokémon's name also lists the trainers who use it.
 - **Shareable links**: the address bar (or "Copy link to this view") keeps the map, the open
   Pokédex entry, the heatmap and your layer toggles, so a friend sees exactly what you see.
 - **Species heatmap**: "Show on map" in the Pokédex or search colours every tile where a Pokémon

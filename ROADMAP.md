@@ -12,8 +12,7 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Finding things
 
-- Search by type, egg group or ability ("every Water type on Route 12–15"), plus trainer search
-  by name, class or the Pokémon on their team.
+- Search by egg group or ability (type search and trainers by team member are done).
 - Roaming legendaries: which of Raikou, Entei or Suicune roams depending on the starter, and
   the routes they can show up on.
 - Route planner: shortest walk between two places, following warps and connections, with
