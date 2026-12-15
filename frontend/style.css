@@ -124,7 +124,7 @@ details .sub { padding-left: 14px; }
 #world-list .item-row { padding-left: 14px; }
 
 /* trainers */
-.npc img { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer;
+.npc > img { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer;
   transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--tile-scale, 1)); }
 .trainer-tooltip { width: 280px; padding: 8px 10px; white-space: normal; }
 .tr-head { display: flex; gap: 10px; align-items: center; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
@@ -167,3 +167,85 @@ details .sub { padding-left: 14px; }
 .warp-arrow.left  { left: -16px; top: 0; --a: -64px;  --b: -80px; }
 .warp-arrow.right { left: 16px; top: 0;  --a: -96px;  --b: -112px; }
 @keyframes arrow-blink { 0% { background-position: var(--a) 0; } 50% { background-position: var(--b) 0; } }
+
+/* static & gift Pokémon, shops */
+.npc.event .ev-bubble { position: absolute; left: 0; width: 20px; height: 18px; pointer-events: none;
+  background: #fff; border: 1px solid #333; border-radius: 6px; display: grid; place-items: center;
+  /* sits just above the sprite's head, but stays small when zoomed in */
+  bottom: calc((var(--h, 32) - 2) * 1px * var(--tile-scale, 1)); transform-origin: 50% 100%;
+  transform: translateX(-50%) scale(min(var(--tile-scale, 1), 1.25));
+  font: 700 11px/1 system-ui, sans-serif; color: #2a6e3a; animation: bubble-bob 1.6s ease-in-out infinite; }
+.npc.event .ev-bubble::after { content: ""; position: absolute; bottom: -4px; left: 50%; margin-left: -3px;
+  border: 3px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.npc.event .ev-bubble { width: 26px; height: 24px; overflow: visible; }
+.npc.event .ev-bubble img { width: 32px; height: 32px; image-rendering: pixelated; margin-top: -10px; }
+@keyframes bubble-bob { 50% { margin-bottom: 2px; } }
+.npc.event.wild > img { filter: drop-shadow(0 0 2px rgba(255, 215, 90, .9)); }
+.npc.event .spawn-sprite.ghost { --s: var(--spawn-scale, 1); opacity: .55; filter: grayscale(.6) drop-shadow(0 0 3px #b9a6ff); }
+.mon.ev { grid-template-columns: 32px 1fr auto; }
+.mon.ev .mon-name small { display: block; font-size: 10px; color: var(--muted); line-height: 1.1; }
+.shop-tooltip { width: 260px; }
+.shop-list { margin-top: 4px; display: grid; gap: 1px; }
+.shop-list div { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 6px; font-size: 12px; }
+.shop-list img { image-rendering: pixelated; margin: -3px 0; }
+.shop-list small, .item-row .price { color: var(--accent); margin-left: auto; white-space: nowrap; font-size: 12px; }
+.ev-head { padding-bottom: 4px; }
+
+/* Pokédex panel */
+#sidebar h1 { display: flex; align-items: center; }
+#dex-open { margin-left: auto; background: var(--panel-2); color: var(--accent); border: 1px solid var(--line);
+  border-radius: 6px; padding: 3px 10px; font: 600 12px system-ui, sans-serif; cursor: pointer; letter-spacing: 0; }
+#dex-open:hover { border-color: var(--accent); }
+#dex { top: 12px; right: 12px; bottom: 12px; width: 380px; z-index: 1002; overflow-y: auto; padding: 0 14px 14px;
+  background: rgba(27,32,41,.97); }
+.dex-top { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px 0 8px;
+  background: rgba(27,32,41,.97); z-index: 1; }
+.dex-top b { flex: 1; color: var(--muted); }
+.dex-top button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
+  padding: 2px 9px; font: inherit; cursor: pointer; }
+.dex-top button:hover { border-color: var(--accent); }
+.dex-close { font-size: 16px !important; line-height: 1.1; }
+.dex-head { display: flex; gap: 12px; align-items: center; }
+.dex-head img { image-rendering: pixelated; background: radial-gradient(circle, rgba(255,255,255,.08), transparent 70%); border-radius: 10px; }
+.dex-head h3 { margin: 0; font-size: 20px; }
+.dex-head small { color: var(--muted); display: block; margin-bottom: 4px; }
+.type { display: inline-block; padding: 1px 8px; margin-right: 4px; border-radius: 9px; font-size: 11px; font-weight: 700;
+  color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+.dex-desc { color: #c9cfd8; font-size: 13px; margin: 10px 0 4px; }
+.dex-sec { margin: 14px 0 6px; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .6px;
+  color: var(--accent); border-bottom: 1px solid var(--line); padding-bottom: 3px; display: flex; justify-content: space-between; }
+.dex-sec small { color: var(--muted); text-transform: none; letter-spacing: 0; font-weight: 400; }
+.stat { display: grid; grid-template-columns: 34px 32px 1fr; gap: 6px; align-items: center; font-size: 12px; }
+.stat span { color: var(--muted); }
+.stat b { text-align: right; }
+.stat i { height: 8px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; }
+.stat u { display: block; height: 100%; border-radius: 4px; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 12px 0 0; font-size: 12px; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; }
+.evo { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.evo-stage { display: flex; flex-direction: column; gap: 4px; }
+.evo-arrow { color: var(--muted); }
+.evo-mon { display: grid; grid-template-columns: 32px auto; grid-template-rows: auto auto; column-gap: 4px; align-items: center;
+  padding: 2px 6px 2px 2px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+.evo-mon img { grid-row: span 2; image-rendering: pixelated; }
+.evo-mon small { color: var(--muted); font-size: 10px; }
+.evo-mon:hover { background: rgba(255,255,255,.06); }
+.evo-mon.cur { background: #3a3220; color: var(--accent); }
+.dex-where .item.place { padding-left: 8px; }
+.muted { color: var(--muted); font-size: 12px; }
+table.moves { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.moves th { text-align: left; color: var(--muted); font-weight: 500; padding: 2px 4px; }
+table.moves td { padding: 2px 4px; border-top: 1px solid rgba(255,255,255,.04); }
+table.moves td:first-child, table.moves td:nth-child(n+4) { color: var(--muted); }
+table.moves .type { font-size: 10px; padding: 0 6px; }
+#dex-filter { margin: 2px 0 8px; }
+.dex-row { display: grid; grid-template-columns: 34px 32px 1fr auto; gap: 6px; align-items: center; padding: 1px 4px;
+  border-radius: 5px; cursor: pointer; font-size: 13px; }
+.dex-row:hover { background: rgba(255,255,255,.06); }
+.dex-row small { color: var(--muted); }
+.dex-row img { image-rendering: pixelated; margin: -4px 0; }
+.dex-row .type { font-size: 10px; padding: 0 6px; }
+.mon-title[data-dex] { cursor: pointer; border-radius: 5px; }
+.mon-title[data-dex]:hover { background: rgba(255,255,255,.06); }
+.evo-mon:not(:has(small)) { grid-template-rows: auto; }

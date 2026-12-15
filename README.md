@@ -12,7 +12,13 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   full party (levels, held items, movesets) in a tooltip with the trainer portrait.
 - **Doors and warps**: doors play their opening animation on hover, exit mats and stairs show
   the game's warp arrow, and clicking takes you to the destination.
-- **Search** across maps, Pokémon, trainers and items.
+- **Gifts and legendaries**: static encounters (Snorlax, the legendary birds, Mewtwo, Electrode
+  posing as items, the ghost Marowak) and gift Pokémon (starters, Lapras, Eevee, fossils, the
+  Hitmon choice, Game Corner prizes with their coin prices) where they are in the game.
+- **Shops**: every Poké Mart and Celadon Dept. Store counter with its stock and prices.
+- **Pokédex**: click any Pokémon for its front sprite, types, base stats, abilities, dex entry,
+  evolution chain, level-up moves and every place to find it.
+- **Search** across maps, Pokémon, trainers and items (including where items are sold).
 
 Everything (graphics, names, data) is read from the ROM at runtime; the tables are found by
 scanning for their structure rather than by hardcoded offsets.
@@ -78,6 +84,12 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
   (bg events), item names/descriptions, TM moves, bag icons and the item-ball sprite.
 - `backend/trainers.py`: Trainers (object events whose script reaches `trainerbattle`, following
   goto/call branches), the trainer table, class names, parties and portraits.
+- `backend/scripts.py`: A small event-script interpreter: steps through scripts, follows
+  branches, tracks constants in variables and evaluates compares on them, and reports wild
+  battles, gifts, eggs, shops and trainer battles.
+- `backend/events.py`: Static and gift Pokémon and shops on each map, found with `scripts.py`.
+- `backend/dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, move
+  data, dex entries and front sprites.
 - `backend/sprites.py`: Overworld object sprites (any graphics id, any facing), palettes and
   field-effect sprites (the warp arrow).
 - `backend/doors.py`: Door opening animations, tile behaviors, arrow warps, and filtering of
@@ -96,6 +108,9 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 | `GET /api/{rom}/itemball.png`, `/itemicon/{item}.png` | Overworld item-ball sprite and bag icons |
 | `GET /api/{rom}/trainers` | Trainers per map: class, name, party (levels, held items, moves), facing, sight range |
 | `GET /api/{rom}/npc/{gfx}/{facing}.png`, `/trainerpic/{pic}.png` | Overworld NPC sprites and trainer portraits |
+| `GET /api/{rom}/events` | Static/gift Pokémon and shops per map |
+| `GET /api/{rom}/dex`, `/dex/{species}` | Pokédex list, and one species' full entry |
+| `GET /api/{rom}/pokepic/{species}.png` | 64 px Pokémon front sprite |
 | `GET /api/{rom}/door/{map}/{x}/{y}.png` | A door's closed frame plus its 3 opening frames |
 | `GET /api/{rom}/arrow.png` | The 8 warp-arrow frames (2 per direction) |
 
