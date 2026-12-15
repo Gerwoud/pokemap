@@ -421,3 +421,21 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
   .leaflet-tooltip { max-width: 88vw; }
   .talk-tooltip { width: min(340px, 86vw); }
 }
+
+/* Nuzlocke mode */
+.nuz { margin: 8px 0 10px; padding: 8px 10px; border: 1px solid #5b4a1e; border-radius: 8px; background: rgba(242, 201, 76, .06); }
+.nuz-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.nuz-tag { font: 700 10px system-ui, sans-serif; color: #10161e; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; }
+.nuz-tag.open { background: #f2c94c; }
+.nuz-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.nuz-row img { image-rendering: pixelated; margin: -6px -2px; }
+.nuz-row select { flex: 1; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; font: inherit; }
+.nuz-row button { flex: 1; font: 600 11px system-ui, sans-serif; padding: 4px 4px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+.nuz-row button:hover { border-color: var(--c); }
+.nuz-row button.on { background: var(--c); border-color: var(--c); color: #10161e; }
+.nuz-row button.clear { flex: none; width: 26px; color: var(--muted); }
+.nuz-summary { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; color: var(--muted); }
+.nuz-summary .open { color: #f2c94c; }
+.nuz-badge div { display: inline-flex; background: rgba(16, 22, 30, .9); border: 2px solid; border-radius: 8px; padding: 0 2px; }
+.nuz-badge img { width: 28px; height: 28px; margin: -4px -2px; image-rendering: pixelated; }

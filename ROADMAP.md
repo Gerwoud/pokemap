@@ -7,8 +7,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 - More from the save file: your party and PC boxes (they're encrypted per Pokémon), money,
   and which story events are done (people who've left, Snorlax gone).
-- Nuzlocke mode: mark the first encounter of each area as caught/fainted/missed, kept in
-  local storage, with a list of which areas are still open.
 
 ## Finding things
 

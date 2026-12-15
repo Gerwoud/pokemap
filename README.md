@@ -32,6 +32,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Your save file**: load a FireRed/LeafGreen `.sav` to see where you saved, grey out the items
   you've picked up and the trainers you've beaten, and fill the Pokédex checklist. The file is
   read in your browser and never uploaded.
+- **Nuzlocke mode**: record the first encounter of every area (caught, fainted or missed); the
+  map colours each area by its status and shows which ones are still open.
 - **Pokédex checklist**: tick off what you've caught (saved in your browser, per game), filter
   the dex to what you still need, and "Still to catch" outlines every area with a Pokémon you're
   missing.
@@ -133,6 +135,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 - `backend/trades.py`: The in-game trade table.
 - `backend/places.py`: Fly destinations (the heal location table).
 - `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
+- `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
 - `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex).
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
 - `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
