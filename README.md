@@ -46,6 +46,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   Pokémon still appear with a Repel on, how often, and what share of encounters are left.
 - **Prizes and vending machines**: the Game Corner prize counters list their TMs and items with
   coin prices, the rooftop vending machines show what they sell, and item search finds them.
+- **Poster export**: "Download poster" saves the whole world as one PNG with the map names, Fly
+  tags and your pins drawn in, at up to twice the game's size.
 - **Your own pins**: right-click (or long-press) the map to drop a coloured pin with a note.
   Pins stay in your browser per game, and the layers panel exports and imports them as JSON.
 - **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
@@ -149,6 +151,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 - `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
 - `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
 - `frontend/pins.js`: your own pins and notes, kept in the browser.
+- `frontend/poster.js`: Draws the poster export on a canvas.
 - `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex, party, boxes, bag, money).
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
 - `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
