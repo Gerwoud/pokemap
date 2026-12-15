@@ -29,6 +29,9 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   to find it.
 - **Gifts and trades from people**: what NPCs and gym leaders hand over (TMs, HMs, key items),
   and in-game trades with the nickname, OT, IVs and held item of the Pokémon you get.
+- **Pokédex checklist**: tick off what you've caught (saved in your browser, per game), filter
+  the dex to what you still need, and "Still to catch" outlines every area with a Pokémon you're
+  missing.
 - **Species heatmap**: "Show on map" in the Pokédex or search colours every tile where a Pokémon
   can appear by its encounter chance, and outlines the maps it lives on.
 - **Animated tiles**: water, shorelines, waterfalls and fountains move like in the game.

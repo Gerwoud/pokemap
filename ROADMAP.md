@@ -8,8 +8,7 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 - Load a save file (.sav) next to the ROM: show where you're standing, which items you've
   already picked up and which trainers you've beaten (both are event flags we already know),
   and grey them out on the map. The save never leaves the browser.
-- Pokédex checklist: tick off what you've caught (or read it from the save) and highlight the
-  areas that still have something you're missing.
+- Read the Pokédex checklist from the save file instead of ticking it off by hand.
 - Nuzlocke mode: mark the first encounter of each area as caught/fainted/missed, kept in
   local storage, with a list of which areas are still open.
 
