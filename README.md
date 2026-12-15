@@ -40,6 +40,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
   type you can find, and a Pokémon's name also lists the trainers who use it. `ability:levitate`
   and `egg:monster` do the same for abilities and egg groups (or click one in the Pokédex).
+- **Your own pins**: right-click (or long-press) the map to drop a coloured pin with a note.
+  Pins stay in your browser per game, and the layers panel exports and imports them as JSON.
 - **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
   anything shows its tooltip, panned into view.
 - **Shareable links**: the address bar (or "Copy link to this view") keeps the map, the open
@@ -140,6 +142,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 - `backend/places.py`: Fly destinations (the heal location table) and the roamer route table.
 - `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
 - `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
+- `frontend/pins.js`: your own pins and notes, kept in the browser.
 - `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex).
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
 - `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
