@@ -338,7 +338,7 @@ function drawOverlays(w) {
         icon: L.divIcon({ className: "sign-icon", html: `<div class="sign-spot"></div>`, iconSize: [0, 0] }),
         riseOnHover: true,
       });
-      mk.bindTooltip(talkHtml(sg.texts), { direction: "top", offset: [0, -2], className: "talk-tooltip" });
+      mk.bindTooltip(talkHtml(sg.texts) + givesHtml(sg.gives), { direction: "top", offset: [0, -2], className: "talk-tooltip" });
       mk.on("click", () => selectMap(m.key));
       mk.addTo(signsLayer);
     }
@@ -774,10 +774,14 @@ function tradeHtml(t) {
 }
 
 // Items someone hands over, as a strip under their text box or tooltip.
+// What an item costs when a script sells it: Game Corner coins or money (vending machines).
+const givePrice = (g) => (g.coins ? `${g.coins.toLocaleString("en")} coins` : g.price ? money(g.price) : "");
+
 function givesHtml(gives) {
   if (!gives || !gives.length) return "";
-  return `<div class="gives"><small>Gives</small>${gives.map((g) =>
-    `<span><img src="${itemIconUrl(g.item)}" alt="" width="24" height="24">${esc(g.name)}${g.qty > 1 ? ` ×${g.qty}` : ""}</span>`).join("")}</div>`;
+  const head = gives.every((g) => g.coins) ? "Prizes" : gives.every((g) => g.price) ? "Sells" : "Gives";
+  return `<div class="gives"><small>${head}</small>${gives.map((g) =>
+    `<span><img src="${itemIconUrl(g.item)}" alt="" width="24" height="24">${esc(g.name)}${g.qty > 1 ? ` ×${g.qty}` : ""}${givePrice(g) ? `<em>${esc(givePrice(g))}</em>` : ""}</span>`).join("")}</div>`;
 }
 
 function talkHtml(texts, extra = "") {
@@ -1009,7 +1013,7 @@ function itemsHtml(m) {
 function itemSearchHtml(q) {
   const byName = new Map();
   const entry = (name, item) => {
-    if (!byName.has(name)) byName.set(name, { item, places: [], shops: [] });
+    if (!byName.has(name)) byName.set(name, { item, places: [], shops: [], gifts: [] });
     return byName.get(name);
   };
   for (const [key, list] of Object.entries(state.items.maps)) {
@@ -1021,13 +1025,29 @@ function itemSearchHtml(q) {
       for (const it of ev.items) if (it.name.toLowerCase().includes(q)) entry(it.name, it.id).shops.push({ key, ev, it });
     }
   }
+  // Handed over by people, trainers and vending machines; one row per map and kind.
+  const gift = (key, x, y, g, label) => {
+    if (!g.name.toLowerCase().includes(q)) return;
+    const e = entry(g.name, g.item);
+    if (!e.gifts.some((o) => o.key === key && o.label === label)) e.gifts.push({ key, x, y, label });
+  };
+  for (const [key, ppl] of Object.entries(state.npcs.maps)) {
+    for (const n of ppl.npcs) for (const g of n.gives || []) gift(key, n.x, n.y, g, g.coins ? `Prize · ${givePrice(g)}` : g.price ? `Sold · ${givePrice(g)}` : "Gift");
+    for (const sg of ppl.signs) for (const g of sg.gives || []) gift(key, sg.x, sg.y, g, `Vending machine · ${givePrice(g)}`);
+  }
+  for (const [key, list] of Object.entries(state.trainers.maps)) {
+    for (const t of list) for (const g of t.gives || []) gift(key, t.x, t.y, g, `From ${t.name}`);
+  }
   if (!byName.size) return "";
   let html = `<h2>Items</h2>`;
-  for (const [name, { item, places, shops }] of [...byName].sort((a, b) => a[0].localeCompare(b[0])).slice(0, 20)) {
-    const n = places.length + shops.length;
+  for (const [name, { item, places, shops, gifts }] of [...byName].sort((a, b) => a[0].localeCompare(b[0])).slice(0, 20)) {
+    const n = places.length + shops.length + gifts.length;
     html += `<div class="mon-result"><div class="mon-title"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><b>${esc(name)}</b><small>${n} place${n === 1 ? "" : "s"}</small></div>`;
     for (const s of shops) {
       html += `<div class="item-row" data-item-map="${esc(s.key)}" data-x="${s.ev.x}" data-y="${s.ev.y}"><img src="${itemIconUrl(s.it.id)}" alt="" width="24" height="24"><span>${esc(mapName(s.key))}</span><small class="price">Sold · ${money(s.it.price)}</small></div>`;
+    }
+    for (const g of gifts) {
+      html += `<div class="item-row" data-item-map="${esc(g.key)}" data-x="${g.x}" data-y="${g.y}"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><span>${esc(mapName(g.key))}</span><small class="price">${esc(g.label)}</small></div>`;
     }
     for (const p of places) html += itemRow(p.key, p.it, `${mapName(p.key)}${qty(p.it)}`);
     html += `</div>`;
@@ -1049,7 +1069,9 @@ function tmWhere() {
     for (const t of list) for (const g of t.gives || []) add(g.name, `from ${t.name}`);
   }
   for (const [key, ppl] of Object.entries(state.npcs.maps)) {
-    for (const n of ppl.npcs) for (const g of n.gives || []) add(g.name, `gift in ${mapName(key)}`);
+    for (const n of ppl.npcs) {
+      for (const g of n.gives || []) add(g.name, g.coins ? `${mapName(key)} (${g.coins} coins)` : `gift in ${mapName(key)}`);
+    }
   }
   for (const [key, list] of Object.entries(state.events.maps)) {
     for (const ev of list) if (ev.kind === "shop") for (const it of ev.items) add(it.name, `${mapName(key)} (shop)`);

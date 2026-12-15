@@ -98,6 +98,16 @@ class Npcs:
             break
         self._trade_candidates = []
 
+    def _gives(self, found: list[dict]) -> list[dict]:
+        """Items a script hands over, with the coins or money they cost (prizes, vending machines)."""
+        out = []
+        for f in found:
+            if f["kind"] == "giveitem":
+                g = {"item": f["item"], "name": self.item_names.get(f["item"], f"Item {f['item']}"), "qty": f["qty"]}
+                g.update({k: f[k] for k in ("coins", "price") if k in f})
+                out.append(g)
+        return out
+
     # ---------- HM obstacles ----------
     @staticmethod
     def _obstacle(n: dict, move: int, flag: int | None) -> dict:
@@ -160,8 +170,7 @@ class Npcs:
                    "hidden": rom.u16(o + 20) != 0}
             if npc["hidden"]:
                 npc["flag"] = rom.u16(o + 20)  # while it's set, this person isn't there
-            gives = [{"item": f["item"], "name": self.item_names.get(f["item"], f"Item {f['item']}"), "qty": f["qty"]}
-                     for f in found if f["kind"] == "giveitem"]
+            gives = self._gives(found)
             if gives:
                 npc["gives"] = gives
             field = next((f["move"] for f in found if f["kind"] == "fieldmove"), None)
@@ -219,8 +228,13 @@ class Npcs:
             script = rom.ptr(o + 8)
             if script is None:
                 continue
-            texts = texts_of(rom, self.walker.walk(script), 2)
+            found = self.walker.walk(script)
+            texts = texts_of(rom, found, 2)
             if texts:
                 x, y = struct.unpack_from("<hh", d, o)
-                out.append({"x": x, "y": y, "texts": texts})
+                sign = {"x": x, "y": y, "texts": texts}
+                gives = self._gives(found)
+                if gives:
+                    sign["gives"] = gives  # a vending machine
+                out.append(sign)
         return out

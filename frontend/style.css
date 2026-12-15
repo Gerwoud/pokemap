@@ -485,3 +485,4 @@ path.wx-rain { fill: #3a5a8a; opacity: .18; }
 .party-mon.fainted img { filter: grayscale(1); opacity: .5; }
 .party-mon.egg { width: 32px; height: 32px; align-items: center; justify-content: center; font-size: 18px; }
 .npc.gone .walker, .npc.gone > img, .npc.gone .ev-bubble { opacity: .28; filter: grayscale(1); }
+.gives em { font-style: normal; font-size: 11px; color: #f2c94c; margin-left: 4px; }
