@@ -16,6 +16,9 @@ const state = {
   enc: { maps: {}, species: {} }, // wild encounters of the current ROM
   items: { maps: {} },             // ground and hidden items of the current ROM
   trainers: { maps: {} },          // trainers standing on maps
+  events: { maps: {} },            // static/gift Pokémon and shops on maps
+  dex: [],                         // Pokédex index: [{species, no, name, types}]
+  dexCache: new Map(),             // species -> full Pokédex entry
 };
 
 const map = L.map("map", {
@@ -36,6 +39,8 @@ const spawnsLayer = L.layerGroup();
 const itemsLayer = L.layerGroup();
 const hiddenItemsLayer = L.layerGroup();
 const trainersLayer = L.layerGroup();
+const specialsLayer = L.layerGroup();
+const shopsLayer = L.layerGroup();
 const sightLayer = L.layerGroup().addTo(map);
 const highlightLayer = L.layerGroup().addTo(map);
 
@@ -121,6 +126,8 @@ function drawOverlays(w) {
   itemsLayer.clearLayers();
   hiddenItemsLayer.clearLayers();
   trainersLayer.clearLayers();
+  specialsLayer.clearLayers();
+  shopsLayer.clearLayers();
   sightLayer.clearLayers();
   highlightLayer.clearLayers();
   const multi = w.maps.length > 1;
@@ -171,7 +178,7 @@ function drawOverlays(w) {
         ? sp.rods.map((r) => `${esc(r.label)} · ${r.chance}% · ${lv(r)}`).join("<br>")
         : `${esc(sp.label)} · ${sp.chance}% · ${lv(sp)}`;
       mk.bindTooltip(`<b>${esc(sp.name)}</b><br>${odds}`, { direction: "top", offset: [0, -28] });
-      mk.on("click", () => selectMap(sp.map));
+      mk.on("click", () => { selectMap(sp.map); openDex(sp.species); });
       mk.addTo(spawnsLayer);
     }
     for (const it of state.items.maps[m.key] || []) {
@@ -203,6 +210,26 @@ function drawOverlays(w) {
       mk.on("mouseout", () => sightLayer.clearLayers());
       mk.on("click", () => selectMap(m.key));
       mk.addTo(trainersLayer);
+    }
+    for (const ev of state.events.maps[m.key] || []) {
+      const ex = m.x + ev.x, ey = m.y + ev.y;
+      const shop = ev.kind === "shop";
+      // People and overworld Pokémon stand on their tile like trainers. Gift givers carry a
+      // bubble with the Pokémon they hand out; a battle trigger with no sprite shows the icon.
+      const bubble = shop ? `<div class="ev-bubble shop">₽</div>`
+        : ev.kind !== "wild" ? `<div class="ev-bubble"><img src="${iconUrl(ev.mons[0].species)}" alt=""></div>` : "";
+      const html = ev.gfx === null
+        ? `<div class="spawn-sprite ghost" style="background-image:url(${iconSheetUrl(ev.mons[0].species)})"></div>`
+        : `<img src="/api/${state.rom.id}/npc/${ev.gfx}/${ev.facing}.png" alt="" onload="this.parentNode.style.setProperty('--h',this.naturalHeight)">${bubble}`;
+      const mk = L.marker(ll(ex * MT + MT / 2, (ey + 1) * MT), {
+        icon: L.divIcon({ className: `npc event ${ev.kind}`, html, iconSize: [0, 0] }),
+        riseOnHover: true,
+      });
+      mk.bindTooltip(shop ? shopTooltip(ev) : eventTooltip(ev), {
+        direction: "top", offset: [0, -30], className: shop ? "item-tooltip shop-tooltip" : "trainer-tooltip",
+      });
+      mk.on("click", () => { selectMap(m.key); if (!shop) openDex(ev.mons[0].species); });
+      mk.addTo(shop ? shopsLayer : specialsLayer);
     }
   }
 }
@@ -268,8 +295,10 @@ function selectMap(key) {
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
       `<li><a data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
     ${encounterHtml(m.key)}
+    ${eventsHtml(m)}
     ${trainersHtml(m)}
-    ${itemsHtml(m)}`;
+    ${itemsHtml(m)}
+    ${shopsHtml(m)}`;
   $("#details").hidden = false;
   writeHash();
 }
@@ -278,11 +307,7 @@ $("#details").addEventListener("click", (e) => {
   const ij = e.target.closest("[data-item-map]");
   if (ij) return goToItem(ij.dataset.itemMap, +ij.dataset.x, +ij.dataset.y);
   const sp = e.target.closest("[data-species]");
-  if (sp) {
-    $("#search").value = state.enc.species[sp.dataset.species];
-    renderList();
-    return;
-  }
+  if (sp) return openDex(+sp.dataset.species);
   const a = e.target.closest("a[data-world]");
   if (a) openWorld(a.dataset.world, { x: +a.dataset.x, y: +a.dataset.y, zoom: 1 });
 });
@@ -328,19 +353,88 @@ function mapName(key) {
 }
 
 function pokemonSearchHtml(q) {
-  const species = Object.entries(state.enc.species)
-    .filter(([, n]) => n.toLowerCase().includes(q)).slice(0, 12);
+  const names = state.dex.length ? state.dex.map((d) => [d.species, d.name])
+    : Object.entries(state.enc.species).map(([sp, n]) => [+sp, n]);
+  const species = names.filter(([, n]) => n.toLowerCase().includes(q)).slice(0, 12);
   if (!species.length) return "";
   let html = `<h2>Pokémon</h2>`;
   for (const [sp, name] of species) {
-    const places = findSpecies(+sp);
-    html += `<div class="mon-result"><div class="mon-title"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${places.length} place${places.length === 1 ? "" : "s"}</small></div>`;
+    const places = findSpecies(sp), specials = findSpecials(sp);
+    const n = places.length + specials.length;
+    html += `<div class="mon-result"><div class="mon-title" data-dex="${sp}" title="Open in the Pokédex"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${n ? `${n} place${n === 1 ? "" : "s"}` : "not in the wild"}</small></div>`;
+    for (const s of specials) html += specialRow(s);
     for (const p of places) {
       html += `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`;
     }
     html += `</div>`;
   }
   return html;
+}
+
+// ---------- static & gift Pokémon, shops ----------
+const EVENT_LABEL = { wild: "Static encounter", gift: "Gift Pokémon", prize: "Game Corner prize", egg: "Gift egg" };
+const money = (n) => `₽${n.toLocaleString("en-US")}`;
+const pokePicUrl = (sp) => `/api/${state.rom.id}/pokepic/${sp}.png`;
+
+function eventMonLine(p) {
+  return [p.level ? `Lv ${p.level}` : "Egg", p.item ? `@ ${p.item}` : "", p.coins ? `${p.coins.toLocaleString("en-US")} coins` : ""]
+    .filter(Boolean).join(" · ");
+}
+
+function eventTooltip(ev) {
+  const label = EVENT_LABEL[ev.kind] || ev.kind;
+  if (ev.mons.length === 1) {
+    const p = ev.mons[0];
+    return `<div class="tr-tip"><div class="tr-head"><img src="${pokePicUrl(p.species)}" alt="" width="64" height="64">
+      <div><small>${label}</small><b>${esc(p.name)}</b><small>${esc(eventMonLine(p))}</small></div></div></div>`;
+  }
+  const choose = ev.kind === "prize" ? "Buy one with coins" : "Choose one";
+  return `<div class="tr-tip"><div class="tr-head ev-head"><div><small>${label}</small><b>${choose}</b></div></div>
+    <div class="tr-party">${ev.mons.map((p) => `
+      <div class="tr-mon"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><span><b>${esc(p.name)}</b></span>
+        <span class="lv">${esc(eventMonLine(p))}</span></div>`).join("")}</div></div>`;
+}
+
+function shopTooltip(ev) {
+  return `<div class="item-tip"><div class="item-tip-head"><b>Shop</b><span class="tag">${ev.items.length} items</span></div>
+    <div class="shop-list">${ev.items.map((it) => `
+      <div><img src="${itemIconUrl(it.id)}" alt="" width="24" height="24"><span>${esc(it.name)}</span><small>${money(it.price)}</small></div>`).join("")}</div></div>`;
+}
+
+// Every static/gift event with a species: [{key, ev, mon}]
+function findSpecials(sp) {
+  const out = [];
+  for (const [key, list] of Object.entries(state.events.maps)) {
+    for (const ev of list) {
+      if (ev.kind === "shop") continue;
+      for (const mon of ev.mons) if (mon.species === sp) out.push({ key, ev, mon });
+    }
+  }
+  return out;
+}
+
+function specialRow({ key, ev, mon }) {
+  return `<div class="item place" data-item-map="${esc(key)}" data-x="${ev.x}" data-y="${ev.y}"><span>${esc(mapName(key))}</span><small>${EVENT_LABEL[ev.kind]} · ${esc(eventMonLine(mon))}</small></div>`;
+}
+
+function eventsHtml(m) {
+  const list = (state.events.maps[m.key] || []).filter((ev) => ev.kind !== "shop");
+  if (!list.length) return "";
+  return `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Special Pokémon</span><small>${list.length}</small></div>
+    ${list.flatMap((ev) => ev.mons.map((p) => `
+      <div class="mon ev" data-species="${p.species}" title="Open ${esc(p.name)} in the Pokédex">
+        <img src="${iconUrl(p.species)}" alt="" width="32" height="32">
+        <span class="mon-name">${esc(p.name)}<small>${EVENT_LABEL[ev.kind]}</small></span>
+        <span class="mon-lv">${esc(eventMonLine(p))}</span>
+      </div>`)).join("")}</div></div>`;
+}
+
+function shopsHtml(m) {
+  const list = (state.events.maps[m.key] || []).filter((ev) => ev.kind === "shop");
+  return list.map((ev, i) => `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Shop${list.length > 1 ? ` ${i + 1}` : ""}</span><small>${ev.items.length} items</small></div>
+    ${ev.items.map((it) => `<div class="item-row" data-item-map="${esc(m.key)}" data-x="${ev.x}" data-y="${ev.y}">
+      <img src="${itemIconUrl(it.id)}" alt="" width="24" height="24"><span>${esc(it.name)}</span><small class="price">${money(it.price)}</small></div>`).join("")}
+    </div></div>`).join("");
 }
 
 async function goToMap(key) {
@@ -430,17 +524,27 @@ function itemsHtml(m) {
 
 function itemSearchHtml(q) {
   const byName = new Map();
+  const entry = (name, item) => {
+    if (!byName.has(name)) byName.set(name, { item, places: [], shops: [] });
+    return byName.get(name);
+  };
   for (const [key, list] of Object.entries(state.items.maps)) {
-    for (const it of list) {
-      if (!it.name.toLowerCase().includes(q)) continue;
-      if (!byName.has(it.name)) byName.set(it.name, { item: it.item, places: [] });
-      byName.get(it.name).places.push({ key, it });
+    for (const it of list) if (it.name.toLowerCase().includes(q)) entry(it.name, it.item).places.push({ key, it });
+  }
+  for (const [key, list] of Object.entries(state.events.maps)) {
+    for (const ev of list) {
+      if (ev.kind !== "shop") continue;
+      for (const it of ev.items) if (it.name.toLowerCase().includes(q)) entry(it.name, it.id).shops.push({ key, ev, it });
     }
   }
   if (!byName.size) return "";
   let html = `<h2>Items</h2>`;
-  for (const [name, { item, places }] of [...byName].sort((a, b) => a[0].localeCompare(b[0])).slice(0, 20)) {
-    html += `<div class="mon-result"><div class="mon-title"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><b>${esc(name)}</b><small>${places.length} place${places.length === 1 ? "" : "s"}</small></div>`;
+  for (const [name, { item, places, shops }] of [...byName].sort((a, b) => a[0].localeCompare(b[0])).slice(0, 20)) {
+    const n = places.length + shops.length;
+    html += `<div class="mon-result"><div class="mon-title"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><b>${esc(name)}</b><small>${n} place${n === 1 ? "" : "s"}</small></div>`;
+    for (const s of shops) {
+      html += `<div class="item-row" data-item-map="${esc(s.key)}" data-x="${s.ev.x}" data-y="${s.ev.y}"><img src="${itemIconUrl(s.it.id)}" alt="" width="24" height="24"><span>${esc(mapName(s.key))}</span><small class="price">Sold · ${money(s.it.price)}</small></div>`;
+    }
     for (const p of places) html += itemRow(p.key, p.it, `${mapName(p.key)}${qty(p.it)}`);
     html += `</div>`;
   }
@@ -454,6 +558,107 @@ async function goToItem(key, x, y) {
   const m = d.maps.find((mm) => mm.key === key);
   await openWorld(w.id, { x: m.x + x, y: m.y + y, zoom: 1, select: key });
 }
+
+// ---------- Pokédex ----------
+const TYPE_COLORS = {
+  Normal: "#9a9a7a", Fighting: "#b5392f", Flying: "#9a86e0", Poison: "#9a429a", Ground: "#d4b25e",
+  Rock: "#b39c3d", Bug: "#9aad26", Ghost: "#6a5690", Steel: "#b0b0c8", "???": "#5f8f86", Fire: "#ea7a34",
+  Water: "#5a88e6", Grass: "#6cb84a", Electric: "#efc534", Psychic: "#ef5784", Ice: "#8fd2d2",
+  Dragon: "#6c3cf0", Dark: "#6a5446",
+};
+const typeTag = (t) => `<span class="type" style="background:${TYPE_COLORS[t] || "#666"}">${esc(t)}</span>`;
+const STAT_MAX = 255;
+
+async function openDex(sp) {
+  if (!state.dex.length) return;
+  const panel = $("#dex");
+  if (!state.dexCache.has(sp)) {
+    try {
+      state.dexCache.set(sp, await api(`/api/${state.rom.id}/dex/${sp}`));
+    } catch {
+      return;
+    }
+  }
+  panel.innerHTML = dexHtml(state.dexCache.get(sp));
+  panel.hidden = false;
+  panel.scrollTop = 0;
+}
+
+function closeDex() {
+  $("#dex").hidden = true;
+}
+
+function dexListHtml() {
+  return `<div class="dex-top"><b>Pokédex</b><button type="button" class="dex-close" title="Close">×</button></div>
+    <input id="dex-filter" type="search" placeholder="Filter by name, number or type" autocomplete="off">
+    <div class="dex-list">${state.dex.map((d) => `
+      <div class="dex-row" data-dex="${d.species}" data-filter="${esc(`${d.no} ${d.name} ${d.types.join(" ")}`.toLowerCase())}">
+        <small>#${String(d.no).padStart(3, "0")}</small><img src="${iconUrl(d.species)}" alt="" width="32" height="32">
+        <span>${esc(d.name)}</span><span class="types">${d.types.map(typeTag).join("")}</span></div>`).join("")}</div>`;
+}
+
+function dexHtml(d) {
+  const total = Object.values(d.stats).reduce((a, b) => a + b, 0);
+  const stats = Object.entries(d.stats).map(([k, v]) => `
+    <div class="stat"><span>${k}</span><b>${v}</b><i><u style="width:${(v / STAT_MAX) * 100}%;background:hsl(${Math.min(v, 150) * 0.9},65%,48%)"></u></i></div>`).join("");
+  const chain = d.chain.length > 1 ? `<div class="dex-sec">Evolution</div><div class="evo">${d.chain.map((stage, i) => `
+    ${i ? `<div class="evo-arrow">→</div>` : ""}<div class="evo-stage">${stage.map((e) => `
+      <div class="evo-mon ${e.species === d.species ? "cur" : ""}" data-dex="${e.species}">
+        <img src="${iconUrl(e.species)}" alt="" width="32" height="32"><span>${esc(e.name)}</span>
+        ${e.how ? `<small>${esc(e.how)}</small>` : ""}</div>`).join("")}</div>`).join("")}</div>` : "";
+  const wild = findSpecies(d.species), specials = findSpecials(d.species);
+  const where = wild.length || specials.length
+    ? specials.map(specialRow).join("") + wild.map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("")
+    : `<div class="muted">Not found in the wild in this game: evolve, breed or trade for it.</div>`;
+  const facts = [
+    ["Height", `${d.height ?? "?"} m`], ["Weight", `${d.weight ?? "?"} kg`],
+    ["Abilities", d.abilities.join(" / ") || "—"], ["Gender", d.gender],
+    ["Catch rate", d.catchRate], ["Base EXP", d.expYield], ["Growth", d.growth],
+    ["Egg groups", d.eggGroups.join(", ") || "—"], ["Hatch", `${d.eggCycles} cycles`],
+    ["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"],
+  ];
+  if (d.items.length) facts.push(["Held items", d.items.map((i) => `${esc(i.name)} (${i.chance}%)`).join(", ")]);
+  const moves = d.learnset.map((m) => `<tr><td>${m.level}</td><td>${esc(m.name)}</td><td>${typeTag(m.type)}</td>
+    <td>${m.power > 1 ? m.power : "—"}</td><td>${m.accuracy ? m.accuracy : "—"}</td><td>${m.pp}</td></tr>`).join("");
+  return `<div class="dex-top"><button type="button" class="dex-back" title="All Pokémon">☰ All</button>
+      <b>#${String(d.no).padStart(3, "0")}</b><button type="button" class="dex-close" title="Close">×</button></div>
+    <div class="dex-head"><img src="${pokePicUrl(d.species)}" alt="" width="96" height="96">
+      <div><h3>${esc(d.name)}</h3><small>${esc(d.category || "")} Pokémon</small><div>${d.types.map(typeTag).join("")}</div></div></div>
+    ${d.description ? `<p class="dex-desc">${esc(d.description)}</p>` : ""}
+    <div class="dex-sec">Base stats <small>total ${total}</small></div><div class="stats">${stats}</div>
+    <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === "string" && v.includes("<") ? v : esc(v)}</dd>`).join("")}</dl>
+    ${chain}
+    <div class="dex-sec">Where to find</div><div class="dex-where">${where}</div>
+    <div class="dex-sec">Level-up moves</div>
+    <table class="moves"><thead><tr><th>Lv</th><th>Move</th><th>Type</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody>${moves}</tbody></table>`;
+}
+
+$("#dex").addEventListener("click", (e) => {
+  if (e.target.closest(".dex-close")) return closeDex();
+  if (e.target.closest(".dex-back")) {
+    $("#dex").innerHTML = dexListHtml();
+    $("#dex").scrollTop = 0;
+    return;
+  }
+  const dx = e.target.closest("[data-dex]");
+  if (dx) return openDex(+dx.dataset.dex);
+  const ij = e.target.closest("[data-item-map]");
+  if (ij) return goToItem(ij.dataset.itemMap, +ij.dataset.x, +ij.dataset.y);
+  const mk = e.target.closest("[data-map]");
+  if (mk) return goToMap(mk.dataset.map);
+});
+$("#dex").addEventListener("input", (e) => {
+  if (e.target.id !== "dex-filter") return;
+  const q = e.target.value.trim().toLowerCase();
+  for (const row of $("#dex").querySelectorAll(".dex-row")) row.hidden = q && !row.dataset.filter.includes(q);
+});
+$("#dex-open").addEventListener("click", () => {
+  if (!state.dex.length) return;
+  $("#dex").innerHTML = dexListHtml();
+  $("#dex").hidden = false;
+  $("#dex").scrollTop = 0;
+});
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDex(); });
 
 // ---------- sidebar ----------
 function renderList() {
@@ -511,6 +716,8 @@ function renderList() {
 }
 
 $("#world-list").addEventListener("click", async (e) => {
+  const dx = e.target.closest("[data-dex]");
+  if (dx) return openDex(+dx.dataset.dex);
   const ij = e.target.closest("[data-item-map]");
   if (ij) return goToItem(ij.dataset.itemMap, +ij.dataset.x, +ij.dataset.y);
   const mk = e.target.closest("[data-map]");
@@ -549,7 +756,8 @@ function updateZoomClasses() {
   const showWarps = $("#opt-warps").checked && z >= -1;
   if (showWarps && !map.hasLayer(warpsLayer)) warpsLayer.addTo(map);
   if (!showWarps && map.hasLayer(warpsLayer)) map.removeLayer(warpsLayer);
-  for (const [layer, opt] of [[itemsLayer, "#opt-items"], [hiddenItemsLayer, "#opt-hidden"], [trainersLayer, "#opt-trainers"]]) {
+  for (const [layer, opt] of [[itemsLayer, "#opt-items"], [hiddenItemsLayer, "#opt-hidden"], [trainersLayer, "#opt-trainers"],
+    [specialsLayer, "#opt-specials"], [shopsLayer, "#opt-shops"]]) {
     const show = $(opt).checked && z >= -2;
     if (show && !map.hasLayer(layer)) layer.addTo(map);
     if (!show && map.hasLayer(layer)) map.removeLayer(layer);
@@ -572,6 +780,8 @@ $("#opt-spawns").addEventListener("change", updateZoomClasses);
 $("#opt-items").addEventListener("change", updateZoomClasses);
 $("#opt-hidden").addEventListener("change", updateZoomClasses);
 $("#opt-trainers").addEventListener("change", updateZoomClasses);
+$("#opt-specials").addEventListener("change", updateZoomClasses);
+$("#opt-shops").addEventListener("change", updateZoomClasses);
 $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.addTo(map) : map.removeLayer(gridLayer));
 
 // ---------- URL hash: #rom/world/zoom/x/y ----------
@@ -608,6 +818,18 @@ async function selectRom(id, view = {}) {
   } catch {
     state.trainers = { maps: {} };
   }
+  try {
+    state.events = await api(`/api/${state.rom.id}/events`);
+  } catch {
+    state.events = { maps: {} };
+  }
+  try {
+    state.dex = (await api(`/api/${state.rom.id}/dex`)).species;
+  } catch {
+    state.dex = [];
+  }
+  state.dexCache.clear();
+  closeDex();
   const wid = view.world && state.rom.worlds.some((w) => w.id === view.world) ? view.world : state.rom.worlds[0].id;
   hashLock = true;
   try {

@@ -28,6 +28,8 @@ from encounters import Encounters  # noqa: E402
 from items import Items  # noqa: E402
 from sprites import FieldEffects, ObjectSprites  # noqa: E402
 from trainers import Trainers  # noqa: E402
+from dex import Dex  # noqa: E402
+from events import MapEvents  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
@@ -89,15 +91,27 @@ class LoadedRom:
         self.item_pngs: dict[str, bytes | None] = {}
         self.sprites = ObjectSprites(self.rom)
         self.field_effects = FieldEffects(self.rom, self.sprites)
+        species = self.encounters.species_names if self.encounters else {}
+        item_names = {k: v["name"] for k, v in self.items.items.items()} if self.items else {}
+        move_base = self.items.move_names_base if self.items else None
         try:
-            species = self.encounters.species_names if self.encounters else {}
-            item_names = {k: v["name"] for k, v in self.items.items.items()} if self.items else {}
-            move_base = self.items.move_names_base if self.items else None
             self.trainers = Trainers(self.rom, species, item_names, move_base)
         except Exception as e:  # keep the map viewer working without trainer data
             print(f"Trainer data unavailable for {path.name}: {e}")
             self.trainers = None
-        self.pngs: dict[tuple, bytes | None] = {}  # misc sprite cache: npc and trainer pics
+        try:
+            self.events = MapEvents(self.rom, species, self.items.items if self.items else {})
+        except Exception as e:  # keep the map viewer working without static/gift/shop data
+            print(f"Event data unavailable for {path.name}: {e}")
+            self.events = None
+        try:
+            self.dex = Dex(self.rom, species, item_names, move_base)
+            if self.dex.stats is None:
+                raise ValueError("base stats table not found")
+        except Exception as e:  # keep the map viewer working without Pokédex data
+            print(f"Pokédex data unavailable for {path.name}: {e}")
+            self.dex = None
+        self.pngs: dict[tuple, bytes | None] = {}  # misc sprite cache: npc, trainer and Pokémon pics
         self.world_by_id = {w.id: w for w in self.worlds}
         self.world_of_map: dict[str, tuple[World, int, int]] = {}
         for w in self.worlds:
@@ -303,6 +317,22 @@ class Handler(BaseHTTPRequestHandler):
                 lr.pngs[key] = None if arr is None else png_bytes(arr)
             if lr.pngs[key] is None:
                 return self.json({"error": "not a door"}, 404)
+            return self.send(200, lr.pngs[key], "image/png", cache=True)
+        if kind == "events" and len(parts) == 3:
+            return self.json({"maps": lr.events.by_map if lr.events else {}})
+        if kind == "dex" and lr.dex:
+            if len(parts) == 3:
+                return self.json({"species": lr.dex.index()})
+            if len(parts) == 4 and parts[3].isdigit():
+                detail = lr.dex.detail(int(parts[3]))
+                return self.json(detail) if detail else self.json({"error": "unknown species"}, 404)
+        if kind == "pokepic" and len(parts) == 4 and lr.dex:
+            key = ("poke", int(parts[3].removesuffix(".png")))
+            if key not in lr.pngs:
+                arr = lr.dex.pic_rgba(key[1])
+                lr.pngs[key] = None if arr is None else png_bytes(arr)
+            if lr.pngs[key] is None:
+                return self.json({"error": "no image"}, 404)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
         if kind == "trainers" and len(parts) == 3:
             return self.json({"maps": lr.trainers.by_map if lr.trainers else {}})

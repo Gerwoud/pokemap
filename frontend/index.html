@@ -10,7 +10,7 @@
 <body>
   <aside id="sidebar">
     <header>
-      <h1>PokéMap</h1>
+      <h1>PokéMap <button id="dex-open" type="button" title="Browse the Pokédex">Pokédex</button></h1>
       <select id="rom-select" aria-label="ROM"></select>
     </header>
     <input id="search" type="search" placeholder="Search maps, Pokémon, trainers, items" autocomplete="off">
@@ -26,7 +26,9 @@
       <label><input type="checkbox" id="opt-labels" checked> Map names</label>
       <label><input type="checkbox" id="opt-borders" checked> Map borders</label>
       <label><input type="checkbox" id="opt-spawns" checked> Wild Pokémon</label>
+      <label><input type="checkbox" id="opt-specials" checked> Gifts &amp; legendaries</label>
       <label><input type="checkbox" id="opt-trainers" checked> Trainers</label>
+      <label><input type="checkbox" id="opt-shops" checked> Shops</label>
       <label><input type="checkbox" id="opt-items" checked> Items</label>
       <label><input type="checkbox" id="opt-hidden"> Hidden items</label>
       <label><input type="checkbox" id="opt-warps" checked> Doors &amp; warps</label>
@@ -34,6 +36,7 @@
       <a id="download" href="#" download>Download PNG</a>
     </div>
     <div id="empty" hidden></div>
+    <aside id="dex" class="panel" hidden></aside>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
