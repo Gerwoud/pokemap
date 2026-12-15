@@ -218,6 +218,22 @@ class Encounters:
                                offset=m.blocks_ptr).reshape(m.height, m.width)
         return enc[blocks & 0x3FF], ((blocks >> 10) & 3) == 0
 
+    def tile_mask(self, m: MapInfo, group: str) -> np.ndarray | None:
+        """(h, w) bool array of the tiles where `group` ("land", "water", "fishing") encounters
+        can happen: walkable encounter tiles, and for fishing the water next to land."""
+        grid, walkable = self.map_grids(m)
+        water = (grid == ENC_WATER) & walkable
+        if group == "land":
+            return (grid == ENC_LAND) & walkable
+        if group == "water":
+            return water
+        if group == "fishing":
+            ground = np.pad(walkable & (grid != ENC_WATER), 1, constant_values=False)
+            near = ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:]
+            shore = water & near
+            return shore if shore.any() else water
+        return None
+
     @staticmethod
     def _allocate(mons: list[dict], n: int) -> list[dict]:
         """Split n spawns across species by chance (largest remainder), at least one each."""

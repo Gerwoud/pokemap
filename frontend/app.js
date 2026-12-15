@@ -48,6 +48,7 @@ const obstaclesLayer = L.layerGroup();
 const shopsLayer = L.layerGroup();
 const sightLayer = L.layerGroup().addTo(map);
 const highlightLayer = L.layerGroup().addTo(map);
+const heatLayer = L.layerGroup().addTo(map);
 
 const GridLayer = L.GridLayer.extend({
   createTile(coords) {
@@ -316,7 +317,67 @@ function drawOverlays(w) {
       mk.addTo(signsLayer);
     }
   }
+  drawHeat(w);
 }
+
+// ---------- species heatmap ----------
+// Colour every tile where the chosen Pokémon can appear, by its encounter chance.
+const HEAT_GROUP = { land: "land", water: "water", rock_smash: "rock_smash", old_rod: "fishing", good_rod: "fishing", super_rod: "fishing" };
+const heatColor = (c) => (c >= 40 ? "ff4d3a" : c >= 20 ? "ff9f2e" : c >= 10 ? "ffd23f" : "8fe36a");
+function heatPlaces(sp) {
+  const out = new Map(); // map key -> Map(group -> {chance, labels})
+  for (const [key, e] of Object.entries(state.enc.maps)) {
+    for (const meth of e.methods) {
+      for (const mon of meth.mons) {
+        if (mon.species !== sp) continue;
+        const group = HEAT_GROUP[meth.method] || "land";
+        if (!out.has(key)) out.set(key, new Map());
+        const g = out.get(key).get(group) || { chance: 0, lines: [] };
+        g.chance = Math.max(g.chance, mon.chance);
+        g.lines.push(`${meth.label} · ${mon.chance}% · ${lv(mon)}`);
+        out.get(key).set(group, g);
+      }
+    }
+  }
+  return out;
+}
+
+function drawHeat(w) {
+  heatLayer.clearLayers();
+  const chip = $("#heat-chip");
+  if (!state.heat || !w) { chip.hidden = true; map.getContainer().classList.remove("heat-on"); return; }
+  const places = heatPlaces(state.heat);
+  const name = (state.dex.find((d) => d.species === state.heat) || {}).name || state.enc.species[state.heat] || `#${state.heat}`;
+  let here = 0;
+  for (const m of w.maps) {
+    const groups = places.get(m.key);
+    if (!groups) continue;
+    here++;
+    const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
+    const best = Math.max(...[...groups.values()].map((g) => g.chance));
+    L.rectangle(b, { color: `#${heatColor(best)}`, weight: 3, opacity: 0.95, fill: false, interactive: false, className: "heat-outline" })
+      .addTo(heatLayer);
+    for (const [group, g] of groups) {
+      const url = `/api/${state.rom.id}/encmask/${encodeURIComponent(m.key)}/${group}.png?c=${heatColor(g.chance)}`;
+      L.imageOverlay(url, b, { className: "heat-mask", interactive: true })
+        .bindTooltip(`<b>${esc(name)}</b> in ${esc(m.name)}<br>${g.lines.map(esc).join("<br>")}`, { sticky: true })
+        .addTo(heatLayer);
+    }
+  }
+  map.getContainer().classList.add("heat-on");
+  const elsewhere = places.size - here;
+  chip.innerHTML = `<img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span>Where <b>${esc(name)}</b> lives:
+    ${here} area${here === 1 ? "" : "s"} here${elsewhere > 0 ? `, ${elsewhere} elsewhere` : ""}</span>
+    <span class="heat-legend"><i style="background:#8fe36a"></i>&lt;10% <i style="background:#ffd23f"></i>10% <i style="background:#ff9f2e"></i>20% <i style="background:#ff4d3a"></i>40%+</span>
+    <button type="button" title="Stop showing">×</button>`;
+  chip.hidden = false;
+}
+
+function showHeat(sp) {
+  state.heat = sp;
+  drawHeat(state.world);
+}
+$("#heat-chip").addEventListener("click", (e) => { if (e.target.closest("button")) showHeat(null); });
 
 function animateDoor(marker, open) {
   const el = marker.getElement() && marker.getElement().querySelector(".door");
@@ -451,7 +512,7 @@ function pokemonSearchHtml(q) {
   for (const [sp, name] of species) {
     const places = findSpecies(sp), specials = findSpecials(sp);
     const n = places.length + specials.length;
-    html += `<div class="mon-result"><div class="mon-title" data-dex="${sp}" title="Open in the Pokédex"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${n ? `${n} place${n === 1 ? "" : "s"}` : "not in the wild"}</small></div>`;
+    html += `<div class="mon-result"><div class="mon-title" data-dex="${sp}" title="Open in the Pokédex"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${n ? `${n} place${n === 1 ? "" : "s"}` : "not in the wild"}</small>${places.length ? `<button type="button" class="heat-btn" data-heat="${sp}">Show on map</button>` : ""}</div>`;
     for (const s of specials) html += specialRow(s);
     for (const p of places) {
       html += `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`;
@@ -927,7 +988,7 @@ function dexHtml(d) {
     <div class="dex-sec">Base stats <small>total ${total}</small></div><div class="stats">${stats}</div>
     <dl class="facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${typeof v === "string" && v.includes("<") ? v : esc(v)}</dd>`).join("")}</dl>
     ${chain}
-    <div class="dex-sec">Where to find</div><div class="dex-where">${where}${version}</div>
+    <div class="dex-sec">Where to find${wild.length ? ` <button type="button" class="heat-btn" data-heat="${d.species}">Show on map</button>` : ""}</div><div class="dex-where">${where}${version}</div>
     <div class="dex-sec">Level-up moves</div>
     ${moveTable("Lv", moves)}
     ${tmhm ? `<div class="dex-sec">TM &amp; HM moves <small>${d.tmhm.length}</small></div>${moveTable("", tmhm)}` : ""}
@@ -936,6 +997,8 @@ function dexHtml(d) {
 
 $("#dex").addEventListener("click", (e) => {
   if (e.target.closest(".dex-close")) return closeDex();
+  const heatBtn = e.target.closest(".heat-btn");
+  if (heatBtn) return showHeat(+heatBtn.dataset.heat);
   if (e.target.closest(".dex-back")) {
     $("#dex").innerHTML = dexListHtml();
     $("#dex").scrollTop = 0;
@@ -1017,6 +1080,8 @@ function renderList() {
 }
 
 $("#world-list").addEventListener("click", async (e) => {
+  const heatBtn = e.target.closest(".heat-btn");
+  if (heatBtn) return showHeat(+heatBtn.dataset.heat);
   const dx = e.target.closest("[data-dex]");
   if (dx) return openDex(+dx.dataset.dex);
   const ij = e.target.closest("[data-item-map]");

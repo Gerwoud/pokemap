@@ -27,6 +27,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   to find it.
 - **Gifts and trades from people**: what NPCs and gym leaders hand over (TMs, HMs, key items),
   and in-game trades with the nickname, OT, IVs and held item of the Pokémon you get.
+- **Species heatmap**: "Show on map" in the Pokédex or search colours every tile where a Pokémon
+  can appear by its encounter chance, and outlines the maps it lives on.
 - **Animated tiles**: water, shorelines, waterfalls and fountains move like in the game.
 - **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
   encounter tables, and the Pokédex shows where the other version has a Pokémon.
@@ -136,6 +138,7 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 | `GET /api/{rom}/npcsheet/{gfx}.png` | Walking sheet: 4 directions × (standing, 2 steps) |
 | `GET /api/{rom}/events` | Static/gift Pokémon and shops per map |
 | `GET /api/{rom}/dex`, `/dex/{species}` | Pokédex list, and one species' full entry |
+| `GET /api/{rom}/encmask/{map}/{group}.png?c=rrggbb` | Tiles where land, water, fishing or Rock Smash encounters happen |
 | `GET /api/{rom}/pokepic/{species}.png` | 64 px Pokémon front sprite |
 | `GET /api/{rom}/door/{map}/{x}/{y}.png` | A door's closed frame plus its 3 opening frames |
 | `GET /api/{rom}/arrow.png` | The 8 warp-arrow frames (2 per direction) |
