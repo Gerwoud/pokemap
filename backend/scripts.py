@@ -39,6 +39,7 @@ OP_END, OP_RETURN, OP_CALL, OP_GOTO, OP_GOTO_IF, OP_CALL_IF = 0x02, 0x03, 0x04, 
 OP_TRAINERBATTLE = 0x5C
 OP_SETVAR, OP_ADDVAR, OP_SUBVAR, OP_COPYVAR, OP_SETORCOPYVAR = 0x16, 0x17, 0x18, 0x19, 0x1A
 OP_COMPARE, OP_COMPARE_VARS, OP_CHECKCOINS = 0x21, 0x22, 0xB3
+OP_LOADWORD, OP_MESSAGE, OP_ADDOBJECT, OP_APPLYMOVEMENT = 0x0F, 0x67, 0x55, 0x4F
 OP_GIVEMON, OP_GIVEEGG, OP_POKEMART, OP_SETWILDBATTLE = 0x79, 0x7A, 0x86, 0xB6
 VAR_START = 0x4000  # arguments at or above this are variables, not constants
 
@@ -100,8 +101,32 @@ class ScriptWalker:
                 if op == OP_TRAINERBATTLE:
                     kind, tid = d[pc + 1], rom.u16(pc + 2)
                     if kind <= 9:
-                        found.append({"kind": "trainer", "trainer": tid, "battle": kind})
+                        entry = {"kind": "trainer", "trainer": tid, "battle": kind}
+                        if kind == 3:  # no intro speech, only the defeat line
+                            entry["defeat"] = rom.ptr(pc + 6)
+                        elif kind != 9:
+                            entry["intro"], entry["defeat"] = rom.ptr(pc + 6), rom.ptr(pc + 10)
+                        if not any(f.get("kind") == "trainer" and f["trainer"] == tid for f in found):
+                            found.append(entry)
                     break  # its length depends on the battle kind; the battle is what we wanted
+                if op == OP_LOADWORD and d[pc + 1] == 0:  # msgbox: the text goes to script register 0
+                    self._add_text(found, rom.ptr(pc + 2))
+                    pc += 6
+                    continue
+                if op == OP_MESSAGE:
+                    self._add_text(found, rom.ptr(pc + 1))
+                    pc += 5
+                    continue
+                if op == OP_APPLYMOVEMENT:
+                    obj = rom.u16(pc + 1)
+                    if obj < 0x7F:  # 0x7F is the camera, 0xFF the player
+                        found.append({"kind": "move", "id": obj})
+                    pc += 7
+                    continue
+                if op == OP_ADDOBJECT:
+                    found.append({"kind": "addobject", "id": rom.u16(pc + 1)})
+                    pc += 3
+                    continue
                 if op in (OP_SETVAR, OP_COPYVAR, OP_SETORCOPYVAR):
                     var, arg = struct.unpack_from("<HH", d, pc + 1)
                     if op == OP_SETVAR or (op == OP_SETORCOPYVAR and arg < VAR_START):
@@ -160,6 +185,11 @@ class ScriptWalker:
                     break
                 pc += length
         return found
+
+    @staticmethod
+    def _add_text(found: list[dict], ptr: int | None):
+        if ptr is not None and not any(f.get("kind") == "text" and f["ptr"] == ptr for f in found):
+            found.append({"kind": "text", "ptr": ptr})
 
     @staticmethod
     def _condition(cond: int, vars_: dict) -> bool | None:

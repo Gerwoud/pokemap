@@ -117,6 +117,41 @@ class ObjectSprites:
         return img[:, ::-1].copy() if mirror else img
 
 
+    def sheet(self, gfx_id: int) -> np.ndarray | None:
+        """Walking sheet: rows down, up, left, right; columns standing, step A, step B.
+        Standard sprites store 9 frames: stand S/N/W, then two steps each for S, N, W
+        (east is west mirrored). Sprites without walking frames repeat their standing frame."""
+        rom, d = self.rom, self.rom.data
+        if self.table is None:
+            return None
+        gi = rom.ptr(self.table + gfx_id * 4)
+        if gi is None or not self._info_ok(gi):
+            return None
+        _tt, pal_tag, _rt, _size, w, h = struct.unpack_from("<HHHHhh", d, gi)
+        pal_off, images = self.palettes.get(pal_tag), rom.ptr(gi + 28)
+        if pal_off is None or images is None:
+            return None
+        pal = bgr555(d[pal_off: pal_off + 32])
+
+        def frame(k: int, fallback: int) -> np.ndarray | None:
+            for idx in (k, fallback, 0):
+                fp = rom.ptr(images + idx * 8)
+                if fp is not None and rom.u16(images + idx * 8 + 4) == w * h // 2:
+                    return decode_sprite(d[fp: fp + w * h // 2], pal, w, h)
+            return None
+
+        out = np.zeros((h * 4, w * 3, 4), dtype=np.uint8)
+        for row, (stand, a, b) in enumerate([(0, 3, 4), (1, 5, 6), (2, 7, 8), (2, 7, 8)]):
+            for col, k in enumerate((stand, a, b)):
+                img = frame(k, stand)
+                if img is None:
+                    return None
+                if row == 3:
+                    img = img[:, ::-1]
+                out[row * h:(row + 1) * h, col * w:(col + 1) * w] = img
+        return out
+
+
 # ---------- field effects ----------
 FLDEFFOBJ_ARROW = 8  # index in gFieldEffectObjectTemplatePointers (after 4 shadows, grass, ripple, ash, surf blob)
 PLAYER_PAL_TAG = 0x1100  # the warp arrow is drawn with palette slot 0, the player's palette

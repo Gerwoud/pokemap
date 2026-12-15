@@ -249,3 +249,44 @@ table.moves .type { font-size: 10px; padding: 0 6px; }
 .mon-title[data-dex] { cursor: pointer; border-radius: 5px; }
 .mon-title[data-dex]:hover { background: rgba(255,255,255,.06); }
 .evo-mon:not(:has(small)) { grid-template-rows: auto; }
+
+/* people, signs and what they say */
+.npc.person .walker { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer;
+  background-repeat: no-repeat; transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--tile-scale, 1)); }
+.npc.person.maybe .walker { opacity: .5; filter: grayscale(.5); }
+.leaflet-marker-icon.walking { transition: transform .267s linear; }
+.sign-spot { position: absolute; left: 0; top: 0; width: 16px; height: 16px; cursor: help; border-radius: 2px;
+  transform-origin: 50% 0; transform: translateX(-50%) scale(var(--tile-scale, 1)); transition: box-shadow .15s, background-color .15s; }
+.sign-spot:hover { background: rgba(140, 200, 255, .3); box-shadow: 0 0 0 1px rgba(255,255,255,.85), 0 0 6px 1px rgba(140,200,255,.9); }
+.talk-tooltip { width: 300px; padding: 6px; white-space: normal; background: transparent !important; border: none !important;
+  box-shadow: none !important; }
+.talk-tooltip::before { display: none; }
+.talk { display: flex; flex-direction: column; gap: 4px; }
+/* the game's text box: white, rounded, a dark double border */
+.talk-box { background: #fbfbf8; color: #303038; border: 3px solid #5f6b7a; outline: 2px solid #fbfbf8;
+  border-radius: 8px; padding: 7px 10px; font-size: 13px; line-height: 1.45; box-shadow: 0 4px 14px rgba(0,0,0,.45); }
+.talk-box.muted { color: #888; }
+.talk-note { align-self: flex-start; font-size: 11px; background: var(--panel); color: var(--muted);
+  border: 1px solid var(--line); border-radius: 8px; padding: 1px 8px; }
+
+/* trainers: battle lines, teams per starter, rematches, trigger tiles */
+.tr-quote { margin: 6px 0 0; font-size: 12px; font-style: italic; color: #c9cfd8; }
+.team { margin-top: 4px; }
+.team small { color: var(--accent); font-size: 11px; }
+.team-mons { display: flex; flex-wrap: wrap; gap: 0 2px; }
+.team-mons span { position: relative; width: 32px; height: 34px; }
+.team-mons img { image-rendering: pixelated; margin-top: -4px; }
+.team-mons i { position: absolute; right: -1px; bottom: 0; font: 600 9px/1 system-ui, sans-serif; font-style: normal;
+  background: rgba(0,0,0,.6); color: #fff; padding: 1px 2px; border-radius: 3px; }
+.tr-rematch { margin-top: 6px; padding-top: 4px; border-top: 1px solid var(--line); }
+.tr-rematch .team small { color: #9fd8ff; }
+.trigger-mark { position: absolute; left: 0; bottom: 0; width: 16px; height: 16px; transform-origin: 50% 100%;
+  transform: translateX(-50%) scale(var(--tile-scale, 1)); display: grid; place-items: center; cursor: pointer;
+  font: 800 12px/1 system-ui, sans-serif; color: #2a2a2a; background: #f2c94c; border-radius: 50%;
+  box-shadow: 0 0 0 1px #000, 0 0 6px rgba(242, 201, 76, .8); }
+.trigger-mini { display: inline-grid; place-items: center; height: 16px; margin: 0 4px; font-weight: 800;
+  color: #2a2a2a; background: var(--accent); border-radius: 50%; }
+
+/* FireRed / LeafGreen exclusives */
+.tag.excl { background: #3d4a1f; color: #cde88e; }
+.dex-version { margin: 6px 0 2px; font-size: 12px; color: #cde88e; }

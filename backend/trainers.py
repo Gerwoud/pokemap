@@ -10,7 +10,9 @@ import struct
 import numpy as np
 
 from rom import ROM_BASE, MapInfo, Rom, decode_text, encode_text, lz77_decompress
+from scripts import ScriptWalker
 from sprites import bgr555, decode_sprite
+from text import decode_dialogue, tidy, version_name
 
 TRAINER_SIZE = 40
 CLASS_NAME_LEN = 13
@@ -18,14 +20,9 @@ MOVE_NAME_LEN = 13
 CLASS_YOUNGSTER = 57  # FRLG trainer class id; anchors the class-name table
 OP_TRAINERBATTLE = 0x5C
 
-# Script opcodes we can step over while looking for trainerbattle: opcode -> total length.
-_SIMPLE_OPS = {
-    0x00: 1, 0x01: 1, 0x27: 1, 0x6A: 1, 0x5A: 1, 0x6B: 1, 0x6C: 1, 0x68: 1, 0x66: 1, 0x6D: 1,
-    0x09: 2, 0x65: 2, 0x7D: 2, 0x25: 3, 0x28: 3, 0x29: 3, 0x2A: 3, 0x2B: 3, 0x2F: 3, 0x31: 3,
-    0x51: 3, 0x53: 3, 0x55: 3, 0x63: 3, 0x96: 3, 0xA1: 3, 0x5B: 4, 0x16: 5, 0x17: 5, 0x18: 5,
-    0x19: 5, 0x1A: 5, 0x1D: 5, 0x1E: 5, 0x21: 5, 0x23: 5, 0x26: 5, 0x0F: 6, 0x4F: 7,
-}
-OP_END, OP_RETURN, OP_CALL, OP_GOTO, OP_GOTO_IF, OP_CALL_IF = 0x02, 0x03, 0x04, 0x05, 0x06, 0x07
+REMATCH_SIZE = 16
+# The rival picks the starter strong against yours: their starter's family -> your choice.
+STARTER_COUNTERS = {(4, 5, 6): "Bulbasaur", (7, 8, 9): "Charmander", (1, 2, 3): "Squirtle"}
 
 # Movement type -> directions the trainer looks in (they spot you along these lines).
 _ALL = ["down", "up", "left", "right"]
@@ -57,6 +54,8 @@ class Trainers:
         self.class_names = self._find_class_names()
         self.pic_table, self.pic_pals = self._find_pics()
         self._pics: dict[int, np.ndarray | None] = {}
+        self.walker = ScriptWalker(rom)
+        self.rematches = self._find_rematches() if self.table is not None else {}
         self.by_map: dict[str, list[dict]] = {}
         if self.table is not None:
             for m in rom.maps.values():
@@ -147,41 +146,53 @@ class Trainers:
                 break
         return pics, pals
 
-    # ---------- scripts ----------
-    def _battle_in_script(self, pc: int, depth: int = 0, seen: set | None = None) -> tuple[int, int] | None:
-        """Step through a script, following goto/call branches, until trainerbattle."""
+    # ---------- rematches ----------
+    def _find_rematches(self) -> dict[tuple[str, int], list[int]]:
+        """VS Seeker table: {u16 trainer ids[6], u16 map group, u16 map num}. The first id is the
+        trainer met normally, the others the teams of later rematches (0xFFFF: tier skipped,
+        0: no more tiers). Found as the longest run of such entries."""
         rom, d = self.rom, self.rom.data
-        seen = set() if seen is None else seen
-        for _ in range(60):
-            if pc in seen or not 0 <= pc < rom.size:
+
+        def entry(o: int):
+            if o + REMATCH_SIZE > rom.size:
                 return None
-            seen.add(pc)
-            op = d[pc]
-            if op == OP_TRAINERBATTLE:
-                kind, tid = d[pc + 1], rom.u16(pc + 2)
-                return (tid, kind) if kind <= 9 and 0 < tid < self.count else None
-            if op in (OP_END, OP_RETURN):
+            v = struct.unpack_from("<8H", d, o)
+            ids, key = v[:6], f"{v[6]}.{v[7]}"
+            if key not in rom.maps or not 0 < ids[0] < self.count:
                 return None
-            if op == OP_GOTO:
-                target = rom.ptr(pc + 1)
-                if target is None:
-                    return None
-                pc = target
+            if not all(i in (0, 0xFFFF) or 0 < i < self.count for i in ids):
+                return None
+            return key, ids
+
+        # Cheap first pass over every word-aligned offset: plausible first id and map numbers.
+        h = np.frombuffer(d, dtype="<u2", count=(rom.size - REMATCH_SIZE) // 2)
+        first, group, num = h[0:-8:2], h[6:-2:2], h[7:-1:2]
+        cand = np.nonzero((first > 0) & (first < self.count) & (group < 64) & (num < 256))[0] * 4
+        best: tuple[int, int] = (0, 0)
+        skip_to = 0
+        for o in cand.tolist():
+            if o < skip_to or entry(o) is None:
                 continue
-            if op in (OP_CALL, OP_GOTO_IF, OP_CALL_IF):
-                arg = pc + 1 if op == OP_CALL else pc + 2
-                target = rom.ptr(arg)
-                if target is not None and depth < 4:
-                    found = self._battle_in_script(target, depth + 1, seen)
-                    if found:
-                        return found
-                pc = arg + 4
-                continue
-            if op in _SIMPLE_OPS:
-                pc += _SIMPLE_OPS[op]
-                continue
-            return None
-        return None
+            n = 0
+            while entry(o + n * REMATCH_SIZE):
+                n += 1
+            if n > best[1]:
+                best = (o, n)
+            skip_to = o + n * REMATCH_SIZE
+        out: dict[tuple[str, int], list[int]] = {}
+        if best[1] < 50:
+            return out
+        for k in range(best[1]):
+            key, ids = entry(best[0] + k * REMATCH_SIZE)
+            later = []
+            for i in ids[1:]:
+                if i == 0:
+                    break
+                if i != 0xFFFF and i != ids[0] and i not in later:
+                    later.append(i)
+            if later:
+                out[(key, ids[0])] = later
+        return out
 
     # ---------- trainer data ----------
     def _move_name(self, move: int) -> str:
@@ -217,27 +228,116 @@ class Trainers:
         return {"trainerId": tid, "class": cls_name, "name": _pretty(name) if name else cls_name,
                 "pic": pic, "double": bool(d[o + 24]), "items": items, "party": party}
 
+    def _battle_text(self, ptr: int | None) -> str:
+        t = decode_dialogue(self.rom.data, ptr, version=version_name(self.rom.code)) if ptr is not None else None
+        return tidy(t) if t else ""
+
+    def _battles(self, found: list[dict], map_key: str) -> dict | None:
+        """One trainer entry from everything a script can battle: the first team, plus the
+        alternatives (the rival's team per starter, Elite Four rematch teams)."""
+        battles = [f for f in found if f["kind"] == "trainer" and 0 < f["trainer"] < self.count]
+        if not battles:
+            return None
+        teams = []
+        for f in sorted(battles, key=lambda f: f["trainer"]):
+            t = self.trainer(f["trainer"])
+            t["intro"], t["defeat"] = self._battle_text(f.get("intro")), self._battle_text(f.get("defeat"))
+            later = self.rematches.get((map_key, f["trainer"]), [])
+            if later:
+                t["rematches"] = [self.trainer(i) for i in later]
+            teams.append(t)
+        entry = dict(teams[0])
+        if len(teams) > 1:
+            labels = self._variant_labels(teams)
+            entry["variants"] = [{**t, "label": lab} for t, lab in zip(teams, labels)]
+        return entry
+
+    @staticmethod
+    def _variant_labels(teams: list[dict]) -> list[str]:
+        """'If you chose X' when the teams differ by starter (the rival always picks the starter
+        strong against yours), otherwise first battle and rematches in trainer-table order."""
+        labels = []
+        for t in teams:
+            mine = None
+            for mon in t["party"]:
+                for fam, choice in STARTER_COUNTERS.items():
+                    if mon["species"] in fam:
+                        mine = choice
+            labels.append(f"If you chose {mine}" if mine else None)
+        if all(labels) and len(set(labels)) == len(labels):
+            return labels
+        order = sorted(range(len(teams)), key=lambda i: teams[i]["trainerId"])
+        names = {i: ("First battle" if k == 0 else "Rematch" if len(teams) == 2 else f"Rematch {k}")
+                 for k, i in enumerate(order)}
+        return [names[i] for i in range(len(teams))]
+
+    @staticmethod
+    def _merge(first: dict, later: dict):
+        def teams(e: dict) -> list[dict]:
+            return e.get("variants") or [{**{k: v for k, v in e.items() if k != "variants"}, "label": ""}]
+        n = first.get("battles", 1) + 1
+        old = teams(first) if "battles" in first else [
+            {**t, "label": f"1st battle{' · ' + t['label'] if t['label'] else ''}"} for t in teams(first)]
+        nth = {2: "2nd", 3: "3rd"}.get(n, f"{n}th")
+        first["variants"] = old + [{**t, "label": f"{nth} battle{' · ' + t['label'] if t['label'] else ''}"}
+                                   for t in teams(later)]
+        first["battles"] = n
+
     def _map_trainers(self, m: MapInfo) -> list[dict]:
         rom, d = self.rom, self.rom.data
         ev = rom.ptr(m.header_offset + 4)
-        objs = rom.ptr(ev + 4) if ev is not None else None
-        if objs is None or d[ev] >= 128:
+        if ev is None:
             return []
+        objs = rom.ptr(ev + 4)
+        n_objs = d[ev] if objs is not None and d[ev] < 128 else 0
+        local_ids = {d[objs + i * 24]: objs + i * 24 for i in range(n_objs)}
         out = []
-        for i in range(d[ev]):
+        for i in range(n_objs):
             o = objs + i * 24
             script = rom.ptr(o + 16)
             if script is None:
                 continue
-            found = self._battle_in_script(script)
-            if not found:
+            entry = self._battles(self.walker.walk(script), m.key)
+            if not entry:
                 continue
-            tid, _kind = found
             x, y = struct.unpack_from("<hh", d, o + 4)
+            if not (0 <= x < m.width and 0 <= y < m.height):
+                continue  # a neighbouring map's trainer, copied across the border
             movement, trainer_type, sight = d[o + 9], rom.u16(o + 12), rom.u16(o + 14)
             looks = FACING.get(movement, ["down"])
-            out.append({**self.trainer(tid), "x": x, "y": y, "gfx": d[o + 1], "facing": looks[0],
+            out.append({**entry, "x": x, "y": y, "gfx": d[o + 1], "facing": looks[0],
                         "looks": looks, "sight": sight if trainer_type else 0})
+        # Battles that start when you step on a tile (the rival, some Rockets): one marker per
+        # battle, on the person the script brings in, or else on the first trigger tile.
+        coords = rom.ptr(ev + 12)
+        seen = {tuple(sorted({t["trainerId"]} | {v["trainerId"] for v in t.get("variants", [])})) for t in out}
+        for i in range(d[ev + 2] if coords is not None and d[ev + 2] < 128 else 0):
+            o = coords + i * 16
+            script = rom.ptr(o + 12)
+            if script is None:
+                continue
+            found = self.walker.walk(script)
+            entry = self._battles(found, m.key)
+            if not entry:
+                continue
+            sig = tuple(sorted({entry["trainerId"]} | {v["trainerId"] for v in entry.get("variants", [])}))
+            if sig in seen:
+                continue
+            seen.add(sig)
+            actor = next((local_ids[f["id"]] for f in found if f["kind"] in ("addobject", "move")
+                          and f["id"] in local_ids), None)
+            tx, ty = struct.unpack_from("<hh", d, o)
+            if actor is not None:
+                x, y = struct.unpack_from("<hh", d, actor + 4)
+                gfx, facing = d[actor + 1], FACING.get(d[actor + 9], ["down"])[0]
+            else:
+                x, y, gfx, facing = tx, ty, None, "down"
+            same = next((t for t in out if t.get("trigger") and (t["x"], t["y"]) == (x, y)), None)
+            if same:  # a later battle in the same spot (the rival on Route 22): one marker, both battles
+                self._merge(same, entry)
+                continue
+            out.append({**entry, "x": x, "y": y, "gfx": gfx, "facing": facing, "looks": [facing],
+                        "sight": 0, "trigger": [tx, ty]})
         return out
 
     # ---------- graphics ----------

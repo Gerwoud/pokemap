@@ -22,6 +22,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from render import Renderer, World, build_worlds, read_warps, render_world  # noqa: E402
+from anim import STEP_MS, TileAnims  # noqa: E402
 from doors import Doors  # noqa: E402
 from rom import Rom  # noqa: E402
 from encounters import Encounters  # noqa: E402
@@ -30,11 +31,14 @@ from sprites import FieldEffects, ObjectSprites  # noqa: E402
 from trainers import Trainers  # noqa: E402
 from dex import Dex  # noqa: E402
 from events import MapEvents  # noqa: E402
+from npcs import Npcs  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
 FRONTEND_DIR = ROOT / "frontend"
 TILE = 256
+GAMES = {"BPR": "FireRed", "BPG": "LeafGreen"}
+COUNTERPART = {"BPR": "BPG", "BPG": "BPR"}
 MIN_ZOOM, MAX_ZOOM = -6, 3
 
 _EMPTY_PNG: bytes
@@ -75,6 +79,7 @@ class LoadedRom:
         self.path = path
         self.rom = Rom(str(path))
         self.renderer = Renderer(self.rom)
+        self.renderer.anims = TileAnims(self.rom) if os.environ.get("POKEMAP_ANIMATE", "1") != "0" else None
         self.doors = Doors(self.rom, self.renderer)
         self.worlds = build_worlds(self.rom)
         try:
@@ -111,6 +116,11 @@ class LoadedRom:
         except Exception as e:  # keep the map viewer working without Pokédex data
             print(f"Pokédex data unavailable for {path.name}: {e}")
             self.dex = None
+        try:
+            self.npcs = Npcs(self.rom, self.items.ball_gfx_id if self.items else None)
+        except Exception as e:  # keep the map viewer working without people and signs
+            print(f"NPC data unavailable for {path.name}: {e}")
+            self.npcs = None
         self.pngs: dict[tuple, bytes | None] = {}  # misc sprite cache: npc, trainer and Pokémon pics
         self.world_by_id = {w.id: w for w in self.worlds}
         self.world_of_map: dict[str, tuple[World, int, int]] = {}
@@ -118,12 +128,15 @@ class LoadedRom:
             for p in w.placed:
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
         self.tiles = LRU(20000)  # (world, z, x, y) -> png bytes | None (empty)
+        self.anim_tiles = LRU(3000)  # same key -> png strip of animation frames
         self.lock = threading.RLock()  # tile building is recursive and shares caches
 
     # ----- metadata -----
     def summary(self) -> dict:
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
                 "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.rom.maps),
+                "game": GAMES.get(self.rom.code[:3], self.rom.title),
+                "counterpart": APP.counterpart(self) if APP else None,
                 "worlds": [{"id": w.id, "name": w.name, "kind": w.kind,
                             "width": w.width, "height": w.height,
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
@@ -167,7 +180,7 @@ class LoadedRom:
                          "primaryTileset": f"{m.primary + 0x08000000:#010x}",
                          "secondaryTileset": f"{m.secondary + 0x08000000:#010x}"})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width,
-                "height": w.height, "tile": TILE, "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM,
+                "height": w.height, "tile": TILE, "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS,
                 "maps": maps}
 
     # ----- tiles -----
@@ -187,6 +200,75 @@ class LoadedRom:
             out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0, :3] = img[iy0 - py:iy1 - py, ix0 - px:ix1 - px]
             out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0, 3] = 255
         return out
+
+    # ----- animated tiles -----
+    def _blocks_in_tile(self, w: World, tx: int, ty: int):
+        """For each map overlapping native tile (tx, ty): (placed map, metatile ids of the
+        overlapping block rectangle, its top-left in tile pixels, the crop inside it)."""
+        x0, y0 = tx * TILE, ty * TILE
+        for p in w.placed:
+            m = p.map
+            px, py = p.x * 16, p.y * 16
+            ix0, iy0 = max(x0, px), max(y0, py)
+            ix1, iy1 = min(x0 + TILE, px + m.width * 16), min(y0 + TILE, py + m.height * 16)
+            if ix0 >= ix1 or iy0 >= iy1:
+                continue
+            bx0, by0 = (ix0 - px) // 16, (iy0 - py) // 16
+            bx1, by1 = (ix1 - px + 15) // 16, (iy1 - py + 15) // 16
+            blocks = np.frombuffer(self.rom.data, dtype="<u2", count=m.width * m.height,
+                                   offset=m.blocks_ptr).reshape(m.height, m.width)[by0:by1, bx0:bx1] & 0x3FF
+            crop = (ix0 - px - bx0 * 16, iy0 - py - by0 * 16, ix1 - ix0, iy1 - iy0)
+            yield p, blocks, (ix0 - x0, iy0 - y0), crop
+
+    def tile_anims(self, w: World, tx: int, ty: int) -> list:
+        found = {}
+        for p, blocks, _at, _crop in self._blocks_in_tile(w, tx, ty):
+            for a, mask in self.renderer.anim_masks(p.map.primary, p.map.secondary):
+                if mask[blocks].any():
+                    found[id(a)] = a
+        return list(found.values())
+
+    def _native_tile_step(self, w: World, tx: int, ty: int, step: int) -> np.ndarray | None:
+        out = None
+        for p, blocks, (ox, oy), (cx, cy, cw, ch) in self._blocks_in_tile(w, tx, ty):
+            if out is None:
+                out = np.zeros((TILE, TILE, 4), dtype=np.uint8)
+            mt = self.renderer.metatiles(p.map.primary, p.map.secondary, step)
+            bh, bw = blocks.shape
+            img = mt[blocks].transpose(0, 2, 1, 3, 4).reshape(bh * 16, bw * 16, 3)
+            out[oy:oy + ch, ox:ox + cw, :3] = img[cy:cy + ch, cx:cx + cw]
+            out[oy:oy + ch, ox:ox + cw, 3] = 255
+        return out
+
+    def anim_tile_png(self, w: World, z: int, x: int, y: int) -> bytes | None:
+        """A tile as a vertical strip of animation frames (one frame if nothing animates).
+        Zoomed-out tiles are always still."""
+        if z < 0:
+            return self.tile_png(w, z, x, y)
+        key = (w.id, z, x, y)
+        with self.lock:
+            if key in self.anim_tiles:
+                return self.anim_tiles.get(key)
+            f = 2 ** z
+            bx, by = x // f, y // f
+            anims = self.tile_anims(w, bx, by) if self.renderer.anims else []
+            if not anims:
+                png = self.tile_png(w, z, x, y)
+            else:
+                n = self.renderer.anims.cycle(anims)
+                frames = []
+                for step in range(n):
+                    base = self._native_tile_step(w, bx, by, step)
+                    if base is None:
+                        break
+                    if z > 0:
+                        sz = TILE // f
+                        base = base[(y % f) * sz:(y % f + 1) * sz, (x % f) * sz:(x % f + 1) * sz]
+                        base = base.repeat(f, axis=0).repeat(f, axis=1)
+                    frames.append(base)
+                png = png_bytes(np.concatenate(frames)) if frames else None
+            self.anim_tiles.put(key, png)
+            return png
 
     def tile_array(self, w: World, z: int, x: int, y: int) -> np.ndarray | None:
         span = TILE * 2.0 ** -z  # world pixels covered by this tile
@@ -243,6 +325,14 @@ class App:
         self.lock = threading.Lock()
         self.scan()
 
+    def counterpart(self, lr: LoadedRom) -> str | None:
+        """The other version of the same game and language (FireRed <-> LeafGreen), if loaded."""
+        other = COUNTERPART.get(lr.rom.code[:3])
+        for r in self.roms.values():
+            if other and r.rom.code[:3] == other and r.rom.code[3:] == lr.rom.code[3:]:
+                return r.id
+        return None
+
     def scan(self):
         self.errors.clear()
         for path in sorted(ROM_DIR.glob("*.gba")):
@@ -257,7 +347,7 @@ class App:
                 print(f"Skipped {path.name}: {e}")
 
 
-APP: App
+APP: App | None = None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -317,6 +407,16 @@ class Handler(BaseHTTPRequestHandler):
                 lr.pngs[key] = None if arr is None else png_bytes(arr)
             if lr.pngs[key] is None:
                 return self.json({"error": "not a door"}, 404)
+            return self.send(200, lr.pngs[key], "image/png", cache=True)
+        if kind == "npcs" and len(parts) == 3:
+            return self.json({"maps": lr.npcs.by_map if lr.npcs else {}})
+        if kind == "npcsheet" and len(parts) == 4:
+            key = ("sheet", int(parts[3].removesuffix(".png")))
+            if key not in lr.pngs:
+                arr = lr.sprites.sheet(key[1])
+                lr.pngs[key] = None if arr is None else png_bytes(arr)
+            if lr.pngs[key] is None:
+                return self.json({"error": "no image"}, 404)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
         if kind == "events" and len(parts) == 3:
             return self.json({"maps": lr.events.by_map if lr.events else {}})
@@ -381,6 +481,16 @@ class Handler(BaseHTTPRequestHandler):
             if not w:
                 return self.json({"error": "unknown world"}, 404)
             return self.json(lr.world_detail(w))
+        if kind == "atiles" and len(parts) == 7:
+            w = lr.world_by_id.get(parts[3])
+            if not w:
+                return self.json({"error": "unknown world"}, 404)
+            z, x = int(parts[4]), int(parts[5])
+            y = int(parts[6].removesuffix(".png"))
+            if not MIN_ZOOM <= z <= MAX_ZOOM:
+                return self.json({"error": "zoom out of range"}, 400)
+            png = lr.anim_tile_png(w, z, x, y)
+            return self.send(200, png or _EMPTY_PNG, "image/png", cache=True)
         if kind == "tiles" and len(parts) == 7:
             w = lr.world_by_id.get(parts[3])
             if not w:

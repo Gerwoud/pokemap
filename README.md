@@ -9,7 +9,11 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   with odds and levels, and Pokémon drawn on the tiles where you can actually meet them.
 - **Items**: item balls and hidden items, with the real item, bag icon and description on hover.
 - **Trainers**: overworld sprites facing their real direction, line of sight on hover, and their
-  full party (levels, held items, movesets) in a tooltip with the trainer portrait.
+  full party (levels, held items, movesets) in a tooltip with the trainer portrait and what they
+  say. The rival shows a team for each starter you could pick, battles that start when you step
+  on a tile mark that tile, and VS Seeker rematch teams are listed too.
+- **People and signs**: every NPC with their dialogue, wandering and looking around like in the
+  game; hover over signs, bookshelves and the like to read them.
 - **Doors and warps**: doors play their opening animation on hover, exit mats and stairs show
   the game's warp arrow, and clicking takes you to the destination.
 - **Gifts and legendaries**: static encounters (Snorlax, the legendary birds, Mewtwo, Electrode
@@ -18,6 +22,9 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Shops**: every Poké Mart and Celadon Dept. Store counter with its stock and prices.
 - **Pokédex**: click any Pokémon for its front sprite, types, base stats, abilities, dex entry,
   evolution chain, level-up moves and every place to find it.
+- **Animated tiles**: water, shorelines, waterfalls and fountains move like in the game.
+- **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
+  encounter tables, and the Pokédex shows where the other version has a Pokémon.
 - **Search** across maps, Pokémon, trainers and items (including where items are sold).
 
 
@@ -54,7 +61,8 @@ docker run -d -p 8000:8000 -v "$(pwd)/roms:/app/roms:ro" pokemap
 4. Open http://localhost:8000.
 
 Settings (environment variables): `PORT` (default `8000`), `POKEMAP_HOST` (default `127.0.0.1`,
-only this machine; the Docker image uses `0.0.0.0`) and `POKEMAP_ROM_DIR` (default `./roms`).
+only this machine; the Docker image uses `0.0.0.0`), `POKEMAP_ROM_DIR` (default `./roms`) and
+`POKEMAP_ANIMATE` (`0` turns tile animations off).
 
 ### Show it to someone else
 
@@ -94,8 +102,12 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 - `backend/events.py`: Static and gift Pokémon and shops on each map, found with `scripts.py`.
 - `backend/dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, move
   data, dex entries and front sprites.
-- `backend/sprites.py`: Overworld object sprites (any graphics id, any facing), palettes and
-  field-effect sprites (the warp arrow).
+- `backend/npcs.py`: Regular people (dialogue, movement, where wanderers can walk) and signs.
+- `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
+- `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
+  tilesets' own tiles.
+- `backend/sprites.py`: Overworld object sprites (any graphics id, any facing, walking sheets),
+  palettes and field-effect sprites (the warp arrow).
 - `backend/doors.py`: Door opening animations, tile behaviors, arrow warps, and filtering of
   leftover warp events that can never fire.
 - `backend/server.py`: HTTP server (stdlib) with the API and static frontend.
@@ -112,6 +124,9 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 | `GET /api/{rom}/itemball.png`, `/itemicon/{item}.png` | Overworld item-ball sprite and bag icons |
 | `GET /api/{rom}/trainers` | Trainers per map: class, name, party (levels, held items, moves), facing, sight range |
 | `GET /api/{rom}/npc/{gfx}/{facing}.png`, `/trainerpic/{pic}.png` | Overworld NPC sprites and trainer portraits |
+| `GET /api/{rom}/atiles/{world}/{z}/{x}/{y}.png` | Like `tiles`, but animated tiles come as a vertical strip of frames |
+| `GET /api/{rom}/npcs` | People (dialogue, movement) and signs per map |
+| `GET /api/{rom}/npcsheet/{gfx}.png` | Walking sheet: 4 directions × (standing, 2 steps) |
 | `GET /api/{rom}/events` | Static/gift Pokémon and shops per map |
 | `GET /api/{rom}/dex`, `/dex/{species}` | Pokédex list, and one species' full entry |
 | `GET /api/{rom}/pokepic/{species}.png` | 64 px Pokémon front sprite |
@@ -126,7 +141,6 @@ nearest-neighbour upscaled so pixels stay crisp. Tiles are cached in memory.
 - Ruby/Sapphire/Emerald (same overall format, but different tileset sizes, tile attributes,
   name tables and trainer classes)
 - Non-English ROMs (text-based table lookups)
-- Animated tiles (water, flowers), regular NPCs, rival and rematch battles
 
 ## License
 
