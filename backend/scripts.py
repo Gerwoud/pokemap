@@ -39,6 +39,7 @@ OP_END, OP_RETURN, OP_CALL, OP_GOTO, OP_GOTO_IF, OP_CALL_IF = 0x02, 0x03, 0x04, 
 OP_TRAINERBATTLE = 0x5C
 OP_SETVAR, OP_ADDVAR, OP_SUBVAR, OP_COPYVAR, OP_SETORCOPYVAR = 0x16, 0x17, 0x18, 0x19, 0x1A
 OP_COMPARE, OP_COMPARE_VARS, OP_CHECKCOINS = 0x21, 0x22, 0xB3
+OP_REMOVEMONEY, OP_CHECKMONEY = 0x91, 0x92
 OP_LOADWORD, OP_MESSAGE, OP_ADDOBJECT, OP_APPLYMOVEMENT = 0x0F, 0x67, 0x55, 0x4F
 OP_GIVEMON, OP_GIVEEGG, OP_POKEMART, OP_SETWILDBATTLE = 0x79, 0x7A, 0x86, 0xB6
 OP_SETFLAG, OP_CHECKFLAG, OP_CHECKPARTYMOVE = 0x29, 0x2B, 0x7C
@@ -65,7 +66,8 @@ class ScriptWalker:
 
         Constants put in variables with setvar/copyvar are followed along each path, so a
         `givemon VAR_TEMP_1` resolves, and a compare on a known variable only takes the
-        branch the game would take. A gift paid for with Game Corner coins gets "coins".
+        branch the game would take. A gift paid for with Game Corner coins gets "coins", and an
+        item bought with money (a vending machine) gets "price".
         """
         rom, d = self.rom, self.rom.data
         found: list[dict] = []
@@ -167,14 +169,14 @@ class ScriptWalker:
                     pc += 5
                     continue
                 if op in (OP_CALLSTD, OP_GOTOSTD) and d[pc + 1] in GIVE_STDS and VAR_ITEM in vars_:
-                    self._add_item(found, vars_[VAR_ITEM], vars_.get(VAR_QTY, 1))
+                    self._add_item(found, vars_[VAR_ITEM], vars_.get(VAR_QTY, 1), vars_)
                     if op == OP_GOTOSTD:
                         break
                     pc += 2
                     continue
                 if op == OP_ADDITEM:
                     item, qty = struct.unpack_from("<HH", d, pc + 1)
-                    self._add_item(found, vars_.get(item, item), vars_.get(qty, qty))
+                    self._add_item(found, vars_.get(item, item), vars_.get(qty, qty), vars_)
                     pc += 5
                     continue
                 if op in (OP_SETFLAG, OP_CHECKFLAG):
@@ -188,6 +190,12 @@ class ScriptWalker:
                     if entry not in found:
                         found.append(entry)
                     pc += 3
+                    continue
+                if op in (OP_REMOVEMONEY, OP_CHECKMONEY):
+                    amount = rom.u32(pc + 1)
+                    if 0 < amount <= 999999:
+                        vars_["money"] = amount
+                    pc += 6
                     continue
                 if op == OP_CHECKCOINS:
                     vars_["checkcoins"] = rom.u16(pc + 1)
@@ -223,9 +231,14 @@ class ScriptWalker:
                 pc += length
         return found
 
-    def _add_item(self, found: list[dict], item: int, qty: int):
+    def _add_item(self, found: list[dict], item: int, qty: int, vars_: dict):
         if 0 < item <= self.max_item and not any(f.get("kind") == "giveitem" and f["item"] == item for f in found):
-            found.append({"kind": "giveitem", "item": item, "qty": qty if 0 < qty < 100 else 1})
+            entry = {"kind": "giveitem", "item": item, "qty": qty if 0 < qty < 100 else 1}
+            if "coins" in vars_:
+                entry["coins"] = vars_["coins"]
+            elif "money" in vars_:
+                entry["price"] = vars_["money"]
+            found.append(entry)
 
     @staticmethod
     def _add_text(found: list[dict], ptr: int | None):

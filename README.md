@@ -44,6 +44,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   and `egg:monster` do the same for abilities and egg groups (or click one in the Pokédex).
 - **Repel calculator**: enter your lead's level above a map's encounter table to see which wild
   Pokémon still appear with a Repel on, how often, and what share of encounters are left.
+- **Prizes and vending machines**: the Game Corner prize counters list their TMs and items with
+  coin prices, the rooftop vending machines show what they sell, and item search finds them.
 - **Your own pins**: right-click (or long-press) the map to drop a coloured pin with a note.
   Pins stay in your browser per game, and the layers panel exports and imports them as JSON.
 - **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping

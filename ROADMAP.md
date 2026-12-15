@@ -48,8 +48,3 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 - Test against popular FireRed hacks: they often move tables, add maps and expand the
   species list. The structure scanning should mostly cope, but limits like 412 species,
   fixed table sizes and English anchor strings need to become flexible.
-
-## Smaller things
-
-- Game Corner TM prizes, the Celadon rooftop vending machines and other item counters that
-  use their own menus instead of the shop command (gifts handed over by scripts are done).
