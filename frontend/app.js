@@ -44,6 +44,7 @@ const trainersLayer = L.layerGroup();
 const specialsLayer = L.layerGroup();
 const npcsLayer = L.layerGroup();
 const signsLayer = L.layerGroup();
+const obstaclesLayer = L.layerGroup();
 const shopsLayer = L.layerGroup();
 const sightLayer = L.layerGroup().addTo(map);
 const highlightLayer = L.layerGroup().addTo(map);
@@ -180,6 +181,7 @@ function drawOverlays(w) {
   shopsLayer.clearLayers();
   npcsLayer.clearLayers();
   signsLayer.clearLayers();
+  obstaclesLayer.clearLayers();
   walkers.length = 0;
   occupied.clear();
   sightLayer.clearLayers();
@@ -290,6 +292,19 @@ function drawOverlays(w) {
       mk.addTo(shop ? shopsLayer : specialsLayer);
     }
     const people = state.npcs.maps[m.key] || { npcs: [], signs: [] };
+    for (const ob of people.obstacles || []) {
+      // Trees, boulders and rocks stand on their tile like people; a waterfall gets a tag.
+      const html = ob.gfx === null
+        ? `<div class="hm-tag">HM${String(ob.hm || "").padStart(2, "0")}</div>`
+        : `<img src="/api/${state.rom.id}/npc/${ob.gfx}/down.png" alt="">`;
+      const mk = L.marker(ll((m.x + ob.x) * MT + MT / 2, (m.y + ob.y + 1) * MT), {
+        icon: L.divIcon({ className: `npc obstacle${ob.gfx === null ? " waterfall" : ""}`, html, iconSize: [0, 0] }),
+        riseOnHover: true,
+      });
+      mk.bindTooltip(obstacleTooltip(ob), { direction: "top", offset: [0, -20], className: "item-tooltip" });
+      mk.on("click", () => selectMap(m.key));
+      mk.addTo(obstaclesLayer);
+    }
     for (const n of people.npcs) addWalker(m, n);
     for (const sg of people.signs) {
       const mk = L.marker(ll((m.x + sg.x) * MT + MT / 2, (m.y + sg.y) * MT), {
@@ -533,6 +548,16 @@ function itemTooltip(it) {
     <div class="item-tip-head"><img src="${itemIconUrl(it.item)}" alt="" width="24" height="24">
       <b>${esc(it.name)}${qty(it)}</b>${it.hidden ? `<span class="tag">Hidden</span>` : ""}</div>
     ${it.desc ? `<p>${esc(it.desc)}</p>` : ""}</div>`;
+}
+
+// What it takes to get past an HM obstacle.
+function obstacleTooltip(ob) {
+  const hm = ob.hm ? `HM${String(ob.hm).padStart(2, "0")} ` : "";
+  const icon = ob.hmItem ? `<img src="${itemIconUrl(ob.hmItem)}" alt="" width="24" height="24">` : "";
+  const badge = ob.badge ? ` and badge ${ob.badge}${ob.leader ? ` (from ${esc(ob.leader)})` : ""}` : "";
+  return `<div class="item-tip">
+    <div class="item-tip-head">${icon}<b>${esc(ob.name)}</b></div>
+    <p>Needs ${esc(hm)}<b>${esc(ob.moveName || "")}</b>${badge}.</p></div>`;
 }
 
 function itemRow(key, it, place) {
@@ -976,7 +1001,8 @@ function updateZoomClasses() {
   if (showWarps && !map.hasLayer(warpsLayer)) warpsLayer.addTo(map);
   if (!showWarps && map.hasLayer(warpsLayer)) map.removeLayer(warpsLayer);
   for (const [layer, opt] of [[itemsLayer, "#opt-items"], [hiddenItemsLayer, "#opt-hidden"], [trainersLayer, "#opt-trainers"],
-    [specialsLayer, "#opt-specials"], [shopsLayer, "#opt-shops"], [npcsLayer, "#opt-npcs"], [signsLayer, "#opt-signs"]]) {
+    [specialsLayer, "#opt-specials"], [shopsLayer, "#opt-shops"], [npcsLayer, "#opt-npcs"], [signsLayer, "#opt-signs"],
+    [obstaclesLayer, "#opt-obstacles"]]) {
     const show = $(opt).checked && z >= -2;
     if (show && !map.hasLayer(layer)) layer.addTo(map);
     if (!show && map.hasLayer(layer)) map.removeLayer(layer);
@@ -1003,6 +1029,7 @@ $("#opt-specials").addEventListener("change", updateZoomClasses);
 $("#opt-shops").addEventListener("change", updateZoomClasses);
 $("#opt-npcs").addEventListener("change", updateZoomClasses);
 $("#opt-signs").addEventListener("change", updateZoomClasses);
+$("#opt-obstacles").addEventListener("change", updateZoomClasses);
 $("#opt-anim").addEventListener("change", () => { animTiles.clear(); if (tileLayer) tileLayer.redraw(); });
 $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.addTo(map) : map.removeLayer(gridLayer));
 

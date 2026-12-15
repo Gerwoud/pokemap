@@ -14,6 +14,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   on a tile mark that tile, and VS Seeker rematch teams are listed too.
 - **People and signs**: every NPC with their dialogue, wandering and looking around like in the
   game; hover over signs, bookshelves and the like to read them.
+- **HM obstacles**: Cut trees, Strength boulders, Rock Smash rocks and waterfalls, with the HM
+  and the gym badge (and leader) each one needs, read from their scripts.
 - **Doors and warps**: doors play their opening animation on hover, exit mats and stairs show
   the game's warp arrow, and clicking takes you to the destination.
 - **Gifts and legendaries**: static encounters (Snorlax, the legendary birds, Mewtwo, Electrode
@@ -101,7 +103,9 @@ supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
 - `backend/events.py`: Static and gift Pokémon and shops on each map, found with `scripts.py`.
 - `backend/dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, move
   data, dex entries and front sprites.
-- `backend/npcs.py`: Regular people (dialogue, movement, where wanderers can walk) and signs.
+- `backend/npcs.py`: Regular people (dialogue, movement, where wanderers can walk), signs and
+  HM obstacles.
+- `backend/obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
 - `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
   tilesets' own tiles.
