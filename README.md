@@ -50,7 +50,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   and elevation. Wild Pokémon also show the items they can be holding.
 - **Fly destinations and shinies**: FLY tags mark where Fly lands in every town, and the Pokédex
   sprite has a ✦ button for its shiny colours.
-- **Animated tiles**: water, shorelines, waterfalls and fountains move like in the game.
+- **Animated tiles and weather**: water, shorelines, waterfalls and fountains move like in the
+  game, fog drifts through Pokémon Tower and the forests are in shade.
 - **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
   encounter tables, and the Pokédex shows where the other version has a Pokémon.
 - **Search** across maps, Pokémon, trainers and items (including where items are sold).

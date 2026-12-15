@@ -186,7 +186,7 @@ class LoadedRom:
                     spawns.append({**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": m.key})
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width,
                          "spawns": spawns,
-                         "h": m.height, "mapType": m.map_type, "warps": warps,
+                         "h": m.height, "mapType": m.map_type, "weather": self.rom.data[m.header_offset + 22], "warps": warps,
                          "primaryTileset": f"{m.primary + 0x08000000:#010x}",
                          "secondaryTileset": f"{m.secondary + 0x08000000:#010x}"})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width,

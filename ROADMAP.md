@@ -28,7 +28,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Map extras
 
-- Weather and map type from the map header (rain, fog, ash, cave, indoors) as a light overlay.
 - Poster export: render a whole world at full resolution as one big PNG.
 
 ## Sharing and usability
