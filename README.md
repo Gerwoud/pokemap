@@ -30,7 +30,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Gifts and trades from people**: what NPCs and gym leaders hand over (TMs, HMs, key items),
   and in-game trades with the nickname, OT, IVs and held item of the Pokémon you get.
 - **Your save file**: load a FireRed/LeafGreen `.sav` to see where you saved, grey out the items
-  you've picked up and the trainers you've beaten, and fill the Pokédex checklist. It also shows
+  you've picked up, the trainers you've beaten and the people and Pokémon that are gone (Snorlax
+  after you woke it, a starter after you chose it), and fill the Pokédex checklist. It also shows
   your party (hover for IVs and moves) and money, and the Repel calculator can use your lead's
   level. The file is read in your browser and never uploaded.
 - **Nuzlocke mode**: record the first encounter of every area (caught, fainted or missed); the

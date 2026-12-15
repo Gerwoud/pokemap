@@ -5,8 +5,7 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Your own playthrough
 
-- More from the save file: PC boxes (party and money are done), and which story events are
-  done (people who've left, Snorlax gone).
+- More from the save file: PC boxes and the bag (party, money and story events are done).
 
 ## Finding things
 
