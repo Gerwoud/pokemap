@@ -545,22 +545,64 @@ function heldLine(sp, small = false) {
 
 const lv = (m) => (m.min === m.max ? `Lv ${m.min}` : `Lv ${m.min}–${m.max}`);
 
+// ---------- Repel calculator ----------
+// With a Repel on, a wild Pokémon whose level is below your lead's level doesn't appear: the
+// slot and its level are rolled first, and a blocked roll means no encounter at all. Each
+// slot's level is uniform between its min and max. Fishing ignores Repel.
+const REPEL_KEY = "pokemap:repel";
+const repelLevel = () => { const n = parseInt(localStorage.getItem(REPEL_KEY), 10); return n >= 1 && n <= 100 ? n : 0; };
+const repelApplies = (meth) => meth.method === "land" || meth.method === "water" || meth.method === "rock_smash";
+
+// Share (0..1) of a Pokémon's encounters left with the lead at `lead`, as a percentage of all
+// rolls on this method.
+function repelPass(m, lead) {
+  return (m.slots || [[m.min, m.max, m.chance]]).reduce((sum, [lo, hi, pct]) => {
+    const ok = Math.max(0, hi - Math.max(lo, lead) + 1) / (hi - lo + 1);
+    return sum + pct * ok;
+  }, 0);
+}
+
+function repelHtml(e) {
+  if (!e.methods.some(repelApplies)) return "";
+  const lead = repelLevel();
+  return `<div class="repel"><label title="Wild Pokémon below your first Pokémon's level don't appear while a Repel is on">Repel, lead at Lv
+    <input type="number" id="repel-level" min="1" max="100" value="${lead || ""}" placeholder="off"></label>
+    ${lead ? `<button type="button" id="repel-off">Off</button>` : ""}</div>`;
+}
+
 function encounterHtml(key) {
   const e = state.enc.maps[key];
   if (!e) return "";
   const caught = caughtSet();
-  return `<div class="enc">${e.methods.map((meth) => `
+  const lead = repelLevel();
+  return `<div class="enc">${repelHtml(e)}${e.methods.map((meth) => {
+    const repel = lead && repelApplies(meth);
+    const pass = repel ? meth.mons.map((m) => repelPass(m, lead)) : null;
+    const left = repel ? pass.reduce((a, b) => a + b, 0) : 100;
+    const pct = (m, i) => (repel ? (left ? Math.round((pass[i] / left) * 1000) / 10 : 0) : m.chance);
+    return `
     <div class="enc-method">
-      <div class="enc-head"><span>${esc(meth.label)}</span><small title="Base encounter rate">rate ${meth.rate}</small></div>
-      ${meth.mons.map((m) => `
-        <div class="mon${caught.has(m.species) ? " caught" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
+      <div class="enc-head"><span>${esc(meth.label)}</span>${repel
+        ? `<small class="repel-left" title="Share of the usual encounters that still happen with the Repel on">${left ? `${Math.round(left)}% still appear` : "all blocked"}</small>`
+        : `<small title="Base encounter rate">rate ${meth.rate}</small>`}</div>
+      ${meth.mons.map((m, i) => `
+        <div class="mon${caught.has(m.species) ? " caught" : ""}${repel && !pass[i] ? " blocked" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
           <img src="${iconUrl(m.species)}" alt="" width="32" height="32">
           <span class="mon-name">${esc(m.name)}${exclusiveTag(m.species)}${heldLine(m.species, true)}</span>
-          <span class="mon-lv">${lv(m)}</span>
-          <span class="mon-pct"><i style="width:${m.chance}%"></i><b>${m.chance}%</b></span>
+          <span class="mon-lv">${repel && pass[i] && m.min < lead ? lv({ min: lead, max: m.max }) : lv(m)}</span>
+          <span class="mon-pct"><i style="width:${pct(m, i)}%"></i><b>${repel && !pass[i] ? "—" : `${pct(m, i)}%`}</b></span>
         </div>`).join("")}
-    </div>`).join("")}</div>`;
+    </div>`;
+  }).join("")}</div>`;
 }
+
+function setRepel(n) {
+  if (n >= 1 && n <= 100) localStorage.setItem(REPEL_KEY, String(n));
+  else localStorage.removeItem(REPEL_KEY);
+  if (state.selected) selectMap(state.selected);
+}
+document.addEventListener("change", (e) => { if (e.target.id === "repel-level") setRepel(parseInt(e.target.value, 10)); });
+document.addEventListener("click", (e) => { if (e.target.id === "repel-off") setRepel(0); });
 
 // Every place a species appears: [{key, method label, chance, min, max}]
 function findSpecies(sp) {

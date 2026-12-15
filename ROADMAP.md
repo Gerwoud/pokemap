@@ -20,7 +20,8 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Nerdy tools
 
-- Encounter calculator: encounter chance per step, Repel and lead-Pokémon level effects.
+- Encounter chance per step (FRLG's step counter differs from Ruby/Sapphire's, so it needs
+  checking against the game first), and lead abilities like Intimidate or Static.
 - Trainer Tower and other Sevii Island battle facilities with their teams.
 
 ## Map extras

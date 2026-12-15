@@ -468,3 +468,10 @@ path.wx-rain { fill: #3a5a8a; opacity: .18; }
 .pin-buttons button { flex: 1; font: inherit; font-size: 12px; padding: 5px; border-radius: 6px; border: 1px solid #2c3746; background: #222c39; color: inherit; cursor: pointer; }
 .pin-buttons button[type=submit] { background: var(--accent); color: #10161e; border-color: transparent; font-weight: 600; }
 .pins-io { font-size: 12px; color: #6b7686; }
+
+/* Repel calculator */
+.repel { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; font-size: 12px; color: #9aa6b5; }
+.repel input { width: 52px; margin-left: 4px; font: inherit; color: inherit; background: #0f151d; border: 1px solid #2c3746; border-radius: 5px; padding: 2px 5px; }
+.repel button { font: inherit; font-size: 11px; color: inherit; background: #222c39; border: 1px solid #2c3746; border-radius: 5px; padding: 2px 8px; cursor: pointer; }
+.repel-left { color: #7fd3ff; }
+.mon.blocked { opacity: .35; }

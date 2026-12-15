@@ -40,6 +40,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
   type you can find, and a Pokémon's name also lists the trainers who use it. `ability:levitate`
   and `egg:monster` do the same for abilities and egg groups (or click one in the Pokédex).
+- **Repel calculator**: enter your lead's level above a map's encounter table to see which wild
+  Pokémon still appear with a Repel on, how often, and what share of encounters are left.
 - **Your own pins**: right-click (or long-press) the map to drop a coloured pin with a note.
   Pins stay in your browser per game, and the layers panel exports and imports them as JSON.
 - **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
