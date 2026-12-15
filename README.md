@@ -37,6 +37,8 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   missing.
 - **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
   type you can find, and a Pokémon's name also lists the trainers who use it.
+- **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
+  anything shows its tooltip, panned into view.
 - **Shareable links**: the address bar (or "Copy link to this view") keeps the map, the open
   Pokédex entry, the heatmap and your layer toggles, so a friend sees exactly what you see.
 - **Species heatmap**: "Show on map" in the Pokédex or search colours every tile where a Pokémon

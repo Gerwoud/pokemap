@@ -36,7 +36,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 ## Sharing and usability
 
 - Your own pins and notes on the map, kept in local storage and exportable as JSON.
-- Touch support and a narrow layout for phones (collapsible sidebar, tap instead of hover).
 - Run fully in the browser: parse the ROM client-side (WebAssembly or a JS port), so it can be
   hosted as a static site and nobody's ROM is uploaded anywhere.
 
