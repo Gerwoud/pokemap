@@ -30,7 +30,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 ## Nerdy tools
 
 - Terrain overlay: walkable tiles, ledges with their jump direction, surfable water, elevation.
-- "Sneak path": show every trainer's sight line at once, to find the route that avoids battles.
 - Encounter calculator: encounter chance per step, Repel and lead-Pokémon level effects.
 - Wild held items and their chances in the encounter tooltips.
 - Trainer Tower and other Sevii Island battle facilities with their teams.
