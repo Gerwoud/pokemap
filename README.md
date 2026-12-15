@@ -89,3 +89,8 @@ nearest-neighbour upscaled so pixels stay crisp. Tiles are cached in memory.
   name tables and trainer classes)
 - Non-English ROMs (text-based table lookups)
 - Animated tiles (water, flowers), regular NPCs, rival and rematch battles
+
+## License
+
+The code is available under the [MIT License](LICENSE). This covers the PokéMap source code
+only; the games and all graphics and data read from them belong to their respective owners.
