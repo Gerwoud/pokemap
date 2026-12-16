@@ -112,6 +112,15 @@ class Items:
             out.append(n.title())
         return out
 
+    def _icon_run_ok(self, off: int, n: int = 40) -> bool:
+        """A real icon table has dozens of {LZ77 pic, LZ77 palette} pairs in a row."""
+        rom = self.rom
+        for k in range(n):
+            pic, pal = rom.ptr(off + k * 8), rom.ptr(off + k * 8 + 4)
+            if pic is None or pal is None or rom.data[pic] != 0x10 or rom.data[pal:pal + 4] != b"\x10\x20\x00\x00":
+                return False
+        return True
+
     def _find_icon_table(self) -> int | None:
         """Bag icons: {LZ77 24x24 pic, LZ77 palette} pointer pairs, item 0 first."""
         rom, words = self.rom, self.rom._words
@@ -119,7 +128,8 @@ class Items:
             a, b = words[i], words[i + 1]
             if rom.is_ptr(a) and rom.is_ptr(b):
                 pa, pb = a - ROM_BASE, b - ROM_BASE
-                if rom.data[pa:pa + 4] == b"\x10\x20\x01\x00" and rom.data[pb:pb + 4] == b"\x10\x20\x00\x00":
+                if rom.data[pa:pa + 4] == b"\x10\x20\x01\x00" and rom.data[pb:pb + 4] == b"\x10\x20\x00\x00" \
+                        and self._icon_run_ok(i * 4):
                     return i * 4  # item 0 (the '?' icon) is the first entry
         return None
 
