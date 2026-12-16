@@ -3,8 +3,8 @@
 A "Google Maps" for Gen 3 Pokémon games. A small Python backend reads a `.gba` ROM, decodes
 its maps, tilesets and game data, and serves a zoomable map with a Leaflet frontend:
 
-- **Seamless world map**: connected maps are stitched together (all of Kanto in one view),
-  with interiors, caves and the Sevii Islands as separate areas.
+- **Seamless world map**: connected maps are stitched together (all of Kanto or Hoenn in one
+  view), with interiors, caves and islands as separate areas.
 - **Wild Pokémon**: encounter tables per map (grass, surfing, Rock Smash, each fishing rod)
   with odds and levels, and Pokémon drawn on the tiles where you can actually meet them.
 - **Items**: item balls and hidden items, with the real item, bag icon and description on hover.
@@ -29,7 +29,7 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
   to find it.
 - **Gifts and trades from people**: what NPCs and gym leaders hand over (TMs, HMs, key items),
   and in-game trades with the nickname, OT, IVs and held item of the Pokémon you get.
-- **Your save file**: load a FireRed/LeafGreen `.sav` to see where you saved, grey out the items
+- **Your save file**: load a FireRed, LeafGreen or Emerald `.sav` to see where you saved, grey out the items
   you've picked up, the trainers you've beaten and the people and Pokémon that are gone (Snorlax
   after you woke it, a starter after you chose it), and fill the Pokédex checklist. It also shows
   your party (hover for IVs and moves) and money, "Boxes & bag" lists your PC boxes and every
@@ -120,10 +120,19 @@ link can view the site while it runs.
 
 ## Supported ROMs
 
-FireRed and LeafGreen, English. Tested on LeafGreen (US) v1.1; other English FireRed/LeafGreen
-revisions use the same engine and should work. Other languages load the maps but lose most
-names (some tables are located through English text), and Ruby/Sapphire/Emerald are not
-supported yet. Unsupported ROMs are skipped and listed in `/api/roms`.
+FireRed, LeafGreen and Emerald, English. Tested on FireRed (US), LeafGreen (US) v1.1 and
+Emerald (US); other English revisions use the same engine and should work. Ruby and Sapphire
+share Emerald's engine and are recognised, but haven't been tested. Other languages load the
+maps but lose most names (some tables are located through English text). The DS games
+(.nds) are not supported: their maps are 3D models. Unsupported ROMs are skipped and listed
+in `/api/roms`.
+
+The two Gen 3 engines differ in a few places, kept in one profile in `backend/rom.py`:
+FireRed/LeafGreen have 640 primary tiles and 7 primary palettes with 32-bit metatile
+attributes that include an encounter type; Ruby/Sapphire/Emerald have 512 tiles, 6 palettes
+and 16-bit attributes, so which tiles have encounters comes from the game's per-behavior flag
+table instead. Map names, Pokédex entries, hidden items, Fly spots, roamers and save files
+also have per-game layouts.
 
 ## How it works
 

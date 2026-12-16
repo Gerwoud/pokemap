@@ -1,5 +1,5 @@
 // ---------- save files ----------
-// A FireRed/LeafGreen .sav is read right here in the browser and never uploaded. We keep only
+// A Gen 3 .sav (FireRed/LeafGreen, Ruby/Sapphire, Emerald) is read right here in the browser and never uploaded. We keep only
 // what the map needs (name, position, event flags, Pokédex, party, money) in this browser's
 // storage.
 //
@@ -21,6 +21,23 @@ const SAVE = {
   boxes: 14, boxSlots: 30, boxMonSize: 80, boxNames: 4 + 14 * 30 * 80,
   trainerFlagsStart: 0x500, // a trainer's flag is set once you've beaten them
 };
+// Where Ruby/Sapphire and Emerald keep things instead (SaveBlock1/2 offsets differ by game;
+// Ruby and Sapphire don't encrypt money or bag quantities).
+const SAVE_LAYOUTS = {
+  Emerald: {
+    securityKey: 0x00ac, partyCount: 0x234, party: 0x238, money: 0x0490, flags: 0x1270, flagBytes: 0x12c,
+    pockets: { "PC": [0x0498, 50], "Items": [0x0560, 30], "Key items": [0x05d8, 30], "Poké Balls": [0x0650, 16],
+      "TMs & HMs": [0x0690, 64], "Berries": [0x0790, 46] },
+  },
+  Ruby: {
+    securityKey: null, partyCount: 0x234, party: 0x238, money: 0x0490, flags: 0x1220, flagBytes: 0x120,
+    pockets: { "PC": [0x0498, 50], "Items": [0x0560, 20], "Key items": [0x05b0, 20], "Poké Balls": [0x0600, 16],
+      "TMs & HMs": [0x0640, 64], "Berries": [0x0740, 46] },
+  },
+};
+SAVE_LAYOUTS.Sapphire = SAVE_LAYOUTS.Ruby;
+const saveLayout = () => (state.rom && SAVE_LAYOUTS[state.rom.game]) || {};
+
 const SAVE_CHARS = (() => {
   const c = { 0x00: " ", 0xab: "!", 0xac: "?", 0xad: ".", 0xae: "-", 0xb5: "♂", 0xb6: "♀", 0xb8: ",", 0xba: "/" };
   for (let i = 0; i < 10; i++) c[0xa1 + i] = String(i);
@@ -97,15 +114,16 @@ function levelOf(mon) {
 }
 
 function parseSave(buf) {
+  const L = { ...SAVE, ...saveLayout() };
   const dv = new DataView(buf);
   const slots = [];
-  for (const base of [0, SAVE.sections * SAVE.sectionSize]) {
-    if (base + SAVE.sections * SAVE.sectionSize > buf.byteLength) continue;
+  for (const base of [0, L.sections * L.sectionSize]) {
+    if (base + L.sections * L.sectionSize > buf.byteLength) continue;
     const secs = {};
     let counter = 0;
-    for (let i = 0; i < SAVE.sections; i++) {
-      const o = base + i * SAVE.sectionSize;
-      if (dv.getUint32(o + 0xff8, true) !== SAVE.signature) break;
+    for (let i = 0; i < L.sections; i++) {
+      const o = base + i * L.sectionSize;
+      if (dv.getUint32(o + 0xff8, true) !== L.signature) break;
       secs[dv.getUint16(o + 0xff4, true)] = o;
       counter = dv.getUint32(o + 0xffc, true);
     }
@@ -114,22 +132,22 @@ function parseSave(buf) {
   if (!slots.length) throw new Error("That doesn't look like a FireRed or LeafGreen save file.");
   slots.sort((a, b) => b.counter - a.counter); // the newer save of the two
   const { secs } = slots[0];
-  const sb2 = new DataView(buf, secs[0], SAVE.sectionData);
-  const sb1Bytes = new Uint8Array(4 * SAVE.sectionData);
-  for (let i = 1; i <= 4; i++) sb1Bytes.set(new Uint8Array(buf, secs[i], SAVE.sectionData), (i - 1) * SAVE.sectionData);
+  const sb2 = new DataView(buf, secs[0], L.sectionData);
+  const sb1Bytes = new Uint8Array(4 * L.sectionData);
+  for (let i = 1; i <= 4; i++) sb1Bytes.set(new Uint8Array(buf, secs[i], L.sectionData), (i - 1) * L.sectionData);
   const sb1 = new DataView(sb1Bytes.buffer);
 
-  const name = saveText(sb2, SAVE.name, 8);
+  const name = saveText(sb2, L.name, 8);
   const party = [];
-  const count = Math.min(6, sb1.getUint32(SAVE.partyCount, true));
+  const count = Math.min(6, sb1.getUint32(L.partyCount, true));
   for (let i = 0; i < count; i++) {
-    const mon = parseMon(sb1, SAVE.party + i * SAVE.monSize);
+    const mon = parseMon(sb1, L.party + i * L.monSize);
     if (mon) party.push(mon);
   }
-  const secKey = sb2.getUint32(SAVE.securityKey, true);
-  const money = (sb1.getUint32(SAVE.money, true) ^ secKey) >>> 0;
+  const secKey = L.securityKey === null ? 0 : sb2.getUint32(L.securityKey, true);
+  const money = (sb1.getUint32(L.money, true) ^ secKey) >>> 0;
   const bag = {};
-  for (const [pocket, [off, slots]] of Object.entries(SAVE.pockets)) {
+  for (const [pocket, [off, slots]] of Object.entries(L.pockets)) {
     const list = [];
     for (let i = 0; i < slots; i++) {
       const id = sb1.getUint16(off + i * 4, true);
@@ -141,16 +159,16 @@ function parseSave(buf) {
   // PC boxes, if the save has them (sections 5-13)
   const boxes = [];
   if ([5, 6, 7, 8, 9, 10, 11, 12, 13].every((id) => id in secs)) {
-    const pcBytes = new Uint8Array(9 * SAVE.sectionData);
-    for (let i = 5; i <= 13; i++) pcBytes.set(new Uint8Array(buf, secs[i], SAVE.sectionData), (i - 5) * SAVE.sectionData);
+    const pcBytes = new Uint8Array(9 * L.sectionData);
+    for (let i = 5; i <= 13; i++) pcBytes.set(new Uint8Array(buf, secs[i], L.sectionData), (i - 5) * L.sectionData);
     const pc = new DataView(pcBytes.buffer);
-    for (let b = 0; b < SAVE.boxes; b++) {
+    for (let b = 0; b < L.boxes; b++) {
       const mons = [];
-      for (let i = 0; i < SAVE.boxSlots; i++) {
-        const mon = parseMon(pc, 4 + (b * SAVE.boxSlots + i) * SAVE.boxMonSize, true);
+      for (let i = 0; i < L.boxSlots; i++) {
+        const mon = parseMon(pc, 4 + (b * L.boxSlots + i) * L.boxMonSize, true);
         if (mon) mons.push({ slot: i, ...mon });
       }
-      boxes.push({ name: saveText(pc, SAVE.boxNames + b * 9, 9) || `BOX ${b + 1}`, mons });
+      boxes.push({ name: saveText(pc, L.boxNames + b * 9, 9) || `BOX ${b + 1}`, mons });
     }
   }
   const dexBits = (off) => {
@@ -161,13 +179,13 @@ function parseSave(buf) {
   return {
     name: name || "Player",
     party, money: money <= 999999 ? money : null, bag, boxes,
-    gender: sb2.getUint8(SAVE.gender) ? "female" : "male",
-    trainerId: sb2.getUint16(SAVE.trainerId, true),
-    hours: sb2.getUint16(SAVE.playHours, true), minutes: sb2.getUint8(SAVE.playMinutes),
-    owned: dexBits(SAVE.dexOwned), seen: dexBits(SAVE.dexSeen),
-    map: `${sb1.getInt8(SAVE.mapGroup)}.${sb1.getInt8(SAVE.mapNum)}`,
-    x: sb1.getInt16(SAVE.posX, true), y: sb1.getInt16(SAVE.posY, true),
-    flags: [...sb1Bytes.slice(SAVE.flags, SAVE.flags + SAVE.flagBytes)],
+    gender: sb2.getUint8(L.gender) ? "female" : "male",
+    trainerId: sb2.getUint16(L.trainerId, true),
+    hours: sb2.getUint16(L.playHours, true), minutes: sb2.getUint8(L.playMinutes),
+    owned: dexBits(L.dexOwned), seen: dexBits(L.dexSeen),
+    map: `${sb1.getInt8(L.mapGroup)}.${sb1.getInt8(L.mapNum)}`,
+    x: sb1.getInt16(L.posX, true), y: sb1.getInt16(L.posY, true),
+    flags: [...sb1Bytes.slice(L.flags, L.flags + L.flagBytes)],
   };
 }
 

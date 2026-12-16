@@ -377,20 +377,19 @@ function heatPlaces(sp) {
     for (const key of roam.routes) {
       if (!out.has(key)) out.set(key, new Map());
       const g = out.get(key).get("land") || { chance: 0, lines: [] };
-      g.lines.push(`Roaming · Lv 50 · ${roam.note}`);
+      g.lines.push(`Roaming · Lv ${roam.level} · ${roam.note}`);
       out.get(key).set("land", g);
     }
   }
   return out;
 }
 
-// Raikou, Entei or Suicune: which starter makes it roam, and the routes it moves between.
+// A roaming legendary (Raikou, Entei or Suicune in Kanto; Latios or Latias in Hoenn): when it's
+// the one that roams, its level, and the routes it moves between.
 function roamerInfo(sp) {
   const r = state.npcs.roamers;
-  if (!r || !r.routes.length || !(sp in r.starter)) return null;
-  const starter = r.starter[sp];
-  const name = (state.dex.find((d) => d.species === starter) || {}).name || `#${starter}`;
-  return { routes: r.routes, starter, note: `if you picked ${name}` };
+  if (!r || !r.routes.length || !r.who || !(sp in r.who)) return null;
+  return { routes: r.routes, note: r.who[sp], level: r.level };
 }
 
 function drawHeat(w) {
@@ -1194,9 +1193,9 @@ function dexHtml(d) {
         <img src="${iconUrl(e.species)}" alt="" width="32" height="32"><span>${esc(e.name)}</span>
         ${e.how ? `<small>${esc(e.how)}</small>` : ""}</div>`).join("")}</div>`).join("")}</div>` : "";
   const wild = findSpecies(d.species), specials = findSpecials(d.species), roam = roamerInfo(d.species);
-  const roamRows = roam ? `<div class="dex-version">Roams Kanto's routes after you enter the Hall of Fame, ${esc(roam.note)}. It moves to a
+  const roamRows = roam ? `<div class="dex-version">Roams ${esc((state.rom.worlds[0] || {}).name || "the region")}'s routes after you enter the Hall of Fame, ${esc(roam.note)}. It moves to a
     neighbouring route each time you change maps and flees from battle.</div>` +
-    roam.routes.map((key) => `<div class="item place" data-map="${esc(key)}"><span>${esc(mapName(key))}</span><small>Roaming · Lv 50</small></div>`).join("") : "";
+    roam.routes.map((key) => `<div class="item place" data-map="${esc(key)}"><span>${esc(mapName(key))}</span><small>Roaming · Lv ${roam.level}</small></div>`).join("") : "";
   const where = wild.length || specials.length || roam
     ? roamRows + specials.map(specialRow).join("") + wild.map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("")
     : `<div class="muted">Not found in the wild in this game: evolve, breed or trade for it.</div>`;
@@ -1609,7 +1608,7 @@ $("#rom-select").addEventListener("change", (e) => selectRom(e.target.value));
     showEmpty(`No supported ROMs found.<br>Put a FireRed or LeafGreen <code>.gba</code> file in the <code>roms</code> folder and restart the server.${why ? `<br><br><small>${why}</small>` : ""}`);
     return;
   }
-  $("#rom-select").innerHTML = state.roms.map((r) => `<option value="${esc(r.id)}">${esc(r.title)} (${esc(r.code)} v1.${r.version})</option>`).join("");
+  $("#rom-select").innerHTML = state.roms.map((r) => `<option value="${esc(r.id)}">${esc(r.game && r.game !== r.title ? `Pokémon ${r.game}` : r.title)} (${esc(r.code)} v1.${r.version})</option>`).join("");
   const h = readHash();
   applyLayerOpts(h);
   state.heat = h.heat;

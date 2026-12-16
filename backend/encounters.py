@@ -196,25 +196,10 @@ class Encounters:
                 "species": {sp: self.species_names.get(sp, f"#{sp}") for sp in used}}
 
     # ---------- spawn points (Pokémon drawn on the map) ----------
-    def _attributes(self, ts_off: int) -> int | None:
-        """Pointer to a tileset's u32 metatile attributes (FRLG: +0x14; +0x10 is a code callback)."""
-        for o in (20, 16):
-            v = self.rom.u32(ts_off + o)
-            if self.rom.is_ptr(v) and not v & 1:
-                return v - ROM_BASE
-        return None
-
     def map_grids(self, m: MapInfo) -> tuple[np.ndarray, np.ndarray]:
         """(h, w) arrays: each tile's encounter type (0 none, 1 land, 2 water), and whether
         it is walkable (collision bits 10-11 of the map block are 0)."""
-        enc = np.zeros(1024, dtype=np.uint8)
-        for ts, first, count in ((m.primary, 0, 640), (m.secondary, 640, 384)):
-            a = self._attributes(ts)
-            if a is None:
-                continue
-            count = min(count, (self.rom.size - a) // 4)
-            attrs = np.frombuffer(self.rom.data, dtype="<u4", count=count, offset=a)
-            enc[first:first + count] = (attrs >> 24) & 7
+        enc = self.rom.metatile_encounters(m)
         blocks = np.frombuffer(self.rom.data, dtype="<u2", count=m.width * m.height,
                                offset=m.blocks_ptr).reshape(m.height, m.width)
         return enc[blocks & 0x3FF], ((blocks >> 10) & 3) == 0
