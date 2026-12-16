@@ -1,7 +1,10 @@
 # PokéMap
 
-A "Google Maps" for Gen 3 Pokémon games. A small Python backend reads a `.gba` ROM, decodes
-its maps, tilesets and game data, and serves a zoomable map with a Leaflet frontend:
+A "Google Maps" for Pokémon games. A small Python backend reads a `.gba` ROM, decodes
+its maps, tilesets and game data, and serves a zoomable map with a Leaflet frontend.
+DS games (`.nds`: Platinum, HeartGold, SoulSilver, Black, White) get their map too, drawn
+from the games' 3D models seen from straight above; the rest of the list below is Gen 3 only
+for now.
 
 - **Seamless world map**: connected maps are stitched together (all of Kanto or Hoenn in one
   view), with interiors, caves and islands as separate areas.
@@ -125,9 +128,19 @@ link can view the site while it runs.
 FireRed, LeafGreen and Emerald, English. Tested on FireRed (US), LeafGreen (US) v1.1 and
 Emerald (US); other English revisions use the same engine and should work. Ruby and Sapphire
 share Emerald's engine and are recognised, but haven't been tested. Other languages load the
-maps but lose most names (some tables are located through English text). The DS games
-(.nds) are not supported: their maps are 3D models. Unsupported ROMs are skipped and listed
-in `/api/roms`.
+maps but lose most names (some tables are located through English text). Unsupported ROMs
+are skipped and listed in `/api/roms`.
+
+DS games, US versions: Platinum, HeartGold, SoulSilver, Black and White show their whole
+overworld (Sinnoh, Johto with Kanto, Unova) and every indoor map, with map names. Wild
+Pokémon, trainers, items and the rest aren't read from DS games yet. Diamond and Pearl
+(same engine as Platinum, other file paths) and Black 2/White 2 aren't recognised yet.
+
+DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
+on top. The backend decodes the models and their textures and rasterizes each chunk straight
+from above (in numpy), one pixel per model unit, so 16 px per tile like the GBA games. The
+first start renders every chunk of the overworld in parallel into `cache/` (a minute or two
+per game); after that it starts at once.
 
 The two Gen 3 engines differ in a few places, kept in one profile in `backend/rom.py`:
 FireRed/LeafGreen have 640 primary tiles and 7 primary palettes with 32-bit metatile
@@ -172,6 +185,14 @@ also have per-game layouts.
   palettes and field-effect sprites (the warp arrow).
 - `backend/doors.py`: Door opening animations, tile behaviors, arrow warps, and filtering of
   leftover warp events that can never fire.
+- `backend/nds.py`: The DS file system (FNT/FAT), NARC archives and BLZ (the packed main
+  program of HG/SS and B/W).
+- `backend/nsbmd.py`: Nitro 3D models (display lists, materials, nodes) and textures (all
+  seven DS texture formats, including 4×4-compressed).
+- `backend/raster.py`: A top-down software rasterizer with a height buffer and translucency.
+- `backend/gen4.py`: DS maps: map headers, matrices, chunks, buildings and texture sets for
+  Platinum and HG/SS, and the Black/White variant (WB map files, AB building packs, seasons).
+- `backend/gen5text.py`: Black/White text decoding. Gen 4 text is decoded in `gen4.py`.
 - `backend/server.py`: HTTP server (stdlib) with the API and static frontend.
 
 | Endpoint | Returns |
@@ -202,9 +223,10 @@ nearest-neighbour upscaled so pixels stay crisp. Tiles are cached in memory.
 
 ## Not yet
 
-- Ruby/Sapphire/Emerald (same overall format, but different tileset sizes, tile attributes,
-  name tables and trainer classes)
+- Game data (wild Pokémon, trainers, items, people, Pokédex) for the DS games
 - Non-English ROMs (text-based table lookups)
+
+See [ROADMAP.md](ROADMAP.md) for more.
 
 ## License
 
