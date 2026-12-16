@@ -28,8 +28,6 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 - Ruby and Sapphire: recognised (they share Emerald's engine) but untested; their Pokédex
   text has two pages and their save files have no encryption key.
-- Emerald's starters come from Birch's bag through a special, not a script command, so they
-  don't show as gifts yet.
 - The DS games (Diamond/Pearl/Platinum, HeartGold/SoulSilver, Black/White): a separate
   reader for the DS file system (NARC archives) and their 3D map models.
 - Non-English ROMs: some tables are found by searching for English text ("PALLET TOWN",
