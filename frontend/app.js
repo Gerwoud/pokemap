@@ -516,8 +516,8 @@ function selectMap(key) {
   const typeNames = { 1: "Town", 2: "City", 3: "Route", 4: "Underground", 5: "Underwater", 8: "Indoor", 9: "Secret base" };
   $("#details").innerHTML = `
     <h3>${esc(m.name)}</h3>
-    <div class="meta">Map ${m.key} · ${m.w}×${m.h} tiles · ${typeNames[m.mapType] || "type " + m.mapType}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}<br>
-      Tilesets ${m.primaryTileset} / ${m.secondaryTileset}</div>
+    <div class="meta">Map ${m.key} · ${m.w}×${m.h} tiles${m.mapType ? ` · ${typeNames[m.mapType] || "type " + m.mapType}` : ""}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}${m.primaryTileset !== undefined ? `<br>
+      Tilesets ${m.primaryTileset} / ${m.secondaryTileset}` : ""}</div>
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
       `<li><a data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
     ${typeof nuzlockeHtml === "function" ? nuzlockeHtml(m) : ""}
@@ -1542,6 +1542,8 @@ $("#share").addEventListener("click", async (e) => {
 async function selectRom(id, view = {}) {
   state.rom = state.roms.find((r) => r.id === id) || state.roms[0];
   $("#rom-select").value = state.rom.id;
+  // DS games have maps but no game data yet: hide the toggles that would do nothing.
+  document.body.classList.toggle("ds-rom", !!state.rom.ds);
   try {
     state.enc = await api(`/api/${state.rom.id}/encounters`);
   } catch {

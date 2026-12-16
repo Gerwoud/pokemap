@@ -389,7 +389,7 @@ class DsLoadedRom(LoadedRom):
 
     def world_detail(self, w) -> dict:
         maps = [{"key": p.map.key, "name": p.map.name, "x": p.x, "y": p.y, "w": p.map.width, "h": p.map.height,
-                 "weatherAreas": {}, "spawns": [], "mapType": 0, "weather": p.map.weather, "warps": []}
+                 "weatherAreas": {}, "spawns": [], "mapType": 0, "weather": 0, "warps": []}  # DS weather ids differ from the GBA ones
                 for p in w.placed]
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                 "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS, "maps": maps}

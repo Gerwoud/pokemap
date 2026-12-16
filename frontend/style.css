@@ -54,6 +54,7 @@ details .sub { padding-left: 14px; }
   border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(4px); }
 #layers { top: 12px; right: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 4px; }
 #layers label { cursor: pointer; user-select: none; }
+body.ds-rom #layers .gamedata { display: none; }
 #layers a { color: var(--accent); font-size: 12px; margin-top: 4px; text-decoration: none; }
 #title-chip { top: 12px; left: 56px; padding: 6px 12px; font-weight: 600; }
 #cursor-info { bottom: 12px; left: 12px; padding: 5px 10px; font: 12px ui-monospace, Consolas, monospace;
