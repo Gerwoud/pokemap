@@ -13,6 +13,7 @@ import numpy as np
 
 from rom import MapInfo, Rom
 from obstacles import OBSTACLE_NAMES, WATERFALL_HM, Badges, find_hm_moves, tile_behaviors, waterfalls
+from events import RSE_POKEMON_GET
 from scripts import ScriptWalker
 from trades import find_trades
 from text import decode_dialogue, tidy, version_name
@@ -50,6 +51,7 @@ class Npcs:
                  item_names: dict[int, str] | None = None, species_names: dict[int, str] | None = None):
         self.rom = rom
         self.walker = ScriptWalker(rom)
+        self.starter_flag = RSE_POKEMON_GET.get(rom.code[:3])  # Birch's bag is drawn by the events layer
         self.ball_gfx = ball_gfx
         self.move_name = move_name or (lambda mv: f"Move {mv}")
         self.trainer_name = trainer_name or (lambda t: "")
@@ -172,7 +174,9 @@ class Npcs:
             gfx = d[o + 1]
             script = rom.ptr(o + 16)
             found = self.walker.walk(script) if script is not None else []
-            if any(f["kind"] in SKIP_KINDS for f in found) or gfx == self.ball_gfx:
+            starter_bag = self.starter_flag is not None and any(
+                f["kind"] == "setflag" and f["flag"] == self.starter_flag for f in found)
+            if any(f["kind"] in SKIP_KINDS for f in found) or gfx == self.ball_gfx or starter_bag:
                 continue  # drawn by the trainer, item or special-Pokémon layers
             x, y = struct.unpack_from("<hh", d, o + 4)
             if not (0 <= x < m.width and 0 <= y < m.height):

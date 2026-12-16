@@ -14,6 +14,11 @@ from scripts import ScriptWalker
 from trainers import FACING
 
 OBJECT_SIZE, COORD_SIZE = 24, 16
+# Ruby/Sapphire/Emerald hand out the starter from Birch's bag through a special (a choice
+# screen), not `givemon`. The bag is the object whose script sets "got your first Pokémon"
+# (FLAG_SYS_POKEMON_GET), and the three starters are a u16 list in the ROM.
+RSE_POKEMON_GET = {"BPE": 0x860, "AXV": 0x800, "AXP": 0x800}
+RSE_STARTERS, RSE_STARTER_LEVEL = (277, 280, 283), 5  # Treecko, Torchic, Mudkip
 
 
 class MapEvents:
@@ -22,6 +27,9 @@ class MapEvents:
         self.species_names = species_names
         self.items = items
         self.walker = ScriptWalker(rom, max_species=max(species_names, default=411))
+        flag = RSE_POKEMON_GET.get(rom.code[:3])
+        table = struct.pack("<3H", *RSE_STARTERS)
+        self.starter_flag = flag if flag is not None and table in rom.data else None
         self.by_map: dict[str, list[dict]] = {}
         for m in rom.maps.values():
             found = self._map_events(m)
@@ -67,7 +75,12 @@ class MapEvents:
                 script = rom.ptr(o + 16)
                 if script is None:
                     continue
-                entry = self._entry(self.walker.walk(script))
+                walked = self.walker.walk(script)
+                entry = self._entry(walked)
+                if entry is None and self.starter_flag is not None and any(
+                        f["kind"] == "setflag" and f["flag"] == self.starter_flag for f in walked):
+                    entry = {"kind": "gift", "mons": [self._mon({"species": sp, "level": RSE_STARTER_LEVEL})
+                                                      for sp in RSE_STARTERS]}
                 x, y = struct.unpack_from("<hh", d, o + 4)
                 if entry and 0 <= x < m.width and 0 <= y < m.height:
                     entry.update(x=x, y=y, gfx=d[o + 1], facing=FACING.get(d[o + 9], ["down"])[0])
