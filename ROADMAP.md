@@ -28,8 +28,9 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 - Ruby and Sapphire: recognised (they share Emerald's engine) but untested; their Pokédex
   text has two pages and their save files have no encryption key.
-- DS games: the maps of Platinum, HG/SS and B/W are in. Next is their data, game by game:
-  wild encounters (Platinum `pl_enc_data.narc`, HG/SS `a/0/3/7`, B/W `a/1/2/6`), map events
+- DS games: the maps of Platinum, HG/SS and B/W are in, and HG/SS wild Pokémon. Next is the
+  rest of their data, game by game: wild encounters for Platinum (`pl_enc_data.narc`) and B/W
+  (`a/1/2/6`), HG/SS swarms, Rock Smash rocks and headbutt trees, map events
   (people, items, warps, signs), trainers, the Pokédex and Pokémon sprites. Also Diamond and
   Pearl (other paths and header table), Black 2/White 2, seasons in B/W, and animated water.
 - Non-English ROMs: some tables are found by searching for English text ("PALLET TOWN",

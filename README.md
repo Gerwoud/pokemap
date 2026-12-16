@@ -3,8 +3,8 @@
 A "Google Maps" for Pokémon games. A small Python backend reads a `.gba` ROM, decodes
 its maps, tilesets and game data, and serves a zoomable map with a Leaflet frontend.
 DS games (`.nds`: Platinum, HeartGold, SoulSilver, Black, White) get their map too, drawn
-from the games' 3D models seen from straight above; the rest of the list below is Gen 3 only
-for now.
+from the games' 3D models seen from straight above, and HeartGold/SoulSilver their wild
+Pokémon; the rest of the list below is Gen 3 only for now.
 
 - **Seamless world map**: connected maps are stitched together (all of Kanto or Hoenn in one
   view), with interiors, caves and islands as separate areas.
@@ -137,8 +137,12 @@ maps but lose most names (some tables are located through English text). Unsuppo
 are skipped and listed in `/api/roms`.
 
 DS games, US versions: Platinum, HeartGold, SoulSilver, Black and White show their whole
-overworld (Sinnoh, Johto with Kanto, Unova) and every indoor map, with map names. Wild
-Pokémon, trainers, items and the rest aren't read from DS games yet. Diamond and Pearl
+overworld (Sinnoh, Johto with Kanto, Unova) and every indoor map, with map names.
+HeartGold and SoulSilver also have their wild Pokémon: grass split by morning, day and night,
+the radio's Hoenn and Sinnoh Sound slots, surfing, Rock Smash and the three rods, drawn on
+the grass, cave floor and water, with each version's exclusives tagged. Trainers, items,
+people and the Pokédex aren't read from DS games yet, nor Platinum's or Black/White's wild
+Pokémon. Diamond and Pearl
 (same engine as Platinum, other file paths) and Black 2/White 2 aren't recognised yet.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
@@ -198,6 +202,8 @@ also have per-game layouts.
 - `backend/gen4.py`: DS maps: map headers, matrices, chunks, buildings and texture sets for
   Platinum and HG/SS, and the Black/White variant (WB map files, AB building packs, seasons).
 - `backend/gen5text.py`: Black/White text decoding. Gen 4 text is decoded in `gen4.py`.
+- `backend/ds_encounters.py`: HG/SS wild encounters, species names and menu icons; spawns
+  go on tiles picked from each chunk's tile behaviours (tall grass, cave floor, water).
 - `backend/server.py`: HTTP server (stdlib) with the API and static frontend.
 
 | Endpoint | Returns |
@@ -228,7 +234,7 @@ nearest-neighbour upscaled so pixels stay crisp. Tiles are cached in memory.
 
 ## Not yet
 
-- Game data (wild Pokémon, trainers, items, people, Pokédex) for the DS games
+- DS game data beyond HG/SS wild Pokémon (trainers, items, people, Pokédex)
 - Non-English ROMs (text-based table lookups)
 
 See [ROADMAP.md](ROADMAP.md) for more.
