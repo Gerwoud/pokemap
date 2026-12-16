@@ -180,7 +180,7 @@ async function openWorld(id, view = {}) {
 // Map header weather (FRLG ids) worth showing: what it is, and the overlay it gets.
 const WEATHER_NAMES = { 1: "Sunny with clouds", 2: "Sunny", 3: "Rain", 4: "Snow", 5: "Thunderstorm", 6: "Fog", 7: "Volcanic ash",
   8: "Sandstorm", 9: "Fog", 10: "Underwater", 11: "Shade", 13: "Downpour" };
-const WEATHER_FX = { 3: "wx-rain", 5: "wx-rain", 6: "wx-fog", 9: "wx-fog", 11: "wx-shade", 13: "wx-rain" };
+const WEATHER_FX = { 3: "wx-rain", 5: "wx-rain", 6: "wx-fog", 7: "wx-ash", 8: "wx-sand", 9: "wx-fog", 11: "wx-shade", 13: "wx-rain" };
 
 function drawOverlays(w) {
   bordersLayer.clearLayers();
@@ -217,6 +217,14 @@ function drawOverlays(w) {
       // Fog drifts over Pokémon Tower; forests are in shade.
       const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
       L.rectangle(b, { stroke: false, fillOpacity: 1, interactive: false, className: `wx ${WEATHER_FX[m.weather]}` }).addTo(weatherLayer);
+    }
+    for (const [wx, runs] of Object.entries(m.weatherAreas || {})) {
+      // Weather on part of a map (Emerald's ash, desert sandstorm, rain): one shape of tile runs.
+      if (!WEATHER_FX[wx]) continue;
+      const rings = runs.map(([x, y, n]) => [[
+        ll((m.x + x) * MT, (m.y + y) * MT), ll((m.x + x + n) * MT, (m.y + y) * MT),
+        ll((m.x + x + n) * MT, (m.y + y + 1) * MT), ll((m.x + x) * MT, (m.y + y + 1) * MT)]]);
+      L.polygon(rings, { stroke: false, fillOpacity: 1, interactive: false, className: `wx ${WEATHER_FX[wx]}` }).addTo(weatherLayer);
     }
     for (const f of (state.npcs.fly || []).filter((ff) => ff.map === m.key)) {
       // Where Fly takes you (outside the Pokémon Center).
@@ -508,7 +516,7 @@ function selectMap(key) {
   const typeNames = { 1: "Town", 2: "City", 3: "Route", 4: "Underground", 5: "Underwater", 8: "Indoor", 9: "Secret base" };
   $("#details").innerHTML = `
     <h3>${esc(m.name)}</h3>
-    <div class="meta">Map ${m.key} · ${m.w}×${m.h} tiles · ${typeNames[m.mapType] || "type " + m.mapType}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}<br>
+    <div class="meta">Map ${m.key} · ${m.w}×${m.h} tiles · ${typeNames[m.mapType] || "type " + m.mapType}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}<br>
       Tilesets ${m.primaryTileset} / ${m.secondaryTileset}</div>
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
       `<li><a data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
