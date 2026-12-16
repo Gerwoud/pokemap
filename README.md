@@ -77,6 +77,11 @@ for now.
 
 https://github.com/user-attachments/assets/c0a80f7c-5cac-42ba-9d3e-79aaa642a314
 
+A short tour of every supported game is in [demos/](demos/):
+[FireRed](demos/firered.mp4) · [LeafGreen](demos/leafgreen.mp4) · [Emerald](demos/emerald.mp4) ·
+[Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4) · [SoulSilver](demos/soulsilver.mp4) ·
+[Black](demos/black.mp4) · [White](demos/white.mp4)
+
 Everything (graphics, names, data) is read from the ROM at runtime; the tables are found by
 scanning for their structure rather than by hardcoded offsets.
 

@@ -13,3 +13,6 @@ roms/
 .venv/
 venv/
 cache/
+
+# Demo videos (only for the README)
+demos/
