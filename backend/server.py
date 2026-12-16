@@ -36,12 +36,16 @@ from places import find_fly_spots, find_roamer_routes, roamer_notes  # noqa: E40
 from scripts import ScriptWalker  # noqa: E402
 from weather import weather_areas  # noqa: E402
 from terrain import terrain_rgba, tile_info  # noqa: E402
+from nds import NdsRom  # noqa: E402
+from sinnoh import CHUNK, Sinnoh, prerender  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
 FRONTEND_DIR = ROOT / "frontend"
+CACHE_DIR = Path(os.environ.get("POKEMAP_CACHE_DIR", ROOT / "cache"))
 TILE = 256
-GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire"}
+GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire",
+         "CPU": "Platinum"}
 COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV"}
 MIN_ZOOM, MAX_ZOOM = -6, 3
 
@@ -341,6 +345,83 @@ class LoadedRom:
             return png
 
 
+class DsLoadedRom(LoadedRom):
+    """A DS ROM: the map is drawn from 3D models, so only the map itself is served so far."""
+
+    def __init__(self, rid: str, path: Path):
+        self.id = rid
+        self.path = path
+        self.rom = NdsRom(str(path))
+        self.rom.maps = {}
+        self.sinnoh = Sinnoh(self.rom)
+        self.worlds = self.sinnoh.worlds
+        self.world_by_id = {w.id: w for w in self.worlds}
+        self.renderer = self.doors = self.sprites = self.field_effects = None
+        self.encounters = self.items = self.trainers = self.events = self.dex = self.npcs = None
+        self.fly, self.roamer_routes = [], []
+        self.roamers = {"routes": [], "who": {}, "level": 0}
+        self.icons, self.item_pngs, self.pngs = {}, {}, {}
+        self.tiles = LRU(20000)
+        self.anim_tiles = LRU(10)
+        self.chunks = LRU(48)  # (world, cx, cy) -> RGBA of one grid cell
+        self.cache_dir = str(CACHE_DIR / rid)
+        self.lock = threading.RLock()
+
+    def prewarm(self):
+        """Render the overworld's cells in parallel, then build its zoomed-out tiles."""
+        try:
+            n = prerender(str(self.path), self.sinnoh, self.worlds[0], self.cache_dir)
+            if n:
+                print(f"Rendered {n} map chunks of {self.path.name}")
+        except Exception as e:  # fall back to rendering on demand
+            print(f"Pre-rendering failed for {self.path.name}: {e}")
+        self.tile_png(self.worlds[0], MIN_ZOOM, 0, 0)
+
+    def summary(self) -> dict:
+        return {"id": self.id, "file": self.path.name, "title": self.rom.title,
+                "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.sinnoh.headers),
+                "game": GAMES.get(self.rom.code[:3], self.rom.title), "counterpart": None, "ds": True,
+                "worlds": [{"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height,
+                            "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
+                           for w in self.worlds]}
+
+    def world_detail(self, w) -> dict:
+        maps = [{"key": p.map.key, "name": p.map.name, "x": p.x, "y": p.y, "w": p.map.width, "h": p.map.height,
+                 "weatherAreas": {}, "spawns": [], "mapType": 0, "weather": p.map.weather, "warps": []}
+                for p in w.placed]
+        return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
+                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS, "maps": maps}
+
+    def _chunk_img(self, w, cx: int, cy: int):
+        key = (w.id, cx, cy)
+        if key not in self.chunks:
+            self.chunks.put(key, self.sinnoh.cached_chunk(w, cx, cy, self.cache_dir))
+        return self.chunks.get(key)
+
+    def _native_tile(self, w, tx: int, ty: int):
+        size = CHUNK * 16
+        x0, y0 = tx * TILE, ty * TILE
+        out = None
+        for cy in range(y0 // size, (y0 + TILE - 1) // size + 1):
+            for cx in range(x0 // size, (x0 + TILE - 1) // size + 1):
+                img = self._chunk_img(w, cx, cy)
+                if img is None:
+                    continue
+                if out is None:
+                    out = np.zeros((TILE, TILE, 4), dtype=np.uint8)
+                ix0, iy0 = max(x0, cx * size), max(y0, cy * size)
+                ix1, iy1 = min(x0 + TILE, (cx + 1) * size), min(y0 + TILE, (cy + 1) * size)
+                out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] = img[iy0 - cy * size:iy1 - cy * size,
+                                                                ix0 - cx * size:ix1 - cx * size]
+        return out if out is not None and out[..., 3].any() else None
+
+    def tile_anims(self, w, tx: int, ty: int) -> list:
+        return []
+
+    def anim_tile_png(self, w, z: int, x: int, y: int):
+        return self.tile_png(w, z, x, y)
+
+
 class App:
     def __init__(self):
         self.roms: dict[str, LoadedRom] = {}
@@ -358,11 +439,15 @@ class App:
 
     def scan(self):
         self.errors.clear()
-        for path in sorted(ROM_DIR.glob("*.gba")):
+        for path in sorted([*ROM_DIR.glob("*.gba"), *ROM_DIR.glob("*.nds")]):
             rid = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-")
             if rid in self.roms:
                 continue
             try:
+                if path.suffix.lower() == ".nds":
+                    self.roms[rid] = DsLoadedRom(rid, path)
+                    print(f"Loaded {path.name}: {len(self.roms[rid].worlds)} DS worlds")
+                    continue
                 self.roms[rid] = LoadedRom(rid, path)
                 print(f"Loaded {path.name}: {len(self.roms[rid].rom.maps)} maps")
             except Exception as e:  # unsupported or corrupt ROM
@@ -420,6 +505,8 @@ class Handler(BaseHTTPRequestHandler):
                         held[sp] = items
                 enc = {**enc, "held": held}
             return self.json(enc)
+        if kind in ("arrow.png", "door", "encmask", "terrain", "tileinfo", "npcsheet", "npc") and lr.renderer is None:
+            return self.json({"error": "not available for this game yet"}, 404)
         if kind == "arrow.png":
             if ("arrow",) not in lr.pngs:
                 arr = lr.field_effects.arrow_sheet()
@@ -554,7 +641,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, lr.icons[(sp, frames)], "image/png", cache=True)
         if kind == "world" and len(parts) == 4:
             wid = parts[3]
-            if wid.endswith(".png"):
+            if wid.endswith(".png") and lr.renderer is not None:
                 w = lr.world_by_id.get(wid[:-4])
                 if not w:
                     return self.json({"error": "unknown world"}, 404)
@@ -605,7 +692,8 @@ def main():
         print(f"No supported ROMs found in {ROM_DIR}")
     # Pre-build the zoomed-out tile pyramid of each ROM's main world in the background.
     for lr in APP.roms.values():
-        threading.Thread(target=lr.tile_png, args=(lr.worlds[0], MIN_ZOOM, 0, 0), daemon=True).start()
+        target = lr.prewarm if isinstance(lr, DsLoadedRom) else (lambda lr=lr: lr.tile_png(lr.worlds[0], MIN_ZOOM, 0, 0))
+        threading.Thread(target=target, daemon=True).start()
     httpd = ThreadingHTTPServer((host, port), Handler)
     print(f"PokéMap running at http://localhost:{port}")
     try:
