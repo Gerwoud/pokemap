@@ -6,13 +6,15 @@ numbered sub-files.
 """
 from __future__ import annotations
 
+import mmap
 import struct
 
 
 class NdsRom:
     def __init__(self, path: str):
+        # Mapped, not read: DS ROMs are big and pre-render workers share the OS page cache.
         with open(path, "rb") as f:
-            self.data = f.read()
+            self.data = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
         d = self.data
         if len(d) < 0x200:
             raise ValueError("not a DS ROM")
@@ -54,8 +56,44 @@ class NdsRom:
         return Narc(self.file(path))
 
     def arm9(self) -> bytes:
-        """The main program. Its body may be BLZ-compressed (HG/SS, B/W); D/P/Pt are plain."""
-        return self.data[self.arm9_off:self.arm9_off + self.arm9_size]
+        """The main program, decompressed. HG/SS and B/W pack it with backwards LZ (BLZ);
+        its module parameters say where the packed part ends (0 = not packed)."""
+        if getattr(self, "_arm9", None) is None:
+            raw = self.data[self.arm9_off:self.arm9_off + self.arm9_size]
+            ram = struct.unpack_from("<I", self.data, 0x28)[0]
+            i = raw.find(b"\x21\x06\xc0\xde\xde\xc0\x06\x21")
+            end = struct.unpack_from("<I", raw, i - 8)[0] if i >= 8 else 0
+            self._arm9 = blz_decompress(raw, end - ram) if end else raw
+        return self._arm9
+
+
+def blz_decompress(data: bytes, end: int) -> bytes:
+    """Undo the DS's backwards LZ: data before the packed part stays, the rest is unpacked
+    from the end towards the start."""
+    enc, extra = struct.unpack_from("<II", data, end - 8)
+    enc_len, hdr_len = enc & 0xFFFFFF, enc >> 24
+    start = end - enc_len
+    out = bytearray(data[:end]) + bytearray(extra)
+    src, dst = end - hdr_len, end + extra
+    while src > start:
+        src -= 1
+        flags = data[src]
+        for _ in range(8):
+            if src <= start:
+                break
+            if flags & 0x80:
+                src -= 2
+                v = data[src] | data[src + 1] << 8
+                disp, n = (v & 0xFFF) + 3, (v >> 12) + 3
+                for _ in range(n):
+                    dst -= 1
+                    out[dst] = out[dst + disp]
+            else:
+                src -= 1
+                dst -= 1
+                out[dst] = data[src]
+            flags = (flags << 1) & 0xFF
+    return bytes(out) + data[end:]
 
 
 class Narc:

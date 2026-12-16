@@ -33,6 +33,14 @@ class Canvas:
         """Triangles: pos (n,3,3) world units, uv (n,3,2) texels, col (n,3,3) vertex colours."""
         if len(pos) == 0:
             return
+        # Keep only triangles that reach the canvas.
+        px = (pos[..., 0] - self.x0) * self.scale
+        pz = (pos[..., 2] - self.z0) * self.scale
+        on = (px.max(1) > 0) & (px.min(1) < self.w) & (pz.max(1) > 0) & (pz.min(1) < self.h)
+        if not on.any():
+            return
+        if not on.all():
+            pos, uv, col = pos[on], uv[on], col[on]
         if alpha < 0.99 or (tex is not None and ((tex[..., 3] > 0) & (tex[..., 3] < 250)).mean() > 0.2):
             self.translucent.append((pos, uv, col, tex, repeat, flip, alpha, tint))
             return

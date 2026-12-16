@@ -37,7 +37,7 @@ from scripts import ScriptWalker  # noqa: E402
 from weather import weather_areas  # noqa: E402
 from terrain import terrain_rgba, tile_info  # noqa: E402
 from nds import NdsRom  # noqa: E402
-from sinnoh import CHUNK, Sinnoh, prerender  # noqa: E402
+from gen4 import CHUNK, open_maps, prerender  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
@@ -45,7 +45,8 @@ FRONTEND_DIR = ROOT / "frontend"
 CACHE_DIR = Path(os.environ.get("POKEMAP_CACHE_DIR", ROOT / "cache"))
 TILE = 256
 GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire",
-         "CPU": "Platinum"}
+         "CPU": "Platinum", "IPK": "HeartGold", "IPG": "SoulSilver", "IRB": "Black", "IRA": "White"}
+PRERENDER = threading.Lock()  # one DS game at a time: each pool holds its own copy of the maps
 COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV"}
 MIN_ZOOM, MAX_ZOOM = -6, 3
 
@@ -353,8 +354,8 @@ class DsLoadedRom(LoadedRom):
         self.path = path
         self.rom = NdsRom(str(path))
         self.rom.maps = {}
-        self.sinnoh = Sinnoh(self.rom)
-        self.worlds = self.sinnoh.worlds
+        self.maps4 = open_maps(self.rom)
+        self.worlds = self.maps4.worlds
         self.world_by_id = {w.id: w for w in self.worlds}
         self.renderer = self.doors = self.sprites = self.field_effects = None
         self.encounters = self.items = self.trainers = self.events = self.dex = self.npcs = None
@@ -370,7 +371,8 @@ class DsLoadedRom(LoadedRom):
     def prewarm(self):
         """Render the overworld's cells in parallel, then build its zoomed-out tiles."""
         try:
-            n = prerender(str(self.path), self.sinnoh, self.worlds[0], self.cache_dir)
+            with PRERENDER:
+                n = prerender(str(self.path), self.maps4, self.worlds[0], self.cache_dir)
             if n:
                 print(f"Rendered {n} map chunks of {self.path.name}")
         except Exception as e:  # fall back to rendering on demand
@@ -379,7 +381,7 @@ class DsLoadedRom(LoadedRom):
 
     def summary(self) -> dict:
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
-                "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.sinnoh.headers),
+                "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.maps4.headers),
                 "game": GAMES.get(self.rom.code[:3], self.rom.title), "counterpart": None, "ds": True,
                 "worlds": [{"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height,
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
@@ -395,7 +397,7 @@ class DsLoadedRom(LoadedRom):
     def _chunk_img(self, w, cx: int, cy: int):
         key = (w.id, cx, cy)
         if key not in self.chunks:
-            self.chunks.put(key, self.sinnoh.cached_chunk(w, cx, cy, self.cache_dir))
+            self.chunks.put(key, self.maps4.cached_chunk(w, cx, cy, self.cache_dir))
         return self.chunks.get(key)
 
     def _native_tile(self, w, tx: int, ty: int):
