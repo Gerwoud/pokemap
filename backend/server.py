@@ -38,6 +38,7 @@ from weather import weather_areas  # noqa: E402
 from terrain import terrain_rgba, tile_info  # noqa: E402
 from nds import NdsRom  # noqa: E402
 from gen4 import CHUNK, open_maps, prerender  # noqa: E402
+from ds_encounters import open_encounters  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
@@ -47,7 +48,7 @@ TILE = 256
 GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire",
          "CPU": "Platinum", "IPK": "HeartGold", "IPG": "SoulSilver", "IRB": "Black", "IRA": "White"}
 PRERENDER = threading.Lock()  # one DS game at a time: each pool holds its own copy of the maps
-COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV"}
+COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV", "IPK": "IPG", "IPG": "IPK"}
 MIN_ZOOM, MAX_ZOOM = -6, 3
 
 _EMPTY_PNG: bytes
@@ -358,7 +359,10 @@ class DsLoadedRom(LoadedRom):
         self.worlds = self.maps4.worlds
         self.world_by_id = {w.id: w for w in self.worlds}
         self.renderer = self.doors = self.sprites = self.field_effects = None
-        self.encounters = self.items = self.trainers = self.events = self.dex = self.npcs = None
+        self.items = self.trainers = self.events = self.dex = self.npcs = None
+        self.encounters = open_encounters(self.maps4)
+        if self.encounters:
+            self.encounters.chunk_img = self._chunk_img
         self.fly, self.roamer_routes = [], []
         self.roamers = {"routes": [], "who": {}, "level": 0}
         self.icons, self.item_pngs, self.pngs = {}, {}, {}
@@ -382,17 +386,32 @@ class DsLoadedRom(LoadedRom):
     def summary(self) -> dict:
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
                 "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.maps4.headers),
-                "game": GAMES.get(self.rom.code[:3], self.rom.title), "counterpart": None, "ds": True,
+                "game": GAMES.get(self.rom.code[:3], self.rom.title), "counterpart": APP.counterpart(self) if APP else None,
+                "ds": True,
                 "worlds": [{"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height,
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
                            for w in self.worlds]}
 
     def world_detail(self, w) -> dict:
-        maps = [{"key": p.map.key, "name": p.map.name, "x": p.x, "y": p.y, "w": p.map.width, "h": p.map.height,
-                 "weatherAreas": {}, "spawns": [], "mapType": 0, "weather": 0, "warps": []}  # DS weather ids differ from the GBA ones
-                for p in w.placed]
+        maps = []
+        for p in w.placed:
+            spawns = []
+            if self.encounters:
+                for sp in self.encounters.spawns(w, p):
+                    spawns.append({**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": p.map.key})
+            maps.append({"key": p.map.key, "name": p.map.name, "x": p.x, "y": p.y, "w": p.map.width,
+                         "h": p.map.height, "weatherAreas": {}, "spawns": spawns, "mapType": 0,
+                         "weather": 0, "warps": []})  # DS weather ids differ from the GBA ones
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                 "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS, "maps": maps}
+
+    def placed_map(self, key: str):
+        """(world, placed) of a map key, or None."""
+        for w in self.worlds:
+            for p in w.placed:
+                if p.map.key == key:
+                    return w, p
+        return None
 
     def _chunk_img(self, w, cx: int, cy: int):
         key = (w.id, cx, cy)
@@ -507,6 +526,24 @@ class Handler(BaseHTTPRequestHandler):
                         held[sp] = items
                 enc = {**enc, "held": held}
             return self.json(enc)
+        if kind == "encmask" and len(parts) == 5 and isinstance(lr, DsLoadedRom) and lr.encounters:
+            found = lr.placed_map(parts[3])
+            group = parts[4].removesuffix(".png")
+            if found is None or group not in ("land", "water", "fishing", "rock_smash"):
+                return self.json({"error": "unknown map or group"}, 404)
+            color = parse_qs(urlparse(self.path).query).get("c", ["f2c94c"])[0][:6]
+            key = ("encmask", parts[3], group, color)
+            if key not in lr.pngs:
+                masks = lr.encounters.masks(*found)
+                mask = masks.get(group, np.zeros_like(masks["land"]))  # rocks aren't read yet
+                try:
+                    rgb = bytes.fromhex(color)
+                except ValueError:
+                    rgb = bytes.fromhex("f2c94c")
+                arr = np.zeros((*mask.shape, 4), dtype=np.uint8)
+                arr[mask] = (*rgb, 255)
+                lr.pngs[key] = png_bytes(arr)
+            return self.send(200, lr.pngs[key], "image/png", cache=True)
         if kind in ("arrow.png", "door", "encmask", "terrain", "tileinfo", "npcsheet", "npc") and lr.renderer is None:
             return self.json({"error": "not available for this game yet"}, 404)
         if kind == "arrow.png":

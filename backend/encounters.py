@@ -265,8 +265,14 @@ class Encounters:
         ground = np.pad(walkable & (grid != ENC_WATER), 1, constant_values=False)
         near_ground = ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:]
         shore = [(int(x), int(y)) for y, x in zip(*np.nonzero(water_mask & near_ground))]
+        return self.place_spawns(m.key, e, land, water, shore)
 
-        methods = {meth["method"]: meth for meth in e["methods"]}
+    @classmethod
+    def place_spawns(cls, key: str, e: dict, land: list, water: list, shore: list) -> list[dict]:
+        """Spread an area's species over its grass, water and shore cells, by encounter odds."""
+        methods: dict[str, dict] = {}
+        for meth in e["methods"]:
+            methods.setdefault(meth["method"], meth)  # the first table of a kind (daytime grass)
         fishing = [meth for k in ("old_rod", "good_rod", "super_rod") if (meth := methods.get(k))]
         plan = []  # (group, cells, mons, density)
         if "land" in methods:
@@ -292,11 +298,11 @@ class Encounters:
             cells = [c for c in cells if c not in taken]
             if not cells:
                 continue
-            rng = random.Random(f"{m.key}/{group}")
+            rng = random.Random(f"{key}/{group}")
             n = max(1, min(24, len(cells) // density))
-            mons = self._allocate(meth["mons"], n)
+            mons = cls._allocate(meth["mons"], n)
             rng.shuffle(mons)
-            for (x, y), mon in zip(self._pick(cells, len(mons), rng), mons):
+            for (x, y), mon in zip(cls._pick(cells, len(mons), rng), mons):
                 taken.add((x, y))
                 spawn = {"x": x, "y": y, "species": mon["species"], "name": mon["name"],
                          "min": mon["min"], "max": mon["max"],

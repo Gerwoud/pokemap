@@ -592,7 +592,7 @@ function encounterHtml(key) {
     const pct = (m, i) => (repel ? (left ? Math.round((pass[i] / left) * 1000) / 10 : 0) : m.chance);
     return `
     <div class="enc-method">
-      <div class="enc-head"><span>${esc(meth.label)}</span>${repel
+      <div class="enc-head"><span${meth.note ? ` title="${esc(meth.note)}"` : ""}>${esc(meth.label)}</span>${repel
         ? `<small class="repel-left" title="Share of the usual encounters that still happen with the Repel on">${left ? `${Math.round(left)}% still appear` : "all blocked"}</small>`
         : `<small title="Base encounter rate">rate ${meth.rate}</small>`}</div>
       ${meth.mons.map((m, i) => `
@@ -1549,6 +1549,7 @@ async function selectRom(id, view = {}) {
   } catch {
     state.enc = { maps: {}, species: {} };
   }
+  document.body.classList.toggle("no-enc", !Object.keys(state.enc.maps).length);
   try {
     state.items = await api(`/api/${state.rom.id}/items`);
   } catch {

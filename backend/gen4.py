@@ -258,9 +258,7 @@ class Gen4:
         if cid not in self._chunks:
             d = self.land[cid]
             perm, bld, mdl, _bdhc = struct.unpack_from("<4I", d, 0)
-            base = 16
-            if self.profile["land_extra"]:  # HG/SS: a sound-trigger section comes first
-                base = 0x14 + struct.unpack_from("<H", d, 0x12)[0]
+            base = self._land_base(d)
             builds = []
             for k in range(bld // 0x30):
                 mid, x, y, z = struct.unpack_from("<I3i", d, base + perm + k * 0x30)
@@ -271,6 +269,30 @@ class Gen4:
                 models = []
             self._chunks[cid] = (models[0] if models else None, builds)
         return self._chunks[cid]
+
+    def _land_base(self, d: bytes) -> int:
+        """Where a land_data file's sections start (HG/SS put a sound-trigger section first)."""
+        if self.profile["land_extra"]:
+            return 0x14 + struct.unpack_from("<H", d, 0x12)[0]
+        return 16
+
+    def perm(self, cid: int) -> np.ndarray:
+        """(32, 32) u16 tile permissions of a chunk: low byte behaviour (0x02 tall grass, 0x15
+        sea...), bit 15 blocked."""
+        d = self.land[cid]
+        return np.frombuffer(d, dtype="<u2", count=CHUNK * CHUNK, offset=self._land_base(d)).reshape(CHUNK, CHUNK)
+
+    def map_cells(self, world: DsWorld, placed: DsPlaced) -> list[tuple[int, int, int]]:
+        """(cx, cy, chunk id) of the grid cells that belong to a placed map, in world cells."""
+        mx, hid = world.matrix, placed.map.header
+        out = []
+        for cy in range(placed.y // CHUNK, (placed.y + placed.map.height) // CHUNK):
+            for cx in range(placed.x // CHUNK, (placed.x + placed.map.width) // CHUNK):
+                cid = int(mx.chunks[cy, cx])
+                if cid < 0 or (mx.headers is not None and world.id == "w0" and int(mx.headers[cy, cx]) != hid):
+                    continue
+                out.append((cx, cy, cid))
+        return out
 
     def _building(self, mid: int, pack: int = 0):
         if mid not in self._buildings:
