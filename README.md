@@ -64,7 +64,9 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 - **Roaming legendaries**: Raikou, Entei and Suicune say which starter makes them roam, and
   "Show on map" lights up the 25 routes they move between.
 - **Animated tiles and weather**: water, shorelines, waterfalls and fountains move like in the
-  game, fog drifts through Pokémon Tower and the forests are in shade.
+  game, fog drifts through Pokémon Tower and the forests are in shade. In Emerald, weather that
+  covers only part of a route (ash on Route 113, the Route 111 desert sandstorm, rain on Routes
+  119 and 120) is worked out from the trigger tiles that switch it on.
 - **FireRed vs LeafGreen**: with both games in `roms/`, version exclusives are tagged in the
   encounter tables, and the Pokédex shows where the other version has a Pokémon.
 - **Search** across maps, Pokémon, trainers and items (including where items are sold).
@@ -161,6 +163,7 @@ also have per-game layouts.
 - `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
 - `frontend/pins.js`: your own pins and notes, kept in the browser.
 - `frontend/poster.js`: Draws the poster export on a canvas.
+- `backend/weather.py`: Weather areas from trigger tiles (Emerald's ash, sandstorm and rain).
 - `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex, party, boxes, bag, money).
 - `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
 - `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the

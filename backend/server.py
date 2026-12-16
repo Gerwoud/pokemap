@@ -33,6 +33,8 @@ from dex import Dex  # noqa: E402
 from events import MapEvents  # noqa: E402
 from npcs import Npcs  # noqa: E402
 from places import find_fly_spots, find_roamer_routes, roamer_notes  # noqa: E402
+from scripts import ScriptWalker  # noqa: E402
+from weather import weather_areas  # noqa: E402
 from terrain import terrain_rgba, tile_info  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -189,7 +191,13 @@ class LoadedRom:
             if self.encounters:
                 for sp in self.encounters.spawns(m):
                     spawns.append({**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": m.key})
+            try:
+                walker = self.npcs.walker if self.npcs else ScriptWalker(self.rom)
+                areas = weather_areas(self.rom, walker, m)
+            except Exception:  # weather is decoration
+                areas = {}
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width,
+                         "weatherAreas": areas,
                          "spawns": spawns,
                          "h": m.height, "mapType": m.map_type, "weather": self.rom.data[m.header_offset + 22], "warps": warps,
                          "primaryTileset": f"{m.primary + 0x08000000:#010x}",

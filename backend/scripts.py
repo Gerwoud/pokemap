@@ -40,6 +40,7 @@ OP_TRAINERBATTLE = 0x5C
 OP_SETVAR, OP_ADDVAR, OP_SUBVAR, OP_COPYVAR, OP_SETORCOPYVAR = 0x16, 0x17, 0x18, 0x19, 0x1A
 OP_COMPARE, OP_COMPARE_VARS, OP_CHECKCOINS = 0x21, 0x22, 0xB3
 OP_REMOVEMONEY, OP_CHECKMONEY = 0x91, 0x92
+OP_SETWEATHER = 0xA4
 OP_LOADWORD, OP_MESSAGE, OP_ADDOBJECT, OP_APPLYMOVEMENT = 0x0F, 0x67, 0x55, 0x4F
 OP_GIVEMON, OP_GIVEEGG, OP_POKEMART, OP_SETWILDBATTLE = 0x79, 0x7A, 0x86, 0xB6
 OP_SETFLAG, OP_CHECKFLAG, OP_CHECKPARTYMOVE = 0x29, 0x2B, 0x7C
@@ -199,6 +200,12 @@ class ScriptWalker:
                     continue
                 if op == OP_CHECKPARTYMOVE:
                     entry = {"kind": "fieldmove", "move": rom.u16(pc + 1)}
+                    if entry not in found:
+                        found.append(entry)
+                    pc += 3
+                    continue
+                if op == OP_SETWEATHER:
+                    entry = {"kind": "weather", "weather": rom.u16(pc + 1)}
                     if entry not in found:
                         found.append(entry)
                     pc += 3

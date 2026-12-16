@@ -510,3 +510,7 @@ path.wx-rain { fill: #3a5a8a; opacity: .18; }
 .sv-slot small { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: #9aa6b5; }
 .sv-item { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; margin: 0 10px 2px 0; }
 .sv-item small { color: #9aa6b5; }
+path.wx-ash { fill: #8d8f94; animation: wx-ash 4s ease-in-out infinite alternate; }
+@keyframes wx-ash { from { opacity: .18; } to { opacity: .34; } }
+path.wx-sand { fill: #d9b36a; animation: wx-sand 2.5s ease-in-out infinite alternate; }
+@keyframes wx-sand { from { opacity: .16; } to { opacity: .36; } }
