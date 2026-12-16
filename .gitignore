@@ -21,3 +21,6 @@ Thumbs.db
 
 # Local Claude Code settings
 .claude/settings.local.json
+
+# Rendered map tiles (made from your ROMs)
+cache/
