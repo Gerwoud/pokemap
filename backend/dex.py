@@ -64,6 +64,9 @@ class Dex:
         self.egg_moves = self._find_egg_moves()
         self.evolutions = self._find_evolutions(d)
         self.national = self._find_national(d)
+        # Emerald drops the second description pointer FRLG and Ruby/Sapphire have (in RS it's
+        # the second page of the text).
+        self.entry_size = 32 if rom.emerald else DEX_ENTRY_SIZE
         self.entries = self._find_entries(d)
         self.pics, self.pals, self.shiny_pals = self._find_pic_tables()
         self.count = max(species_names, default=0) + 1
@@ -184,7 +187,7 @@ class Dex:
         while i >= 0:
             h, w = struct.unpack_from("<HH", d, i + 12)
             if (h, w) == (7, 69) and self.rom.is_ptr(struct.unpack_from("<I", d, i + 16)[0]):
-                return i - DEX_ENTRY_SIZE
+                return i - self.entry_size
             i = d.find(seed, i + 1)
         return None
 
@@ -309,11 +312,14 @@ class Dex:
         root = out["chain"][0][0]["species"]  # egg moves belong to the family's base form
         out["eggMoves"] = [self.move(mv) for mv in self.egg_moves.get(root, self.egg_moves.get(sp, []))]
         if self.entries is not None and 1 <= no <= NATIONAL_DEX_MAX:
-            e = self.entries + no * DEX_ENTRY_SIZE
+            e = self.entries + no * self.entry_size
             cat = decode_text(d, e, 12, lenient=True) or ""
             height, weight = struct.unpack_from("<HH", d, e + 12)
             desc_ptr = rom.ptr(e + 16)
             desc = decode_text(d, desc_ptr, 400, lenient=True) if desc_ptr is not None else ""
+            page2 = rom.ptr(e + 20) if not rom.frlg and not rom.emerald else None
+            if page2 is not None:
+                desc = f"{desc or ''}\n{decode_text(d, page2, 400, lenient=True) or ''}"
             out.update(category=_title(cat.lower()), height=height / 10, weight=weight / 10,
                        description=self._clean_text(desc or ""))
         self._detail[sp] = out

@@ -84,10 +84,16 @@ class Npcs:
         n = len(self.trades)
         by_var: dict[int, list[tuple[int, dict, list[dict]]]] = {}
         for npc, found in self._trade_candidates:
+            # A trader names the Pokémon in their text through STR_VAR_1/2 (0xFD 0x02/0x03).
+            # Emerald sets the same variable for many other things too.
+            if not any(f["kind"] == "text" and self._has_strvar(f["ptr"]) for f in found):
+                continue
             for f in found:
                 if f["kind"] == "setvar" and f["value"] < n:
                     by_var.setdefault(f["var"], []).append((f["value"], npc, found))
         for var, uses in by_var.items():
+            # Trade scripts copy the index into VAR_0x8004 for the species lookup special.
+            uses = [u for u in uses if any(f["kind"] == "copyvar" and f["from"] == var for f in u[2])] or uses
             if sorted(v for v, _, _ in uses) != list(range(n)):
                 continue
             for idx, npc, found in uses:
@@ -107,6 +113,13 @@ class Npcs:
                 g.update({k: f[k] for k in ("coins", "price") if k in f})
                 out.append(g)
         return out
+
+    def _has_strvar(self, ptr: int | None) -> bool:
+        if ptr is None:
+            return False
+        end = self.rom.data.find(b"\xff", ptr, ptr + 1000)
+        text = self.rom.data[ptr:end if end != -1 else ptr + 1000]
+        return b"\xfd\x02" in text or b"\xfd\x03" in text
 
     # ---------- HM obstacles ----------
     @staticmethod

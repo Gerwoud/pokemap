@@ -101,24 +101,9 @@ def waterfalls(behaviors: np.ndarray) -> list[list[int]]:
     return out
 
 
-def _attributes(rom: Rom, ts_off: int) -> int | None:
-    """Pointer to a tileset's u32 metatile attributes (FRLG: +0x14; +0x10 is a code callback)."""
-    for o in (20, 16):
-        v = rom.u32(ts_off + o)
-        if rom.is_ptr(v) and not v & 1:
-            return v - ROM_BASE
-    return None
-
-
 def tile_behaviors(rom: Rom, m: MapInfo) -> np.ndarray:
     """(h, w) array of each tile's metatile behavior."""
-    beh = np.zeros(1024, dtype=np.uint16)
-    for ts, first, count in ((m.primary, 0, 640), (m.secondary, 640, 384)):
-        a = _attributes(rom, ts)
-        if a is None:
-            continue
-        count = min(count, (rom.size - a) // 4)
-        beh[first:first + count] = np.frombuffer(rom.data, dtype="<u4", count=count, offset=a) & 0x1FF
+    beh = rom.metatile_behaviors(m)
     blocks = np.frombuffer(rom.data, dtype="<u2", count=m.width * m.height,
                            offset=m.blocks_ptr).reshape(m.height, m.width)
     return beh[blocks & 0x3FF]

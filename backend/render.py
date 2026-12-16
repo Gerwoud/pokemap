@@ -1,4 +1,4 @@
-"""Rendering of FRLG maps into images, and stitching connected maps into worlds."""
+"""Rendering of Gen 3 maps into images, and stitching connected maps into worlds."""
 from __future__ import annotations
 
 import struct
@@ -7,9 +7,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rom import (DIR_EAST, DIR_NORTH, DIR_SOUTH, DIR_WEST, NUM_METATILES_IN_PRIMARY,
-                 NUM_PALS_IN_PRIMARY, NUM_PALS_TOTAL, NUM_TILES_IN_PRIMARY, MapInfo, Rom,
-                 lz77_decompress)
+from rom import DIR_EAST, DIR_NORTH, DIR_SOUTH, DIR_WEST, MapInfo, Rom, lz77_decompress
 
 NUM_TILES_TOTAL = 1024
 NUM_METATILES_TOTAL = 1024
@@ -56,12 +54,13 @@ class Renderer:
         return tiles
 
     def map_palettes(self, primary: int, secondary: int) -> np.ndarray:
-        """(16, 16, 3) BG palettes as loaded in VRAM: 0-6 from the primary tileset, 7-12 secondary."""
+        """(16, 16, 3) BG palettes as loaded in VRAM: the first ones from the primary tileset
+        (7 in FRLG, 6 in RSE), the rest up to 12 from the secondary."""
         p_ts, s_ts = self.rom.tileset(primary), self.rom.tileset(secondary)
+        n_p, n_t = self.rom.pals_primary, self.rom.pals_total
         pals = np.zeros((16, 16, 3), dtype=np.uint8)
-        pals[:NUM_PALS_IN_PRIMARY] = self._palettes(p_ts.palettes_ptr, 0, NUM_PALS_IN_PRIMARY)
-        pals[NUM_PALS_IN_PRIMARY:NUM_PALS_TOTAL] = self._palettes(
-            s_ts.palettes_ptr, NUM_PALS_IN_PRIMARY, NUM_PALS_TOTAL - NUM_PALS_IN_PRIMARY)
+        pals[:n_p] = self._palettes(p_ts.palettes_ptr, 0, n_p)
+        pals[n_p:n_t] = self._palettes(s_ts.palettes_ptr, n_p, n_t - n_p)
         return pals
 
     def _entries(self, primary: int, secondary: int) -> np.ndarray:
@@ -79,10 +78,11 @@ class Renderer:
             return out
 
         e = np.zeros((NUM_METATILES_TOTAL, 8), dtype=np.uint16)
-        pe = entries(p_ts.metatiles_ptr, NUM_METATILES_IN_PRIMARY)
-        se = entries(s_ts.metatiles_ptr, NUM_METATILES_TOTAL - NUM_METATILES_IN_PRIMARY)
+        n_p = rom.metatiles_primary
+        pe = entries(p_ts.metatiles_ptr, n_p)
+        se = entries(s_ts.metatiles_ptr, NUM_METATILES_TOTAL - n_p)
         e[: len(pe)] = pe
-        e[NUM_METATILES_IN_PRIMARY: NUM_METATILES_IN_PRIMARY + len(se)] = se
+        e[n_p: n_p + len(se)] = se
         self._entries_cache[key] = e
         return e
 
@@ -113,8 +113,8 @@ class Renderer:
             return cached
 
         tiles = np.concatenate([
-            self._tiles(primary, NUM_TILES_IN_PRIMARY),
-            self._tiles(secondary, NUM_TILES_TOTAL - NUM_TILES_IN_PRIMARY),
+            self._tiles(primary, self.rom.tiles_primary),
+            self._tiles(secondary, NUM_TILES_TOTAL - self.rom.tiles_primary),
         ])
         if anims:
             tiles = tiles.copy()
@@ -198,8 +198,12 @@ def build_worlds(rom: Rom) -> list[World]:
             if k in maps and c.direction in (DIR_SOUTH, DIR_NORTH, DIR_WEST, DIR_EAST):
                 yield c, maps[k]
 
-    # Order roots so that Kanto (Pallet Town, 3.0) comes first.
-    order = sorted(maps, key=lambda k: (k != "3.0", tuple(map(int, k.split(".")))))
+    # Order roots so that the region's home town comes first: Pallet Town (Kanto) in FireRed and
+    # LeafGreen, Littleroot Town (Hoenn) in Ruby, Sapphire and Emerald.
+    home_name, region = ("Pallet Town", "Kanto") if rom.frlg else ("Littleroot Town", "Hoenn")
+    home = next((k for k, m in sorted(maps.items(), key=lambda kv: tuple(map(int, kv[0].split("."))))
+                 if m.name == home_name and m.map_type in (1, 2)), None)
+    order = sorted(maps, key=lambda k: (k != home, tuple(map(int, k.split(".")))))
     for root_key in order:
         if root_key in seen:
             continue
@@ -230,8 +234,8 @@ def build_worlds(rom: Rom) -> list[World]:
         width = max(p.x + p.map.width for p in placed)
         height = max(p.y + p.map.height for p in placed)
         connected = len(placed) > 1 or root.map_type in (1, 2, 3)  # town / city / route
-        if root_key == "3.0":
-            name = "Kanto"
+        if root_key == home:
+            name = region
         elif connected:
             towns = [p.map for p in placed if p.map.map_type in (1, 2)]
             name = (towns[0] if towns else root).name + " area"

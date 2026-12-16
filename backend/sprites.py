@@ -45,8 +45,10 @@ class ObjectSprites:
             return False
         tile_tag, _pal, _refl, size, w, h = struct.unpack_from("<HHHHhh", rom.data, p)
         # size is not always w*h/2 (some sprites share larger frames), so only sanity-check it
-        return (tile_tag == 0xFFFF and w in (16, 32, 64) and h in (16, 32, 64)
-                and 0 < size <= 4096 and size % 32 == 0)
+        # Most are 16x16, 16x32 or 32x32; Emerald also has odd ones like the 48x48 truck and the
+        # 96x40 S.S. Tidal.
+        return (tile_tag == 0xFFFF and 8 <= w <= 128 and 8 <= h <= 128 and w % 8 == 0 and h % 8 == 0
+                and 0 < size <= 0x2000 and size % 32 == 0)
 
     def _find_gfx_table(self) -> int | None:
         rom, words, run = self.rom, self.rom._words, 0

@@ -118,8 +118,15 @@ class ScriptWalker:
                             entry["intro"], entry["defeat"] = rom.ptr(pc + 6), rom.ptr(pc + 10)
                         if kind in (1, 2):  # a script that runs after winning (gym badges etc.)
                             entry["after"] = rom.ptr(pc + 14)
-                        if not any(f.get("kind") == "trainer" and f["trainer"] == tid for f in found):
+                        elif kind in (6, 8):  # double battles: after the "not enough Pokémon" text
+                            entry["after"] = rom.ptr(pc + 18)
+                        elif kind == 3:  # the script carries on after a win (Emerald's Norman)
+                            entry["after"] = pc + 10
+                        same = next((f for f in found if f.get("kind") == "trainer" and f["trainer"] == tid), None)
+                        if same is None:
                             found.append(entry)
+                        elif entry.get("after") and not same.get("after"):
+                            same["after"] = entry["after"]  # the rematch came first (Emerald leaders)
                     break  # its length depends on the battle kind; the battle is what we wanted
                 if op == OP_LOADWORD and d[pc + 1] == 0:  # msgbox: the text goes to script register 0
                     self._add_text(found, rom.ptr(pc + 2))
@@ -147,10 +154,15 @@ class ScriptWalker:
                             entry = {"kind": "setvar", "var": var, "value": arg}
                             if entry not in found:
                                 found.append(entry)
-                    elif arg in vars_:
-                        vars_[var] = vars_[arg]
                     else:
-                        vars_.pop(var, None)
+                        if op == OP_COPYVAR and SPECIAL_VARS[0] <= var <= SPECIAL_VARS[1]:
+                            entry = {"kind": "copyvar", "var": var, "from": arg}  # e.g. the trade index
+                            if entry not in found:
+                                found.append(entry)
+                        if arg in vars_:
+                            vars_[var] = vars_[arg]
+                        else:
+                            vars_.pop(var, None)
                     pc += 5
                     continue
                 if op in (OP_ADDVAR, OP_SUBVAR):

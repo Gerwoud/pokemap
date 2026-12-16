@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from rom import NUM_TILES_IN_PRIMARY, ROM_BASE, Rom, lz77_decompress
+from rom import ROM_BASE, Rom, lz77_decompress
 
 TILE_BYTES = 32
 MAX_FRAMES = 16
@@ -24,7 +24,7 @@ STEP_MS = 16 * 1000 // 60  # the callbacks advance an animation every 16 game fr
 @dataclass
 class TileAnim:
     tileset: int        # tileset struct offset
-    dest: int           # first VRAM tile index replaced (secondary tilesets start at 640)
+    dest: int           # first VRAM tile index replaced (secondary tilesets start at 640 in FRLG, 512 in RSE)
     count: int          # number of tiles replaced
     frames: list[int] = field(default_factory=list)  # offsets of each frame's tile data, in play order
 
@@ -53,7 +53,7 @@ class TileAnims:
                 if off in out:
                     continue
                 ts = self.rom.tileset(off)
-                n = 1024 - NUM_TILES_IN_PRIMARY if secondary else NUM_TILES_IN_PRIMARY
+                n = 1024 - self.rom.tiles_primary if secondary else self.rom.tiles_primary
                 raw = lz77_decompress(d, ts.tiles_ptr) if ts.is_compressed else d[ts.tiles_ptr:ts.tiles_ptr + n * 32]
                 out[off] = (bytes(raw[:n * TILE_BYTES]), secondary)
         return out
@@ -91,7 +91,7 @@ class TileAnims:
                     index.setdefault(blk, []).append((off, t))
 
         def add(off: int, t: int, arr: list[int], size: int):
-            base = NUM_TILES_IN_PRIMARY if tilesets[off][1] else 0
+            base = self.rom.tiles_primary if tilesets[off][1] else 0
             self.by_tileset.setdefault(off, []).append(TileAnim(off, base + t, size // TILE_BYTES, arr))
 
         cands = self._candidates()

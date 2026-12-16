@@ -53,13 +53,8 @@ class Doors:
         return None
 
     def behavior(self, m: MapInfo, block: int) -> int | None:
-        """Metatile behavior (low 9 bits of the u32 attributes; FRLG keeps them at tileset +0x14)."""
-        ts, idx = (m.primary, block) if block < 640 else (m.secondary, block - 640)
-        for o in (20, 16):
-            v = self.rom.u32(ts + o)
-            if self.rom.is_ptr(v) and not v & 1:
-                return self.rom.u32(v - 0x08000000 + idx * 4) & 0x1FF
-        return None
+        """Metatile behavior of a block value's metatile."""
+        return int(self.rom.metatile_behaviors(m)[block & 0x3FF])
 
     def arrow_at(self, m: MapInfo, x: int, y: int) -> str | None:
         """Direction of an arrow warp (exit mats, gangways); the game shows a blinking

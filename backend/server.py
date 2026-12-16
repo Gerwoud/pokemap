@@ -32,15 +32,15 @@ from trainers import Trainers  # noqa: E402
 from dex import Dex  # noqa: E402
 from events import MapEvents  # noqa: E402
 from npcs import Npcs  # noqa: E402
-from places import ROAMER_FOR_STARTER, find_fly_spots, find_roamer_routes  # noqa: E402
+from places import find_fly_spots, find_roamer_routes, roamer_notes  # noqa: E402
 from terrain import terrain_rgba, tile_info  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
 FRONTEND_DIR = ROOT / "frontend"
 TILE = 256
-GAMES = {"BPR": "FireRed", "BPG": "LeafGreen"}
-COUNTERPART = {"BPR": "BPG", "BPG": "BPR"}
+GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire"}
+COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV"}
 MIN_ZOOM, MAX_ZOOM = -6, 3
 
 _EMPTY_PNG: bytes
@@ -129,10 +129,13 @@ class LoadedRom:
         try:
             self.fly = find_fly_spots(self.rom)
             self.roamer_routes = find_roamer_routes(self.rom)
+            notes, level = roamer_notes(self.rom, species)
+            self.roamers = {"routes": self.roamer_routes, "who": notes if self.roamer_routes else {}, "level": level}
         except Exception as e:  # keep the map viewer working without fly destinations
             print(f"Fly destinations unavailable for {path.name}: {e}")
             self.fly = []
             self.roamer_routes = []
+            self.roamers = {"routes": [], "who": {}, "level": 0}
         self.pngs: dict[tuple, bytes | None] = {}  # misc sprite cache: npc, trainer and Pokémon pics
         self.world_by_id = {w.id: w for w in self.worlds}
         self.world_of_map: dict[str, tuple[World, int, int]] = {}
@@ -475,8 +478,7 @@ class Handler(BaseHTTPRequestHandler):
                     leader = lr.trainers.trainer(b["leader"])["name"] if lr.trainers else ""
                     badges.append({"flag": flag, "badge": b["badge"], "leader": leader})
             return self.json({"maps": lr.npcs.by_map if lr.npcs else {}, "badges": badges, "fly": lr.fly,
-                              "roamers": {"routes": lr.roamer_routes,
-                                          "starter": ROAMER_FOR_STARTER if lr.roamer_routes else {}}})
+                              "roamers": lr.roamers})
         if kind == "npcsheet" and len(parts) == 4:
             key = ("sheet", int(parts[3].removesuffix(".png")))
             if key not in lr.pngs:

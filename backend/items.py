@@ -165,10 +165,12 @@ class Items:
                 if kind != BG_EVENT_HIDDEN_ITEM:
                     continue
                 item = rom.u16(o + 8)
-                qty = (d[o + 11] & 0x7F) or 1
+                if rom.frlg:  # u8 hidden item id (flags from 0x3E8) and u8 quantity
+                    qty, flag = (d[o + 11] & 0x7F) or 1, FLAG_HIDDEN_ITEMS_START + d[o + 10]
+                else:  # RSE: the full u16 flag, always one item
+                    qty, flag = 1, rom.u16(o + 10)
                 if item in self.items:
-                    out.append({**self._item_entry(item, qty, True), "x": x, "y": y,
-                                "flag": FLAG_HIDDEN_ITEMS_START + d[o + 10]})
+                    out.append({**self._item_entry(item, qty, True), "x": x, "y": y, "flag": flag})
         if ball_gfx and self.ball_gfx_id is None:
             self.ball_gfx_id = ball_gfx.most_common(1)[0][0]
         return out
