@@ -1,4 +1,4 @@
-"""Wild encounters, species names and menu icons from the DS games (HeartGold/SoulSilver so far).
+"""Wild encounters, species names and menu icons from the DS games (Platinum, HeartGold, SoulSilver).
 
 Gives the same JSON as the GBA reader in encounters.py, so the frontend draws the tables and
 the Pokémon on the map the same way.
@@ -15,6 +15,9 @@ GRASS_RATES = [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]
 SURF_RATES = [60, 30, 5, 4, 1]
 ROD_RATES = [40, 40, 15, 4, 1]
 ROCK_RATES = [90, 10]
+PT_SURF_RATES = [60, 30, 5, 4, 1]
+PT_OLD_ROD_RATES = [60, 30, 5, 4, 1]
+PT_ROD_RATES = [40, 40, 15, 4, 1]
 
 # Tile behaviours (low byte of a tile's permission word)
 TALL_GRASS = {0x02, 0x03}
@@ -25,7 +28,9 @@ BLOCKED = 0x8000
 # Per game: encounter archive, species name text (archive, file), icon archive
 # Both versions carry both encounter archives: a/0/3/7 is HeartGold's, a/1/3/6 SoulSilver's.
 _HGSS = {"species": ("a/0/2/7", 237), "icons": "a/0/2/0", "layout": "hgss"}
-PROFILES = {"IPKE": {**_HGSS, "wild": "a/0/3/7"}, "IPGE": {**_HGSS, "wild": "a/1/3/6"}}
+PROFILES = {"IPKE": {**_HGSS, "wild": "a/0/3/7"}, "IPGE": {**_HGSS, "wild": "a/1/3/6"},
+            "CPUE": {"species": ("msgdata/pl_msg.narc", 412), "icons": "poketool/icongra/pl_poke_icon.narc",
+                     "wild": "fielddata/encountdata/pl_enc_data.narc", "layout": "pt"}}
 
 ICON_FIRST = 7  # icon archive: palette and animation files come first
 ICON_PAL_PATTERN = bytes([0, 1, 1, 1, 0, 0, 0, 0, 2, 2])  # palettes of #0 (none), Bulbasaur, ...
@@ -99,46 +104,95 @@ class DsEncounters:
             e["slots"].append([min(lo, hi), max(lo, hi), pct])
         return sorted(merged.values(), key=lambda e: (-e["chance"], e["species"]))
 
+    @staticmethod
+    def _add(methods, method, label, rate, mons, note=None):
+        if mons:
+            m = {"method": method, "label": label, "rate": rate, "mons": mons}
+            if note:
+                m["note"] = note
+            methods.append(m)
+
+    def _grass(self, methods, rate, levels, morning, day, night):
+        """Grass tables, one per time of day where they differ."""
+        grass = lambda sps: self._merge([(lv, lv, sp) for lv, sp in zip(levels, sps)], GRASS_RATES)
+        if morning == day == night:
+            self._add(methods, "land", "Grass / cave", rate, grass(day))
+        elif morning == day:
+            self._add(methods, "land", "Grass / cave · morning & day", rate, grass(day))
+            self._add(methods, "land", "Grass / cave · night", rate, grass(night))
+        elif day == night:
+            self._add(methods, "land", "Grass / cave · day & night", rate, grass(day))
+            self._add(methods, "land", "Grass / cave · morning", rate, grass(morning))
+        else:
+            self._add(methods, "land", "Grass / cave · day", rate, grass(day))
+            self._add(methods, "land", "Grass / cave · morning", rate, grass(morning))
+            self._add(methods, "land", "Grass / cave · night", rate, grass(night))
+
+    def _swap(self, methods, rate, levels, base, label, slots, species, note):
+        """Species that take over some grass slots (radio, swarm, Poké Radar, a GBA game in
+        the DS slot), with those slots' odds and levels. Skipped when nothing changes."""
+        if not any(species) or all(sp == base[i] for i, sp in zip(slots, species)):
+            return
+        self._add(methods, "land", label, rate,
+                  self._merge([(levels[i], levels[i], sp) for i, sp in zip(slots, species)],
+                              [GRASS_RATES[i] for i in slots]), note)
+
     def _hgss(self, d: bytes) -> list[dict]:
         rates = d[:6]
         levels = d[8:20]
-        times = [struct.unpack_from("<12H", d, o) for o in (20, 44, 68)]  # morning, day, night
+        morning, day, night = (struct.unpack_from("<12H", d, o) for o in (20, 44, 68))
         radio = struct.unpack_from("<4H", d, 92)  # Hoenn Sound x2, Sinnoh Sound x2
         methods = []
-
-        def add(method, label, rate, mons, note=None):
-            if mons:
-                m = {"method": method, "label": label, "rate": rate, "mons": mons}
-                if note:
-                    m["note"] = note
-                methods.append(m)
-
         if rates[0]:
-            grass = lambda sps: self._merge([(lv, lv, sp) for lv, sp in zip(levels, sps)], GRASS_RATES)
-            morning, day, night = times
-            if morning == day == night:
-                add("land", "Grass / cave", rates[0], grass(day))
-            elif morning == day:
-                add("land", "Grass / cave · morning & day", rates[0], grass(day))
-                add("land", "Grass / cave · night", rates[0], grass(night))
-            else:
-                add("land", "Grass / cave · day", rates[0], grass(day))
-                add("land", "Grass / cave · morning", rates[0], grass(morning))
-                add("land", "Grass / cave · night", rates[0], grass(night))
-            # The radio's Hoenn and Sinnoh Sound swap two 10% grass slots for these.
-            for label, pair in (("Hoenn Sound (radio)", radio[:2]), ("Sinnoh Sound (radio)", radio[2:])):
-                lv = (levels[2], levels[2], levels[3], levels[3])
-                add("land", label, rates[0], self._merge([(lv[0], lv[1], pair[0]), (lv[2], lv[3], pair[1])], [10, 10]),
-                    "Replaces two 10% grass slots while the radio plays it")
+            self._grass(methods, rates[0], levels, morning, day, night)
+            note = "Replaces two 10% grass slots while the radio plays it"
+            self._swap(methods, rates[0], levels, day, "Hoenn Sound (radio)", (2, 3), radio[:2], note)
+            self._swap(methods, rates[0], levels, day, "Sinnoh Sound (radio)", (2, 3), radio[2:], note)
         o = 100
-        groups = [("water", "Surfing", SURF_RATES, 1), ("rock_smash", "Rock Smash", ROCK_RATES, 2),
-                  ("old_rod", "Old Rod", ROD_RATES, 3), ("good_rod", "Good Rod", ROD_RATES, 4),
-                  ("super_rod", "Super Rod", ROD_RATES, 5)]
-        for method, label, slot_rates, ri in groups:
+        for method, label, slot_rates, ri in (("water", "Surfing", SURF_RATES, 1), ("rock_smash", "Rock Smash", ROCK_RATES, 2),
+                                              ("old_rod", "Old Rod", ROD_RATES, 3), ("good_rod", "Good Rod", ROD_RATES, 4),
+                                              ("super_rod", "Super Rod", ROD_RATES, 5)):
             slots = [struct.unpack_from("<BBH", d, o + 4 * k) for k in range(len(slot_rates))]
             o += 4 * len(slot_rates)
             if rates[ri]:
-                add(method, label, rates[ri], self._merge(slots, slot_rates))
+                self._add(methods, method, label, rates[ri], self._merge(slots, slot_rates))
+        return methods
+
+    def _pt(self, d: bytes) -> list[dict]:
+        """Diamond/Pearl/Platinum layout: grass rate and 12 (level, species) u32 pairs, then
+        u32 species that take over slots: swarm (0, 1), day and night (2, 3), Poké Radar
+        (4, 5, 10, 11), and a GBA game in the DS's slot 2 (8, 9). Then surf, an unused table
+        and the three rods: u32 rate and 5 slots of (max, min, pad, u32 species)."""
+        rate = struct.unpack_from("<I", d, 0)[0]
+        pairs = [struct.unpack_from("<II", d, 4 + 8 * k) for k in range(12)]
+        levels = [lv for lv, _ in pairs]
+        base = tuple(sp for _, sp in pairs)
+        swarm, day2, night2 = (struct.unpack_from("<2I", d, o) for o in (100, 108, 116))
+        radar = struct.unpack_from("<4I", d, 124)
+        gba = [struct.unpack_from("<2I", d, 164 + 8 * k) for k in range(5)]
+        methods = []
+        if rate:
+            with_pair = lambda pair: base[:2] + tuple(pair) + base[4:]
+            self._grass(methods, rate, levels, base, with_pair(day2), with_pair(night2))
+            self._swap(methods, rate, levels, base, "Swarm", (0, 1), swarm,
+                       "Replaces the two 20% grass slots on the day the news reports a swarm here")
+            self._swap(methods, rate, levels, base, "Poké Radar", (4, 5, 10, 11), radar,
+                       "Replaces four grass slots while you use the Poké Radar")
+            for game, pair in zip(("Ruby", "Sapphire", "Emerald", "FireRed", "LeafGreen"), gba):
+                self._swap(methods, rate, levels, base, f"With {game} inserted", (8, 9), pair,
+                           f"Replaces two 4% grass slots while Pokémon {game} is in the DS's GBA slot")
+        o = 200
+        for method, label, slot_rates in (("water", "Surfing", PT_SURF_RATES), (None, "", PT_SURF_RATES),
+                                          ("old_rod", "Old Rod", PT_OLD_ROD_RATES), ("good_rod", "Good Rod", PT_ROD_RATES),
+                                          ("super_rod", "Super Rod", PT_ROD_RATES)):
+            r = struct.unpack_from("<I", d, o)[0]
+            slots = []
+            for k in range(5):
+                hi, lo, _, sp = struct.unpack_from("<BBHI", d, o + 4 + 8 * k)
+                slots.append((lo, hi, sp))
+            o += 44
+            if method and r:
+                self._add(methods, method, label, r, self._merge(slots, slot_rates))
         return methods
 
     def _load_wild(self):
@@ -146,9 +200,9 @@ class DsEncounters:
         placed = {p.map.header: p.map.key for w in self.maps.worlds for p in w.placed}
         for hid, h in enumerate(self.maps.headers):
             wid, key = h["wild"], placed.get(hid)
-            if key is None or wid == 0xFF or wid >= len(arc) or key in self.by_map:
+            if key is None or wid in (0xFF, 0xFFFF) or wid >= len(arc) or key in self.by_map:
                 continue
-            methods = self._hgss(arc[wid])
+            methods = self._pt(arc[wid]) if self.profile["layout"] == "pt" else self._hgss(arc[wid])
             if methods:
                 self.by_map[key] = {"methods": methods}
 
