@@ -180,6 +180,8 @@ body.ds-rom #layers .gamedata:not(.has-enc), body.ds-rom.no-enc #layers .gamedat
   border: 3px solid transparent; border-top-color: #fff; border-bottom: 0; }
 .npc.event .ev-bubble { width: 26px; height: 24px; overflow: visible; }
 .npc.event .ev-bubble img { width: 32px; height: 32px; image-rendering: pixelated; margin-top: -10px; }
+.npc.event .ev-bubble.multi { width: calc(var(--n) * 24px + 4px); display: flex; justify-content: center; }
+.npc.event .ev-bubble.multi img { margin: -10px -4px 0; }
 @keyframes bubble-bob { 50% { margin-bottom: 2px; } }
 .npc.event.wild > img { filter: drop-shadow(0 0 2px rgba(255, 215, 90, .9)); }
 .npc.event .spawn-sprite.ghost { --s: var(--spawn-scale, 1); opacity: .55; filter: grayscale(.6) drop-shadow(0 0 3px #b9a6ff); }
