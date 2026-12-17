@@ -3,7 +3,8 @@
 A "Google Maps" for Pokémon games. A small Python backend reads a `.gba` ROM, decodes
 its maps, tilesets and game data, and serves a zoomable map with a Leaflet frontend.
 DS games (`.nds`: Platinum, HeartGold, SoulSilver, Black, White) get their map too, drawn
-from the games' 3D models seen from straight above, and HeartGold/SoulSilver their wild
+from the games' 3D models seen from above at the games' camera angle, with their doors and
+exits, and HeartGold/SoulSilver their wild
 Pokémon; the rest of the list below is Gen 3 only for now.
 
 - **Seamless world map**: connected maps are stitched together (all of Kanto or Hoenn in one
@@ -146,8 +147,11 @@ Pokémon. Diamond and Pearl
 (same engine as Platinum, other file paths) and Black 2/White 2 aren't recognised yet.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
-on top. The backend decodes the models and their textures and rasterizes each chunk straight
-from above (in numpy), one pixel per model unit, so 16 px per tile like the GBA games. The
+on top. The backend decodes the models and their textures and rasterizes each chunk from
+above (in numpy), one pixel per model unit, so 16 px per tile like the GBA games. The view
+leans like the games' camera: a point moves up the image by 0.7× its height, so house fronts
+and doors show while the ground stays on the same tile grid as the markers. Doors, stairs and
+exits come from each map's event file and lead to the right spot in the map they open. The
 first start renders every chunk of the overworld in parallel into `cache/` (a minute or two
 per game); after that it starts at once.
 
@@ -198,8 +202,9 @@ also have per-game layouts.
   program of HG/SS and B/W).
 - `backend/nsbmd.py`: Nitro 3D models (display lists, materials, nodes) and textures (all
   seven DS texture formats, including 4×4-compressed).
-- `backend/raster.py`: A top-down software rasterizer with a height buffer and translucency.
-- `backend/gen4.py`: DS maps: map headers, matrices, chunks, buildings and texture sets for
+- `backend/raster.py`: A software rasterizer with a height buffer, translucency and an
+  optional camera tilt.
+- `backend/gen4.py`: DS maps: map headers, matrices, chunks, buildings, warps and texture sets for
   Platinum and HG/SS, and the Black/White variant (WB map files, AB building packs, seasons).
 - `backend/gen5text.py`: Black/White text decoding. Gen 4 text is decoded in `gen4.py`.
 - `backend/ds_encounters.py`: HG/SS wild encounters, species names and menu icons; spawns
