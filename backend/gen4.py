@@ -20,7 +20,8 @@ from nsbmd import load_models, load_texset
 from raster import Canvas
 
 SEASON = 2  # Black/White outdoor texture set within its group of four; 2 is the one headers name
-RENDER_VERSION = 4  # bump when the renderer changes, to refresh cached chunk images
+TILT = 0.7  # 0: straight down; > 0: seen from the south at an angle, like the games' camera
+RENDER_VERSION = 6  # bump when the renderer changes, to refresh cached chunk images
 CHUNK = 32  # tiles per chunk side
 UNITS = 16  # model units per tile
 HEADER_SIZE = 24
@@ -113,6 +114,7 @@ class DsWorld:
 
 
 _PT = {"region": "Sinnoh", "headers": 0xE601C, "count": 593, "names": ("msgdata/pl_msg.narc", 433),
+       "events": "fielddata/eventdata/zone_event.narc",
        "matrix": "fielddata/mapmatrix/map_matrix.narc", "land": "fielddata/land_data/land_data.narc",
        "areas": "fielddata/areadata/area_data.narc", "map_tex": "fielddata/areadata/area_map_tex/map_tex_set.narc",
        "build_tex": "fielddata/areadata/area_build_model/areabm_texset.narc",
@@ -120,10 +122,12 @@ _PT = {"region": "Sinnoh", "headers": 0xE601C, "count": 593, "names": ("msgdata/
        # header byte offsets: area, matrix (u16), wild (u16), events (u16), name, weather
        "fields": (0, 2, 14, 16, 18, 20), "land_extra": False}
 _HGSS = {"region": "Johto & Kanto", "headers": 0xF6BE0, "count": 540, "names": ("a/0/2/7", 279),
+         "events": "a/0/3/2",
          "matrix": "a/0/4/1", "land": "a/0/6/5", "areas": "a/0/4/2", "map_tex": "a/0/4/4", "build_tex": "a/0/7/0",
          "build_models": "a/0/4/0", "fields": (1, 4, 0, 16, 18, None), "land_extra": True}
 PROFILES = {"CPUE": _PT, "IPKE": _HGSS, "IPGE": _HGSS}
 _BW = {"region": "Unova", "headers": "a/0/1/2", "names": ("a/0/0/2", 89), "matrix": "a/0/0/9", "land": "a/0/0/8",
+       "events": "a/1/2/5",
        "map_tex": "a/0/1/4", "build_packs": "a/2/2/9", "build_tex": "a/1/7/6",
        "indoor_packs": "a/2/3/0", "indoor_tex": "a/1/7/7", "indoor_from": 210}
 PROFILES5 = {"IRBO": _BW, "IRAO": _BW}
@@ -270,6 +274,41 @@ class Gen4:
             self._chunks[cid] = (models[0] if models else None, builds)
         return self._chunks[cid]
 
+    # ---------- warps ----------
+    def _event_file(self, hid: int) -> bytes | None:
+        if not hasattr(self, "_events"):
+            self._events = self.rom.narc(self.profile["events"]) if "events" in self.profile else None
+        i = self._event_index(hid)
+        return self._events[i] if self._events is not None and 0 <= i < len(self._events) else None
+
+    def _event_index(self, hid: int) -> int:
+        return self.headers[hid]["events"]
+
+    def warps(self, hid: int) -> list[dict]:
+        """A header's warps: tile x, y on its matrix, destination header and the index of the
+        warp you arrive at there. Zone events: signs (20 bytes each), people (32), warps (12),
+        triggers (16), each list after a u32 count."""
+        d = self._event_file(hid)
+        if not d:
+            return []
+        try:
+            o = 0
+            for size in (20, 32):
+                o += 4 + struct.unpack_from("<I", d, o)[0] * size
+            n = struct.unpack_from("<I", d, o)[0]
+            return [dict(zip(("x", "y", "dest", "anchor"), struct.unpack_from("<4H", d, o + 4 + k * 12)))
+                    for k in range(n)]
+        except struct.error:
+            return []
+
+    def world_of_header(self, hid: int) -> str | None:
+        """The id of the world a header's map is drawn in."""
+        if not 0 <= hid < len(self.headers):
+            return None
+        mid = self.headers[hid]["matrix"]
+        wid = "w0" if mid == 0 else f"m{mid}"
+        return wid if any(w.id == wid for w in self.worlds) else None
+
     def _land_base(self, d: bytes) -> int:
         """Where a land_data file's sections start (HG/SS put a sound-trigger section first)."""
         if self.profile["land_extra"]:
@@ -315,7 +354,7 @@ class Gen4:
         mx = world.matrix
         if not (0 <= cx < mx.width and 0 <= cy < mx.height) or mx.chunks[cy, cx] < 0:
             return None
-        parts = [RENDER_VERSION]
+        parts = [RENDER_VERSION, TILT]
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 nx, ny = cx + dx, cy + dy
@@ -353,7 +392,7 @@ class Gen4:
             return None
         with self.lock:
             size = CHUNK * UNITS
-            cv = Canvas(size, size, -size / 2, -size / 2)
+            cv = Canvas(size, size, -size / 2, -size / 2, tilt=TILT)
             hid = self._cell_header(world, cx, cy)
             build_ts, map_ts = self._area_tex(hid)
             terrain, _ = self._chunk(int(mx.chunks[cy, cx]))
@@ -442,6 +481,28 @@ class Gen5(Gen4):
         self._texsets, self._buildings, self._chunks = {}, {}, {}
         self.lock = threading.RLock()
         self.worlds = self._build_worlds()
+
+    def _event_index(self, hid: int) -> int:
+        return hid  # one event file per header
+
+    def warps(self, hid: int) -> list[dict]:
+        """Gen 5 zone events: u32 size, u8 counts (objects, people, warps, triggers), then
+        objects (20 bytes), people (36) and warps (20: destination, arrival warp, ..., x and y
+        in 16ths of a tile)."""
+        d = self._event_file(hid)
+        if not d or len(d) < 8:
+            return []
+        n_obj, n_npc, n_warp = d[4], d[5], d[6]
+        o = 8 + n_obj * 0x14 + n_npc * 0x24
+        out = []
+        for k in range(n_warp):
+            e = o + k * 0x14
+            if e + 0x14 > len(d):
+                break
+            dest, anchor = struct.unpack_from("<HH", d, e)
+            x, y = struct.unpack_from("<H", d, e + 8)[0], struct.unpack_from("<H", d, e + 12)[0]
+            out.append({"x": x >> 4, "y": y >> 4, "dest": dest, "anchor": anchor})
+        return out
 
     def matrix(self, mid: int) -> Matrix:
         d = self.matrices[mid]

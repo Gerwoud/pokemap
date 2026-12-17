@@ -401,9 +401,39 @@ class DsLoadedRom(LoadedRom):
                     spawns.append({**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": p.map.key})
             maps.append({"key": p.map.key, "name": p.map.name, "x": p.x, "y": p.y, "w": p.map.width,
                          "h": p.map.height, "weatherAreas": {}, "spawns": spawns, "mapType": 0,
-                         "weather": 0, "warps": []})  # DS weather ids differ from the GBA ones
+                         "weather": 0, "warps": self._warps(w, p)})  # DS weather ids differ from the GBA ones
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                 "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS, "maps": maps}
+
+    def _warps(self, w, p) -> list[dict]:
+        """Doors, stairs and exits of a placed map, with where each one leads. Warp tiles are
+        on the map's matrix, which is also the world's grid. An interior world shows the warps
+        of every header that uses its matrix."""
+        g = self.maps4
+        hids = [p.map.header]
+        if w.id != "w0":
+            mid = g.headers[p.map.header]["matrix"]
+            hids = [h for h, hd in enumerate(g.headers) if hd["matrix"] == mid]
+        out, seen = [], set()
+        for hid in hids:
+            for wp in g.warps(hid):
+                x, y = wp["x"], wp["y"]
+                if (x, y) in seen or not (p.x <= x < p.x + p.map.width and p.y <= y < p.y + p.map.height):
+                    continue
+                seen.add((x, y))
+                entry = {"x": x, "y": y, "destMap": f"h{wp['dest']}"}
+                dw = g.world_of_header(wp["dest"])
+                dest_world = self.world_by_id.get(dw) if dw else None
+                if dest_world is not None:
+                    there = g.warps(wp["dest"])
+                    if wp["anchor"] < len(there):
+                        tx, ty = there[wp["anchor"]]["x"], there[wp["anchor"]]["y"]
+                    else:
+                        tx, ty = dest_world.width // 2, dest_world.height // 2
+                    # interiors can share a grid with other towns' houses: name the header itself
+                    entry.update(destWorld=dest_world.id, destName=g.header_name(wp["dest"]), destX=tx, destY=ty)
+                out.append(entry)
+        return out
 
     def placed_map(self, key: str):
         """(world, placed) of a map key, or None."""

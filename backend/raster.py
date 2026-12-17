@@ -1,4 +1,4 @@
-"""A small top-down software rasterizer for DS map models.
+"""A small software rasterizer for DS map models, seen from above (optionally at an angle).
 
 The camera looks straight down: x goes right, z goes down the image and y (height) decides
 which surface is seen. Opaque triangles are drawn with a height buffer; translucent ones
@@ -20,9 +20,10 @@ def _wrap(c: np.ndarray, size: int, repeat: int, flip: int) -> np.ndarray:
 
 
 class Canvas:
-    def __init__(self, w: int, h: int, x0: float, z0: float, scale: float = 1.0):
-        """An image of w x h pixels whose top-left pixel is at world (x0, z0)."""
-        self.w, self.h, self.x0, self.z0, self.scale = w, h, x0, z0, scale
+    def __init__(self, w: int, h: int, x0: float, z0: float, scale: float = 1.0, tilt: float = 0.0):
+        """An image of w x h pixels whose top-left pixel is at world (x0, z0) on the ground.
+        tilt > 0 views from the south at an angle: a point at height y moves up tilt * y."""
+        self.w, self.h, self.x0, self.z0, self.scale, self.tilt = w, h, x0, z0, scale, tilt
         self.rgb = np.zeros((h, w, 3), dtype=np.float32)
         self.height = np.full((h, w), -np.inf, dtype=np.float32)
         self.cover = np.zeros((h, w), dtype=bool)
@@ -35,13 +36,21 @@ class Canvas:
             return
         # Keep only triangles that reach the canvas.
         px = (pos[..., 0] - self.x0) * self.scale
-        pz = (pos[..., 2] - self.z0) * self.scale
+        pz = (pos[..., 2] - self.tilt * pos[..., 1] - self.z0) * self.scale
         on = (px.max(1) > 0) & (px.min(1) < self.w) & (pz.max(1) > 0) & (pz.min(1) < self.h)
         if not on.any():
             return
         if not on.all():
             pos, uv, col = pos[on], uv[on], col[on]
         if alpha < 0.99 or (tex is not None and ((tex[..., 3] > 0) & (tex[..., 3] < 250)).mean() > 0.2):
+            if self.tilt:
+                # See-through upright faces (light shafts, shadow volumes) were edge-on from
+                # straight above; seen at an angle they only leave pale streaks.
+                n = np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0])
+                flat = np.abs(n[:, 1]) > 0.8 * np.linalg.norm(n, axis=1)
+                if not flat.any():
+                    return
+                pos, uv, col = pos[flat], uv[flat], col[flat]
             self.translucent.append((pos, uv, col, tex, repeat, flip, alpha, tint))
             return
         self._raster(pos, uv, col, tex, repeat, flip, alpha, tint, blend=False)
@@ -58,7 +67,7 @@ class Canvas:
     def _raster(self, pos, uv, col, tex, repeat, flip, alpha, tint, blend: bool):
         s = self.scale
         px = (pos[..., 0] - self.x0) * s
-        pz = (pos[..., 2] - self.z0) * s
+        pz = (pos[..., 2] - self.tilt * pos[..., 1] - self.z0) * s
         py = pos[..., 1]
         th, tw = (tex.shape[0], tex.shape[1]) if tex is not None else (1, 1)
         tint = np.asarray(tint, dtype=np.float32)
