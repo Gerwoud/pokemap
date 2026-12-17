@@ -9,6 +9,7 @@ import json
 import mimetypes
 import os
 import re
+import socket
 import sys
 import threading
 import traceback
@@ -330,6 +331,15 @@ class LoadedRom:
         alpha = c[..., 3].sum(axis=(1, 3)) // 4
         return np.dstack([rgb, alpha]).astype(np.uint8)
 
+    def warm_overview(self):
+        """Build every zoomed-out tile of the main region (and with them every level below),
+        so the first look at a game, zoomed out to fit, doesn't wait for them."""
+        w = self.worlds[0]
+        span = TILE * 2 ** -MIN_ZOOM
+        for ty in range(-(-w.height * 16 // span)):
+            for tx in range(-(-w.width * 16 // span)):
+                self.tile_png(w, MIN_ZOOM, tx, ty)
+
     def tile_png_array(self, w: World, z: int, x: int, y: int) -> np.ndarray | None:
         png = self.tile_png(w, z, x, y)
         if png is None:
@@ -381,7 +391,7 @@ class DsLoadedRom(LoadedRom):
                 print(f"Rendered {n} map chunks of {self.path.name}")
         except Exception as e:  # fall back to rendering on demand
             print(f"Pre-rendering failed for {self.path.name}: {e}")
-        self.tile_png(self.worlds[0], MIN_ZOOM, 0, 0)
+        self.warm_overview()
 
     def summary(self) -> dict:
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
@@ -750,6 +760,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, target.read_bytes(), ctype)
 
 
+class _Server6(ThreadingHTTPServer):
+    address_family = socket.AF_INET6
+
+
 def main():
     global APP
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 8000))
@@ -761,9 +775,17 @@ def main():
         print(f"No supported ROMs found in {ROM_DIR}")
     # Pre-build the zoomed-out tile pyramid of each ROM's main world in the background.
     for lr in APP.roms.values():
-        target = lr.prewarm if isinstance(lr, DsLoadedRom) else (lambda lr=lr: lr.tile_png(lr.worlds[0], MIN_ZOOM, 0, 0))
+        target = lr.prewarm if isinstance(lr, DsLoadedRom) else lr.warm_overview
         threading.Thread(target=target, daemon=True).start()
     httpd = ThreadingHTTPServer((host, port), Handler)
+    if host == "127.0.0.1":
+        # Browsers try localhost over IPv6 (::1) first; without a listener there, every request
+        # waits about 200 ms before falling back to IPv4.
+        try:
+            httpd6 = _Server6(("::1", port), Handler)
+            threading.Thread(target=httpd6.serve_forever, daemon=True).start()
+        except OSError:
+            pass
     print(f"PokéMap running at http://localhost:{port}")
     try:
         httpd.serve_forever()
