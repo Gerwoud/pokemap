@@ -61,8 +61,7 @@ input[type="checkbox"]:checked::before { content: ""; display: block; width: 12p
 /* ---------- sidebar: windows lying on the game's colour ---------- */
 #sidebar { width: 320px; flex: none; display: flex; flex-direction: column; min-height: 0; padding: 0 14px 14px; border-right: 4px solid var(--deep); }
 #sidebar header { padding: 10px 0 8px; margin: 0 -8px; }
-#sidebar h1 { display: flex; align-items: center; margin: 0 0 8px; font: 400 var(--game-l)/1 var(--font-game); letter-spacing: 0; text-shadow: 2px 2px 0 var(--deep); }
-#sidebar h1::before { content: none; }
+#sidebar h1 { display: flex; align-items: center; margin: 0 0 8px; font: 400 var(--game-l)/1 var(--font-game); text-shadow: 2px 2px 0 var(--deep); }
 #sidebar h1 button { margin-left: 8px; text-shadow: none; padding: 4px 10px; }
 #sidebar h1 #sim-open { margin-left: auto; }
 #sidebar :focus-visible { outline-color: #fff; }
@@ -106,7 +105,6 @@ details .sub { padding-left: 14px; }
 .leaflet-bar a { width: 34px !important; height: 34px !important; margin-bottom: 6px; font: 700 20px/32px var(--font-body) !important; color: var(--ink) !important; background: var(--paper) !important;
   border: 0 !important; border-radius: 0 !important; box-shadow: var(--line); }
 .leaflet-bar a:hover { background: var(--tint) !important; }
-.leaflet-control-attribution { background: var(--paper) !important; color: var(--ink-2) !important; }
 
 /* the sign that slides in when you walk into a place */
 #title-chip { position: absolute; z-index: 1000; top: 18px; left: 76px; display: flex; align-items: center; gap: 12px; padding: 4px 14px 6px; min-height: 34px;
