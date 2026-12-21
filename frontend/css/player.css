@@ -77,4 +77,4 @@
 .pin-colors input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 4px; }
 .pin-buttons { display: flex; gap: 8px; }
 .pin-buttons button { flex: 1; }
-.party-mon.egg { width: 32px; height: 32px; align-items: center; justify-content: center; font-size: var(--text-l); }
+.party-mon.egg { min-height: 32px; align-items: center; justify-content: center; font-size: var(--text-s); font-weight: 700; }

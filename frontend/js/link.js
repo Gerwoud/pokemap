@@ -49,7 +49,7 @@ $("#share").addEventListener("click", async (e) => {
   writeHash();
   try {
     await navigator.clipboard.writeText(location.href);
-    e.target.textContent = "Link copied!";
+    e.target.textContent = "Link copied";
   } catch {
     prompt("Copy this link:", location.href);
   }

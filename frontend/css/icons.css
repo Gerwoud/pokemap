@@ -19,3 +19,9 @@
 }
 .icon { display: inline-block; flex: none; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; }
 .icon.big { width: 24px; height: 24px; }
+
+/* Close buttons say "×" in their text; the drawn cross is shown instead, and aria-label names them. */
+:is(.dex-close, .sim-close, #hint button, .nuz-row .clear) { font-size: 0 !important; }
+:is(.dex-close, .sim-close, #hint button, .nuz-row .clear, .heat-off)::before { content: ""; flex: none; width: 12px; height: 12px; background: currentColor;
+  -webkit-mask: var(--i-close) center / contain no-repeat; mask: var(--i-close) center / contain no-repeat; }
+.heat-next::after { content: ""; flex: none; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--i-next) center / contain no-repeat; mask: var(--i-next) center / contain no-repeat; }

@@ -143,7 +143,7 @@ body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #la
 
 /* first visit: the speech box, bottom centre, where the games talk to you */
 #hint { position: absolute; z-index: 1001; bottom: 28px; left: 50%; transform: translateX(-50%); width: min(620px, calc(100% - 40px)); display: flex; align-items: center; gap: 12px; }
-#hint button { flex: none; margin: -8px -8px -8px auto; font-size: 20px; background: none; box-shadow: none; color: inherit; }
+#hint button { flex: none; margin: -8px -8px -8px auto; background: none; box-shadow: none; color: inherit; }
 #hint, .talk-box { --say: #55555e; --say-shade: #d0d0c8; color: var(--say); background: linear-gradient(#cfe6f4, #cfe6f4) left 3px center / 4px 56% no-repeat, linear-gradient(#cfe6f4, #cfe6f4) right 3px center / 4px 56% no-repeat, #f8f8f8;
   border: 5px solid #b8dcf0; border-radius: 12px; box-shadow: 0 0 0 2px #4d7ba3; padding: 9px 18px 10px;
   font: 400 24px/1.1 var(--font-game); letter-spacing: 1px; text-shadow: 1px 1px 0 var(--say-shade), 2px 1px 0 var(--say-shade), 1px 2px 0 var(--say-shade); }

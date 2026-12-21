@@ -82,9 +82,9 @@ function drawHeat(w) {
   const next = worlds.length > 1 || at < 0 ? worlds[(at + 1) % worlds.length] : null;
   const where = here ? (w.maps.length > 1 ? `${here} area${here === 1 ? "" : "s"} on this map` : `<b>${esc(w.name)}</b>`) : "not on this map";
   chip.innerHTML = `<img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span><b>${esc(name)}</b>: ${where}</span>
-    ${next ? `<button type="button" class="heat-next" title="Go to the next place with ${esc(name)}">Next: ${esc(next.world.name)} ›</button>` : ""}
+    ${next ? `<button type="button" class="heat-next" title="Go to the next place with ${esc(name)}">Next: ${esc(next.world.name)}</button>` : ""}
     <span class="heat-legend"><i style="background:var(--odds-1)"></i>under 10% <i style="background:var(--odds-2)"></i>10% <i style="background:var(--odds-3)"></i>20% <i style="background:var(--odds-4)"></i>40% and up</span>
-    <button type="button" class="heat-off" title="Stop showing where it lives (Esc)">Show whole map ×</button>`;
+    <button type="button" class="heat-off" title="Stop showing where it lives (Esc)">Show whole map</button>`;
   chip.hidden = false;
 }
 
