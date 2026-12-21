@@ -18,7 +18,8 @@ PIC_ENTRIES = 440        # Pokémon picture tables, forms included
 BAR_TILES = {"label": 1, "green": 3, "yellow": 47, "red": 56, "status": 21}
 STATUS_COLORS = {"psn": (24, 12, 24), "par": (23, 23, 3), "slp": (20, 20, 17), "frz": (17, 22, 28), "brn": (28, 14, 10)}
 LETTERS = range(0xBB, 0xEF)  # A-Z, a-z
-FONT_COLORS = {"font": ((248, 248, 248), (104, 112, 128)), "smallfont": ((64, 64, 64), (216, 208, 176))}
+FONT_COLORS = {"font": ((248, 248, 248), (104, 112, 128)), "smallfont": ((64, 64, 64), (216, 208, 176)),
+               "darkfont": ((80, 80, 88), (216, 216, 208))}  # darkfont: the normal font as menus write it
 
 # Rows of the background table.
 GRASS, WATER, MOUNTAIN, CAVE, BUILDING, PLAIN = 0, 4, 6, 7, 8, 9
@@ -189,7 +190,7 @@ class BattleArt:
 
     def font(self, name: str) -> np.ndarray:
         """256 letters in cells of 16x16, 16 to a row."""
-        f, (ink, shadow) = self.fonts[name], FONT_COLORS[name]
+        f, (ink, shadow) = self.fonts["font" if name == "darkfont" else name], FONT_COLORS[name]
         cells = np.stack([self._letter(f["at"], f["size"], g) for g in range(256)])
         img = cells.reshape(16, 16, 16, 16).transpose(0, 2, 1, 3).reshape(256, 256)
         out = np.zeros((256, 256, 4), dtype=np.uint8)

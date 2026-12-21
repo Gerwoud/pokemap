@@ -7,6 +7,7 @@ import numpy as np
 
 from gba.data.battle import BattleData
 from gba.data.battle_art import BattleArt
+from gba.data.summary_art import SummaryArt
 from gba.data.dex import Dex
 from gba.data.encounters import Encounters
 from gba.data.events import MapEvents
@@ -48,6 +49,7 @@ class GbaGame(Game):
         self.dex = self._read("Pokédex", lambda: self._read_dex(species, item_names, move_base))
         self.battle = self._read("Battle", lambda: BattleData(self.rom, self.dex, self.trainers, species, items))
         self.battle_art = self._read("Battle screen", lambda: BattleArt(self.rom, self.dex, self.trainers))
+        self.summary_art = self._read("Summary screen", lambda: SummaryArt(self.rom))
         self.npcs = self._read("NPC", lambda: Npcs(
             self.rom, self.items.ball_gfx_id if self.items else None,
             move_name=self.dex.move_name if self.dex else None,

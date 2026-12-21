@@ -242,16 +242,24 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
   </section>`;
   // The Hall of Fame: the team that beat the Champion, where each one joined, its moves and what it did.
   const last = pages.at(-1), types = (sp) => [...new Set(sim.data.species[sp].types)].map((t) => typeTag(sim.data.types[t])).join(" ");
-  const fame = last.mine.map((m, i) => {
+  const fame = (await Promise.all(last.mine.map(async (m, i) => {
     const k = pages.findIndex((p) => p.mine.length > i), prev = k > 0 ? pages[k - 1].mine.length : 0;
     const c = k > 0 ? pages[k].caught[i - prev] : null;
     const from = !c ? "Your first partner, from the lab" : `Joined before ${esc(pages[k].battle.title)}: ${c.spot.how === "Gift" ? "a gift" : c.spot.how === "One only" ? "the only one, met" : c.spot.gift ? "a prize" : "caught"} ${/^Route|Road|Bridge|Beach|Island/.test(c.spot.place) ? "on" : "in"} ${esc(c.spot.place)}`;
     const stars = pages.filter((p) => p.mine.indexOf(p.star) === i).length;
     const moves = m.moves.map((id) => sim.data.moves[id]).filter(Boolean)
       .map((mv) => `<li>${esc(mv.name)} ${typeTag(sim.data.types[mv.type])}${mv.power > 1 ? ` <small>power ${mv.power}</small>` : ""}</li>`).join("");
+    const did = `${from}.${stars ? ` Did the most work in ${stars === 1 ? "one battle" : `${stars} battles`}.` : ""}`;
+    // the game's own summary screen, with the trainer memo saying where it was met
+    const met = !c ? "Received in PALLET TOWN at Lv5." : `${c.spot.how === "Gift" ? "Received" : "Met"} in ${c.spot.place.toUpperCase()} at Lv${c.spot.level}.`;
+    const screens = await SummaryScreen.make(m, `HARDY nature. ${met}`).catch(() => null);
+    if (screens) {
+      return `<div class="fame-row"><div class="fame-shots">${screens.map((cv) => `<img src="${cv.toDataURL()}" alt="">`).join("")}</div>
+        <p class="from"><b>${esc(name(m.species))}</b>. ${did}</p></div>`;
+    }
     return `<div class="fame-mon"><img src="${pokePicUrl(m.species)}" alt=""><div><h3>${esc(name(m.species))} <small>Lv ${m.level}</small></h3>
-      <p>${types(m.species)}</p><p class="from">${from}.${stars ? ` Did the most work in ${stars === 1 ? "one battle" : `${stars} battles`}.` : ""}</p><ul>${moves}</ul></div></div>`;
-  }).join("");
+      <p>${types(m.species)}</p><p class="from">${did}</p><ul>${moves}</ul></div></div>`;
+  }))).join("");
   const hall = `<section class="story-ch hof"><header class="ch-head"><small>The end</small><h2>Hall of Fame</h2><span>${pages.length} battles won</span></header>
     <p>${esc(last.battle.title)} is beaten. These are the Pokémon that made it to the end.</p><div class="fame">${fame}</div></section>`;
   const cover = chapters.find((c) => c.map);

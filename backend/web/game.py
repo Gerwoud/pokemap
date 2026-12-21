@@ -23,7 +23,7 @@ class Game:
     and leave None for the kinds of data they can't read."""
 
     renderer = doors = field_effects = None
-    encounters = items = trainers = events = dex = battle = battle_art = npcs = sprites = None
+    encounters = items = trainers = events = dex = battle = battle_art = summary_art = npcs = sprites = None
 
     def __init__(self, rid: str, path: Path):
         self.id = rid

@@ -331,6 +331,12 @@ your starter and the Pokémon in your team, trains them to the lowest level that
 helper when that saves two levels or more, and opens a booklet to print or save as a PDF. The order follows
 the trainers' levels, so a few battles can swap places (the S.S. Anne rival before Misty).
 
+"My story" (`frontend/js/sim/story.js`) tells the same plan as a book: a chapter per battle with the place as
+the game shows it, each catch with its spot and the wild battle, three moments of one won battle, and a Hall
+of Fame drawn on the game's own summary screen (`backend/gba/data/summary_art.py`, `frontend/js/sim/summary.js`;
+FireRed and LeafGreen, other games get plain cards). Its sentences are still fixed text and read the same in
+every chapter: making them flow needs a writer (a language model) or hand-written notes.
+
 Each one is worth having on its own.
 
 1. **Your battle plan.** The 22-line list and the battle pages: portrait, words, team, plan, chance per
