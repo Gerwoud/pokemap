@@ -17,12 +17,15 @@ from gba.text import decode_dialogue, tidy, version_name
 TRAINER_SIZE = 40
 CLASS_NAME_LEN = 13
 MOVE_NAME_LEN = 13
-CLASS_YOUNGSTER = 57  # FRLG trainer class id; anchors the class-name table
+# (class name, the next one, its class id): FireRed/LeafGreen, then Emerald
+CLASS_ANCHORS = [("YOUNGSTER", "BUG CATCHER", 57), ("HIKER", "TEAM AQUA", 2)]
 OP_TRAINERBATTLE = 0x5C
 
 REMATCH_SIZE = 16
 # The rival picks the starter strong against yours: their starter's family -> your choice.
-STARTER_COUNTERS = {(4, 5, 6): "Bulbasaur", (7, 8, 9): "Charmander", (1, 2, 3): "Squirtle"}
+STARTER_COUNTERS = {(4, 5, 6): "Bulbasaur", (7, 8, 9): "Charmander", (1, 2, 3): "Squirtle",
+                    # Hoenn's have their own numbering inside the game
+                    (277, 278, 279): "Mudkip", (280, 281, 282): "Treecko", (283, 284, 285): "Torchic"}
 
 # Movement type -> directions the trainer looks in (they spot you along these lines).
 _ALL = ["down", "up", "left", "right"]
@@ -96,20 +99,22 @@ class Trainers:
         return start - TRAINER_SIZE, n + 1
 
     def _find_class_names(self) -> dict[int, str]:
+        """The class-name table, found by two names that follow each other in it."""
         d = self.rom.data
-        needle = encode_text("YOUNGSTER")
-        p = d.find(needle)
-        while p != -1:
-            if decode_text(d, p + CLASS_NAME_LEN, CLASS_NAME_LEN) == "BUG CATCHER":
-                base = p - CLASS_YOUNGSTER * CLASS_NAME_LEN
-                out = {}
-                for k in range(0, 120):
-                    n = decode_text(d, base + k * CLASS_NAME_LEN, CLASS_NAME_LEN, lenient=True)
-                    if n is None:
-                        break
-                    out[k] = _pretty(n.strip())
-                return out
-            p = d.find(needle, p + 1)
+        for first, second, number in CLASS_ANCHORS:
+            needle = encode_text(first)
+            p = d.find(needle)
+            while p != -1:
+                if decode_text(d, p + CLASS_NAME_LEN, CLASS_NAME_LEN) == second:
+                    base = p - number * CLASS_NAME_LEN
+                    out = {}
+                    for k in range(0, 120):
+                        n = decode_text(d, base + k * CLASS_NAME_LEN, CLASS_NAME_LEN, lenient=True)
+                        if n is None:
+                            break
+                        out[k] = _pretty(n.strip())
+                    return out
+                p = d.find(needle, p + 1)
         return {}
 
     def _find_pics(self) -> tuple[int | None, int | None]:
@@ -267,6 +272,8 @@ class Trainers:
                     if mon["species"] in fam:
                         mine = choice
             labels.append(f"If you chose {mine}" if mine else None)
+        if len({t["name"] for t in teams}) > 1:  # Emerald's rival is whoever you aren't
+            labels = [label and f"{t['name']}, {label[0].lower()}{label[1:]}" for t, label in zip(teams, labels)]
         if all(labels) and len(set(labels)) == len(labels):
             return labels
         order = sorted(range(len(teams)), key=lambda i: teams[i]["trainerId"])

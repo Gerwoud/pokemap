@@ -1,0 +1,11 @@
+"use strict";
+// Runs simulated battles away from the page, so it never freezes.
+importScripts("battle.js");
+let data = null;
+onmessage = (e) => {
+  const m = e.data;
+  if (m.data) data = m.data;
+  if (m.job === "rate") postMessage({ id: m.id, result: BT.winRate(data, m.mine, m.theirs, m.opts) });
+  else if (m.job === "level") postMessage({ id: m.id, result: BT.levelFor(data, m.mine, m.theirs, m.opts) });
+  else if (m.job === "replay") postMessage({ id: m.id, result: BT.replay(data, m.mine, m.theirs, m.opts) });
+};

@@ -54,6 +54,7 @@ async function selectRom(id, view = {}) {
   }
   state.dexCache.clear();
   closeDex();
+  closeSim();
   loadStoredSave();
   renderSaveCard();
   const wid = view.world && state.rom.worlds.some((w) => w.id === view.world) ? view.world : state.rom.worlds[0].id;

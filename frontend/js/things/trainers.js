@@ -40,7 +40,7 @@ function trainerRow(key, t, place) {
   return `<div class="item-row trainer-row" data-item-map="${esc(key)}" data-x="${t.x}" data-y="${t.y}">
     ${t.gfx === null ? `<span class="npc-mini trigger-mini">!</span>` : `<img src="/api/${state.rom.id}/npc/${t.gfx}/down.png" alt="" class="npc-mini">`}
     <span>${esc(place || trainerTitle(t))}</span>
-    <small>${t.party.length}× · ${lv}</small></div>`;
+    <small>${t.party.length}× · ${lv}</small>${state.rom.ds ? "" : `<button type="button" class="battle-btn" data-battle="${t.trainerId}" title="See how your team would do">Battle</button>`}</div>`;
 }
 
 function trainersHtml(m) {

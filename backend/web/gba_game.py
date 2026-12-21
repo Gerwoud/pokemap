@@ -5,6 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
+from gba.data.battle import BattleData
+from gba.data.battle_art import BattleArt
 from gba.data.dex import Dex
 from gba.data.encounters import Encounters
 from gba.data.events import MapEvents
@@ -44,6 +46,8 @@ class GbaGame(Game):
         self.trainers = self._read("Trainer", lambda: Trainers(self.rom, species, item_names, move_base))
         self.events = self._read("Event", lambda: MapEvents(self.rom, species, items))
         self.dex = self._read("Pokédex", lambda: self._read_dex(species, item_names, move_base))
+        self.battle = self._read("Battle", lambda: BattleData(self.rom, self.dex, self.trainers, species))
+        self.battle_art = self._read("Battle screen", lambda: BattleArt(self.rom, self.dex, self.trainers))
         self.npcs = self._read("NPC", lambda: Npcs(
             self.rom, self.items.ball_gfx_id if self.items else None,
             move_name=self.dex.move_name if self.dex else None,
