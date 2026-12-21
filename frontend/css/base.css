@@ -13,6 +13,7 @@ body:not(.nerd) .nerd-only { display: none; }
 a { color: var(--link); }
 img { image-rendering: pixelated; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.panel:focus-visible { outline-offset: -3px; } /* a panel that just opened has the focus: keep the ring inside its frame */
 
 /* ---------- building blocks ---------- */
 .desk, #sidebar, .dex-top, #details h3 { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
