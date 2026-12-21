@@ -84,8 +84,8 @@
 #heat-chip[hidden] { display: none; }
 #heat-chip img { image-rendering: pixelated; margin: -6px 0; }
 #heat-chip button { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
-#heat-chip button:hover { color: #fff; }
-#heat-chip button.heat-next { font: 600 12px system-ui, sans-serif; color: var(--accent, #f2c94c); }
+#heat-chip button:hover, #heat-chip button.heat-off:hover { color: #fff; }
+#heat-chip button.heat-next, #heat-chip button.heat-off { font: 600 12px system-ui, sans-serif; color: var(--accent, #f2c94c); }
 .heat-legend { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 11px; margin-left: 4px; }
 .heat-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; }
 .heat-btn { margin-left: 8px; font: 600 10px system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: #1b2029;
