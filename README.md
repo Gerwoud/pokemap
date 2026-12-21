@@ -65,7 +65,8 @@ their wild Pokémon; the rest of the list below is Gen 3 only for now.
 - **Shareable links**: the address bar (or "Copy link to this view") keeps the map, the open
   Pokédex entry, the heatmap and your layer toggles, so a friend sees exactly what you see.
 - **Species heatmap**: "Show on map" in the Pokédex or search colours every tile where a Pokémon
-  can appear by its encounter chance, and outlines the maps it lives on.
+  can appear by its encounter chance, darkens the rest of the map and puts the odds on every area
+  (click one to zoom in). "Next" hops to the caves and forests it also lives in.
 - **Terrain and tile inspector**: the "Walls & ledges" toggle tints walls, water and tall grass and
   draws every ledge's jump direction; hovering a tile shows its metatile, behavior, collision
   and elevation. Wild Pokémon also show the items they can be holding.
