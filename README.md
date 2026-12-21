@@ -43,6 +43,8 @@ their wild Pokémon; the rest of the list below is Gen 3 only for now.
 - **Pokédex checklist**: tick off what you've caught (saved in your browser, per game), filter
   the dex to what you still need, and "Still to catch" outlines every area with a Pokémon you're
   missing.
+- **Real building names**: "Pewter City Gym", "Silph Co. 3F" or "Lorelei's house" (Gen 3), worked out
+  from the gym flag, nurses, shops, door signs and stairs, and searchable ("gym", "pokemon center").
 - **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
   type you can find, and a Pokémon's name also lists the trainers who use it. `ability:levitate`
   and `egg:monster` do the same for abilities and egg groups (or click one in the Pokédex).
@@ -57,7 +59,7 @@ their wild Pokémon; the rest of the list below is Gen 3 only for now.
 - **Your own pins**: right-click (or long-press) the map to drop a coloured pin with a note.
   Pins stay in your browser per game, and the layers panel exports and imports them as JSON.
 - **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
-  anything shows its tooltip, panned into view.
+  anything shows its tooltip, placed where it fits on screen.
 - **Shareable links**: the address bar (or "Copy link to this view") keeps the map, the open
   Pokédex entry, the heatmap and your layer toggles, so a friend sees exactly what you see.
 - **Species heatmap**: "Show on map" in the Pokédex or search colours every tile where a Pokémon
@@ -188,6 +190,7 @@ also have per-game layouts.
   HM obstacles.
 - `backend/obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.
 - `backend/trades.py`: The in-game trade table.
+- `backend/buildings.py`: What each building is (gym, Poké Mart, whose house) and which floor.
 - `backend/places.py`: Fly destinations (the heal location table) and the roamer route table.
 - `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
 - `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
