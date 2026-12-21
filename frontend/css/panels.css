@@ -13,7 +13,6 @@
 .mon-pct i { height: 8px; background: var(--hp-high); border: solid var(--hp-track); border-width: 2px 0; }
 .mon-pct b { text-align: right; font-size: var(--text-m); font-variant-numeric: tabular-nums; }
 .mon.caught .mon-name::after { content: " ✓" / ", caught"; color: var(--good); font-weight: 700; }
-.mon.blocked { opacity: 1; }
 .mon.blocked :is(img, .mon-pct i) { opacity: .35; }
 .mon.blocked .mon-name { color: var(--ink-2); text-decoration: line-through; }
 .mon-name .held { display: block; line-height: 1.2; }
