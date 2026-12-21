@@ -31,7 +31,7 @@ const MEANS = {
   kanto: { water: 5, rock_smash: 7, old_rod: 1, good_rod: 2, super_rod: 2 },
   hoenn: { water: 5, rock_smash: 3, old_rod: 1, good_rod: 5, super_rod: 6 },
 };
-const CATCH = { quick: 120, sure: 1000, best: 12, show: 5 };
+const CATCH = { quick: 120, sure: 1000, best: 12, show: 5, wins: 0.6 };
 const NOT_COUNTED = new Set([7, 8, 38]); // moves that knock out the user or need a sleeping target, and one-hit KOs
 
 const storyOf = () => (/^BP[RG]/.test(state.rom.code) ? "kanto" : "hoenn");
@@ -123,14 +123,18 @@ async function simCatch() {
   box.innerHTML = `<div class="dex-sec">What should I catch?</div><p class="sim-empty">Trying everything you can catch…</p>`;
   box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 
-  // One entry per family as it would be at your level: the spot that's easiest to use.
-  const have = new Set(team.map((m) => m.species)), options = new Map();
-  const spots = catchable(badges).filter((s) => s.level <= topLevel(id));
-  for (const spot of spots) {
-    const mon = trained(spot, Math.max(usual, spot.level), foes, st), old = options.get(mon.species);
-    if (have.has(mon.species) || have.has(spot.species)) continue;
-    if (!old || ease(spot) > ease(old.spot)) options.set(mon.species, { spot, mon });
-  }
+  const have = new Set(team.map((m) => m.species)), top = topLevel(id);
+  const spots = catchable(badges).filter((s) => s.level <= top && !have.has(s.species));
+  // One entry per family as it would be at a level: the spot that's easiest to use.
+  const optionsAt = (level) => {
+    const options = new Map();
+    for (const spot of spots) {
+      const mon = trained(spot, Math.max(level, spot.level), foes, st), old = options.get(mon.species);
+      if (have.has(mon.species)) continue;
+      if (!old || ease(spot) > ease(old.spot)) options.set(mon.species, { spot, mon });
+    }
+    return [...options.values()];
+  };
   const rate = async (mine, n) => {
     const r = await simRun("rate", id, { n, badges, mine });
     return { win: r.wins / r.n, hurt: r.mons.reduce((a, m) => a + m.dealt, 0) / total, left: r.left, mons: r.mons };
@@ -141,37 +145,66 @@ async function simCatch() {
   const rest = team.filter((_, i) => i !== out);
   // Winning counts most; when that's a tie, how much you hurt them and who's left.
   const score = (r) => r.win * 100 + r.hurt * 5 + r.left * 0.5;
-  const all = [...options.values()];
-  let tried = [];
-  for (let k = 0; k < all.length; k += 4) { // a few at a time, so changing your mind stops it
+  const place = (o, mon) => (o.first ? [mon, ...rest] : [...rest, mon]);
+  // Everything at one level, best first; null when something else was asked meanwhile.
+  const tryAll = async (all, what) => {
+    let tried = [];
+    for (let k = 0; k < all.length; k += 4) { // a few at a time, so changing your mind stops it
+      if (stale()) return null;
+      box.lastChild.textContent = `${what}… ${k} of ${all.length}`;
+      tried.push(...await Promise.all(all.slice(k, k + 4).flatMap((o) => [true, false].map(async (first) => {
+        const mine = place({ first }, o.mon);
+        return { ...o, first, mine, r: await rate(mine, CATCH.quick) };
+      }))));
+    }
+    if (stale()) return null;
+    const seen = new Set();
+    tried = tried.sort((a, b) => score(b.r) - score(a.r)).filter((o) => !seen.has(o.mon.species) && seen.add(o.mon.species)).slice(0, CATCH.best);
+    await Promise.all(tried.map(async (o) => { o.r = await rate(o.mine, CATCH.sure); }));
+    return stale() ? null : tried;
+  };
+  const better = (list) => list.filter((o) => score(o.r) > score(now) + 0.5).sort((a, b) => score(b.r) - score(a.r));
+
+  const all = optionsAt(usual);
+  let good = await tryAll(all, "Trying everything you can catch"), training = false;
+  if (!good) return;
+  good = better(good);
+  // Nothing wins as you are now: many only learn the move that matters a few levels later
+  // (Mankey's Low Kick against Brock), so train the new one, up to the trainer's own level.
+  if (now.win < CATCH.wins && !(good.length && good[0].r.win >= CATCH.wins) && top > usual) {
+    const grown = await tryAll(optionsAt(top), "Trying them with some training");
+    if (!grown) return;
+    const able = better(grown).filter((o) => o.r.win >= CATCH.wins);
+    await Promise.all(able.map(async (o) => {
+      let lo = Math.max(usual, o.spot.level), hi = o.mon.level;
+      while (lo < hi) { // the lowest level that does it
+        const mid = (lo + hi) >> 1, r = await rate(place(o, trained(o.spot, mid, foes, st)), CATCH.quick * 2);
+        if (r.win >= CATCH.wins) hi = mid; else lo = mid + 1;
+      }
+      o.mon = trained(o.spot, hi, foes, st);
+      o.mine = place(o, o.mon);
+      o.r = await rate(o.mine, CATCH.sure);
+    }));
     if (stale()) return;
-    box.lastChild.textContent = `Trying everything you can catch… ${k} of ${all.length}`;
-    tried.push(...await Promise.all(all.slice(k, k + 4).flatMap((o) => [true, false].map(async (first) => {
-      const mine = first ? [o.mon, ...rest] : [...rest, o.mon];
-      return { ...o, first, mine, r: await rate(mine, CATCH.quick) };
-    }))));
+    const list = able.length ? able.sort((a, b) => a.mon.level - b.mon.level || score(b.r) - score(a.r)) : better(grown);
+    if (list.length && (able.length || !good.length || score(list[0].r) > score(good[0].r) + 5)) { good = list; training = true; }
   }
-  if (stale()) return;
-  const seen = new Set();
-  tried = tried.sort((a, b) => score(b.r) - score(a.r)).filter((o) => !seen.has(o.mon.species) && seen.add(o.mon.species)).slice(0, CATCH.best);
-  await Promise.all(tried.map(async (o) => { o.r = await rate(o.mine, CATCH.sure); }));
-  if (stale()) return;
-  const good = tried.filter((o) => score(o.r) > score(now) + 0.5).sort((a, b) => score(b.r) - score(a.r)).slice(0, CATCH.show);
+  good = good.slice(0, CATCH.show);
   sim.finds = good;
-  box.innerHTML = catchHtml(good, now, { tried: options.size, badges, out: out < 0 ? null : team[out], usual });
+  box.innerHTML = catchHtml(good, now, { tried: all.length, badges, out: out < 0 ? null : team[out], usual, top, training });
 }
 
 const percent = (x) => (x > 0 && x < 0.01 ? "under 1%" : x < 1 && x > 0.99 ? "over 99%" : `${Math.round(x * 100)}%`);
-function catchHtml(good, now, { tried, badges, out, usual }) {
+function catchHtml(good, now, { tried, badges, out, usual, top, training }) {
   const head = `<div class="dex-sec">What should I catch?<small>${tried} Pokémon tried, all within reach with ${badges} badge${badges === 1 ? "" : "s"}</small></div>`;
-  const note = `<p class="sim-note">Trained to your team's level (${usual}), with moves it learns by itself. Where you can go follows the story, so a spot can still be a detour.${nuzOn() ? " Areas you've already used in your Nuzlocke are left out." : ""}</p>`;
-  if (!good.length) return `${head}<p class="sim-empty">${tried ? now.win >= 0.95 ? "Nobody new: your team already wins this." : "Nothing you can catch now makes a real difference. A few more levels might." : "There's nothing new to catch yet."}</p>${tried ? note : ""}`;
-  return `${head}${good.every((o) => o.r.win < 0.1) ? `<p class="sim-empty">Nobody turns this around at level ${usual}, but these get furthest.</p>` : ""}
+  const note = `<p class="sim-note">${training ? "The rest of your team stays as it is; only the new one is trained" : `Trained to your team's level (${usual})`}, with moves it learns by itself. Where you can go follows the story, so a spot can still be a detour.${nuzOn() ? " Areas you've already used in your Nuzlocke are left out." : ""}</p>`;
+  if (!good.length) return `${head}<p class="sim-empty">${tried ? now.win >= 0.95 ? "Nobody new: your team already wins this." : `Nothing you can catch now makes a real difference${top > usual ? `, even trained to level ${top}` : ""}.` : "There's nothing new to catch yet."}</p>${tried ? note : ""}`;
+  return `${head}${training ? `<p class="sim-empty">${good[0].r.win >= CATCH.wins ? `Nothing wins at your team's level (${usual}) yet. Catch one of these and train it:` : `Nobody turns this around alone, even at level ${top}, but these get furthest.`}</p>` : good.every((o) => o.r.win < 0.1) ? `<p class="sim-empty">Nobody turns this around at level ${usual}, but these get furthest.</p>` : ""}
     <ol class="sim-finds">${good.map((o, i) => {
       const sp = o.spot.species, name = sim.data.species[sp].name, became = o.mon.species !== sp ? sim.data.species[o.mon.species].name : "";
       const color = o.r.win >= 0.7 ? "good" : o.r.win >= 0.4 ? "mid" : "bad";
       return `<li><img src="${iconUrl(sp)}" alt="" width="32" height="32">
-        <div><b>${esc(name)}</b>${became ? ` <small>${esc(became)} by level ${o.mon.level}</small>` : ""}
+        <div><b>${esc(name)}</b>${training ? ` <b class="train">train to Lv ${o.mon.level}</b>` : ""}${became ? ` <small>${esc(became)} by level ${o.mon.level}</small>` : ""}
           <small class="where">${esc(o.spot.place)} · ${esc(o.spot.how)}${o.spot.gift ? "" : ` · ${o.spot.chance}%`} · Lv ${o.spot.level}</small>
           <small>${o.mon.moves.map((id) => esc(moveName(id))).join(" · ")}${o.first ? " · send it out first" : ""}${out ? ` · instead of ${esc(simName(out))}` : ""}</small></div>
         <span class="sim-gain">${percent(now.win)} → <b class="${color}">${percent(o.r.win)}</b></span>
