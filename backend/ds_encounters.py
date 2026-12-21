@@ -1,4 +1,5 @@
-"""Wild encounters, species names and menu icons from the DS games (Platinum, HeartGold, SoulSilver).
+"""Wild encounters, species names and menu icons from the DS games (Platinum, HeartGold,
+SoulSilver, Black, White).
 
 Gives the same JSON as the GBA reader in encounters.py, so the frontend draws the tables and
 the Pokémon on the map the same way.
@@ -10,6 +11,7 @@ import numpy as np
 
 from encounters import Encounters, _pretty
 from gen4 import CHUNK, Gen4, decode_msgs
+from gen5text import decode_msgs5
 
 GRASS_RATES = [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]
 SURF_RATES = [60, 30, 5, 4, 1]
@@ -18,6 +20,22 @@ ROCK_RATES = [90, 10]
 PT_SURF_RATES = [60, 30, 5, 4, 1]
 PT_OLD_ROD_RATES = [60, 30, 5, 4, 1]
 PT_ROD_RATES = [40, 40, 15, 4, 1]
+
+# Black/White: rates of the tables in a file, in order, with the number of slots
+BW_TABLES = [("land", "Grass / cave", GRASS_RATES), ("dark", "Dark grass", GRASS_RATES), ("shaking", "", GRASS_RATES),
+             ("water", "Surfing", SURF_RATES), ("ripple", "Surfing · rippling water", SURF_RATES),
+             ("super_rod", "Super Rod", ROD_RATES), ("fish_ripple", "Super Rod · rippling water", ROD_RATES)]
+BW_NOTES = {"dark": "Two wild Pokémon can appear at once here",
+            "ripple": "Only on the rippling spot that sometimes appears on the water",
+            "fish_ripple": "Only when you fish in the rippling spot that sometimes appears on the water"}
+BW_SEASON_SIZE = 232
+SEASONS = ("spring", "summer", "autumn", "winter")
+FORM_SHIFT = 11  # species words: number in the low 11 bits, form above
+FORMS = {(550, 0): "Basculin (red stripe)", (550, 1): "Basculin (blue stripe)"}
+SEASON_FORMS = {585, 586}  # Deerling and Sawsbuck: the form is just the season's coat
+# Black/White tile flags and the behaviours of dark grass (plain, tall reeds, in Route 10)
+BW_BLOCKED, BW_WATER, BW_WILD, BW_GRASS = 0x01, 0x02, 0x04, 0x20
+DARK_GRASS = [6, 9, 34]
 
 # Tile behaviours (low byte of a tile's permission word)
 TALL_GRASS = {0x02, 0x03}
@@ -31,9 +49,11 @@ _HGSS = {"species": ("a/0/2/7", 237), "icons": "a/0/2/0", "layout": "hgss"}
 PROFILES = {"IPKE": {**_HGSS, "wild": "a/0/3/7"}, "IPGE": {**_HGSS, "wild": "a/1/3/6"},
             "CPUE": {"species": ("msgdata/pl_msg.narc", 412), "icons": "poketool/icongra/pl_poke_icon.narc",
                      "wild": "fielddata/encountdata/pl_enc_data.narc", "layout": "pt"}}
+PROFILES["IRBO"] = PROFILES["IRAO"] = {"species": ("a/0/0/2", 70), "icons": "a/0/0/7", "wild": "a/1/2/6", "layout": "bw"}
 
 ICON_FIRST = 7  # icon archive: palette and animation files come first
 ICON_PAL_PATTERN = bytes([0, 1, 1, 1, 0, 0, 0, 0, 2, 2])  # palettes of #0 (none), Bulbasaur, ...
+ICON_PAL_PATTERN5 = bytes(b * 0x11 for b in ICON_PAL_PATTERN)  # Black/White: one for each gender
 
 
 def _species_name(raw: str) -> str:
@@ -47,8 +67,12 @@ class DsEncounters:
             raise ValueError(f"no encounter data for {maps.rom.code} yet")
         self.maps, self.rom, self.profile = maps, maps.rom, pf
         arc, idx = pf["species"]
-        raw = decode_msgs(self.rom.narc(arc)[idx])
-        self.species_names = {sp: n for sp, r in enumerate(raw) if (n := _species_name(r))}
+        self.gen5 = pf["layout"] == "bw"
+        raw = self.rom.narc(arc)[idx]
+        if self.gen5:
+            self.species_names = dict(list(enumerate(decode_msgs5(raw)))[1:650])
+        else:
+            self.species_names = {sp: n for sp, r in enumerate(decode_msgs(raw)) if (n := _species_name(r))}
         self._load_icons()
         self.by_map: dict[str, dict] = {}
         self._masks: dict[str, dict] = {}
@@ -63,13 +87,13 @@ class DsEncounters:
         rgb = np.stack([raw & 0x1F, (raw >> 5) & 0x1F, (raw >> 10) & 0x1F], -1)
         self.icon_colors = ((rgb * 255 + 15) // 31).astype(np.uint8)
         a9 = self.rom.arm9()
-        at = a9.find(ICON_PAL_PATTERN)
-        n = len(self.icons) - ICON_FIRST
-        self.icon_pal = a9[at:at + n] if at >= 0 else bytes(n)
+        at = a9.find(ICON_PAL_PATTERN5 if self.gen5 else ICON_PAL_PATTERN)
+        n = (len(self.icons) - ICON_FIRST) // (2 if self.gen5 else 1)
+        self.icon_pal = bytes(b & 0xF for b in a9[at:at + n]) if at >= 0 else bytes(n)
 
     def icon_rgba(self, species: int, frames: int = 1) -> np.ndarray | None:
         """Menu icon as RGBA: 32x32 for one frame, 32x64 (two stacked frames) for frames=2."""
-        i = ICON_FIRST + species
+        i = ICON_FIRST + species * (2 if self.gen5 else 1)  # Black/White: male, female (often empty)
         if not 0 < species < len(self.icon_pal) or i >= len(self.icons):
             return None
         d = self.icons[i]  # NCGR: RAHC section at 0x10, pixels from +0x20
@@ -89,6 +113,9 @@ class DsEncounters:
 
     # ---------- tables ----------
     def _name(self, sp: int) -> str:
+        form, sp = sp >> FORM_SHIFT, sp & (1 << FORM_SHIFT) - 1
+        if self.gen5 and (sp, form) in FORMS:
+            return FORMS[sp, form]
         return self.species_names.get(sp, f"#{sp}")
 
     def _merge(self, slots: list[tuple[int, int, int]], rates: list[int]) -> list[dict]:
@@ -97,7 +124,7 @@ class DsEncounters:
         for (lo, hi, sp), pct in zip(slots, rates):
             if not sp:
                 continue
-            e = merged.setdefault(sp, {"species": sp, "name": self._name(sp), "min": lo, "max": hi,
+            e = merged.setdefault(sp, {"species": sp & (1 << FORM_SHIFT) - 1, "name": self._name(sp), "min": lo, "max": hi,
                                        "chance": 0, "slots": []})
             e["min"], e["max"] = min(e["min"], lo), max(e["max"], hi)
             e["chance"] += pct
@@ -195,14 +222,62 @@ class DsEncounters:
                 self._add(methods, method, label, r, self._merge(slots, slot_rates))
         return methods
 
+    def _bw(self, d: bytes, bridge: bool, cave: bool) -> list[dict]:
+        """Black/White layout: 8 rate bytes, then the slots (u16 species and form, u8 min, u8 max)
+        of the seven BW_TABLES. Areas that change with the seasons have four of these in a row."""
+        tables: dict[str, list] = {}  # method -> [(seasons, rate, mons)]
+        n = len(d) // BW_SEASON_SIZE
+        for s in range(n):
+            o = s * BW_SEASON_SIZE
+            rates = d[o:o + 7]
+            o += 8
+            for rate, (method, _label, slot_rates) in zip(rates, BW_TABLES):
+                slots = []
+                for k in range(len(slot_rates)):
+                    sp, lo, hi = struct.unpack_from("<HBB", d, o + 4 * k)
+                    base = sp & (1 << FORM_SHIFT) - 1
+                    slots.append((lo, hi, base if base in SEASON_FORMS else sp))
+                o += 4 * len(slot_rates)
+                mons = self._merge(slots, slot_rates) if rate else []
+                same = next((t for t in tables.setdefault(method, []) if t[1:] == (rate, mons)), None)
+                if same:
+                    same[0].append(s)
+                else:
+                    tables[method].append(([s], rate, mons))
+        methods = []
+        for method, label, _rates in BW_TABLES:
+            note = BW_NOTES.get(method)
+            if method == "shaking":
+                label, note = (("Flying shadows", "Only in the shadows that sometimes pass over the bridge; they can also drop a feather")
+                               if bridge else
+                               ("Dust clouds", "Only in the dust clouds that sometimes appear in caves; they can also hold an item")
+                               if cave else ("Rustling grass", "Only in the patch of grass that sometimes rustles"))
+            for seasons, rate, mons in tables[method]:
+                when = "" if len(seasons) == n else " · " + ", ".join(SEASONS[s] for s in seasons[:-1]) + (" & " if seasons[1:] else "") + SEASONS[seasons[-1]]
+                self._add(methods, method, label + when, rate, mons, note)
+        return methods
+
+    def _load_bw(self, arc, wid: int, world, placed) -> list[dict]:
+        d = arc[wid]
+        flags = [layer[..., 3] for _x, _y, cid in self.maps.map_cells(world, placed) for layer in self.maps.collision(cid)]
+        wild = [f[(f & (BW_WILD | BW_WATER | BW_BLOCKED)) == BW_WILD] for f in flags]
+        wild = np.concatenate(wild) if wild else np.zeros(0, dtype=np.uint16)
+        # Cave floors have encounters everywhere but aren't grass.
+        cave = len(wild) > 0 and (wild & 0x80 > 0).mean() > 0.5
+        return self._bw(d, not d[0] and not d[1], cave)
+
     def _load_wild(self):
         arc = self.rom.narc(self.profile["wild"])
-        placed = {p.map.header: p.map.key for w in self.maps.worlds for p in w.placed}
+        placed = {p.map.header: (w, p) for w in self.maps.worlds for p in w.placed}
         for hid, h in enumerate(self.maps.headers):
-            wid, key = h["wild"], placed.get(hid)
-            if key is None or wid in (0xFF, 0xFFFF) or wid >= len(arc) or key in self.by_map:
+            wid, at = h["wild"], placed.get(hid)
+            if at is None or wid in (0xFF, 0xFFFF) or wid >= len(arc) or at[1].map.key in self.by_map:
                 continue
-            methods = self._pt(arc[wid]) if self.profile["layout"] == "pt" else self._hgss(arc[wid])
+            key = at[1].map.key
+            if self.gen5:
+                methods = self._load_bw(arc, wid, *at)
+            else:
+                methods = self._pt(arc[wid]) if self.profile["layout"] == "pt" else self._hgss(arc[wid])
             if methods:
                 self.by_map[key] = {"methods": methods}
 
@@ -213,8 +288,11 @@ class DsEncounters:
     # ---------- Pokémon drawn on the map ----------
     def masks(self, world, placed) -> dict[str, np.ndarray]:
         """(h, w) bool arrays of where each kind of encounter happens on a placed map:
-        land (tall grass, or open floor in caves), water, and fishing (water by the shore)."""
+        land (tall grass, or open floor in caves), dark (Black/White's dark grass), shaking
+        (both), water, and fishing (water by the shore)."""
         key = placed.map.key
+        if key not in self._masks and self.gen5:
+            self._masks[key] = self._masks_bw(world, placed)
         if key not in self._masks:
             h, w = placed.map.height, placed.map.width
             perm = np.full((h, w), BLOCKED, dtype=np.uint16)
@@ -229,11 +307,34 @@ class DsEncounters:
                 land = walkable & (beh == CAVE_FLOOR)
             if not land.any():
                 land = walkable & ~water & (beh == 0) & self._drawn(world, placed)
-            ground = np.pad(walkable & ~water, 1, constant_values=False)
-            near = ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:]
-            shore = water & near
-            self._masks[key] = {"land": land, "water": water, "fishing": shore if shore.any() else water}
+            self._masks[key] = {"land": land, "water": water, "fishing": self._shore(water, walkable & ~water)}
         return self._masks[key]
+
+    @staticmethod
+    def _shore(water: np.ndarray, ground: np.ndarray) -> np.ndarray:
+        """Water tiles next to walkable ground, or all water when there are none."""
+        g = np.pad(ground, 1, constant_values=False)
+        shore = water & (g[:-2, 1:-1] | g[2:, 1:-1] | g[1:-1, :-2] | g[1:-1, 2:])
+        return shore if shore.any() else water
+
+    def _masks_bw(self, world, placed) -> dict[str, np.ndarray]:
+        """Black/White flag the tiles with encounters. Bridges put a second layer over a tile."""
+        shape = placed.map.height, placed.map.width
+        land, dark, water, ground = (np.zeros(shape, dtype=bool) for _ in range(4))
+        for cx, cy, cid in self.maps.map_cells(world, placed):
+            y0, x0 = cy * CHUNK - placed.y, cx * CHUNK - placed.x
+            at = np.s_[y0:y0 + CHUNK, x0:x0 + CHUNK]
+            for layer in self.maps.collision(cid):
+                beh, flags = layer[..., 2], layer[..., 3]
+                free, wet = flags & BW_BLOCKED == 0, flags & BW_WATER > 0
+                wild = free & (flags & BW_WILD > 0)
+                is_dark = np.isin(beh, DARK_GRASS)
+                land[at] |= wild & ~wet & ~is_dark
+                dark[at] |= wild & ~wet & is_dark
+                water[at] |= wild & wet
+                ground[at] |= free & ~wet
+        return {"land": land, "dark": dark, "shaking": land | dark, "water": water,
+                "fishing": self._shore(water, ground)}
 
     def _drawn(self, world, placed) -> np.ndarray:
         """(h, w) bool: tiles with map graphics under their middle. Cave chunks mark the empty
@@ -259,7 +360,7 @@ class DsEncounters:
         mk = self.masks(world, placed)
         cells = lambda mask: [(int(x), int(y)) for y, x in zip(*np.nonzero(mask))]
         return Encounters.place_spawns(placed.map.key, e, cells(mk["land"]), cells(mk["water"]),
-                                       cells(mk["fishing"]))
+                                       cells(mk["fishing"]), cells(mk["dark"]) if "dark" in mk else [])
 
 
 def open_encounters(maps: Gen4) -> DsEncounters | None:

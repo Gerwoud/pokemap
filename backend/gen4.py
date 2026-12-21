@@ -162,6 +162,7 @@ class Gen4:
         self._texsets: dict[tuple[str, int], object] = {}
         self._buildings: dict[int, tuple] = {}
         self._chunks: dict[int, tuple] = {}
+        self._faces: dict[int, np.ndarray] = {}
         self.lock = threading.RLock()
         self.worlds = self._build_worlds()
 
@@ -321,6 +322,54 @@ class Gen4:
         d = self.land[cid]
         return np.frombuffer(d, dtype="<u2", count=CHUNK * CHUNK, offset=self._land_base(d)).reshape(CHUNK, CHUNK)
 
+    def ground_height(self, world: DsWorld, x: int, y: int, water: bool = False) -> float:
+        """Height of the ground at the middle of a world tile, in tiles: the highest level
+        surface of the terrain model there (0 without one), or what's just under it, since
+        grass is a layer half a tile above the ground. On water it's always the surface."""
+        cx, cy = x // CHUNK, y // CHUNK
+        mx = world.matrix
+        if not (0 <= cx < mx.width and 0 <= cy < mx.height) or mx.chunks[cy, cx] < 0:
+            return 0.0
+        tri = self._level_faces(int(mx.chunks[cy, cx]))
+        px, pz = ((v % CHUNK + 0.5 - CHUNK / 2) * UNITS for v in (x, y))
+        near = tri[(tri[..., 0].min(1) <= px) & (tri[..., 0].max(1) >= px)
+                   & (tri[..., 2].min(1) <= pz) & (tri[..., 2].max(1) >= pz)]
+        if not len(near):
+            return 0.0
+        a, b, c = near[:, 0], near[:, 1], near[:, 2]
+        area = (b[:, 0] - a[:, 0]) * (c[:, 2] - a[:, 2]) - (b[:, 2] - a[:, 2]) * (c[:, 0] - a[:, 0])
+        w0 = ((b[:, 0] - px) * (c[:, 2] - pz) - (b[:, 2] - pz) * (c[:, 0] - px)) / area
+        w1 = ((c[:, 0] - px) * (a[:, 2] - pz) - (c[:, 2] - pz) * (a[:, 0] - px)) / area
+        w2 = 1 - w0 - w1
+        hit = (w0 >= -1e-6) & (w1 >= -1e-6) & (w2 >= -1e-6)
+        if not hit.any():
+            return 0.0
+        found = (w0 * a[:, 1] + w1 * b[:, 1] + w2 * c[:, 1])[hit] / UNITS
+        top = found.max()
+        return float(top if water else found[found >= top - 0.75].min())
+
+    def lift(self, world: DsWorld, x: int, y: int, water: bool = False) -> float:
+        """How far up the picture (in tiles) the camera angle moves the ground of a tile."""
+        return round(TILT * self.ground_height(world, x, y, water), 2)
+
+    def _level_faces(self, cid: int) -> np.ndarray:
+        """(n, 3, 3) triangles of a chunk's terrain that are close to level."""
+        if cid not in self._faces:
+            with self.lock:
+                model, parts = self._chunk(cid)[0], [np.zeros((0, 3, 3))]
+                for mi, si, ni in model.draws if model else []:
+                    if mi >= len(model.materials) or si >= len(model.shapes):
+                        continue
+                    pos = model.triangles(si, model.materials[mi].color)[0]
+                    if len(pos) and ni < len(model.nodes):
+                        m = model.nodes[ni]
+                        pos = pos @ m[:3, :3].T + m[:3, 3]
+                    if len(pos):
+                        n = np.cross(pos[:, 1] - pos[:, 0], pos[:, 2] - pos[:, 0])
+                        parts.append(pos[(np.abs(n[:, 1]) > 0.9 * np.linalg.norm(n, axis=1)) & (np.abs(n[:, 1]) > 1e-6)])
+                self._faces[cid] = np.concatenate(parts)
+        return self._faces[cid]
+
     def map_cells(self, world: DsWorld, placed: DsPlaced) -> list[tuple[int, int, int]]:
         """(cx, cy, chunk id) of the grid cells that belong to a placed map, in world cells."""
         mx, hid = world.matrix, placed.map.header
@@ -478,9 +527,18 @@ class Gen5(Gen4):
         self.indoor_tex = rom.narc(pf["indoor_tex"])
         self._packs: dict[int, dict[int, bytes]] = {}
         self.areas = []
-        self._texsets, self._buildings, self._chunks = {}, {}, {}
+        self._texsets, self._buildings, self._chunks, self._faces = {}, {}, {}, {}
         self.lock = threading.RLock()
         self.worlds = self._build_worlds()
+
+    def collision(self, cid: int) -> list[np.ndarray]:
+        """The chunk's collision layers, (32, 32, 4) u16: slope, height, behaviour, flags (bit 0
+        blocked, bit 1 water, bit 2 wild encounters)."""
+        d = self.land[cid]
+        n = struct.unpack_from("<H", d, 2)[0]
+        offs = struct.unpack_from(f"<{n}I", d, 4)
+        return [np.frombuffer(d, "<u2", CHUNK * CHUNK * 4, o + 4).reshape(CHUNK, CHUNK, 4)
+                for o in offs[1:] if d[o:o + 4] == b"\x20\x00\x20\x00"]
 
     def _event_index(self, hid: int) -> int:
         return hid  # one event file per header
