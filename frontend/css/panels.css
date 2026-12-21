@@ -84,14 +84,12 @@ table.moves td:nth-last-child(-n+3), table.moves th:nth-last-child(-n+3) { text-
 .dex-row small { font-variant-numeric: tabular-nums; }
 
 /* caught: a ball that fills in. The only place where the ball is used. */
-.catch { position: relative; flex: none; width: 24px; min-height: 24px; height: 24px; margin: 0; padding: 0; border-radius: 50%; border: 2px solid var(--edge); background: var(--paper); box-shadow: none; }
-.catch::before { content: ""; position: absolute; inset: 9px 0; background: var(--edge); }
-.catch::after { content: ""; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px; border-radius: 50%; background: var(--paper); border: 2px solid var(--edge); }
-.catch.on { border-color: var(--t-dark); background: linear-gradient(#e0402c 50%, #fff 50%); }
-.catch.on::before { background: var(--t-dark); }
-.catch.on::after { background: #fff; border-color: var(--t-dark); }
-.dex-head .catch { width: 32px; height: 32px; align-self: flex-start; margin-left: auto; }
-.dex-head .catch::before { inset: 12px 0; }
+/* the "caught" ball: the item ball from the game's own overworld, grey until you tick it. --ball is set in js/boot.js */
+.catch { flex: none; width: 32px; height: 32px; min-height: 32px; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; cursor: pointer;
+  background: var(--ball) center / 32px 32px no-repeat; image-rendering: pixelated; filter: grayscale(1) contrast(.8); opacity: .55; }
+.catch:hover { opacity: .8; }
+.catch.on { filter: none; opacity: 1; }
+.dex-head .catch { width: 48px; height: 48px; background-size: 48px 48px; align-self: flex-start; margin-left: auto; }
 
 /* still to catch, on the map */
 .missing-tag div, .nuz-badge div { display: inline-flex; align-items: center; padding: 1px 6px; white-space: nowrap; color: var(--ink); background: var(--paper); box-shadow: var(--line); }

@@ -5,8 +5,6 @@
   :root { --row: 44px; }
   select, textarea, input:not([type="checkbox"], [type="radio"]) { font-size: 16px !important; } /* smaller makes iOS zoom in */
   .battle-btn, .heat-btn, .repel button, .dex-sec button { min-height: 36px; }
-  .catch { width: 32px; height: 32px; }
-  .catch::before { inset: 12px 0; }
   .dex-row { grid-template-columns: 26px 32px 1fr auto 34px; gap: 4px; min-height: 44px; }
   .dex-row .type { width: 60px; margin-right: 2px; }
   .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 42px !important; }
