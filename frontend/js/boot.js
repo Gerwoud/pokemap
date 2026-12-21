@@ -30,6 +30,7 @@ async function selectRom(id, view = {}) {
   state.dex = dex ? dex.species : [];
   state.moveNames = (dex && dex.moves) || [];
   state.itemNames = (dex && dex.items) || {};
+  $("#dex-open").hidden = !state.dex.length; // the DS games have no Pokédex here yet: no button that does nothing
   state.dexCache.clear();
   closeDex();
   closeSim();
