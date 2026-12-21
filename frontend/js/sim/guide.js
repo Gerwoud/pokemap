@@ -1,0 +1,170 @@
+// "My guidebook": the hard battles of the game in story order, each with the team you'd have by then,
+// the level that wins, and what to catch when that isn't enough. Built from the simulator, printed
+// as a booklet in a new window (the browser's "Save as PDF" makes the file).
+"use strict";
+
+const GUIDE = { wins: 0.7, quick: 200, sure: 1000, over: 6 }; // over: levels above their best before we look for help
+
+// Your team trained to a level: evolved where leveling does it, moves picked for this trainer.
+function growTeam(team, level, foes, st) {
+  return team.map((m) => {
+    if (m.level >= level) return m;
+    const g = trained(m, level, foes, st), from = sim.data.species[m.species].abilities, to = sim.data.species[g.species].abilities;
+    return { ...m, species: g.species, level, moves: g.moves, own: true, ability: to[Math.max(0, from.indexOf(m.ability))] || to[0] || 0 };
+  });
+}
+
+// Where a trainer stands, by the name of the place.
+function trainerPlace(id) {
+  const names = placeNames();
+  for (const [key, list] of Object.entries(state.trainers.maps)) {
+    for (const t of list) {
+      const ids = [t.trainerId, ...(t.variants || []).map((v) => v.trainerId)];
+      if (ids.includes(id)) return names.get(key) || "";
+    }
+  }
+  return "";
+}
+
+// A Pokémon and everything it evolves from or into.
+function familyOf(species) {
+  const fam = new Set([species]);
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const [sp, d] of Object.entries(sim.data.species)) {
+      const to = Object.keys(d.evolvesAt || {}).map(Number);
+      if (!fam.has(+sp) && to.some((x) => fam.has(x))) { fam.add(+sp); grew = true; }
+      if (fam.has(+sp)) for (const x of to) if (!fam.has(x)) { fam.add(x); grew = true; }
+    }
+  }
+  return fam;
+}
+// The spot for one Pokémon, or for the first of its family that can be caught.
+function spotFor(species, badges) {
+  const fam = familyOf(species);
+  return catchable(badges).filter((s) => fam.has(s.species)).sort((a, b) => ease(b) - ease(a))[0] || null;
+}
+
+async function planGuide({ starter, wishes = [], helpers = true, progress = () => {} }) {
+  await loadSim();
+  const byName = (n) => +Object.keys(sim.data.species).find((k) => sim.data.species[k].name === n);
+  sim.starter = starter;
+  let team = [{ ...newMon(byName(starter), 5), name: "" }], level = 5;
+  const rate = async (id, mine, badges, n) => {
+    const r = await simRun("rate", id, { n, badges, mine });
+    return { win: r.wins / r.n, mons: r.mons, left: r.left };
+  };
+  const battles = mainBattles(), pages = [];
+  let opened = -1;
+  for (const [k, b] of battles.entries()) {
+    progress(`${k + 1} of ${battles.length}: ${b.title}`);
+    const theirs = sim.data.trainers[b.id].mons, foes = theirs.map((m) => BT.makeMon(sim.data, m)), st = { badges: b.badges };
+    const top = b.level, notes = [], caught = [];
+    // places that open with the badges you have now
+    const newPlaces = b.badges > opened ? Object.entries(STORY[storyOf()]).filter(([n]) => n !== "never" && +n > opened && +n <= b.badges).flatMap(([, s]) => s.split("|")) : [];
+    opened = Math.max(opened, b.badges);
+    // the Pokémon you asked for, as soon as they can be caught
+    const canCatch = k > 0; // the first battle is in the lab, with only your starter
+    for (const sp of wishes) {
+      if (!canCatch || team.length >= 6 || team.some((m) => m.wish === sp)) continue;
+      const spot = spotFor(sp, b.badges);
+      if (!spot) continue;
+      const mon = trained(spot, Math.max(level, spot.level), foes, st);
+      team.push({ ...mon, wish: sp });
+      caught.push({ spot, species: spot.species, why: "you asked for it" });
+    }
+    // the lowest level that wins, for a team
+    const need = async (mine) => {
+      let lo = level, hi = top + GUIDE.over;
+      if ((await rate(b.id, growTeam(mine, hi, foes, st), b.badges, GUIDE.quick)).win < GUIDE.wins) return null;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if ((await rate(b.id, growTeam(mine, mid, foes, st), b.badges, GUIDE.quick)).win >= GUIDE.wins) hi = mid; else lo = mid + 1;
+      }
+      return hi;
+    };
+    let at = await need(team);
+    // Too hard, or only by training far past them: try everything you can catch by now.
+    if (helpers && canCatch && team.length < 6 && (at === null || at > top)) {
+      const have = new Set(team.map((m) => m.species)), seen = new Map();
+      for (const spot of catchable(b.badges)) {
+        if (have.has(spot.species) || spot.level > top) continue;
+        const mon = trained(spot, Math.max(top, spot.level), foes, st), old = seen.get(mon.species);
+        if (!old || ease(spot) > ease(old.spot)) seen.set(mon.species, { spot, mon });
+      }
+      const tried = [];
+      for (const o of seen.values()) tried.push({ ...o, r: await rate(b.id, [...growTeam(team, top, foes, st), o.mon], b.badges, 100) });
+      tried.sort((x, y) => y.r.win - x.r.win);
+      for (const o of tried.slice(0, 4)) {
+        const helper = trained(o.spot, Math.max(level, o.spot.level), foes, st);
+        const with_ = await need([...team, helper]);
+        if (with_ !== null && (at === null || with_ <= at - 2)) { team.push(helper); caught.push({ spot: o.spot, species: o.spot.species, why: "it makes this battle easier" }); at = with_; break; }
+      }
+    }
+    const lv = at === null ? top + GUIDE.over : Math.max(level, at);
+    const mine = growTeam(team, lv, foes, st);
+    const [r, lower, higher] = await Promise.all([rate(b.id, mine, b.badges, GUIDE.sure),
+      lv - 3 >= level ? rate(b.id, growTeam(team, lv - 3, foes, st), b.badges, 500) : null,
+      rate(b.id, growTeam(team, lv + 3, foes, st), b.badges, 500)]);
+    if (at === null) notes.push("Even this far up it stays risky: bring Potions, and save before you go in.");
+    const star = mine.map((m, i) => [r.mons[i].dealt, m]).sort((x, y) => y[0] - x[0])[0][1];
+    pages.push({ battle: b, place: trainerPlace(b.id), theirs, mine, level: lv, win: r.win, lower, higher, star, caught, newPlaces, notes });
+    team = [...mine]; // keep what they became (a copy: the page keeps its own list)
+    level = lv;
+  }
+  return pages;
+}
+
+// ---------- the booklet ----------
+function guideHtml(pages, { starter, wishes }) {
+  const rom = state.rom.id, name = (sp) => sim.data.species[sp].name;
+  const icon = (sp) => `<img class="ic" src="/api/${rom}/icon/${sp}.png" alt="" width="32" height="32">`;
+  const pic = (sp) => `<img class="pic" src="/api/${rom}/pokepic/${sp}.png" alt="" width="64" height="64">`;
+  const moves = (m) => m.moves.map((id) => esc(sim.data.moves[id].name)).join(" · ");
+  const pc = (x) => (x === null || x === undefined ? "" : percent(x));
+  const odds = (x) => (x >= 0.95 ? "almost always" : x >= 0.85 ? "about 9 in 10" : x >= 0.7 ? "about 3 in 4" : x >= 0.5 ? "about half the time" : "less than half the time");
+  const cls = (x) => (x >= 0.7 ? "good" : x >= 0.4 ? "mid" : "bad");
+  const game = state.rom.game || state.rom.title;
+  const wishText = wishes.length ? ` and ${wishes.map((sp) => `<b>${esc(name(sp))}</b>`).join(", ")}` : "";
+  const ladder = pages.map((p, i) => `<tr><th>${i + 1}</th><td><img src="/api/${rom}/trainerpic/${sim.data.trainers[p.battle.id].pic}.png" alt="" width="40" height="40"></td>
+      <td><b>${esc(p.battle.title)}</b><small>${esc(p.place)}</small></td><td class="num">Lv ${p.level}</td><td class="num ${cls(p.win)}">${pc(p.win)}</td>
+      <td>${p.caught.map((c) => icon(c.species)).join("")}</td></tr>`).join("");
+  const page = (p, i) => {
+    const t = sim.data.trainers[p.battle.id];
+    return `<section class="page">
+      <header class="bar"><span>Battle ${i + 1} of ${pages.length}</span><span>${esc(p.place)}${p.battle.badges ? ` · ${p.battle.badges} badge${p.battle.badges > 1 ? "s" : ""}` : ""}</span></header>
+      <div class="foe"><img src="/api/${rom}/trainerpic/${t.pic}.png" alt="" width="128" height="128"><div><h2>${esc(p.battle.title)}</h2>
+        <p>${p.theirs.length} Pokémon, up to Lv ${p.battle.level}.</p></div></div>
+      <h3>Their team</h3><table class="mons">${p.theirs.map((m) => `<tr><td>${icon(m.species)}</td><td><b>${esc(name(m.species))}</b></td><td class="num">Lv ${m.level}</td><td class="mv">${moves(m)}</td></tr>`).join("")}</table>
+      ${p.newPlaces.length ? `<h3>Opens up before this battle</h3><p class="places">${p.newPlaces.map(esc).join(" · ")}</p>` : ""}
+      ${p.caught.length ? `<h3>Catch first</h3>${p.caught.map((c) => `<div class="catchbox">${pic(c.species)}<div><b>${esc(name(c.species))}</b>, ${esc(c.spot.place)}<small>${esc(c.spot.how)}${c.spot.chance ? ` · ${c.spot.chance}%` : ""} · Lv ${c.spot.level}. Why: ${c.why}.</small></div></div>`).join("")}` : ""}
+      <h3>Your team: train them to Lv ${p.level}</h3><table class="mons">${p.mine.map((m) => `<tr${m === p.star ? ' class="star"' : ""}><td>${icon(m.species)}</td><td><b>${esc(name(m.species))}</b>${m === p.star ? "<small>does most of the work</small>" : ""}</td><td class="num">Lv ${m.level}</td><td class="mv">${moves(m)}</td></tr>`).join("")}</table>
+      <div class="win ${cls(p.win)}"><b>${pc(p.win)}</b><div><p>You win this ${odds(p.win)}.</p>
+        <small>${p.lower ? `At Lv ${p.level - 3}: ${pc(p.lower.win)}. ` : ""}At Lv ${p.level + 3}: ${pc(p.higher.win)}.</small></div></div>
+      ${p.notes.map((n) => `<p class="note">${esc(n)}</p>`).join("")}
+    </section>`;
+  };
+  return `<!DOCTYPE html><html lang="en" data-game="${document.documentElement.dataset.game}" data-time="day"><head><meta charset="utf-8">
+    <base href="${location.origin}/"><title>My ${esc(game)} guide</title>
+    <link rel="stylesheet" href="vendor/vt323/vt323.css"><link rel="stylesheet" href="css/tokens.css"><link rel="stylesheet" href="css/guide.css"></head><body>
+    <section class="page cover"><div class="title"><small>Pokémon ${esc(game)}</small><h1>My battle plan</h1>
+      <p>With <b>${esc(starter)}</b>${wishText}: the ${pages.length} battles that count, in the order you meet them.</p></div>
+      <table class="ladder"><tr><th></th><th></th><th>Battle</th><th>Your level</th><th>Win</th><th>Catch</th></tr>${ladder}</table>
+      <p class="fine">Win chances come from ${GUIDE.sure.toLocaleString()} simulated battles each, with the trainer thinking the way the game's own AI does. You are played by a simple rule and use no items, so in your hands it's usually a bit easier. Levels assume your whole team is trained that far; moves are the ones they learn by levelling, plus HMs.</p></section>
+    ${pages.map(page).join("")}</body></html>`;
+}
+
+async function openGuide() {
+  const box = $("#sim-run");
+  box.hidden = false;
+  box.innerHTML = `<div class="dex-sec">My battle plan</div><p class="sim-empty">Planning…</p>`;
+  const first = +Object.keys(sim.data.species).find((k) => sim.data.species[k].name === sim.starter), mine = familyOf(first);
+  const wishes = [...new Set(sim.team.map((m) => m.species).filter((sp) => !mine.has(sp)))].slice(0, 5);
+  const opts = { starter: sim.starter, wishes, progress: (t) => { box.lastChild.textContent = `Planning battle ${t}…`; } };
+  const pages = await planGuide(opts);
+  const win = window.open("", "_blank");
+  if (!win) { box.lastChild.textContent = "Your browser blocked the new window. Allow pop-ups for this site and try again."; return; }
+  win.document.write(guideHtml(pages, opts));
+  win.document.close();
+  box.lastChild.textContent = "Your battle plan is open in a new tab. Print it, or save it as a PDF from there.";
+}
