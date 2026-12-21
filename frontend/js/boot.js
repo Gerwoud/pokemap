@@ -55,13 +55,13 @@ $("#rom-select").addEventListener("change", (e) => {
   try {
     data = await api("/api/roms");
   } catch (err) {
-    showEmpty(`Could not reach the backend.<br><small>${esc(err.message)}</small>`);
+    showEmpty("Can't reach the PokéMap server", `Is it still running? Start it again (<code>python backend/server.py</code> or <code>start.bat</code>), then reload this page.<br><small>${esc(err.message)}</small>`);
     return;
   }
   state.roms = data.roms;
   if (!state.roms.length) {
     const why = data.errors.map((e) => `${esc(e.file)}: ${esc(e.error)}`).join("<br>");
-    showEmpty(`No supported ROMs found.<br>Put a FireRed or LeafGreen <code>.gba</code> file in the <code>roms</code> folder and restart the server.${why ? `<br><br><small>${why}</small>` : ""}`);
+    showEmpty("No games found", `Put your own Pokémon game (a <code>.gba</code> or <code>.nds</code> file) in the <code>roms</code> folder and restart the server.${why ? `<br><small>${why}</small>` : ""}`);
     return;
   }
   fillRomSelect();
@@ -73,7 +73,8 @@ $("#rom-select").addEventListener("change", (e) => {
   showHint();
 })();
 
-function showEmpty(html) {
-  $("#empty").innerHTML = `<div>${html}</div>`;
+// Nothing to show: what's going on, then what to do (the .state window of the design).
+function showEmpty(title, html) {
+  $("#empty").innerHTML = `<div class="state" role="alert"><b>${esc(title)}</b><p>${html}</p></div>`;
   $("#empty").hidden = false;
 }
