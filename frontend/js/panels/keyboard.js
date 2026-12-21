@@ -48,7 +48,7 @@ const dirty = new Set();
 const watch = new MutationObserver((list) => {
   for (const m of list) {
     const box = m.target.closest ? m.target.closest(BOXES) || m.target : m.target;
-    if (m.type === "attributes" && m.attributeName === "hidden" && (box.id === "dex" || box.id === "sim")) {
+    if (m.type === "attributes" && m.target === box && (box.id === "dex" || box.id === "sim")) { // the panel itself, not a row in it
       if (box.hidden) panelHidden(box); else panelShown(box);
     }
     dirty.add(box);
