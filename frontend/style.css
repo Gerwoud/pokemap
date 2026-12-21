@@ -77,7 +77,7 @@ body.layers-open #layers-btn { color: var(--accent); }
 #hint button { flex: none; background: none; border: 0; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 4px 10px; }
 #hint button:hover { color: #fff; }
 #layers label { cursor: pointer; user-select: none; }
-body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #layers .gamedata:not(.ds-too) { display: none; }
+body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #layers .gamedata:not(.ds-too), body.no-people #layers .has-people { display: none; }
 #layers a { color: var(--accent); font-size: 12px; margin-top: 4px; text-decoration: none; }
 #title-chip { top: 12px; left: 56px; padding: 6px 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
 #title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -178,6 +178,7 @@ body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #la
 .trainer-row small { margin-left: auto; color: var(--muted); white-space: nowrap; }
 .npc-mini { width: 16px; height: 32px; object-fit: cover; object-position: top; image-rendering: pixelated;
   margin: -6px 4px -6px 4px; flex: none; }
+body.ds-rom .npc-mini { height: 22px; }
 
 /* warps: invisible hotspots; doors open with the game's own animation frames on hover */
 .warp { position: absolute; left: 0; top: 0; width: 16px; height: 16px; cursor: pointer;

@@ -370,7 +370,7 @@ function drawOverlays(w) {
       mk.addTo(spawnsLayer);
     }
     for (const it of state.items.maps[m.key] || []) {
-      const mk = L.marker(ll((m.x + it.x) * MT + MT / 2, (m.y + it.y) * MT + MT / 2), {
+      const mk = L.marker(ll((m.x + it.x) * MT + MT / 2, (m.y + it.y - (it.lift || 0)) * MT + MT / 2), {
         icon: L.divIcon({
           className: `item-ball${it.hidden ? " hidden" : ""}${saveFlag(it.flag) ? " taken" : ""}`,
           html: `<div class="ball" style="background-image:url(/api/${state.rom.id}/itemball.png)"></div>`,
@@ -384,7 +384,7 @@ function drawOverlays(w) {
       mk.addTo(it.hidden ? hiddenItemsLayer : itemsLayer);
     }
     for (const t of state.trainers.maps[m.key] || []) {
-      const tx = m.x + t.x, ty = m.y + t.y;
+      const tx = m.x + t.x, ty = m.y + t.y - (t.lift || 0);
       // Feet on the tile: anchor the sprite's bottom-centre at the tile's bottom edge. A battle
       // started by a trigger tile with nobody to show gets a "!" on that tile.
       const html = t.gfx === null
@@ -609,7 +609,7 @@ const STEP = { down: [0, 1], up: [0, -1], left: [-1, 0], right: [1, 0] };
 function showSight(t, tx, ty, m) {
   sightLayer.clearLayers();
   if (t.trigger && m) {
-    const [gx, gy] = [m.x + t.trigger[0], m.y + t.trigger[1]];
+    const [gx, gy] = [m.x + t.trigger[0], m.y + t.trigger[1] - (t.lift || 0)];
     L.rectangle(L.latLngBounds(ll(gx * MT, (gy + 1) * MT), ll((gx + 1) * MT, gy * MT)), {
       color: "#f2c94c", weight: 2, dashArray: "3 3", fillColor: "#f2c94c", fillOpacity: 0.25, interactive: false,
     }).addTo(sightLayer);
@@ -637,7 +637,7 @@ function drawAllSight(w) {
   allSightLayer.clearLayers();
   if (!w || !$("#opt-sight").checked) return;
   for (const m of w.maps) {
-    for (const t of state.trainers.maps[m.key] || []) drawSight(t, m.x + t.x, m.y + t.y, allSightLayer, 0.3);
+    for (const t of state.trainers.maps[m.key] || []) drawSight(t, m.x + t.x, m.y + t.y - (t.lift || 0), allSightLayer, 0.3);
   }
 }
 
@@ -1089,7 +1089,7 @@ function trainerTooltip(t) {
   const body = teams
     ? teams.map((v) => teamStrip(v.label, v.party)).join("")
     : partyHtml(t.party);
-  const rematches = (t.rematches || []).map((r, i) => teamStrip(`VS Seeker rematch ${i + 1}`, r.party)).join("");
+  const rematches = (t.rematches || []).map((r, i) => teamStrip(`${t.class === "Leader" && state.rom.ds ? "Rematch" : `${/^IP[KG]/.test(state.rom.code) ? "Phone" : "VS Seeker"} rematch`} ${i + 1}`, r.party)).join("");
   return `<div class="tr-tip">
     <div class="tr-head"><img src="/api/${state.rom.id}/trainerpic/${t.pic}.png" alt="" width="64" height="64">
       <div><small>${esc(t.class)}</small><b>${esc(t.name)}</b>
@@ -1806,6 +1806,7 @@ async function selectRom(id, view = {}) {
   $("#rom-select").value = state.rom.id;
   // DS games have maps but no game data yet: hide the toggles that would do nothing.
   document.body.classList.toggle("ds-rom", !!state.rom.ds);
+  document.body.classList.toggle("no-people", !!state.rom.ds && !state.rom.people);
   try {
     state.enc = await api(`/api/${state.rom.id}/encounters`);
   } catch {

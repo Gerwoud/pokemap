@@ -220,8 +220,33 @@ class Gen4:
             hid = hids[0]
             name = self.header_name(hid)
             m = DsMap(f"h{hid}", name, hid, mx.width * CHUNK, mx.height * CHUNK, self.headers[hid]["weather"])
-            worlds.append(DsWorld(f"m{mid}", name, "interior", mx, hid, [DsPlaced(m, 0, 0)]))
+            worlds.append(DsWorld(f"m{mid}", name, "interior", mx, hid, self._areas(mx, name) or [DsPlaced(m, 0, 0)]))
         return worlds
+
+    def _areas(self, mx: Matrix, name: str) -> list[DsPlaced]:
+        """One place split in areas that each have a header on the grid (Platinum's Great Marsh),
+        named by where they lie."""
+        if mx.headers is None:
+            return []
+        hids = [int(h) for h in np.unique(mx.headers[mx.chunks >= 0])
+                if 0 <= h < len(self.headers) and self.headers[h]["matrix"] == mx.id]
+        if len(hids) < 2 or {self.header_name(h) for h in hids} != {name}:
+            return []
+        boxes = {}
+        for h in hids:
+            ys, xs = np.nonzero((mx.headers == h) & (mx.chunks >= 0))
+            boxes[h] = (int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1)
+
+        def side(at: int, all_at: list[int], names: tuple[str, str, str]) -> str:
+            spots = sorted(set(all_at))
+            return names[0] if at == spots[0] else names[2] if at == spots[-1] else names[1]
+        out = []
+        for h, (x0, y0, x1, y1) in boxes.items():
+            row = side(y0, [b[1] for b in boxes.values()], ("north", "middle", "south"))
+            col = side(x0, [b[0] for b in boxes.values()], ("west", "middle", "east"))
+            m = DsMap(f"h{h}", f"{name} ({row}-{col})".replace("middle-", ""), h, (x1 - x0) * CHUNK, (y1 - y0) * CHUNK, self.headers[h]["weather"])
+            out.append(DsPlaced(m, x0 * CHUNK, y0 * CHUNK))
+        return out
 
     # ---------- assets ----------
     def _texset(self, kind: str, idx: int):
@@ -377,7 +402,8 @@ class Gen4:
         for cy in range(placed.y // CHUNK, (placed.y + placed.map.height) // CHUNK):
             for cx in range(placed.x // CHUNK, (placed.x + placed.map.width) // CHUNK):
                 cid = int(mx.chunks[cy, cx])
-                if cid < 0 or (mx.headers is not None and world.id == "w0" and int(mx.headers[cy, cx]) != hid):
+                if cid < 0 or (mx.headers is not None and (world.id == "w0" or len(world.placed) > 1)
+                               and int(mx.headers[cy, cx]) != hid):
                     continue
                 out.append((cx, cy, cid))
         return out
