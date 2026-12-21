@@ -56,7 +56,7 @@ class Npcs:
         self.move_name = move_name or (lambda mv: f"Move {mv}")
         self.trainer_name = trainer_name or (lambda t: "")
         self.item_names = item_names or {}
-        self.item_by_name = {v: k for k, v in self.item_names.items()}
+        self.item_by_name = {v[:4] if v.startswith("HM") else v: k for k, v in self.item_names.items()}
         self.obstacle_gfx: dict[int, tuple[int, int | None]] = {}  # gfx -> (field move, badge flag)
         self.badges: Badges | None = None
         self.trades = find_trades(rom, species_names or {}, self.item_names)

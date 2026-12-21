@@ -26,7 +26,8 @@ FISH_RODS = [  # (method, first slot, rates)
     ("good_rod", 2, [60, 20, 20]),
     ("super_rod", 5, [40, 40, 15, 4, 1]),
 ]
-METHOD_LABELS = {"land": "Grass / cave", "water": "Surfing", "rock_smash": "Rock Smash",
+LAND_LABELS = {4: "Cave", 5: "Seaweed", 8: "Inside"}  # by map type; anywhere else it's grass
+METHOD_LABELS = {"land": "Grass", "water": "Surfing", "rock_smash": "Rock Smash",
                  "old_rod": "Old Rod", "good_rod": "Good Rod", "super_rod": "Super Rod"}
 
 
@@ -173,7 +174,10 @@ class Encounters:
             methods = []
 
             def add(method, ptr, rates, first=0):
-                methods.append({"method": method, "label": METHOD_LABELS[method],
+                label = METHOD_LABELS[method]
+                if method == "land" and key in self.rom.maps:
+                    label = LAND_LABELS.get(self.rom.maps[key].map_type, label)
+                methods.append({"method": method, "label": label,
                                 "rate": d[ptr - ROM_BASE], "mons": self._slots(ptr, rates, first)})
             if land:
                 add("land", land, LAND_RATES)

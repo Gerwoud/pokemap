@@ -57,6 +57,7 @@ class Items:
         self.items = self._load_items()
         self.move_names_base: int | None = None
         self.tm_moves = self._load_tm_moves()
+        self._name_tms()
         self.icon_table = self._find_icon_table()
         self.ball_gfx_id: int | None = None
         self.by_map: dict[str, list[dict]] = {}
@@ -112,6 +113,14 @@ class Items:
             out.append(n.title())
         return out
 
+    def _name_tms(self) -> None:
+        """TM39 -> TM39 Rock Tomb, everywhere the item's name shows."""
+        for info in self.items.values():
+            if re.fullmatch(r"(TM|HM)\d\d", info["name"]):
+                n = int(info["name"][2:]) - 1 + (50 if info["name"].startswith("HM") else 0)
+                if 0 <= n < len(self.tm_moves):
+                    info["name"] += f" {self.tm_moves[n]}"
+
     def _icon_run_ok(self, off: int, n: int = 40) -> bool:
         """A real icon table has dozens of {LZ77 pic, LZ77 palette} pairs in a row."""
         rom = self.rom
@@ -133,12 +142,7 @@ class Items:
     # ---------- map events ----------
     def _item_entry(self, item: int, qty: int, hidden: bool) -> dict:
         info = self.items.get(item, {"name": f"Item {item}", "desc": "", "pocket": 0})
-        name = info["name"]
-        if name.startswith(("TM", "HM")) and self.tm_moves:
-            n = int(name[2:]) - 1 + (50 if name.startswith("HM") else 0)
-            if 0 <= n < len(self.tm_moves):
-                name = f"{name} {self.tm_moves[n]}"
-        return {"item": item, "name": name, "qty": qty, "hidden": hidden, "desc": info["desc"]}
+        return {"item": item, "name": info["name"], "qty": qty, "hidden": hidden, "desc": info["desc"]}
 
     def _map_items(self, m: MapInfo) -> list[dict]:
         rom, d = self.rom, self.rom.data
