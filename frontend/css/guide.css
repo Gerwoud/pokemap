@@ -1,9 +1,9 @@
 /* The printed battle plan (js/sim/guide.js): A4 pages in the site's window style, colours from tokens.css. */
-@page { size: A4; margin: 12mm 0; } /* top and bottom room on every page, also where a chapter runs on */
+@page { size: A4; margin: 0; } /* no white page margins: the room at the top and bottom is the pages' own padding, repeated on every page they run over */
 * { box-sizing: border-box; font-variant-ligatures: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 html, body { margin: 0; background: var(--inset); color: var(--ink); font: var(--text-m)/1.45 var(--font-body); }
 img { image-rendering: pixelated; }
-.page { width: 210mm; min-height: 273mm; margin: 0 auto 8mm; padding: 0 14mm; background: var(--paper); break-after: page; position: relative; }
+.page { width: 210mm; min-height: 297mm; margin: 0 auto 8mm; padding: 12mm 14mm; background: var(--paper); break-after: page; position: relative; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 @media print { html, body { background: var(--paper); } .page { margin: 0; } }
 h1, h2 { margin: 0; font: 400 var(--game-xl)/1 var(--font-game); }
 h2 { font-size: var(--game-l); }
@@ -13,7 +13,7 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .good { color: var(--good); } .mid { color: var(--mid); } .bad { color: var(--bad); }
 
 /* cover */
-.cover .title { margin: 0 -14mm 8mm; padding: 12mm 14mm 10mm; color: #fff; background: var(--desk); } /* flat colour: PDF viewers drop gradients */
+.cover .title { margin: -12mm -14mm 8mm; padding: 12mm 14mm 10mm; color: #fff; background: var(--desk); } /* flat colour: PDF viewers drop gradients */
 .cover .title small { color: #fff; font-size: var(--text-l); }
 .cover .title h1 { margin: 4px 0 10px; font-size: 64px; text-shadow: 3px 3px 0 var(--deep); }
 .cover .title p { margin: 0; font-size: var(--text-l); max-width: 140mm; }
@@ -25,7 +25,7 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .fine { margin-top: 10mm; color: var(--ink-2); font-size: var(--text-s); }
 
 /* battle pages */
-.bar { display: flex; justify-content: space-between; margin: 0 -14mm 6mm; padding: 4mm 14mm; color: #fff; font-weight: 700; background: var(--desk); }
+.bar { display: flex; justify-content: space-between; margin: -12mm -14mm 6mm; padding: 4mm 14mm; color: #fff; font-weight: 700; background: var(--desk); }
 .foe { display: flex; align-items: center; gap: 16px; }
 .foe img { width: 128px; height: 128px; background: var(--art); }
 .foe p { margin: 6px 0 0; color: var(--ink-2); }
@@ -44,9 +44,9 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .note { margin: 12px 0 0; padding: 6px 10px; background: var(--mid-bg); color: var(--ink); }
 
 /* the story book: chapters flow on, each starting on a new page */
-.story .story-ch { width: 210mm; margin: 0 auto; padding: 0 16mm 10mm; background: var(--paper); break-before: page; font-size: var(--text-l); line-height: 1.6; }
+.story .story-ch { width: 210mm; margin: 0 auto; padding: 12mm 16mm; box-decoration-break: clone; -webkit-box-decoration-break: clone; min-height: 297mm; background: var(--paper); break-before: page; font-size: var(--text-l); line-height: 1.6; }
 .story .story-ch p { margin: 0 0 10px; }
-.ch-head { margin: 0 -16mm 8mm; padding: 8mm 16mm 6mm; color: #fff; background: var(--desk); }
+.ch-head { margin: -12mm -16mm 8mm; padding: 8mm 16mm 6mm; color: #fff; background: var(--desk); }
 .ch-head small { color: #fff; font-size: var(--text-m); }
 .ch-head h2 { margin: 2px 0; text-shadow: 3px 3px 0 var(--deep); font-size: var(--game-xl); }
 .ch-head span { font-weight: 700; }
@@ -79,3 +79,10 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .fame-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: calc(var(--p, 2px) * 3); }
 .fame-shots img { display: block; width: 100%; image-rendering: pixelated; box-shadow: var(--window); }
 .fame-row .from { margin: 6px 0 0; font-size: var(--text-s); color: var(--ink-2); }
+/* a beat: a picture beside the words about it, sides taking turns */
+.beat { display: grid; grid-template-columns: 1fr 1fr; gap: 7mm; align-items: center; margin: 5mm 0; break-inside: avoid; }
+.beat.flip .pics { order: 2; }
+.beat .pics .shot { margin: 0 0 3mm; }
+.beat .pics .shot:last-child { margin-bottom: 0; }
+.beat .words p { margin: 0; }
+.story .story-ch p.lone { margin: 0 0 4mm; }
