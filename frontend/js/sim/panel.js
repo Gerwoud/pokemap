@@ -91,7 +91,7 @@ function simEditor() {
 async function simResults() {
   const out = $("#sim-out"), id = sim.foe, team = sim.team;
   out.innerHTML = `<div class="sim-answer"><div id="sim-rate" class="sim-rate">Playing ${SIM_BATTLES.toLocaleString("en")} battles…</div>
-      <div class="sim-buttons"><button type="button" data-sim="watch">Watch a battle</button><button type="button" data-sim="catch">What should I catch?</button><button type="button" data-sim="run">Check the whole game</button><button type="button" data-sim="guide" title="Every hard battle in order, with the level and catches you need: a booklet to print">My battle plan</button></div></div>
+      <div class="sim-buttons"><button type="button" data-sim="watch">Watch a battle</button><button type="button" data-sim="catch">What should I catch?</button><button type="button" data-sim="run">Check the whole game</button><button type="button" data-sim="guide" title="Every hard battle in order, with the level and catches you need: a booklet to print">My battle plan</button><button type="button" data-sim="story" title="Your journey through the game as a story book, with pictures from your game">My story</button></div></div>
     <div id="sim-watch" hidden></div><div id="sim-catch" hidden></div><div id="sim-run" hidden></div>
     ${simWarnings()}${simGrid()}
     <p class="sim-note">An estimate: the trainer picks moves the way the game's trainers do, but you're played by a simple rule (hit hard, switch out of bad matchups) and never use items from the bag. It's best for comparing teams.${simLeftOut()}</p>`;
@@ -240,6 +240,7 @@ $("#sim").addEventListener("click", (e) => {
     case "run": return simWholeGame();
     case "catch": return simCatch();
     case "guide": return openGuide();
+    case "story": return openGuide(true);
     case "skip": simReplay.stop(); simReplay.at = simReplay.log.length - 1; return simReplay.show(true);
     case "pause": if (simReplay.timer) { simReplay.stop(); b.textContent = "Play"; } else { simReplay.play(); b.textContent = "Pause"; }
   }

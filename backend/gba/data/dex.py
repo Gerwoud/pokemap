@@ -369,6 +369,15 @@ class Dex:
                 out[target] = param
         return out
 
+    def evolves_by(self, sp: int) -> dict[int, int]:
+        """What it becomes with an item (a stone): {species: item}."""
+        out = {}
+        for k in range(5 if self.evolutions is not None else 0):
+            method, param, target, _pad = struct.unpack_from("<4H", self.rom.data, self.evolutions + sp * EVO_SIZE + k * 8)
+            if target and method == 7:
+                out[target] = param
+        return out
+
     def _evolutions(self, sp: int) -> list[dict]:
         return self._evo_list(sp)
 
