@@ -54,10 +54,10 @@ function trainerSearchHtml(q) {
   const hits = [], withMon = [];
   for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) {
-      if (trainerTitle(t).toLowerCase().includes(q)) { hits.push({ key, t }); continue; }
+      if (looseHas(trainerTitle(t), q)) { hits.push({ key, t }); continue; }
       // Trainers whose team (any variant or rematch) has a Pokémon of that name.
       const teams = [t, ...(t.variants || []), ...(t.rematches || [])];
-      const mon = teams.flatMap((v) => v.party).find((p) => p.name.toLowerCase().includes(q));
+      const mon = teams.flatMap((v) => v.party).find((p) => looseHas(p.name, q));
       if (mon && q.length >= 3) withMon.push({ key, t, mon });
     }
   }
