@@ -48,6 +48,12 @@ for _k, _v in _CHARMAP.items():  # first mapping wins, so " " encodes as 0x00
         _ENCODE.setdefault(_v, _k)
 
 
+def runs(mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(starts, lengths) of the stretches of True in a 1D bool array."""
+    edge = np.flatnonzero(np.diff(mask.view(np.int8), prepend=0, append=0))
+    return edge[0::2], edge[1::2] - edge[0::2]
+
+
 def decode_text(data: bytes, start: int, limit: int = 64, lenient: bool = False) -> str | None:
     """Decode Gen 3 text. Unknown bytes make it fail, or are skipped when lenient."""
     out = []
@@ -153,7 +159,12 @@ class Rom:
         self.pals_total = NUM_PALS_TOTAL
         self.encounter_behaviors: set[int] | None = None  # RSE: behaviors with encounters, set lazily
         self._attr_cache: dict[tuple[int, int], np.ndarray] = {}
-        self._words = array("I", self.data[: self.size & ~3])
+        # The ROM as aligned 32-bit words, and which of them are pointers into the ROM. Tables are
+        # found by filtering these arrays; only the few spots that are left get checked in detail.
+        self.words = np.frombuffer(self.data, dtype="<u4", count=self.size // 4)
+        self.ptrs = (self.words >= ROM_BASE) & (self.words < ROM_BASE + self.size)
+        self._bytes = np.frombuffer(self.data, dtype=np.uint8)
+        self.walk_cache: dict[tuple, list[dict]] = {}  # script walks, shared by every ScriptWalker
         self._tileset_cache: dict[int, Tileset] = {}
         self.maps: dict[str, MapInfo] = {}
         self._load_maps()
@@ -171,6 +182,17 @@ class Rom:
     def ptr(self, off: int) -> int | None:
         v = self.u32(off)
         return v - ROM_BASE if self.is_ptr(v) else None
+
+    def pointers_to(self, prefix: bytes) -> np.ndarray:
+        """Indices of the words that point at data starting with `prefix`."""
+        at = np.flatnonzero(self.ptrs)
+        target = self.words[at].astype(np.int64) - ROM_BASE
+        for k, b in enumerate(prefix):
+            fits = target + k < self.size
+            at, target = at[fits], target[fits]
+            hit = self._bytes[target + k] == b
+            at, target = at[hit], target[hit]
+        return at
 
     # ---------- validation ----------
     def _tileset_ok(self, off: int | None, secondary: bool) -> bool:
@@ -199,17 +221,14 @@ class Rom:
     # ---------- map table discovery ----------
     def _find_map_groups(self) -> int:
         """Find gMapGroups: table of pointers to arrays of pointers to map headers."""
-        words, lo, hi = self._words, ROM_BASE, ROM_BASE + self.size
-        n = len(words)
-        for i in range(n - 8):
-            w = words[i]
-            if not (lo <= w < hi) or (w & 3):
-                continue
-            j = (w - lo) >> 2
-            h = words[j] if j < n else 0
-            if not (lo <= h < hi) or (h & 3):
-                continue
-            # Candidate. Require the first 4 groups each to start with valid headers.
+        aligned = self.ptrs & (self.words & 3 == 0)
+        # Four pointers in a row, the first of them to another pointer.
+        cand = np.flatnonzero(aligned[:-8] & self.ptrs[1:-7] & self.ptrs[2:-6] & self.ptrs[3:-5])
+        target = (self.words[cand].astype(np.int64) - ROM_BASE) >> 2
+        fits = target < len(aligned)
+        cand, target = cand[fits], target[fits]
+        for i in cand[aligned[target]].tolist():
+            # Require the first 4 groups each to start with valid headers.
             ok = True
             for g in range(4):
                 gp = self.ptr((i + g) * 4)

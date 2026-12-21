@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from rom import ROM_BASE, Rom, lz77_decompress
+from rom import ROM_BASE, Rom, lz77_decompress, runs
 
 TILE_BYTES = 32
 MAX_FRAMES = 16
@@ -60,24 +60,20 @@ class TileAnims:
 
     def _candidates(self) -> list[tuple[int, list[int], int]]:
         """Pointer arrays (2..16 entries) whose targets are equal-sized blocks of tile data."""
-        rom, words = self.rom, self.rom._words
-        out, i, n = [], 0, len(words)
-        while i < n:
-            if not rom.is_ptr(words[i]):
-                i += 1
-                continue
-            j = i
-            while j < n and rom.is_ptr(words[j]):
-                j += 1
-            arr = [w - ROM_BASE for w in words[i:j]]
-            if 2 <= len(arr) <= MAX_FRAMES:
-                u = sorted(set(arr))
-                if len(u) >= 2:
-                    size = min(b - a for a, b in zip(u, u[1:]))
-                    if (size % TILE_BYTES == 0 and TILE_BYTES <= size <= 0x2000
-                            and all((x - u[0]) % size == 0 for x in u) and (u[-1] - u[0]) // size < MAX_FRAMES):
-                        out.append((i * 4, arr, size))
-            i = j
+        words, out = self.rom.words, []
+        starts, lengths = runs(self.rom.ptrs)
+        fits = (lengths >= 2) & (lengths <= MAX_FRAMES)
+        starts, lengths = starts[fits], lengths[fits]
+        # Frames are whole tiles apart; checking the first two rules out most arrays.
+        near = (words[starts] - words[starts + 1]) % TILE_BYTES == 0
+        for i, n in zip(starts[near].tolist(), lengths[near].tolist()):
+            arr = [w - ROM_BASE for w in words[i:i + n].tolist()]
+            u = sorted(set(arr))
+            if len(u) >= 2:
+                size = min(b - a for a, b in zip(u, u[1:]))
+                if (size % TILE_BYTES == 0 and TILE_BYTES <= size <= 0x2000
+                        and all((x - u[0]) % size == 0 for x in u) and (u[-1] - u[0]) // size < MAX_FRAMES):
+                    out.append((i * 4, arr, size))
         return out
 
     def _find(self):
@@ -127,11 +123,19 @@ class TileAnims:
                     continue
                 # all windows of ntiles tiles at once: (positions, ntiles*64)
                 win = np.lib.stride_tricks.sliding_window_view(T, ntiles * 64)[::64]
+                # Windows whose first third already has too many wrong pixels can't reach
+                # MIN_SIMILARITY; ruling them out first saves most of the comparing.
+                pixels = ntiles * 64
+                part = pixels // 3
                 for F in frames:
-                    sim = (win == F).mean(axis=1)
+                    wrong = np.count_nonzero(win[:, :part] != F[:part], axis=1)
+                    at = np.flatnonzero(wrong <= (1 - MIN_SIMILARITY) * pixels + 1)
+                    if not len(at):
+                        continue
+                    sim = np.count_nonzero(win[at] == F, axis=1) / pixels
                     k = int(sim.argmax())
                     if sim[k] > best[0]:
-                        best = (float(sim[k]), (off, k))
+                        best = (float(sim[k]), (off, int(at[k])))
             if best[0] >= MIN_SIMILARITY and best[1]:
                 add(best[1][0], best[1][1], arr, size)
 

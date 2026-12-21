@@ -43,7 +43,10 @@ class Doors:
         return all(b < 13 for b in rom.data[p:p + 8])
 
     def _find_table(self) -> int | None:
-        for o in range(0, self.rom.size - 3 * ENTRY_SIZE, 4):
+        w, ptrs = self.rom.words, self.rom.ptrs
+        # First word: metatile 1-1023, sound 0-1, size 0-1. Then two pointers. Three entries in a row.
+        ok = (w[:-2] & 0xFEFEFC00 == 0) & (w[:-2] & 0x3FF != 0) & ptrs[1:-1] & ptrs[2:]
+        for o in (np.flatnonzero(ok[:-6] & ok[3:-3] & ok[6:]) * 4).tolist():
             if self._entry_ok(o) and self._entry_ok(o + ENTRY_SIZE) and self._entry_ok(o + 2 * ENTRY_SIZE):
                 n = 3
                 while self._entry_ok(o + n * ENTRY_SIZE):

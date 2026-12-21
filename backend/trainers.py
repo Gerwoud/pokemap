@@ -73,23 +73,23 @@ class Trainers:
 
     def _find_trainers(self) -> tuple[int | None, int]:
         """gTrainers: the longest run of valid 40-byte entries. Entry 0 is an empty dummy."""
-        rom, d, words = self.rom, self.rom.data, self.rom._words
+        words = self.rom.words
         best = (0, None)
-        i = 9
-        while i < len(words):
-            # party pointer sits at +36, party size at +32
-            if rom.is_ptr(words[i]) and 1 <= d[i * 4 - 4] <= 6:
-                start = i * 4 - 36
-                n = 0
-                while self._entry_ok(start + n * TRAINER_SIZE):
-                    n += 1
-                if n > best[0]:
-                    best = (n, start)
-                if n >= 300:
-                    break
-                i += max(1, n * TRAINER_SIZE // 4)
+        # Party flags (0-3) at +0, party size (1-6) at +32 and the party pointer at +36.
+        size = words[8:-1] & 0xFF
+        cand = np.flatnonzero(self.rom.ptrs[9:] & (size >= 1) & (size <= 6) & (words[:-9] & 0xFF <= 3)) * 4
+        skip_to = 0
+        for start in cand.tolist():
+            if start < skip_to:
                 continue
-            i += 1
+            n = 0
+            while self._entry_ok(start + n * TRAINER_SIZE):
+                n += 1
+            if n > best[0]:
+                best = (n, start)
+            if n >= 300:
+                break
+            skip_to = start + n * TRAINER_SIZE
         n, start = best
         if start is None or n < 100:
             return None, 0
@@ -118,7 +118,7 @@ class Trainers:
         Pokémon front pics and palettes use the same layouts, so collect every table that
         counts 0, 1, 2, ... and take the trainer-sized ones (Pokémon tables have 400+ entries).
         """
-        rom, d, words = self.rom, self.rom.data, self.rom._words
+        rom, d, words = self.rom, self.rom.data, self.rom.words
 
         def run_length(o: int, pic: bool) -> int:
             n = 0
@@ -132,19 +132,11 @@ class Trainers:
                 n += 1
             return n
 
-        pics = pals = None
-        for i in range(len(words) - 3):
-            if not rom.is_ptr(words[i]):
-                continue
-            if pics is None and words[i + 1] == 0x800 and words[i + 3] == 0x10800:
-                if 50 <= run_length(i * 4, True) < 300:
-                    pics = i * 4
-            if pals is None and words[i + 1] == 0 and words[i + 3] == 1:
-                if 50 <= run_length(i * 4, False) < 300:
-                    pals = i * 4
-            if pics is not None and pals is not None:
-                break
-        return pics, pals
+        def first_table(size0: int, size1: int, pic: bool) -> int | None:
+            cand = np.flatnonzero(rom.ptrs[:-3] & (words[1:-2] == size0) & (words[3:] == size1)) * 4
+            return next((o for o in cand.tolist() if 50 <= run_length(o, pic) < 300), None)
+
+        return first_table(0x800, 0x10800, True), first_table(0, 1, False)
 
     # ---------- rematches ----------
     def _find_rematches(self) -> dict[tuple[str, int], list[int]]:

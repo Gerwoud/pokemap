@@ -59,6 +59,14 @@ class ScriptWalker:
         self.max_item = max_item
 
     def walk(self, start: int, max_steps: int = 3000) -> list[dict]:
+        """_walk, remembered: people, trainers, events and obstacles all read the same scripts."""
+        key = (start, max_steps, self.max_species, self.max_item)
+        found = self.rom.walk_cache.get(key)
+        if found is None:
+            found = self.rom.walk_cache[key] = self._walk(start, max_steps)
+        return [dict(f) for f in found]
+
+    def _walk(self, start: int, max_steps: int) -> list[dict]:
         """Every interesting command reachable from `start`, in the order found:
         {"kind": "wild" | "gift", species, level, item}, {"kind": "egg", species},
         {"kind": "mart", items}, {"kind": "trainer", trainer, battle, intro, defeat, after},

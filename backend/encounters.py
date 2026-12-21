@@ -10,7 +10,7 @@ import struct
 
 import numpy as np
 
-from rom import ROM_BASE, MapInfo, Rom, decode_text, encode_text
+from rom import ROM_BASE, MapInfo, Rom, decode_text, encode_text, runs
 
 ENC_NONE, ENC_LAND, ENC_WATER = 0, 1, 2
 
@@ -75,18 +75,14 @@ class Encounters:
                 pals.append(((rgb * 255 + 15) // 31).astype(np.uint8))
             self.icon_palettes = pals
         # Icon table: a long run of pointers directly followed by one palette index (0-2) per entry.
-        words, run = rom._words, 0
-        for i in range(len(words)):
-            if rom.is_ptr(words[i]):
-                run += 1
-                continue
-            if run >= 400:
-                start, end = (i - run) * 4, i * 4
-                idx = d[end:end + run]
-                if all(b < 3 for b in idx):
-                    self.icon_table, self.icon_pal_idx = start, idx
-                    break
-            run = 0
+        starts, lengths = runs(rom.ptrs)
+        long = lengths >= 400
+        for first, run in zip(starts[long].tolist(), lengths[long].tolist()):
+            end = (first + run) * 4
+            idx = d[end:end + run]
+            if all(b < 3 for b in idx):
+                self.icon_table, self.icon_pal_idx = first * 4, idx
+                break
 
     def icon_rgba(self, species: int, frames: int = 1) -> np.ndarray | None:
         """Menu icon as RGBA: 32x32 for one frame, 32x64 (two stacked frames) for frames=2."""
@@ -136,11 +132,12 @@ class Encounters:
 
     def _find_table(self) -> int | None:
         keys = {(m.group, m.num) for m in self.rom.maps.values()}
-        words = self.rom._words
-        for i in range(len(words)):
-            w = words[i]
-            if w & 0xFFFF0000 or ((w & 0xFF), (w >> 8) & 0xFF) not in keys:
-                continue
+        w, ptrs = self.rom.words, self.rom.ptrs
+        # {u8 group, u8 num, u16 0}, then four words that are pointers or 0, not all 0.
+        blank = ptrs | (w == 0)
+        cand = np.flatnonzero((w[:-4] < 0x10000) & blank[1:-3] & blank[2:-2] & blank[3:-1] & blank[4:]
+                              & (ptrs[1:-3] | ptrs[2:-2] | ptrs[3:-1] | ptrs[4:]))
+        for i in cand.tolist():
             if self._entry_ok(i * 4, keys):
                 o = i * 4
                 while self._entry_ok(o - 20, keys):  # make sure we're at the start
