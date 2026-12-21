@@ -10,51 +10,27 @@ async function selectRom(id, view = {}) {
   // DS games have maps but no game data yet: hide the toggles that would do nothing.
   document.body.classList.toggle("ds-rom", !!state.rom.ds);
   document.body.classList.toggle("no-people", !!state.rom.ds && !state.rom.people);
-  try {
-    state.enc = await api(`/api/${state.rom.id}/encounters`);
-  } catch {
-    state.enc = { maps: {}, species: {} };
-  }
+  // All at once: one after the other adds up on a slow connection. What a game lacks stays empty.
+  const rom = state.rom.id, get = (path, empty) => api(path).catch(() => empty);
+  const [enc, items, trainers, events, npcs, otherEnc, dex] = await Promise.all([
+    get(`/api/${rom}/encounters`, { maps: {}, species: {} }),
+    get(`/api/${rom}/items`, { maps: {} }),
+    get(`/api/${rom}/trainers`, { maps: {} }),
+    get(`/api/${rom}/events`, { maps: {} }),
+    get(`/api/${rom}/npcs`, { maps: {} }),
+    state.rom.counterpart ? get(`/api/${state.rom.counterpart}/encounters`, null) : null,
+    get(`/api/${rom}/dex`, null),
+  ]);
+  if (state.rom.id !== rom) return; // another game was picked while this one loaded
+  Object.assign(state, { enc, items, trainers, events, npcs, otherEnc });
   document.body.classList.toggle("no-enc", !Object.keys(state.enc.maps).length);
-  try {
-    state.items = await api(`/api/${state.rom.id}/items`);
-  } catch {
-    state.items = { maps: {} };
-  }
-  try {
-    state.trainers = await api(`/api/${state.rom.id}/trainers`);
-  } catch {
-    state.trainers = { maps: {} };
-  }
-  try {
-    state.events = await api(`/api/${state.rom.id}/events`);
-  } catch {
-    state.events = { maps: {} };
-  }
-  try {
-    state.npcs = await api(`/api/${state.rom.id}/npcs`);
-  } catch {
-    state.npcs = { maps: {} };
-  }
-  state.otherEnc = null;
-  if (state.rom.counterpart) {
-    try {
-      state.otherEnc = await api(`/api/${state.rom.counterpart}/encounters`);
-    } catch {
-      state.otherEnc = null;
-    }
-  }
   computeExclusives();
   sheetSizes.clear();
   tileInfos.clear();
-  try {
-    const dex = await api(`/api/${state.rom.id}/dex`);
-    state.dex = dex.species;
-    state.moveNames = dex.moves || [];
-    state.itemNames = dex.items || {};
-  } catch {
-    state.dex = [];
-  }
+  state.dex = dex ? dex.species : [];
+  state.moveNames = (dex && dex.moves) || [];
+  state.itemNames = (dex && dex.items) || {};
+  $("#dex-open").hidden = !state.dex.length; // the DS games have no Pokédex here yet: no button that does nothing
   state.dexCache.clear();
   closeDex();
   closeSim();
@@ -80,13 +56,13 @@ $("#rom-select").addEventListener("change", (e) => {
   try {
     data = await api("/api/roms");
   } catch (err) {
-    showEmpty(`Could not reach the backend.<br><small>${esc(err.message)}</small>`);
+    showEmpty("Can't reach the PokéMap server", `Is it still running? Start it again (<code>python backend/server.py</code> or <code>start.bat</code>), then reload this page.<br><small>${esc(err.message)}</small>`);
     return;
   }
   state.roms = data.roms;
   if (!state.roms.length) {
     const why = data.errors.map((e) => `${esc(e.file)}: ${esc(e.error)}`).join("<br>");
-    showEmpty(`No supported ROMs found.<br>Put a FireRed or LeafGreen <code>.gba</code> file in the <code>roms</code> folder and restart the server.${why ? `<br><br><small>${why}</small>` : ""}`);
+    showEmpty("No games found", `Put your own Pokémon game (a <code>.gba</code> or <code>.nds</code> file) in the <code>roms</code> folder and restart the server.${why ? `<br><small>${why}</small>` : ""}`);
     return;
   }
   fillRomSelect();
@@ -98,7 +74,8 @@ $("#rom-select").addEventListener("change", (e) => {
   showHint();
 })();
 
-function showEmpty(html) {
-  $("#empty").innerHTML = `<div>${html}</div>`;
+// Nothing to show: what's going on, then what to do (the .state window of the design).
+function showEmpty(title, html) {
+  $("#empty").innerHTML = `<div class="state" role="alert"><b>${esc(title)}</b><p>${html}</p></div>`;
   $("#empty").hidden = false;
 }

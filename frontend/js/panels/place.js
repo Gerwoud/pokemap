@@ -24,7 +24,7 @@ function selectMap(key) {
     <div class="meta">${typeNames[m.mapType] || ""}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}<span class="nerd-only"><br>Map ${m.key} · ${m.w}×${m.h} tiles</span>${m.primaryTileset !== undefined ? `<span class="nerd-only"><br>
       Tilesets ${m.primaryTileset} / ${m.secondaryTileset}</span>` : ""}</div>
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
-      `<li><a data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}" data-from-x="${wp.x}" data-from-y="${wp.y}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
+      `<li><a href="#" data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}" data-from-x="${wp.x}" data-from-y="${wp.y}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
     ${typeof nuzlockeHtml === "function" ? nuzlockeHtml(m) : ""}
     ${encounterHtml(m.key)}
     ${eventsHtml(m)}
@@ -41,5 +41,6 @@ $("#details").addEventListener("click", (e) => {
   const sp = e.target.closest("[data-species]");
   if (sp) return openDex(+sp.dataset.species);
   const a = e.target.closest("a[data-world]");
+  if (a) e.preventDefault();
   if (a) openWorld(a.dataset.world, { x: +a.dataset.x, y: +a.dataset.y, zoom: 1, through: { world: state.world, x: +a.dataset.fromX, y: +a.dataset.fromY } });
 });

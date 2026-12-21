@@ -1,6 +1,7 @@
 """The HTTP side: hands /api requests to routes.py and serves the frontend's files."""
 from __future__ import annotations
 
+import gzip
 import json
 import mimetypes
 import socket
@@ -30,8 +31,16 @@ class Handler(BaseHTTPRequestHandler):
             super().log_message(fmt, *args)
 
     def send(self, code: int, body: bytes, ctype: str, cache: bool = False):
+        # Game data is JSON of up to half a megabyte that shrinks to a tenth: worth it over a network.
+        # PNGs are compressed already.
+        squeeze = len(body) > 1024 and not ctype.startswith(("image/", "font/")) and "gzip" in self.headers.get("Accept-Encoding", "")
+        if squeeze:
+            body = gzip.compress(body, compresslevel=5)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
+        if squeeze:
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "public, max-age=86400" if cache else "no-cache")
         self.end_headers()

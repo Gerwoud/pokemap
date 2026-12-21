@@ -13,6 +13,7 @@ body:not(.nerd) .nerd-only { display: none; }
 a { color: var(--link); }
 img { image-rendering: pixelated; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.panel:focus-visible { outline-offset: -3px; } /* a panel that just opened has the focus: keep the ring inside its frame */
 
 /* ---------- building blocks ---------- */
 .desk, #sidebar, .dex-top, #details h3 { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
@@ -60,8 +61,7 @@ input[type="checkbox"]:checked::before { content: ""; display: block; width: 12p
 /* ---------- sidebar: windows lying on the game's colour ---------- */
 #sidebar { width: 320px; flex: none; display: flex; flex-direction: column; min-height: 0; padding: 0 14px 14px; border-right: 4px solid var(--deep); }
 #sidebar header { padding: 10px 0 8px; margin: 0 -8px; }
-#sidebar h1 { display: flex; align-items: center; margin: 0 0 8px; font: 400 var(--game-l)/1 var(--font-game); letter-spacing: 0; text-shadow: 2px 2px 0 var(--deep); }
-#sidebar h1::before { content: none; }
+#sidebar h1 { display: flex; align-items: center; margin: 0 0 8px; font: 400 var(--game-l)/1 var(--font-game); text-shadow: 2px 2px 0 var(--deep); }
 #sidebar h1 button { margin-left: 8px; text-shadow: none; padding: 4px 10px; }
 #sidebar h1 #sim-open { margin-left: auto; }
 #sidebar :focus-visible { outline-color: #fff; }
@@ -80,7 +80,7 @@ input[type="checkbox"]:checked::before { content: ""; display: block; width: 12p
 .item.active small { font-weight: 400; }
 details > summary { list-style: none; cursor: pointer; }
 details > summary::-webkit-details-marker { display: none; }
-details > summary .item::before { content: "+"; margin-left: -14px; width: 14px; font-weight: 700; color: var(--link); }
+details > summary .item::before { content: "+"; margin: 0 -8px 0 -14px; width: 14px; font-weight: 700; color: var(--link); } /* -8px: the row's gap, so the name lines up with the rows without a + */
 details[open] > summary .item::before { content: "−"; }
 details > summary .item::after { display: none; }
 details .sub { padding-left: 14px; }
@@ -105,7 +105,6 @@ details .sub { padding-left: 14px; }
 .leaflet-bar a { width: 34px !important; height: 34px !important; margin-bottom: 6px; font: 700 20px/32px var(--font-body) !important; color: var(--ink) !important; background: var(--paper) !important;
   border: 0 !important; border-radius: 0 !important; box-shadow: var(--line); }
 .leaflet-bar a:hover { background: var(--tint) !important; }
-.leaflet-control-attribution { background: var(--paper) !important; color: var(--ink-2) !important; }
 
 /* the sign that slides in when you walk into a place */
 #title-chip { position: absolute; z-index: 1000; top: 18px; left: 76px; display: flex; align-items: center; gap: 12px; padding: 4px 14px 6px; min-height: 34px;
@@ -138,11 +137,12 @@ body.layers-open #layers { display: flex; flex-direction: column; }
 #layers .pins-io { display: flex; align-items: center; color: var(--ink-2); }
 #layers .pins-io a { padding-right: 4px; }
 #layers .pins-io .save-load { padding-left: 4px; }
+body.ds-rom #layers .gba-only, /* the server can't draw a whole DS map as one picture yet */
 body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #layers .gamedata:not(.ds-too), body.no-people #layers .has-people { display: none; }
 
 /* first visit: the speech box, bottom centre, where the games talk to you */
 #hint { position: absolute; z-index: 1001; bottom: 28px; left: 50%; transform: translateX(-50%); width: min(620px, calc(100% - 40px)); display: flex; align-items: center; gap: 12px; }
-#hint button { flex: none; margin: -8px -8px -8px auto; font-size: 20px; background: none; box-shadow: none; color: inherit; }
+#hint button { flex: none; margin: -8px -8px -8px auto; background: none; box-shadow: none; color: inherit; }
 #hint, .talk-box { --say: #55555e; --say-shade: #d0d0c8; color: var(--say); background: linear-gradient(#cfe6f4, #cfe6f4) left 3px center / 4px 56% no-repeat, linear-gradient(#cfe6f4, #cfe6f4) right 3px center / 4px 56% no-repeat, #f8f8f8;
   border: 5px solid #b8dcf0; border-radius: 12px; box-shadow: 0 0 0 2px #4d7ba3; padding: 9px 18px 10px;
   font: 400 24px/1.1 var(--font-game); letter-spacing: 1px; text-shadow: 1px 1px 0 var(--say-shade), 2px 1px 0 var(--say-shade), 1px 2px 0 var(--say-shade); }
@@ -152,7 +152,7 @@ body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #la
 #cursor-info b { color: var(--ink); }
 
 /* nothing to show, busy, or something went wrong */
-#empty { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; font-size: var(--text-l); }
+#empty { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 40px 24px; font-size: var(--text-l); }
 #empty { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
 .state { display: grid; justify-items: center; gap: 8px; max-width: 420px; padding: 20px 24px; background: var(--paper); color: var(--ink); box-shadow: var(--window); }
 .state b { font: 400 var(--game-m)/1.1 var(--font-game); }

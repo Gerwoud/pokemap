@@ -42,17 +42,17 @@ function itemSearchHtml(q) {
     return byName.get(name);
   };
   for (const [key, list] of Object.entries(state.items.maps)) {
-    for (const it of list) if (it.name.toLowerCase().includes(q)) entry(it.name, it.item).places.push({ key, it });
+    for (const it of list) if (looseHas(it.name, q)) entry(it.name, it.item).places.push({ key, it });
   }
   for (const [key, list] of Object.entries(state.events.maps)) {
     for (const ev of list) {
       if (ev.kind !== "shop") continue;
-      for (const it of ev.items) if (it.name.toLowerCase().includes(q)) entry(it.name, it.id).shops.push({ key, ev, it });
+      for (const it of ev.items) if (looseHas(it.name, q)) entry(it.name, it.id).shops.push({ key, ev, it });
     }
   }
   // Handed over by people, trainers and vending machines; one row per map and kind.
   const gift = (key, x, y, g, label) => {
-    if (!g.name.toLowerCase().includes(q)) return;
+    if (!looseHas(g.name, q)) return;
     const e = entry(g.name, g.item);
     if (!e.gifts.some((o) => o.key === key && o.label === label)) e.gifts.push({ key, x, y, label });
   };

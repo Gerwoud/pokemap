@@ -13,7 +13,6 @@
 .mon-pct i { height: 8px; background: var(--hp-high); border: solid var(--hp-track); border-width: 2px 0; }
 .mon-pct b { text-align: right; font-size: var(--text-m); font-variant-numeric: tabular-nums; }
 .mon.caught .mon-name::after { content: " ✓" / ", caught"; color: var(--good); font-weight: 700; }
-.mon.blocked { opacity: 1; }
 .mon.blocked :is(img, .mon-pct i) { opacity: .35; }
 .mon.blocked .mon-name { color: var(--ink-2); text-decoration: line-through; }
 .mon-name .held { display: block; line-height: 1.2; }
@@ -43,7 +42,7 @@
 .dex-which button { flex: 1; }
 .dex-which button[aria-pressed="true"] { color: #fff; background: var(--desk); }
 .dex-count b { font: 700 var(--text-m) var(--font-body); text-shadow: none; }
-.dex-close, .sim-close { width: 34px; padding: 0 !important; font-size: 20px !important; }
+.dex-close, .sim-close { width: 34px; padding: 0 !important; }
 .dex-head { display: flex; gap: 14px; align-items: center; }
 .dex-pic { position: relative; flex: none; background: var(--art); box-shadow: var(--line); margin: 2px; }
 .dex-pic img { display: block; }
