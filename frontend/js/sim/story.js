@@ -167,10 +167,11 @@ async function battleShots(p) {
   const big = log.findIndex((l, i) => i > go && /super effective|critical hit/i.test(l.text));
   const down = log.findIndex((l, i) => i > go && l.mons[0] && l.mons[0][1] === 0);
   const mid = big > 0 ? big : down > 0 ? down : Math.floor((go + log.length) / 2);
-  if (mid > 0 && mid < log.length - 1) shots.push(snap(log[mid].text, log[mid].mons));
+  const turn = mid > 0 && mid < log.length - 1 ? mid : -1;
+  if (turn > 0) shots.push(snap(log[turn].text, log[turn].mons));
   const last = log.at(-1);
   shots.push(snap(last.text, last.mons));
-  return { shots, r, big, down };
+  return { shots, r, big, down, turn };
 }
 
 // The moments of a battle worth telling, as short lines: who comes in, the hits that matter, who goes
@@ -202,18 +203,53 @@ function chapterFacts(c, { game, name }) {
   return {
     chapter: k + 1, game, trainer: p.battle.title, place: p.place || null, badges: p.battle.badges,
     newPlaces: p.newPlaces.slice(0, 5),
-    caught: catches.map((x) => ({ species: name(x.species), where: x.place, how: x.how, level: x.level, why: x.why })),
+    caught: catches.map((x) => ({ species: name(x.species), where: x.place, how: x.how, level: x.level,
+      reason: x.why === "you asked for it" ? "it's one of the Pokémon you wished for" : x.why.startsWith("the Elite Four") ? "once inside the League there's no way out to catch more, so the team must be ready" : "its type is just what the coming battle needs" })),
     evolved: p.evos.map((x) => ({ into: name(x.to), stone: x.stone ? STONE_NAMES[x.stone] || "a stone" : null })),
-    team: p.mine.map((m) => ({ species: name(m.species), level: m.level })),
-    theirTeam: p.theirs.map((m) => ({ species: name(m.species), level: m.level })),
+    yourTeam: p.mine.map((m) => ({ species: name(m.species), level: m.level })),
+    opponentTeam: p.theirs.map((m) => ({ species: name(m.species), level: m.level })),
     trainerSaysBefore: t && t.intro ? t.intro.split("\n\n")[0] : null,
     trainerSaysAfter: t && t.defeat ? t.defeat.split("\n\n")[0] : null,
     battle: r ? battleMoments(r.log).map((m) => `Turn ${m.turn}: ${m.text}`) : [],
+    battleStart: r ? r.log.filter((l) => /^Go! |sent out/.test(l.text)).slice(0, 2).map((l) => l.text) : [],
+    turningPoint: r && fight.turn > 0 ? [r.log[fight.turn - 1], r.log[fight.turn]].filter((l) => l && / used |critical|effective|fainted/.test(l.text)).map((l) => l.text) : [],
+    ending: r ? r.log.at(-1).text : null,
     turns: r ? r.turns : null,
     lastStanding: standing,
     closeness: r && r.tries ? `the closest of ${r.wins} wins out of ${r.tries} simulated battles` : null,
     winChance: `${percent(p.win)} at level ${p.level}`,
   };
+}
+
+// What's wrong with a writer's chapter, or "": a part missing, the trainer's words quoted, or a
+// Pokémon or move named that isn't in the facts.
+function storyCheck(parts, facts, catches) {
+  const text = ["road", "trainer", "start", "turn", "end"].map((k) => parts[k] || "").concat(parts.catches || []).join(" ");
+  if (!parts.start || !parts.end || (parts.catches || []).length !== catches) return "a part is missing";
+  const plain = (x) => (x || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(Boolean);
+  const words = plain(text).join(" ");
+  for (const said of [facts.trainerSaysBefore, facts.trainerSaysAfter]) {
+    const w = plain(said);
+    for (let i = 0; i + 4 <= w.length; i++) if (words.includes(w.slice(i, i + 4).join(" "))) return "quotes the trainer";
+  }
+  if (/\bturn \d|\bwhy\?/i.test(text)) return "copies the facts";
+  // an echo of a game message now and then reads fine; three or more is a battle log, not a story
+  let copied = 0;
+  for (const line of new Set([...facts.battle.map((l) => l.replace(/^Turn \d+: /, "")), ...facts.battleStart, ...facts.turningPoint, facts.ending || ""])) {
+    const w = plain(line);
+    for (let i = 0; i + 6 <= w.length; i++) if (words.includes(w.slice(i, i + 6).join(" "))) { copied++; break; }
+  }
+  if (copied >= 3) return "copies game lines";
+  const known = JSON.stringify(facts).toLowerCase();
+  for (const sp of Object.values(sim.data.species)) {
+    const n = sp.name;
+    if (n.length > 3 && new RegExp(`\\b${n.replace(/[^\w]/g, ".")}\\b`, "i").test(text) && !known.includes(n.toLowerCase())) return `names ${n}`;
+  }
+  for (const mv of Object.values(sim.data.moves)) {
+    const n = mv.name;
+    if (n.length > 4 && n.includes(" ") && text.toLowerCase().includes(n.toLowerCase()) && !known.includes(n.toLowerCase())) return `names ${n}`;
+  }
+  return "";
 }
 
 async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
@@ -256,53 +292,46 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
     const grew = before === null ? "" : p.level > before ? ` After some training, your team is at level ${p.level}.` : "";
     after.push(`${grew} ${title} waits ${p.place ? `in ${esc(p.place)}` : "at the end of the road"}, with ${p.theirs.length === 1 ? "one Pokémon" : `${p.theirs.length} Pokémon`}. The strongest is ${esc(name(strongest.species))}, level ${strongest.level}.`);
     // the battle
-    const r = fight.r, lead = p.mine[0], star = p.star;
-    const tale = [];
+    const r = fight.r, lead = p.mine[0];
+    const beats = { road: text.join(" "), trainer: after.join(" "), catches: catches.map((x) => x.line), start: "", turn: "", end: "" };
     if (r) {
-      tale.push(storyPick(k, [`You send out ${esc(name(lead.species))}.`, `${esc(name(lead.species))} goes first.`, `It starts with ${esc(name(lead.species))}.`]));
-      if (fight.big > 0) tale.push(`The turning point: “${esc(r.log[fight.big].text)}”`);
-      if (fight.down > 0) tale.push(storyPick(k, [`Not everything goes your way: ${esc(r.log[fight.down].mons[0][5] || "one of yours")} goes down.`, `${esc(r.log[fight.down].mons[0][5] || "One of yours")} faints, but the others carry on.`]));
-      tale.push(`${esc(name(star.species))} does most of the work, and after ${r.turns} turns it's over.`);
+      beats.start = storyPick(k, [`You send out ${esc(name(lead.species))}.`, `${esc(name(lead.species))} goes first.`, `It starts with ${esc(name(lead.species))}.`]);
+      if (fight.turn > 0) beats.turn = `The turning point: “${esc(r.log[fight.turn].text)}”`;
+      const end = r.log.at(-1).mons[0];
+      beats.end = `After ${r.turns} turns it's over.${end ? ` ${esc(end[5])} is still standing, with ${end[1]} of its ${end[2]} HP${end[1] <= end[2] / 10 ? ". Only just" : ""}.` : ""}`;
     }
-    chapters.push({ p, k, map, fight, t, text, catches, after, tale });
+    chapters.push({ p, k, map, fight, t, catches, beats });
     before = p.level;
   }
   const talk = (s) => (s ? `<div class="talk-box">${esc(s.split("\n\n")[0])}</div>` : "");
   const pic = (src, text) => `<figure class="shot"><img src="${src}" alt=""><figcaption>${esc(text)}</figcaption></figure>`;
-  const caught = ({ line, shot, place, wild }) => `<p>${line}</p>${shot || wild.length ? `<div class="shots">${shot ? pic(shot, place) : ""}${wild.slice(0, shot ? 1 : 2).map((w) => pic(w.src, w.text)).join("")}</div>` : ""}`;
-  const shots2 = (fight) => (fight.shots[0] ? `<div class="shots">${fight.shots.slice(0, 2).map((s) => pic(s.src, s.text)).join("")}</div>` : "");
-  const shotEnd = (fight) => (fight.shots.length > 2 ? `<figure class="shot one"><img src="${fight.shots.at(-1).src}" alt=""><figcaption>${esc(fight.shots.at(-1).text)}</figcaption></figure>` : "");
   const factBox = ({ p, catches }) => `<aside class="ch-facts"><b>To play it like this</b>
       ${catches.map((x) => `catch ${esc(name(x.species))} ${/^Route|Road|Bridge|Beach|Island/.test(x.place) ? "on" : "in"} ${esc(x.place)} (${esc(x.how.toLowerCase())}), then `).join("")}train your team to level ${p.level}: ${p.mine.map((m) => esc(name(m.species))).join(", ")}.
       In ${GUIDE.sure.toLocaleString()} tries, that wins ${percent(p.win)}.</aside>`;
-  // with a writer: its paragraphs, with the pictures between them where the story gets there
-  const written = ({ p, k, map, fight, t, catches, prose }) => {
-    const n = prose.length, a = Math.max(1, Math.ceil(n / 3)), b = Math.max(a, Math.ceil((2 * n) / 3));
-    const para = (xs) => xs.map((x) => `<p>${esc(x)}</p>`).join("");
-    const caughtPics = catches.map(({ shot, place, wild }) => (shot || wild.length ? `<div class="shots">${shot ? pic(shot, place) : ""}${wild.slice(0, shot ? 1 : 2).map((w) => pic(w.src, w.text)).join("")}</div>` : "")).join("");
+  // A chapter is a row of beats: a picture (or two) beside the words about that moment, sides taking turns.
+  // The words are fixed sentences with some HTML, or the writer's plain text.
+  const chapter = ({ p, k, map, fight, t, catches, beats, written }) => {
+    const words = (x) => (written ? esc(x || "") : x || "");
+    let side = 0;
+    const beat = (text, pics) => {
+      if (!text && !pics.length) return "";
+      if (!pics.length) return `<p class="lone">${words(text)}</p>`;
+      return `<div class="beat${side++ % 2 ? " flip" : ""}"><div class="pics">${pics.map((x) => pic(x.src, x.text)).join("")}</div><div class="words"><p>${words(text)}</p></div></div>`;
+    };
+    const shots = fight.shots, turnShot = fight.turn > 0 ? shots[1] : null;
     return `<section class="story-ch">
     <header class="ch-head"><small>Chapter ${k + 1}</small><h2>${esc(p.battle.title)}</h2><span>${esc(p.place)}</span></header>
-    ${para(prose.slice(0, a))}${caughtPics}${map ? pic(map, p.place) : ""}${talk(t && t.intro)}
-    ${para(prose.slice(a, b))}${shots2(fight)}
-    ${para(prose.slice(b))}${shotEnd(fight)}${talk(t && t.defeat)}
+    ${beat(beats.road, [])}
+    ${catches.map((c, i) => beat(beats.catches[i] || c.line, [c.shot && { src: c.shot, text: c.place }, ...c.wild.slice(0, 1)].filter(Boolean))).join("")}
+    ${beat(beats.trainer, map ? [{ src: map, text: p.place }] : [])}
+    ${talk(t && t.intro)}
+    ${beat(beats.start, shots[0] ? [shots[0]] : [])}
+    ${beat(beats.turn, turnShot ? [turnShot] : [])}
+    ${beat(beats.end, shots.length > 1 ? [shots.at(-1)] : [])}
+    ${talk(t && t.defeat)}
     ${factBox({ p, catches })}
   </section>`;
   };
-  const chapter = (c) => (c.prose ? written(c) : fixed(c));
-  const fixed = ({ p, k, map, fight, t, text, catches, after, tale }) => `<section class="story-ch">
-    <header class="ch-head"><small>Chapter ${k + 1}</small><h2>${esc(p.battle.title)}</h2><span>${esc(p.place)}</span></header>
-    ${text.map((s) => `<p>${s}</p>`).join("")}
-    ${catches.map(caught).join("")}
-    ${map ? pic(map, p.place) : ""}
-    ${after.map((s) => `<p>${s}</p>`).join("")}
-    ${talk(t && t.intro)}
-    ${fight.shots[0] ? `<div class="shots">${fight.shots.slice(0, 2).map((s) => `<figure class="shot"><img src="${s.src}" alt=""><figcaption>${esc(s.text)}</figcaption></figure>`).join("")}</div>` : ""}
-    ${tale.length ? `<p>${tale.join(" ")}</p>` : ""}
-    ${fight.shots.length > 2 ? `<figure class="shot one"><img src="${fight.shots.at(-1).src}" alt=""><figcaption>${esc(fight.shots.at(-1).text)}</figcaption></figure>` : ""}
-    ${talk(t && t.defeat)}
-    <aside class="ch-facts"><b>To play it like this</b> train your team to level ${p.level}: ${p.mine.map((m) => esc(name(m.species))).join(", ")}.
-      In ${GUIDE.sure.toLocaleString()} tries, that wins ${percent(p.win)}.</aside>
-  </section>`;
   // The Hall of Fame: the team that beat the Champion, where each one joined, its moves and what it did.
   const last = pages.at(-1), types = (sp) => [...new Set(sim.data.species[sp].types)].map((t) => typeTag(sim.data.types[t])).join(" ");
   const fame = (await Promise.all(last.mine.map(async (m, i) => {
@@ -332,9 +361,16 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
   if (writer.model) {
     for (const [i, c] of chapters.entries()) {
       progress(`The writer (${writer.model}) is writing chapter ${i + 1} of ${chapters.length}`);
-      const r = await fetch("/api/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facts: all[i] }) })
-        .then((x) => x.json()).catch(() => ({}));
-      if (r.text) c.prose = r.text.split(/\n\s*\n/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const r = await fetch("/api/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facts: all[i] }) })
+          .then((x) => x.json()).catch(() => ({}));
+        const trouble = r.parts ? storyCheck(r.parts, all[i], c.catches.length) : "no answer";
+        if (!trouble) { c.beats = { ...r.parts, catches: r.parts.catches || [] }; c.written = true; break; }
+        c.troubles = [...(c.troubles || []), trouble];
+        if (trouble === "no answer") break;
+        if (trouble === "copies game lines" && !c.soft) c.soft = r.parts; // usable if nothing better comes
+      }
+      if (!c.written && c.soft) { c.beats = { ...c.soft, catches: c.soft.catches || [] }; c.written = true; }
     }
   }
   const facts = JSON.stringify(all).replace(/</g, "\\u003c");
@@ -346,5 +382,5 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
       <p>${pages.length} battles, from the lab to the Champion${wishes.length ? `, with ${list(wishes.map((sp) => esc(name(sp))))} at your side` : ""}.</p></div>
       ${cover ? `<figure class="shot cover-shot"><img src="${cover.map}" alt=""></figure>` : ""}
       <p class="fine">Every battle in this book was played out by the PokéMap simulator, with the trainers thinking the way the game's own AI does. The places, people and battle screens come from your own copy of the game.</p></section>
-    ${chapters.map(chapter).join("")}${hall}<script type="application/json" id="story-facts">${facts}</script></body></html>`;
+    ${chapters.map(chapter).join("")}${hall}<script type="application/json" id="story-facts">${facts}</script><!-- writer: ${esc(JSON.stringify(chapters.map((c) => c.troubles || [])))} --></body></html>`;
 }
