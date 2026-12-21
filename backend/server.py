@@ -13,7 +13,7 @@ import socket
 import sys
 import threading
 import traceback
-from collections import OrderedDict
+from collections import OrderedDict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlparse
@@ -85,6 +85,8 @@ class LRU(OrderedDict):
 
 class LoadedRom:
     """A parsed ROM with its worlds and a tile pyramid cache."""
+
+    _escapes: dict | None = None
 
     def __init__(self, rid: str, path: Path):
         self.id = rid
@@ -212,7 +214,80 @@ class LoadedRom:
                          "secondaryTileset": f"{m.secondary + 0x08000000:#010x}"})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width,
                 "height": w.height, "tile": TILE, "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS,
-                "maps": maps}
+                "maps": maps, "escape": self.escape(w)}
+
+    # ----- the way outside -----
+    def is_outside(self, w) -> bool:
+        """The main map, and other map groups with a town on them (the Sevii Islands, Sootopolis)."""
+        return w is self.worlds[0] or (w.kind == "overworld" and any(p.map.map_type in (1, 2) for p in w.placed))
+
+    def _links(self) -> list[tuple]:
+        """Every warp between two worlds: (from node, x, y, to node, x, y), see _nodes."""
+        out = []
+        for key, (w, px, py) in self.world_of_map.items():
+            m = self.rom.maps[key]
+            for wp in read_warps(self.rom, m):
+                dest = self.world_of_map.get(wp["dest"])
+                if dest is None or dest[0] is w:
+                    continue
+                dm = self.rom.maps[wp["dest"]]
+                there = read_warps(self.rom, dm)
+                tx, ty = ((there[wp["warpId"]]["x"], there[wp["warpId"]]["y"]) if wp["warpId"] < len(there)
+                          else (dm.width // 2, dm.height // 2))
+                out.append((w.id, px + wp["x"], py + wp["y"], dest[0].id, dest[1] + tx, dest[2] + ty))
+        return out
+
+    def escape(self, w) -> dict | None:
+        """Where an Escape Rope brings you from a world: {world, name, x, y}, or None outside.
+        That's the end of the shortest way out through its exits; failing that, the shortest way
+        in from outside, then the town it's named after, then the whole main map (no x and y)."""
+        if self.is_outside(w):
+            return None
+        if self._escapes is None:
+            self._escapes = self._find_escapes()
+        at = next((self._escapes[n] for n in self._nodes(w) if n in self._escapes), None)
+        if at is None:
+            town = next(((o, p) for o in self.worlds if self.is_outside(o)
+                         for p in o.placed if p.map.name == w.placed[0].map.name), None)
+            if town is None:
+                return {"world": self.worlds[0].id, "name": self.worlds[0].name}
+            o, p = town
+            return {"world": o.id, "name": p.map.name, "x": p.x + p.map.width // 2, "y": p.y + p.map.height // 2}
+        node, x, y = at
+        there = self._world_of_node(node)
+        place = next((p.map.name for p in there.placed
+                      if p.x <= x < p.x + p.map.width and p.y <= y < p.y + p.map.height), there.name)
+        return {"world": there.id, "name": place, "x": x, "y": y}
+
+    def _nodes(self, w) -> list:
+        """What the search for a way out steps through: worlds here, single rooms in DS games."""
+        return [w.id]
+
+    def _world_of_node(self, node):
+        return self.world_by_id[node]
+
+    def _outside_nodes(self) -> set:
+        return {w.id for w in self.worlds if self.is_outside(w)}
+
+    def _find_escapes(self) -> dict:
+        links, found = self._links(), {}
+        outside = self._outside_nodes()
+        out_of, into = {}, {}
+        for a, ax, ay, b, bx, by in links:
+            out_of.setdefault(b, []).append((a, (b, bx, by)))  # a's exit arrives in b
+            into.setdefault(a, []).append((b, (a, ax, ay)))    # b is entered from a
+        for step in (out_of, into):
+            # Breadth first from outside, so every world gets its shortest way.
+            queue = deque((node, None) for node in sorted(outside))
+            seen = set(outside)
+            while queue:
+                node, spot = queue.popleft()
+                for nxt, here in step.get(node, []):
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        found.setdefault(nxt, spot or here)
+                        queue.append((nxt, spot or here))
+        return found
 
     # ----- tiles -----
     def _native_tile(self, w: World, tx: int, ty: int) -> np.ndarray | None:
@@ -416,7 +491,38 @@ class DsLoadedRom(LoadedRom):
                          "h": p.map.height, "weatherAreas": {}, "spawns": spawns, "mapType": 0,
                          "weather": 0, "warps": self._warps(w, p)})  # DS weather ids differ from the GBA ones
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
-                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS, "maps": maps}
+                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS, "maps": maps,
+                "escape": self.escape(w)}
+
+    def is_outside(self, w) -> bool:
+        return w is self.worlds[0]
+
+    # Houses and gates in different towns can share one map grid, so the search for a way out
+    # goes by map header: by world it could walk in from one town and out into another.
+    def _nodes(self, w) -> list:
+        first = w.placed[0].map.header  # the room the world is named after, then any other in it
+        mid = self.maps4.headers[first]["matrix"]
+        return [first] + [h for h, hd in enumerate(self.maps4.headers) if hd["matrix"] == mid]
+
+    def _world_of_node(self, node):
+        return self.world_by_id[self.maps4.world_of_header(node)]
+
+    def _outside_nodes(self) -> set:
+        return {h for h in range(len(self.maps4.headers)) if self.maps4.world_of_header(h) == "w0"}
+
+    def _links(self) -> list[tuple]:
+        g, out = self.maps4, []
+        for hid in range(len(g.headers)):
+            a = g.world_of_header(hid)
+            for wp in g.warps(hid) if a else []:
+                b = g.world_of_header(wp["dest"])
+                if b is None or wp["dest"] == hid or a == b == "w0":
+                    continue
+                there, dw = g.warps(wp["dest"]), self.world_by_id[b]
+                tx, ty = ((there[wp["anchor"]]["x"], there[wp["anchor"]]["y"]) if wp["anchor"] < len(there)
+                          else (dw.width // 2, dw.height // 2))
+                out.append((hid, wp["x"], wp["y"], wp["dest"], tx, ty))
+        return out
 
     def _warps(self, w, p) -> list[dict]:
         """Doors, stairs and exits of a placed map, with where each one leads. Warp tiles are
@@ -715,7 +821,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.json({"error": "no image"}, 404)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
         if kind == "items" and len(parts) == 3:
-            return self.json({"maps": lr.items.by_map if lr.items else {}})
+            rope = next((i for i, it in lr.items.items.items() if it["name"] == "Escape Rope"), None) if lr.items else None
+            return self.json({"maps": lr.items.by_map if lr.items else {}, "rope": rope})
         if kind in ("itemball.png", "itemicon") and lr.items:
             name = parts[3] if kind == "itemicon" and len(parts) == 4 else "ball"
             if name not in lr.item_pngs:

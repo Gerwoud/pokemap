@@ -57,10 +57,17 @@ details .sub { padding-left: 14px; }
 #layers label { cursor: pointer; user-select: none; }
 body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #layers .gamedata:not(.ds-too) { display: none; }
 #layers a { color: var(--accent); font-size: 12px; margin-top: 4px; text-decoration: none; }
-#title-chip { top: 12px; left: 56px; padding: 6px 12px; font-weight: 600; }
+#title-chip { top: 12px; left: 56px; padding: 6px 12px; font-weight: 600; display: flex; align-items: center; gap: 10px; }
+#title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#escape { flex: none; display: flex; align-items: center; gap: 4px; margin: -3px -8px -3px 0; padding: 2px 9px 2px 5px; cursor: pointer;
+  font: 600 12px system-ui, sans-serif; color: var(--accent); background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 6px; }
+#escape:hover { background: rgba(255,255,255,.14); }
+#escape[hidden] { display: none; }
+#escape i { width: 24px; height: 24px; margin: -2px 0; image-rendering: pixelated; }
+#escape.drawn i { width: 16px; height: 16px; margin: 2px 2px 2px 3px; border: 3px double #d9b06a; border-radius: 50%; box-sizing: border-box; }
 #cursor-info { bottom: 12px; left: 12px; padding: 5px 10px; font: 12px ui-monospace, Consolas, monospace;
   color: var(--muted); pointer-events: none; }
-#cursor-info:empty, #title-chip:empty { display: none; }
+#cursor-info:empty, #title-chip:has(#title-text:empty) { display: none; }
 #cursor-info b { color: var(--text); font-family: system-ui, sans-serif; }
 #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted);
   text-align: center; padding: 40px; z-index: 1001; background: var(--bg); }
