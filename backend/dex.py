@@ -194,7 +194,7 @@ class Dex:
     def _find_pic_tables(self) -> tuple[int | None, int | None, int | None]:
         """Pokémon front pics {ptr, u16 0x800, u16 species}, palettes {ptr, u16 species, pad} and
         shiny palettes {ptr, u16 species + 500, pad}."""
-        rom, d, words = self.rom, self.rom.data, self.rom._words
+        rom, d, words = self.rom, self.rom.data, self.rom.words
 
         def run_length(o: int, pic: bool, tag: int = 0) -> int:
             n = 0
@@ -207,20 +207,12 @@ class Dex:
                 n += 1
             return n
 
-        pics = pals = shiny = None
-        for i in range(len(words) - 3):
-            if not rom.is_ptr(words[i]):
-                continue
-            if pics is None and words[i + 1] == 0x800 and words[i + 3] == 0x10800 and run_length(i * 4, True) >= 400:
-                pics = i * 4
-            if pals is None and words[i + 1] == 0 and words[i + 3] == 1 and run_length(i * 4, False) >= 400:
-                pals = i * 4
-            if shiny is None and words[i + 1] == SHINY_TAG and words[i + 3] == SHINY_TAG + 1 \
-                    and run_length(i * 4, False, SHINY_TAG) >= 400:
-                shiny = i * 4
-            if pics is not None and pals is not None and shiny is not None:
-                break
-        return pics, pals, shiny
+        def first_table(size0: int, size1: int, pic: bool, tag: int = 0) -> int | None:
+            cand = np.flatnonzero(rom.ptrs[:-3] & (words[1:-2] == size0) & (words[3:] == size1)) * 4
+            return next((o for o in cand.tolist() if run_length(o, pic, tag) >= 400), None)
+
+        return (first_table(0x800, 0x10800, True), first_table(0, 1, False),
+                first_table(SHINY_TAG, SHINY_TAG + 1, False, SHINY_TAG))
 
     # ---------- lookups ----------
     def type_name(self, t: int) -> str:

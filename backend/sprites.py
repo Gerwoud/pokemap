@@ -5,7 +5,7 @@ import struct
 
 import numpy as np
 
-from rom import ROM_BASE, Rom
+from rom import ROM_BASE, Rom, runs
 
 # Standard walking-sprite frame order: 0 south, 1 north, 2 west (east is west mirrored).
 FACING_FRAME = {"down": (0, False), "up": (1, False), "left": (2, False), "right": (2, True)}
@@ -30,6 +30,17 @@ def decode_sprite(raw: bytes, pal: np.ndarray, w: int, h: int) -> np.ndarray:
     return rgba
 
 
+def _pointer_runs(rom: Rom, target_ok) -> tuple[np.ndarray, np.ndarray]:
+    """(starts, lengths), in words, of the runs of pointers to structs that start with the tile
+    tag 0xFFFF and pass target_ok(offset)."""
+    at = rom.pointers_to(b"\xff\xff")
+    targets = rom.words[at].astype(np.int64) - ROM_BASE
+    good = {p for p in np.unique(targets).tolist() if target_ok(p)}
+    ok = np.zeros(len(rom.words), dtype=bool)
+    ok[at] = [p in good for p in targets.tolist()]
+    return runs(ok)
+
+
 class ObjectSprites:
     """gObjectEventGraphicsInfoPointers and the object palette table, found by structure."""
 
@@ -51,15 +62,9 @@ class ObjectSprites:
                 and 0 < size <= 0x2000 and size % 32 == 0)
 
     def _find_gfx_table(self) -> int | None:
-        rom, words, run = self.rom, self.rom._words, 0
-        for i in range(len(words)):
-            if rom.is_ptr(words[i]) and self._info_ok(words[i] - ROM_BASE):
-                run += 1
-                continue
-            if run >= 100:
-                return (i - run) * 4
-            run = 0
-        return None
+        starts, lengths = _pointer_runs(self.rom, self._info_ok)
+        long = starts[lengths >= 100]
+        return int(long[0]) * 4 if len(long) else None
 
     def _find_palettes(self) -> dict[int, int]:
         """Map palette tag -> palette offset, from the {ptr, tag, 0} palette table."""
@@ -74,20 +79,20 @@ class ObjectSprites:
             return None
 
         # Anchor: three consecutive entries with sequential tags.
-        words = rom._words
-        for i in range(0, len(words) - 6):
-            o = i * 4
-            a, b, c = entry(o), entry(o + 8), entry(o + 16)
-            if a and b and c and b[0] == a[0] + 1 and c[0] == b[0] + 1:
-                start = o
-                while entry(start - 8):
-                    start -= 8
-                out = {}
-                while (e := entry(start)):
-                    out.setdefault(e[0], e[1])
-                    start += 8
-                return out
-        return {}
+        w = rom.words
+        ok = rom.ptrs[:-1] & (w[1:] >= PAL_TAG_MIN) & (w[1:] <= PAL_TAG_MAX)
+        first = np.flatnonzero(ok[:-4] & ok[2:-2] & ok[4:])
+        first = first[(w[first + 3] == w[first + 1] + 1) & (w[first + 5] == w[first + 3] + 1)]
+        if not len(first):
+            return {}
+        start = int(first[0]) * 4
+        while entry(start - 8):
+            start -= 8
+        out = {}
+        while (e := entry(start)):
+            out.setdefault(e[0], e[1])
+            start += 8
+        return out
 
     def render(self, gfx_id: int, facing: str = "down") -> np.ndarray | None:
         key = (gfx_id, facing)
@@ -178,16 +183,10 @@ class FieldEffects:
                 and rom.is_ptr(callback) and callback & 1 == 1)
 
     def _find_table(self) -> int | None:
-        rom, words = self.rom, self.rom._words
-        best, run = (0, None), 0
-        for i in range(len(words)):
-            if rom.is_ptr(words[i]) and self._template_ok(words[i] - ROM_BASE):
-                run += 1
-                continue
-            if run > best[0]:
-                best = (run, (i - run) * 4)
-            run = 0
-        return best[1] if best[0] > FLDEFFOBJ_ARROW else None
+        starts, lengths = _pointer_runs(self.rom, self._template_ok)
+        if not len(lengths) or lengths.max() <= FLDEFFOBJ_ARROW:
+            return None
+        return int(starts[lengths.argmax()]) * 4
 
     def arrow_sheet(self) -> np.ndarray | None:
         """The 8 warp-arrow frames side by side (16x16 each): up x2, down x2, left x2, right x2."""

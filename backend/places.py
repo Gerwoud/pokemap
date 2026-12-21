@@ -18,42 +18,42 @@ OUTDOOR_TYPES = {1, 2, 3}  # town, city, route
 
 
 def find_fly_spots(rom: Rom) -> list[dict]:
-    best: list[dict] = []
-    for size in ENTRIES:
-        found = _fly_spots(rom, size)
-        if len(found) > len(best):
-            best = found
-    return best
-
-
-def _fly_spots(rom: Rom, ENTRY: int) -> list[dict]:
-    d = bytes(rom.data)
     keys = {}
     for k, m in rom.maps.items():
         g, n = (int(p) for p in k.split("."))
         keys[(g, n)] = (k, m)
     # Prefilter: an outdoor map's group and number, and another one at the next entry.
     # The position must be inside the map, and the second entry must be a different spot.
-    outdoor = np.zeros((256, 256), dtype=bool)
-    width = np.zeros((256, 256), dtype=np.int32)
-    height = np.zeros((256, 256), dtype=np.int32)
+    # Entries are 2-byte aligned, so group and number are looked up as one u16 (number high).
+    outdoor = np.zeros(65536, dtype=bool)
+    width = np.zeros(65536, dtype=np.int32)
+    height = np.zeros(65536, dtype=np.int32)
     for (g, n), (_k, m) in keys.items():
         if m.map_type in OUTDOOR_TYPES and g < 256 and n < 256:
-            outdoor[g, n] = True
-            width[g, n], height[g, n] = m.width, m.height
-    arr = np.frombuffer(d, dtype=np.uint8)
-    n_ok = len(arr) - ENTRY * 8
-    starts = np.arange(0, n_ok, 2)
-    g0, n0 = arr[starts], arr[starts + 1]
-    x0 = arr[starts + 2].astype(np.int32) | (arr[starts + 3].astype(np.int32) << 8)
-    y0 = arr[starts + 4].astype(np.int32) | (arr[starts + 5].astype(np.int32) << 8)
-    same = np.ones(len(starts), dtype=bool)
-    for k in range(6):
-        same &= arr[starts + k] == arr[starts + ENTRY + k]
-    hit = (outdoor[g0, n0] & (x0 < width[g0, n0]) & (y0 < height[g0, n0])
-           & outdoor[arr[starts + ENTRY], arr[starts + ENTRY + 1]] & ~same)
+            outdoor[g | n << 8] = True
+            width[g | n << 8], height[g | n << 8] = m.width, m.height
+    town = outdoor[np.frombuffer(rom.data, dtype="<u2", count=rom.size // 2)]
     best: list[dict] = []
-    for o in starts[hit].tolist():
+    for size in ENTRIES:
+        found = _fly_spots(rom, size, keys, town, width, height)
+        if len(found) > len(best):
+            best = found
+    return best
+
+
+def _fly_spots(rom: Rom, ENTRY: int, keys: dict, town: np.ndarray, width: np.ndarray, height: np.ndarray) -> list[dict]:
+    d = rom.data
+    arr = np.frombuffer(d, dtype="<u2", count=len(d) // 2)
+    step = ENTRY // 2
+    differs = arr[:-step] != arr[step:]
+    at = np.flatnonzero(town[:-step - 2] & town[step:-2] & (differs[:-2] | differs[1:-1] | differs[2:]))
+    at = at[at * 2 < len(d) - ENTRY * 8]
+    for k in (2, 3, 4):  # at least 5 entries (see the return below)
+        at = at[town[at + step * k]]
+    key = arr[at]
+    hit = (arr[at + 1] < width[key]) & (arr[at + 2] < height[key])
+    best: list[dict] = []
+    for o in (at[hit] * 2).tolist():
         run, seen = [], set()
         while True:
             p = o + ENTRY * len(run)
@@ -97,24 +97,32 @@ def roamer_notes(rom: Rom, species_names: dict[int, str]) -> tuple[dict[int, str
 
 
 def find_roamer_routes(rom: Rom) -> list[str]:
-    best: list[str] = []
-    for width in ROAMER_ROWS:
-        found = _roamer_routes(rom, width)
-        if len(found) > len(best):
-            best = found
-    return best
-
-
-def _roamer_routes(rom: Rom, ROAMER_ROW: int) -> list[str]:
     """Map keys of the routes a roaming legendary moves between (the first column of the
     roamer location table: rows of a route and its neighbours, ending with a row of 0xFF)."""
-    d = bytes(rom.data)
     routes: dict[tuple[int, int], str] = {}
     for k, m in rom.maps.items():
         g, n = (int(p) for p in k.split("."))
         if m.map_type in (3, 6):  # route, or ocean route (RSE)
             routes[(g, n)] = k
-    groups = {g for g, _ in routes}
+    # Per map group: which byte values are routes, and which bytes of the ROM hold one, with a
+    # different one right after it.
+    arr = np.frombuffer(rom.data, dtype=np.uint8)
+    starts = {}
+    for group in {g for g, _ in routes}:
+        route = np.zeros(256, dtype=bool)
+        route[[n for g, n in routes if g == group]] = True
+        is_route = route[arr]
+        starts[group] = route, np.flatnonzero(is_route[:-1] & is_route[1:] & (arr[:-1] != arr[1:]))
+    best: list[str] = []
+    for width in ROAMER_ROWS:
+        found = _roamer_routes(rom, width, routes, starts)
+        if len(found) > len(best):
+            best = found
+    return best
+
+
+def _roamer_routes(rom: Rom, ROAMER_ROW: int, routes: dict[tuple[int, int], str], starts: dict) -> list[str]:
+    d = rom.data
 
     def row_ok(row: bytes, group: int) -> bool:
         vals = [b for b in row if b != 0xFF]
@@ -124,18 +132,16 @@ def _roamer_routes(rom: Rom, ROAMER_ROW: int) -> list[str]:
 
     arr = np.frombuffer(d, dtype=np.uint8)
     best: list[str] = []
-    for group in groups:
-        nums = np.array(sorted(n for g, n in routes if g == group), dtype=np.uint8)
-        is_route = np.isin(arr, nums)
-        ok = is_route | (arr == 0xFF)
-        # Rows start with two routes and hold only routes or padding.
-        window = np.convolve(ok.astype(np.int8), np.ones(ROAMER_ROW, dtype=np.int8), "valid") == ROAMER_ROW
-        # ... and so does the row after it.
-        two = window[:-ROAMER_ROW] & window[ROAMER_ROW:]
-        # A row's first two routes differ, and so do the first routes of two rows.
-        n = len(two)
-        cand = np.flatnonzero(two & is_route[:n] & is_route[1:n + 1] & is_route[ROAMER_ROW:n + ROAMER_ROW]
-                              & (arr[:n] != arr[1:n + 1]) & (arr[:n] != arr[ROAMER_ROW:n + ROAMER_ROW]))
+    for group, (route, cand) in starts.items():
+        # Rows start with two different routes, and the next row with another one.
+        cand = cand[cand <= len(arr) - ROAMER_ROW * 2]
+        after = arr[cand + ROAMER_ROW]
+        cand = cand[route[after] & (after != arr[cand])]
+        # Both rows hold only routes or padding.
+        pad = route.copy()
+        pad[0xFF] = True
+        for k in range(ROAMER_ROW * 2):
+            cand = cand[pad[arr[cand + k]]]
         for o in cand.tolist():
             n = 0
             while row_ok(d[o + ROAMER_ROW * n:o + ROAMER_ROW * (n + 1)], group):
