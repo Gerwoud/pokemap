@@ -4,7 +4,7 @@
 
 /* place names: small wooden-sign chips, a town a bit bigger than a route */
 .map-label { background: none; border: none; }
-.map-label span { display: inline-block; transform: translate(-50%, -50%); white-space: nowrap; padding: 2px 8px; font: 700 var(--text-s)/1.4 var(--font-body);
+.map-label span { display: inline-block; transform: translate(calc(-100% - 6px), 6px); white-space: nowrap; padding: 2px 8px; font: 700 var(--text-s)/1.4 var(--font-body);
   color: var(--ink); background: var(--paper); box-shadow: var(--line); pointer-events: none; }
 .map-label span.fly { color: #fff; background: var(--fly); box-shadow: calc(var(--p) * -1) 0 var(--fly-deep), var(--p) 0 var(--fly-deep), 0 calc(var(--p) * -1) var(--fly-deep), 0 var(--p) var(--fly-deep); }
 .map-label em { font-style: normal; }
