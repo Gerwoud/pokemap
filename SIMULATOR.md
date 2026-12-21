@@ -17,7 +17,9 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
 - **Watch a battle**: one battle played out on the game's own battle screen. Backgrounds, health
   boxes, sprites and the font are read from the ROM like everything else.
 - **What should I catch?** Tries every Pokémon you can get by then in your team and lists the five
-  that help most: where they live, the odds, their moves and your win rate before and after.
+  that help most: where they live, the odds, their moves and your win rate before and after. When nothing wins at your
+  team's level, it says how far to train each one, up to the trainer's own level: a Mankey only
+  beats Brock once it knows Low Kick.
 - **Check the whole game**: the win rate against every main battle, and the level you'd need.
 
 ## How it works
@@ -34,7 +36,7 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
 
 - `frontend/js/sim/catch.js` suggests catches. Species, odds, levels and evolutions come from the ROM,
   but which areas are open at each badge is a small table written by hand, because boats, guards and
-  a sleeping Snorlax aren't walls the map can show. Suggestions are trained to your team's level, evolve
+  a sleeping Snorlax aren't walls the map can show. Suggestions are trained to your team's level (or further, when that isn't enough), evolve
   only by leveling, and know only moves they learn by themselves. In Nuzlocke mode, areas you've
   already used are left out.
 
