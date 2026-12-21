@@ -1,6 +1,6 @@
 "use strict";
 // Runs simulated battles away from the page, so it never freezes.
-importScripts("battle.js");
+importScripts("battle.js", "ai.js");
 let data = null;
 onmessage = (e) => {
   const m = e.data;
