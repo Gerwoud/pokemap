@@ -71,6 +71,15 @@ body.ds-rom #dex-open { margin-left: auto; }
 .sim-table tr[data-foe] { cursor: pointer; }
 .sim-table tr[data-foe]:hover { background: rgba(255, 255, 255, .05); }
 
+.sim-finds { list-style: none; margin: 0; padding: 0; }
+.sim-finds li { display: grid; grid-template-columns: 32px 1fr auto auto; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.sim-finds li:first-child { border-top: 0; }
+.sim-finds img { image-rendering: pixelated; }
+.sim-finds small { color: var(--muted); font-size: 11px; }
+.sim-finds div small.where { display: block; color: var(--text); font-size: 12px; }
+.sim-gain { color: var(--muted); white-space: nowrap; }
+.sim-gain b { font-size: 18px; }
+
 #sim-watch { margin-top: 12px; }
 #sim-watch .sim-buttons { margin-top: 8px; }
 #sim-watch canvas { display: block; width: 100%; max-width: 720px; margin: 0 auto; aspect-ratio: 3 / 2; image-rendering: pixelated; border-radius: 6px; }
@@ -79,5 +88,7 @@ body.ds-rom #dex-open { margin-left: auto; }
 
 @media (max-width: 760px) {
   #sim { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; z-index: 2100; padding: 0 12px 12px; }
+  .sim-finds li { grid-template-columns: 32px 1fr auto; }
+  .sim-finds .sim-buttons { grid-column: 2 / -1; }
   .sim-cols { grid-template-columns: 1fr; gap: 0; }
 }

@@ -16,6 +16,8 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
 - **Warnings**, such as "Nothing you have can hurt Gengar".
 - **Watch a battle**: one battle played out on the game's own battle screen. Backgrounds, health
   boxes, sprites and the font are read from the ROM like everything else.
+- **What should I catch?** Tries every Pokémon you can get by then in your team and lists the five
+  that help most: where they live, the odds, their moves and your win rate before and after.
 - **Check the whole game**: the win rate against every main battle, and the level you'd need.
 
 ## How it works
@@ -29,6 +31,12 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
 - The opponent picks moves by the game's AI flags. You're played by a simple rule: the move that
   hurts most, and a switch out of bad matchups. So the win rate is best for comparing teams, not a
   promise.
+
+- `frontend/js/sim/catch.js` suggests catches. Species, odds, levels and evolutions come from the ROM,
+  but which areas are open at each badge is a small table written by hand, because boats, guards and
+  a sleeping Snorlax aren't walls the map can show. Suggestions are trained to your team's level, evolve
+  only by leveling, and know only moves they learn by themselves. In Nuzlocke mode, areas you've
+  already used are left out.
 
 **Why not Pokémon Showdown's engine?** It's far more tested, and its licence (MIT) would fit. But
 it's made for players against players: it has no in-game trainer AI, badge boosts or trainers using
@@ -45,6 +53,6 @@ random battles ran without errors. Whole battles haven't been compared with the 
 - Double battles: they're played one on one for now, and the page says so.
 - The moves it leaves out; the page names them when a team uses one.
 - Castform's forms.
-- Suggestions limited to what you can catch or teach before a fight.
+- Suggestions for TMs to teach, and for Pokémon that evolve with a stone or by trading.
 - Nuzlocke mode: the chance of losing each Pokémon, using the catches you've recorded.
 - The DS games. They need their Pokédex read first, and Gen 4 and 5 change the battle rules.
