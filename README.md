@@ -43,6 +43,8 @@ their wild Pokémon; the rest of the list below is Gen 3 only for now.
 - **Pokédex checklist**: tick off what you've caught (saved in your browser, per game), filter
   the dex to what you still need, and "Still to catch" outlines every area with a Pokémon you're
   missing.
+- **Easy to start with**: a short hint on your first visit, the main toggles up front and the rest
+  under "More", and "Details for nerds" for coordinates, tilesets, map numbers and encounter rates.
 - **Real building names**: "Pewter City Gym", "Silph Co. 3F" or "Lorelei's house" (Gen 3), worked out
   from the gym flag, nurses, shops, door signs and stairs, and searchable ("gym", "pokemon center").
 - **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
@@ -54,7 +56,7 @@ their wild Pokémon; the rest of the list below is Gen 3 only for now.
   Pokémon still appear with a Repel on, how often, and what share of encounters are left.
 - **Prizes and vending machines**: the Game Corner prize counters list their TMs and items with
   coin prices, the rooftop vending machines show what they sell, and item search finds them.
-- **Poster export**: "Download poster" saves the whole world as one PNG with the map names, Fly
+- **Poster export**: "Poster with names" saves the whole world as one PNG with the map names, Fly
   tags and your pins drawn in, at up to twice the game's size.
 - **Your own pins**: right-click (or long-press) the map to drop a coloured pin with a note.
   Pins stay in your browser per game, and the layers panel exports and imports them as JSON.
@@ -64,7 +66,7 @@ their wild Pokémon; the rest of the list below is Gen 3 only for now.
   Pokédex entry, the heatmap and your layer toggles, so a friend sees exactly what you see.
 - **Species heatmap**: "Show on map" in the Pokédex or search colours every tile where a Pokémon
   can appear by its encounter chance, and outlines the maps it lives on.
-- **Terrain and tile inspector**: the "Terrain" toggle tints walls, water and tall grass and
+- **Terrain and tile inspector**: the "Walls & ledges" toggle tints walls, water and tall grass and
   draws every ledge's jump direction; hovering a tile shows its metatile, behavior, collision
   and elevation. Wild Pokémon also show the items they can be holding.
 - **Fly destinations and shinies**: FLY tags mark where Fly lands in every town, and the Pokédex

@@ -5,6 +5,7 @@ Gives the same JSON as the GBA reader in encounters.py, so the frontend draws th
 the Pokémon on the map the same way.
 """
 from __future__ import annotations
+import re
 import struct
 
 import numpy as np
@@ -22,7 +23,7 @@ PT_OLD_ROD_RATES = [60, 30, 5, 4, 1]
 PT_ROD_RATES = [40, 40, 15, 4, 1]
 
 # Black/White: rates of the tables in a file, in order, with the number of slots
-BW_TABLES = [("land", "Grass / cave", GRASS_RATES), ("dark", "Dark grass", GRASS_RATES), ("shaking", "", GRASS_RATES),
+BW_TABLES = [("land", "Grass", GRASS_RATES), ("dark", "Dark grass", GRASS_RATES), ("shaking", "", GRASS_RATES),
              ("water", "Surfing", SURF_RATES), ("ripple", "Surfing · rippling water", SURF_RATES),
              ("super_rod", "Super Rod", ROD_RATES), ("fish_ripple", "Super Rod · rippling water", ROD_RATES)]
 BW_NOTES = {"dark": "Two wild Pokémon can appear at once here",
@@ -143,17 +144,17 @@ class DsEncounters:
         """Grass tables, one per time of day where they differ."""
         grass = lambda sps: self._merge([(lv, lv, sp) for lv, sp in zip(levels, sps)], GRASS_RATES)
         if morning == day == night:
-            self._add(methods, "land", "Grass / cave", rate, grass(day))
+            self._add(methods, "land", "Grass", rate, grass(day))
         elif morning == day:
-            self._add(methods, "land", "Grass / cave · morning & day", rate, grass(day))
-            self._add(methods, "land", "Grass / cave · night", rate, grass(night))
+            self._add(methods, "land", "Grass · morning & day", rate, grass(day))
+            self._add(methods, "land", "Grass · night", rate, grass(night))
         elif day == night:
-            self._add(methods, "land", "Grass / cave · day & night", rate, grass(day))
-            self._add(methods, "land", "Grass / cave · morning", rate, grass(morning))
+            self._add(methods, "land", "Grass · day & night", rate, grass(day))
+            self._add(methods, "land", "Grass · morning", rate, grass(morning))
         else:
-            self._add(methods, "land", "Grass / cave · day", rate, grass(day))
-            self._add(methods, "land", "Grass / cave · morning", rate, grass(morning))
-            self._add(methods, "land", "Grass / cave · night", rate, grass(night))
+            self._add(methods, "land", "Grass · day", rate, grass(day))
+            self._add(methods, "land", "Grass · morning", rate, grass(morning))
+            self._add(methods, "land", "Grass · night", rate, grass(night))
 
     def _swap(self, methods, rate, levels, base, label, slots, species, note):
         """Species that take over some grass slots (radio, swarm, Poké Radar, a GBA game in
@@ -247,6 +248,8 @@ class DsEncounters:
         methods = []
         for method, label, _rates in BW_TABLES:
             note = BW_NOTES.get(method)
+            if method == "land" and cave:
+                label = "Cave"
             if method == "shaking":
                 label, note = (("Flying shadows", "Only in the shadows that sometimes pass over the bridge; they can also drop a feather")
                                if bridge else
@@ -278,8 +281,24 @@ class DsEncounters:
                 methods = self._load_bw(arc, wid, *at)
             else:
                 methods = self._pt(arc[wid]) if self.profile["layout"] == "pt" else self._hgss(arc[wid])
+                ground = self._ground(*at)
+                for m in methods:
+                    if m["method"] == "land" and m["label"].startswith("Grass"):
+                        m["label"] = m["label"].replace("Grass", ground, 1)
             if methods:
                 self.by_map[key] = {"methods": methods}
+
+    def _ground(self, world, placed) -> str:
+        """What you walk through to meet Pokémon: "Grass", or the floor of a "Cave" or "Inside"."""
+        seen = set()
+        for _cx, _cy, cid in self.maps.map_cells(world, placed):
+            perm = self.maps.perm(cid)
+            seen.update(np.unique(perm[(perm & BLOCKED) == 0] & 0xFF).tolist())
+        # Forests and towers can use the cave floor's behaviour: their names tell them apart.
+        name = placed.map.name
+        if seen & set(TALL_GRASS) or world is self.maps.worlds[0] or re.search(r"Forest|Woods|Safari", name):
+            return "Grass"
+        return "Cave" if CAVE_FLOOR in seen and not re.search(r"Tower|Mansion|Chateau", name) else "Inside"
 
     def to_json(self) -> dict:
         used = sorted({m["species"] for e in self.by_map.values() for meth in e["methods"] for m in meth["mons"]})

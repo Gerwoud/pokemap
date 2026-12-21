@@ -208,6 +208,7 @@ async function openWorld(id, view = {}) {
     state.entrance = { world: from.world.id, name: mapNameAt(from.world, from.x, from.y), x: from.x, y: from.y };
   }
   state.world = w;
+  $("#cursor-info").innerHTML = "";
   state.selected = null;
   $("#details").hidden = true;
 
@@ -654,8 +655,8 @@ function selectMap(key) {
   const typeNames = { 1: "Town", 2: "City", 3: "Route", 4: "Underground", 5: "Underwater", 8: "Indoor", 9: "Secret base" };
   $("#details").innerHTML = `
     <h3>${esc(state.world.maps.length > 1 ? m.name : state.world.name)}</h3>
-    <div class="meta">Map ${m.key} · ${m.w}×${m.h} tiles${m.mapType ? ` · ${typeNames[m.mapType] || "type " + m.mapType}` : ""}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}${m.primaryTileset !== undefined ? `<br>
-      Tilesets ${m.primaryTileset} / ${m.secondaryTileset}` : ""}</div>
+    <div class="meta">${typeNames[m.mapType] || ""}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}<span class="nerd-only"><br>Map ${m.key} · ${m.w}×${m.h} tiles</span>${m.primaryTileset !== undefined ? `<span class="nerd-only"><br>
+      Tilesets ${m.primaryTileset} / ${m.secondaryTileset}</span>` : ""}</div>
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
       `<li><a data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}" data-from-x="${wp.x}" data-from-y="${wp.y}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
     ${typeof nuzlockeHtml === "function" ? nuzlockeHtml(m) : ""}
@@ -732,7 +733,7 @@ function encounterHtml(key) {
     <div class="enc-method">
       <div class="enc-head"><span${meth.note ? ` title="${esc(meth.note)}"` : ""}>${esc(meth.label)}</span>${repel
         ? `<small class="repel-left" title="Share of the usual encounters that still happen with the Repel on">${left ? `${Math.round(left)}% still appear` : "all blocked"}</small>`
-        : `<small title="Base encounter rate">rate ${meth.rate}</small>`}</div>
+        : `<small class="nerd-only" title="Base encounter rate">rate ${meth.rate}</small>`}</div>
       ${meth.mons.map((m, i) => `
         <div class="mon${caught.has(m.species) ? " caught" : ""}${repel && !pass[i] ? " blocked" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
           <img src="${iconUrl(m.species)}" alt="" width="32" height="32">
@@ -783,7 +784,7 @@ function pokemonSearchHtml(q) {
   for (const [sp, name] of species) {
     const places = findSpecies(sp), specials = findSpecials(sp);
     const n = places.length + specials.length;
-    html += `<div class="mon-result"><div class="mon-title" data-dex="${sp}" title="Open in the Pokédex"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${n ? `${n} place${n === 1 ? "" : "s"}` : "not in the wild"}</small>${places.length ? `<button type="button" class="heat-btn" data-heat="${sp}">Show on map</button>` : ""}</div>`;
+    html += `<div class="mon-result"><div class="mon-title" data-dex="${sp}" title="Open in the Pokédex"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${n ? `${n} place${n === 1 ? "" : "s"}` : exclusive.theirs.has(sp) ? `only in ${esc(exclusive.other.game)}` : "not in the wild"}</small>${places.length ? `<button type="button" class="heat-btn" data-heat="${sp}">Show on map</button>` : ""}</div>`;
     for (const s of specials) html += specialRow(s);
     for (const p of places) {
       html += `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`;
@@ -1489,13 +1490,13 @@ function renderList() {
     for (const [base, ws] of [...groups].sort((a, b) => a[0].localeCompare(b[0]))) {
       if (ws.length === 1) {
         const w = ws[0];
-        html += `<div class="item ${w.id === cur ? "active" : ""}" data-world="${esc(w.id)}"><span>${esc(w.name)}</span><small>${w.width}×${w.height}</small></div>`;
+        html += `<div class="item ${w.id === cur ? "active" : ""}" data-world="${esc(w.id)}"><span>${esc(w.name)}</span><small class="nerd-only">${w.width}×${w.height}</small></div>`;
       } else {
         const open = ws.some((w) => w.id === cur) ? "open" : "";
         html += `<details ${open}><summary><div class="item"><span>${esc(base)}</span><small>${ws.length}</small></div></summary><div class="sub">`;
         ws.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
         for (const w of ws) {
-          html += `<div class="item ${w.id === cur ? "active" : ""}" data-world="${esc(w.id)}"><span>${esc(w.name)}</span><small>${w.width}×${w.height}</small></div>`;
+          html += `<div class="item ${w.id === cur ? "active" : ""}" data-world="${esc(w.id)}"><span>${esc(w.name)}</span><small class="nerd-only">${w.width}×${w.height}</small></div>`;
         }
         html += `</div></details>`;
       }
@@ -1530,9 +1531,10 @@ map.on("mousemove", (e) => {
   const px = e.latlng.lng, py = -e.latlng.lat;
   const hit = mapAt(px, py);
   $("#cursor-info").innerHTML = hit
-    ? `<b>${esc(hit.m.name)}</b> &nbsp;x ${hit.lx}, y ${hit.ly} &nbsp;· map ${hit.m.key}${tileInfoLine(hit)}`
-    : `x ${Math.floor(px / MT)}, y ${Math.floor(py / MT)}`;
+    ? `<b>${esc(state.world.maps.length > 1 ? hit.m.name : state.world.name)}</b><span class="nerd-only"> &nbsp;x ${hit.lx}, y ${hit.ly} &nbsp;· map ${hit.m.key}</span>${tileInfoLine(hit)}`
+    : isNerd() ? `x ${Math.floor(px / MT)}, y ${Math.floor(py / MT)}` : "";
 });
+map.on("mouseout", () => { $("#cursor-info").innerHTML = ""; });
 
 // ---------- terrain overlay and tile inspector ----------
 const tileInfos = new Map(); // map key -> Promise | data
@@ -1628,7 +1630,7 @@ $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.ad
 let hashLock = false;
 // #rom/world/zoom/x/y[/map][?dex=25&heat=16&show=sight,terrain&hide=spawns]: enough to send
 // someone exactly what you're looking at.
-const LAYER_OPTS = [...document.querySelectorAll("#layers input[type=checkbox]")].map((el) => ({ el, on: el.defaultChecked }));
+const LAYER_OPTS = [...document.querySelectorAll("#layers input[id^=opt-]")].map((el) => ({ el, on: el.defaultChecked }));
 function writeHash() {
   if (hashLock || !state.rom || !state.world) return;
   const c = map.getCenter();
@@ -1668,7 +1670,67 @@ for (const o of LAYER_OPTS) o.el.addEventListener("change", () => writeHash());
 // On narrow screens the sidebar is a drawer and the layers panel folds away behind a button.
 const narrow = () => window.matchMedia("(max-width: 760px)").matches;
 $("#menu-btn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
-$("#layers-btn").addEventListener("click", () => document.body.classList.toggle("layers-open"));
+$("#layers-btn").addEventListener("click", () => {
+  const open = document.body.classList.toggle("layers-open");
+  if (!narrow()) localStorage.setItem("pokemap-layers", open ? "open" : "closed");
+});
+if (!narrow() && localStorage.getItem("pokemap-layers") !== "closed") document.body.classList.add("layers-open");
+
+// ---------- details for nerds ----------
+const isNerd = () => $("#nerd").checked;
+$("#nerd").checked = localStorage.getItem("pokemap-nerd") === "1";
+document.body.classList.toggle("nerd", isNerd());
+$("#nerd").addEventListener("change", () => {
+  localStorage.setItem("pokemap-nerd", isNerd() ? "1" : "0");
+  document.body.classList.toggle("nerd", isNerd());
+  fillRomSelect();
+});
+function fillRomSelect() {
+  $("#rom-select").innerHTML = state.roms.map((r) => {
+    const game = r.game && r.game !== r.title ? `Pokémon ${r.game}` : r.title;
+    // Two dumps of one game need something to tell them apart.
+    const twin = state.roms.some((o) => o !== r && o.game === r.game);
+    return `<option value="${esc(r.id)}">${esc(game)}${isNerd() || twin ? ` (${esc(r.code)} v1.${r.version})` : ""}</option>`;
+  }).join("");
+  if (state.rom) $("#rom-select").value = state.rom.id;
+}
+
+// ---------- first visit ----------
+function showHint() {
+  if (localStorage.getItem("pokemap-hint")) return;
+  $("#hint span").innerHTML = narrow()
+    ? "<b>Tap</b> a Pokémon, trainer or item to see more, or a <b>door</b> to go inside. Pinch to zoom in."
+    : "<b>Scroll</b> to zoom in. <b>Hover</b> over a Pokémon, trainer or item to see more, and <b>click a door</b> to go inside.";
+  $("#hint").hidden = false;
+}
+$("#hint button").addEventListener("click", () => {
+  $("#hint").hidden = true;
+  localStorage.setItem("pokemap-hint", "seen");
+});
+
+// ---------- don't get lost ----------
+// When a move ends on empty space, glide back to the nearest map.
+let rescuedFrom = null;
+map.on("moveend", () => {
+  const w = state.world;
+  if (!w || hashLock) return;
+  const view = map.getBounds().pad(-0.25); // the middle half
+  const cx = view.getCenter().lng / MT, cy = -view.getCenter().lat / MT;
+  const vw = (view.getEast() - view.getWest()) / MT, vh = (view.getNorth() - view.getSouth()) / MT;
+  let best = null;
+  for (const m of w.maps) {
+    const dx = Math.max(m.x - cx, 0, cx - m.x - m.w), dy = Math.max(m.y - cy, 0, cy - m.y - m.h);
+    if (dx < vw / 2 && dy < vh / 2) { rescuedFrom = null; return; }
+    if (!best || Math.hypot(dx, dy) < best.d) best = { m, d: Math.hypot(dx, dy) };
+  }
+  const at = `${cx.toFixed(1)},${cy.toFixed(1)}`;
+  if (!best || rescuedFrom === at) return; // it didn't help last time
+  rescuedFrom = at;
+  // Far enough in to fill about half the view.
+  const { m } = best, inX = Math.min(m.w / 2, vw / 4), inY = Math.min(m.h / 2, vh / 4);
+  const x = Math.max(m.x + inX, Math.min(cx, m.x + m.w - inX)), y = Math.max(m.y + inY, Math.min(cy, m.y + m.h - inY));
+  setTimeout(() => map.panTo(ll(x * MT, y * MT), { animate: true, duration: 0.4 }), 0);
+});
 map.on("click dragstart", () => { if (narrow()) document.body.classList.remove("sidebar-open", "layers-open"); });
 // A tooltip near the edge would be cut off: put it where it fits. Beside or under the marker if
 // there's room, else as close as it goes.
@@ -1799,12 +1861,13 @@ $("#rom-select").addEventListener("change", (e) => selectRom(e.target.value));
     showEmpty(`No supported ROMs found.<br>Put a FireRed or LeafGreen <code>.gba</code> file in the <code>roms</code> folder and restart the server.${why ? `<br><br><small>${why}</small>` : ""}`);
     return;
   }
-  $("#rom-select").innerHTML = state.roms.map((r) => `<option value="${esc(r.id)}">${esc(r.game && r.game !== r.title ? `Pokémon ${r.game}` : r.title)} (${esc(r.code)} v1.${r.version})</option>`).join("");
+  fillRomSelect();
   const h = readHash();
   applyLayerOpts(h);
   state.heat = h.heat;
   await selectRom(h.rom, h);
   if (h.dex) openDex(h.dex);
+  showHint();
 })();
 
 function showEmpty(html) {
