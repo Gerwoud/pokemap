@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en" data-game="firered" data-time="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PokéMap design: Components</title>
+  <link rel="stylesheet" href="css/all.css">
+  <link rel="stylesheet" href="css/mock.css">
+  <script src="js/local.js"></script>
+  <script src="js/mock.js"></script>
+</head>
+<body class="page">
+  <header><p><a href="index.html">All mockups</a></p><h1>Components</h1><p>Every building block, with its states. Tab through the page to see the focus ring.</p><div class="pickers"><label>Game <select id="p-game"></select></label><label>Time <select id="p-time"><option value="day">Day</option><option value="night">Night</option></select></label><label>Window <select id="p-frame"><option value="">This game</option><option value="plain">Plain</option><option value="classic">Classic</option><option value="berry">Berry</option><option value="sea">Sea</option></select></label></div></header>
+  <main>
+<h2>Pieces</h2><div class="sheet">
+    <div><p class="cap">Buttons: one filled button per screen at most, the rest plain</p><p><button type="button" class="primary">Show on map</button> <button type="button">Add to team</button> <button type="button" disabled>Battle</button></p><p><button type="button" class="quiet">Forget this save</button> <button type="button"><i class="icon" style="--i:var(--i-rope)"></i>Escape Rope</button></p></div>
+    <div><p class="cap">Fields</p><p><label>Search<input type="search" placeholder="Search maps, Pokémon, trainers, items"></label></p><p><label>Badges<select><option>3 badges</option></select></label></p><p><label>Level<input type="number" value="120" aria-invalid="true" aria-describedby="lv-err"></label><b class="bad" id="lv-err">Pick a level from 1 to 100.</b></p></div>
+    <div><p class="cap">Checkboxes</p><div id="layers" class="panel" style="display:block;position:static;margin:6px">
+      <label><input type="checkbox" checked> Wild Pokémon</label>
+      <label><input type="checkbox"> Hidden items</label></div></div>
+    <div><p class="cap">Tabs</p><div class="tabs" role="tablist"><button type="button" role="tab" aria-selected="true">Wild</button><button type="button" role="tab" aria-selected="false">Trainers</button><button type="button" role="tab" aria-selected="false">Exits</button></div><p>Arrow keys move between tabs.</p></div>
+    <div><p class="cap">List with the ▶ cursor: point at a row, or tab to it</p><nav id="world-list" style="margin:6px">
+          <div class="item active" tabindex="0"><span>Kanto</span><small>37 maps</small></div>
+          <div class="item" tabindex="0"><span>Viridian Forest</span></div>
+          <div class="item" tabindex="0"><span>One Island</span><small>3 maps</small></div></nav></div>
+    <div><p class="cap">Encounter table</p><div class="enc"><div class="enc-head"><span>Grass</span><small>60% still appear</small></div>
+          <div class="mon"><img data-art="icon/21.png" alt="" width="32" height="32"><span class="mon-name">Spearow</span><span class="mon-lv">Lv 6–8</span><span class="mon-pct"><i style="width:35%"></i><b>35%</b></span></div>
+          <div class="mon caught"><img data-art="icon/56.png" alt="" width="32" height="32"><span class="mon-name">Mankey</span><span class="mon-lv">Lv 7</span><span class="mon-pct"><i style="width:10%"></i><b>10%</b></span></div>
+          <div class="mon blocked"><img data-art="icon/39.png" alt="" width="32" height="32"><span class="mon-name">Jigglypuff</span><span class="mon-lv">Lv 3–7</span><span class="mon-pct"><i style="width:10%"></i><b>10%</b></span></div></div></div>
+    <div><p class="cap">Type labels</p><span class="type" style="--c:var(--type-normal)">Normal</span> <span class="type light" style="--c:var(--type-fighting)">Fighting</span> <span class="type" style="--c:var(--type-flying)">Flying</span> <span class="type light" style="--c:var(--type-poison)">Poison</span> <span class="type" style="--c:var(--type-ground)">Ground</span> <span class="type" style="--c:var(--type-rock)">Rock</span> <span class="type" style="--c:var(--type-bug)">Bug</span> <span class="type light" style="--c:var(--type-ghost)">Ghost</span> <span class="type" style="--c:var(--type-steel)">Steel</span> <span class="type" style="--c:var(--type-fire)">Fire</span> <span class="type light" style="--c:var(--type-water)">Water</span> <span class="type" style="--c:var(--type-grass)">Grass</span> <span class="type" style="--c:var(--type-electric)">Electric</span> <span class="type" style="--c:var(--type-psychic)">Psychic</span> <span class="type" style="--c:var(--type-ice)">Ice</span> <span class="type light" style="--c:var(--type-dragon)">Dragon</span> <span class="type light" style="--c:var(--type-dark)">Dark</span> <span class="type light" style="--c:var(--type-unknown)">Unknown</span></div>
+    <div><p class="cap">Small facts</p><span class="tag">Double battle</span><span class="tag sight">Sees 5 tiles</span><span class="tag beaten">Beaten</span><span class="tag excl">FireRed only</span></div>
+    <div><p class="cap">HP bars: the number is always there too</p><p style="display:grid;grid-template-columns:1fr 80px;gap:10px;align-items:center;margin:6px 0"><span class="hp" style="--w:100%;--fill:var(--hp-high)">HP<i></i></span><span>33 / 33</span></p><p style="display:grid;grid-template-columns:1fr 80px;gap:10px;align-items:center;margin:6px 0"><span class="hp" style="--w:45%;--fill:var(--hp-mid)">HP<i></i></span><span>14 / 31</span></p><p style="display:grid;grid-template-columns:1fr 80px;gap:10px;align-items:center;margin:6px 0"><span class="hp" style="--w:15%;--fill:var(--hp-low)">HP<i></i></span><span>4 / 27</span></p></div>
+    <div><p class="cap">Caught</p><p style="display:flex;gap:16px;align-items:center"><button type="button" class="catch" aria-label="Not caught"></button> not yet <button type="button" class="catch on" aria-label="Caught"></button> caught</p></div>
+    <div><p class="cap">Win rates</p><p class="sim-gain"><b class="good">86%</b> You'll probably win.</p><p class="sim-gain"><b class="mid">52%</b> It could go either way.</p><p class="sim-gain"><b class="bad">9%</b> You're not ready for this one yet.</p></div>
+    <div><p class="cap">Nuzlocke states</p><p style="display:flex;gap:6px;flex-wrap:wrap"><span class="nuz-tag" style="background:var(--nuz-caught)">Caught</span><span class="nuz-tag" style="background:var(--nuz-fainted)">Fainted</span><span class="nuz-tag" style="background:var(--nuz-missed)">Missed</span><span class="nuz-tag open">Open</span></p></div>
+    <div><p class="cap">Dialog</p><div class="state" role="dialog" aria-label="Forget this save?" style="margin:6px"><b>Forget this save?</b><p>Your ticked Pokédex stays. You can load the file again later.</p><div class="sim-buttons"><button type="button" class="primary">Forget it</button><button type="button">Keep it</button></div></div></div></div><h2>Tables</h2><div class="sim-scroll"><table class="sim-grid"><tr><th></th><th><img data-art="icon/74.png" alt="" width="32" height="32"><small>12</small></th><th><img data-art="icon/95.png" alt="" width="32" height="32"><small>14</small></th></tr>
+      <tr><th><img data-art="icon/4.png" alt="" width="32" height="32"><small>12</small></th><td class="good"><b>▸3</b><i>4</i></td><td class="bad"><b>6</b><i>▸3</i></td></tr>
+      <tr><th><img data-art="icon/16.png" alt="" width="32" height="32"><small>11</small></th><td class="bad"><b>▸9</b><i>3</i></td><td class="bad"><b>10+</b><i>▸2</i></td></tr>
+      <tr><th><img data-art="icon/25.png" alt="" width="32" height="32"><small>10</small></th><td class="bad"><b>▸4</b><i>3</i></td><td class="bad"><b>▸5</b><i>2</i></td></tr></table></div>
+    <p class="sim-key"><b class="good">✓</b> you win it · <b class="bad">✕</b> they do · ▸ moves first</p><h2>Nothing, busy, wrong</h2><div class="sheet">
+    <div><p class="cap">Empty</p><div class="state" style="margin:6px"><b>Nobody here</b><p>No wild Pokémon live in this place.</p></div></div>
+    <div><p class="cap">Loading</p><div class="state" role="status" style="margin:6px"><i class="busy"></i><b>Playing 1,000 battles…</b><p>This takes a few seconds.</p></div></div>
+    <div><p class="cap">Error</p><div class="state" role="alert" style="margin:6px"><b>That save didn't open</b><p>It isn't from FireRed, LeafGreen or Emerald. Try another .sav file.</p><button type="button" class="primary">Pick another file</button></div></div></div><h2>Icons</h2><p class="cap">12 by 12 squares, drawn for this project, shown at 12, 24 or 36 pixels.</p><p style="display:flex;gap:18px;flex-wrap:wrap"><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-menu)"></i>menu</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-close)"></i>close</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-show)"></i>show</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-search)"></i>search</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-dex)"></i>dex</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-team)"></i>team</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-rope)"></i>rope</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-pin)"></i>pin</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-sun)"></i>sun</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-moon)"></i>moon</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-save)"></i>save</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-next)"></i>next</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-check)"></i>check</span><span style="display:grid;justify-items:center;gap:4px;font-size:12px"><i class="icon big" style="--i:var(--i-map)"></i>map</span></p>
+  </main>
+  <script>
+    for (const [k, n] of Object.entries(GAMES)) document.querySelector("#p-game").append(new Option(n, k));
+    for (const k of ["game", "time", "frame"]) {
+      const el = document.querySelector(`#p-${k}`);
+      el.value = root.dataset[k] || "";
+      el.addEventListener("change", () => { root.dataset[k] = el.value; dispatchEvent(new Event("themechange")); });
+    }
+  </script>
+
+</body>
+</html>

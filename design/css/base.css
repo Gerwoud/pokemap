@@ -1,0 +1,162 @@
+/* The page itself: text, buttons, fields, the sidebar and the Show menu.
+   Selectors are the ones of the real site, so this can replace frontend/css/base.css. */
+
+:root { color-scheme: light; }
+[data-time="night"] { color-scheme: dark; }
+* { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+* { font-variant-ligatures: none !important; } /* VT323 joins "ff" into something odd */
+body { display: flex; background: var(--desk); color: var(--ink); font: var(--text-m)/1.4 var(--font-body); }
+body:not(.nerd) .nerd-only { display: none; }
+.muted, small { color: var(--ink-2); font-size: var(--text-s); }
+a { color: var(--link); }
+img { image-rendering: pixelated; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ---------- building blocks ---------- */
+.desk, #sidebar, .dex-top, #details h3 { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
+.window, .panel, #world-list, #details, #title-chip, #heat-chip, .leaflet-tooltip, .leaflet-popup-content-wrapper {
+  background: var(--paper); color: var(--ink); border: 0; border-radius: 0; box-shadow: var(--window); }
+
+/* the ▶ in front of the row you point at */
+.item, .item-row, .mon, .dex-row, .sv-mon, #layers label, #layers summary, .mon-title { position: relative; }
+:is(.item, .item-row, .mon, .dex-row, .sv-mon, #layers label, #layers summary, .mon-title[data-dex])::after {
+  content: ""; position: absolute; left: 4px; top: 50%; width: 12px; height: 12px; margin-top: -6px; background: var(--link);
+  -webkit-mask: var(--i-next) center / contain no-repeat; mask: var(--i-next) center / contain no-repeat; opacity: 0; pointer-events: none; }
+:is(.item, .item-row, .mon, .dex-row, .sv-mon, #layers label, #layers summary, .mon-title[data-dex]):is(:hover, :focus-visible, .active, :has(:focus-visible))::after { opacity: 1; }
+
+button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--row); margin: 2px; padding: 4px 12px;
+  font: 700 var(--text-m)/1.2 var(--font-body); color: var(--ink); background: var(--paper); border: 0; border-radius: 0; box-shadow: var(--line);
+  cursor: pointer; text-decoration: none; }
+button:hover, .button:hover { background: var(--tint); }
+button:active, .button:active { transform: translateY(2px); }
+button:disabled { color: var(--ink-2); background: var(--inset); cursor: not-allowed; }
+button.primary, .heat-btn, [data-sim="watch"], .pin-buttons button[type="submit"] { color: #fff; background: var(--desk);
+  box-shadow: var(--line), inset 0 -4px 0 var(--desk-2); }
+button.primary:hover, .heat-btn:hover, #sim [data-sim="watch"]:hover, .pin-buttons button[type="submit"]:hover { background: var(--deep); }
+button.quiet { background: none; box-shadow: none; color: var(--link); text-decoration: underline; }
+
+select, textarea, input:not([type="checkbox"], [type="radio"], [type="file"]) { width: 100%; min-height: var(--row); padding: 4px 8px; font: inherit; color: var(--ink);
+  background: var(--paper); border: 2px solid var(--edge); border-radius: 0; }
+select:hover, textarea:hover, input:hover { border-color: var(--ink); }
+::placeholder { color: var(--ink-2); opacity: 1; }
+input[type="checkbox"] { appearance: none; flex: none; width: 18px; height: 18px; margin: 0; background: var(--paper); border: 2px solid var(--edge); cursor: pointer; }
+input[type="checkbox"]:checked { border-color: var(--link); background: var(--link); }
+input[type="checkbox"]:checked::before { content: ""; display: block; width: 12px; height: 12px; margin: 1px; background: var(--paper);
+  -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }
+
+.tabs { display: flex; gap: 6px; border-bottom: 4px solid var(--desk); }
+.tabs button { flex: 1; margin: 2px 0 0; }
+.tabs button[aria-selected="true"] { color: #fff; background: var(--desk); }
+[aria-invalid="true"] { border-color: var(--bad) !important; }
+
+/* heads of a group of rows, the same everywhere */
+.enc-head, .dex-sec, #world-list h2, #layers h4 { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 4px; padding: 4px 8px;
+  font: 700 var(--text-m)/1.3 var(--font-body); color: var(--ink); background: var(--tint); border-left: 4px solid var(--desk); }
+[data-time="night"] :is(.enc-head, .dex-sec, #world-list h2, #layers h4) { border-color: var(--link); }
+:is(.enc-head, .dex-sec) small { font-weight: 400; text-align: right; }
+
+/* ---------- sidebar: windows lying on the game's colour ---------- */
+#sidebar { width: 320px; flex: none; display: flex; flex-direction: column; min-height: 0; padding: 0 14px 14px; border-right: 4px solid var(--deep); }
+#sidebar header { padding: 10px 0 8px; margin: 0 -8px; }
+#sidebar h1 { display: flex; align-items: center; margin: 0 0 8px; font: 400 var(--game-l)/1 var(--font-game); letter-spacing: 0; text-shadow: 2px 2px 0 var(--deep); }
+#sidebar h1::before { content: none; }
+#sidebar h1 button { margin-left: 8px; text-shadow: none; padding: 4px 10px; }
+#sidebar h1 #sim-open { margin-left: auto; }
+#sidebar :focus-visible { outline-color: #fff; }
+#sidebar :is(#world-list, #details, #save-card) :focus-visible { outline-color: var(--focus); outline-offset: -3px; }
+#rom-select { border-color: var(--deep); }
+#search { flex: none; margin: 0 -8px 14px; width: calc(100% + 16px); border-color: var(--deep);
+  background: var(--paper); }
+#world-list { flex: 1; overflow-y: auto; min-height: 96px; padding: 4px 0; }
+#world-list h2 { margin: 8px 0 2px; }
+#world-list h2:first-child { margin-top: -4px; }
+.item { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: var(--row); padding: 4px 10px 4px 22px; cursor: pointer; }
+.item > span:first-of-type { margin-right: auto; }
+.item small { white-space: nowrap; }
+.item:hover { background: var(--inset); }
+.item.active { background: var(--tint); font-weight: 700; }
+.item.active small { font-weight: 400; }
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary .item::before { content: "+"; margin-left: -14px; width: 14px; font-weight: 700; color: var(--link); }
+details[open] > summary .item::before { content: "−"; }
+details > summary .item::after { display: none; }
+details .sub { padding-left: 14px; }
+
+/* the place you picked: its name on a sign, then what's there */
+#details { flex: none; max-height: 62%; overflow-y: auto; margin-top: 18px; padding: 0 8px 12px; border: 0; }
+#details h3 { position: sticky; top: 0; z-index: 2; margin: 0 -8px; padding: 6px 10px 8px; font: 400 var(--game-m)/1 var(--font-game); text-shadow: 2px 2px 0 var(--deep); }
+#details .meta { margin: 6px 4px; color: var(--ink-2); font-size: var(--text-s); }
+#details ul { margin: 0; padding: 0; list-style: none; }
+#details li { padding: 0; }
+#details li a { display: flex; align-items: center; min-height: 28px; padding: 2px 6px; color: var(--link); cursor: pointer; }
+#details li a:hover { background: var(--tint); }
+
+/* ---------- on top of the map ---------- */
+#map-wrap { flex: 1; position: relative; min-width: 0; }
+#map { position: absolute; inset: 0; }
+.leaflet-container { font: inherit; background: var(--sea); }
+.leaflet-container.indoors { background: var(--cave); }
+.leaflet-tile { image-rendering: pixelated; }
+.tile-overlap .map-tiles .leaflet-tile { width: 257px !important; height: 257px !important; }
+.leaflet-bar { border: 0 !important; box-shadow: none !important; margin: 18px 0 0 18px !important; }
+.leaflet-bar a { width: 34px !important; height: 34px !important; margin-bottom: 6px; font: 700 20px/32px var(--font-body) !important; color: var(--ink) !important; background: var(--paper) !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: var(--line); }
+.leaflet-bar a:hover { background: var(--tint) !important; }
+.leaflet-control-attribution { background: var(--paper) !important; color: var(--ink-2) !important; }
+
+/* the sign that slides in when you walk into a place */
+#title-chip { position: absolute; z-index: 1000; top: 18px; left: 76px; display: flex; align-items: center; gap: 12px; padding: 4px 14px 6px; min-height: 34px;
+  font: 400 var(--game-m)/1 var(--font-game); }
+#title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#title-chip:has(#title-text:empty), #cursor-info:empty { display: none; }
+@media (prefers-reduced-motion: no-preference) { #title-chip { animation: sign-in .3s steps(6); } @keyframes sign-in { from { transform: translateY(-80px); } } }
+#escape { flex: none; margin: 0 -6px 0 0; }
+#escape[hidden] { display: none; }
+#escape i { width: 24px; height: 24px; margin: -4px 0; }
+#escape.drawn i { background: currentColor; -webkit-mask: var(--i-rope) center / contain no-repeat; mask: var(--i-rope) center / contain no-repeat; }
+
+/* Show: a Start menu, top right like in the games */
+#layers-btn { position: absolute; z-index: 1000; top: 16px; right: 16px; font-size: 0; }
+#layers-btn::before, #menu-btn::before { content: ""; width: 12px; height: 12px; background: currentColor;
+  -webkit-mask: var(--i-show) center / contain no-repeat; mask: var(--i-show) center / contain no-repeat; }
+#layers-btn span { font-size: var(--text-m); }
+body.layers-open #layers-btn { background: var(--tint); }
+.panel { position: absolute; z-index: 1000; }
+#layers { display: none; top: 66px; right: 20px; width: 224px; max-height: calc(100% - 90px); overflow-y: auto; padding: 6px 0; }
+body.layers-open #layers { display: flex; flex-direction: column; }
+#layers label:not(.save-load) { display: flex; align-items: center; gap: 8px; min-height: var(--row); padding: 2px 10px 2px 22px; cursor: pointer; user-select: none; }
+#layers :is(label, summary, a):hover { background: var(--tint); }
+#layers a, #layers .save-load { display: flex; align-items: center; min-height: var(--row); padding: 2px 10px 2px 22px; color: var(--link); text-decoration: underline; cursor: pointer; }
+#layers-more { border-top: 2px solid var(--rule); margin-top: 6px; padding-top: 4px; }
+#layers-more summary { display: flex; align-items: center; min-height: var(--row); padding: 2px 10px 2px 22px; }
+#layers-more summary::before { content: "+"; width: 14px; margin-left: -14px; font-weight: 700; color: var(--link); }
+#layers-more[open] summary::before { content: "−"; }
+#layers-more summary::after { display: none; }
+#layers .pins-io { display: flex; align-items: center; color: var(--ink-2); }
+#layers .pins-io a { padding-right: 4px; }
+#layers .pins-io .save-load { padding-left: 4px; }
+body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #layers .gamedata:not(.ds-too), body.no-people #layers .has-people { display: none; }
+
+/* first visit: the speech box, bottom centre, where the games talk to you */
+#hint { position: absolute; z-index: 1001; bottom: 28px; left: 50%; transform: translateX(-50%); width: min(620px, calc(100% - 40px)); display: flex; align-items: center; gap: 12px; }
+#hint button { flex: none; margin: -8px -8px -8px auto; font-size: 20px; background: none; box-shadow: none; color: inherit; }
+#hint, .talk-box { --say: #55555e; --say-shade: #d0d0c8; color: var(--say); background: linear-gradient(#cfe6f4, #cfe6f4) left 3px center / 4px 56% no-repeat, linear-gradient(#cfe6f4, #cfe6f4) right 3px center / 4px 56% no-repeat, #f8f8f8;
+  border: 5px solid #b8dcf0; border-radius: 12px; box-shadow: 0 0 0 2px #4d7ba3; padding: 9px 18px 10px;
+  font: 400 24px/1.1 var(--font-game); letter-spacing: 1px; text-shadow: 1px 1px 0 var(--say-shade), 2px 1px 0 var(--say-shade), 1px 2px 0 var(--say-shade); }
+[data-time="night"] :is(#hint, .talk-box) { --say: #f8f8f8; --say-shade: #1d2f42; background: #2b4c66; border-color: #8cb4cc; box-shadow: 0 0 0 2px #16293a; }
+
+#cursor-info { position: absolute; z-index: 1000; bottom: 14px; left: 14px; padding: 4px 10px; font-size: var(--text-s); font-variant-numeric: tabular-nums; color: var(--ink-2); background: var(--paper); box-shadow: var(--line); pointer-events: none; }
+#cursor-info b { color: var(--ink); }
+
+/* nothing to show, busy, or something went wrong */
+#empty { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; font-size: var(--text-l); }
+#empty { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
+.state { display: grid; justify-items: center; gap: 8px; max-width: 420px; padding: 20px 24px; background: var(--paper); color: var(--ink); box-shadow: var(--window); }
+.state b { font: 400 var(--game-m)/1.1 var(--font-game); }
+.state p { margin: 0; color: var(--ink-2); }
+.busy { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); background: linear-gradient(var(--desk) 0 44%, var(--ink) 44% 56%, var(--paper) 56%); }
+@media (prefers-reduced-motion: no-preference) { .busy { animation: rock 1s steps(6) infinite; } @keyframes rock { 0%, 60%, 100% { transform: none; } 15% { transform: rotate(-24deg); } 40% { transform: rotate(24deg); } } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

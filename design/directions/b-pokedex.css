@@ -1,0 +1,41 @@
+/* Direction B, "Pokédex": red plastic around pale green screens. For comparing only. */
+:root { --case: #c23b34; --case-dark: #7c1c1a; --case-light: #dd6a5f; --lcd: #dbe8c9; --lcd-2: #c8d8b2; --lcd-ink: #1f3420; --lcd-ink-2: #41573f; --metal: #30343c;
+  --paper: var(--lcd); --inset: var(--lcd-2); --rule: #aec099; --ink: var(--lcd-ink); --ink-2: var(--lcd-ink-2); --tint: #c4d8a8; --link: #1f4d2b; --desk: #1f4d2b; --edge: #56704f; --art: #c8d8b2; }
+body { flex-direction: column; background: var(--case); }
+.lid { display: flex; align-items: center; gap: 10px; padding: 10px 18px; color: #fff; background: linear-gradient(var(--case-light), var(--case) 30%); border-bottom: 4px solid var(--case-dark); }
+.lens { width: 48px; height: 48px; border-radius: 50%; border: 5px solid #f4f4f4; background: radial-gradient(circle at 35% 30%, #d5f3ff 0 14%, #46b3e6 32%, #1a5f96); box-shadow: 0 0 0 2px var(--case-dark); }
+.led { width: 12px; height: 12px; align-self: flex-start; border-radius: 50%; background: #ff6a5c; box-shadow: 0 0 0 2px var(--case-dark); }
+.led.two { background: #ffd84a; } .led.three { background: #58d080; }
+.lid h1 { margin: 0 auto 0 12px; font: 400 32px/1 var(--font-game); text-shadow: 2px 2px 0 var(--case-dark); }
+.lid nav { display: flex; gap: 8px; }
+.lid button, .zoom button { border-radius: 8px; box-shadow: 0 3px 0 #14161a; background: var(--metal); color: #fff; margin: 0; }
+.lid button.on { background: #f4f4f4; color: #14161a; }
+.halves { flex: 1; display: flex; min-height: 0; }
+.half { width: 340px; flex: none; display: flex; flex-direction: column; gap: 12px; padding: 14px; border-right: 6px solid var(--case-dark); }
+.field { display: grid; gap: 4px; color: #fff; font-weight: 700; }
+.field :is(select, input) { border-radius: 6px; border-color: var(--case-dark); }
+.lcd { overflow-y: auto; padding: 8px; color: var(--lcd-ink); background: repeating-linear-gradient(var(--lcd) 0 3px, #d6e4c3 3px 4px); border: 8px solid var(--metal); border-radius: 12px 12px 12px 28px; }
+.areas { flex: 1; min-height: 110px; }
+.areas h2, .enc-head { display: flex; justify-content: space-between; margin: 6px 0; padding: 0 4px; font: 700 14px/1.6 var(--font-body); color: var(--lcd-ink); background: none; border: 0; border-bottom: 2px solid var(--lcd-ink); }
+.entry { flex: none; height: 56%; }
+.entry h3 { margin: 0; font: 400 32px/1 var(--font-game); }
+.kind { margin: 0 0 4px; font-size: 12px; }
+.item.active { background: var(--lcd-ink); color: var(--lcd); }
+.item.active small { color: var(--lcd); }
+.item.active::after { background: var(--lcd); }
+.bezel { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 14px; padding: 14px 14px 0; background: var(--metal); border-radius: 14px 14px 14px 44px; box-shadow: 0 0 0 4px var(--case-dark); }
+.glass { flex: 1; position: relative; overflow: hidden; background: #101318; border-radius: 4px; }
+.chin { display: flex; align-items: center; gap: 6px; height: 40px; padding-left: 28px; color: #dfe3ea; font-size: 12px; }
+.chin span { margin-right: auto; } .chin i { width: 34px; height: 4px; border-radius: 2px; background: #14161a; }
+.zoom { position: absolute; left: 14px; top: 14px; display: grid; gap: 8px; z-index: 4; }
+.zoom button { width: 38px; min-height: 38px; font-size: 20px; }
+.where { position: absolute; left: 66px; top: 14px; z-index: 4; padding: 4px 14px; font: 400 24px/30px var(--font-game); color: var(--lcd-ink); background: var(--lcd); border: 4px solid var(--metal); border-radius: 8px; }
+.toggles { position: absolute; right: 14px; top: 14px; z-index: 4; width: 196px; padding: 6px 10px; color: #fff; background: var(--metal); border-radius: 10px; }
+.toggles input { border-color: #fff; }
+.toggles label { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.leaflet-tooltip { background: repeating-linear-gradient(var(--lcd) 0 3px, #d6e4c3 3px 4px); border: 8px solid var(--metal) !important; border-radius: 12px 12px 12px 26px; box-shadow: 0 0 0 3px var(--case); }
+.map-label span { background: var(--lcd); }
+@media (max-width: 760px) {
+  .lid { padding: 8px 10px; gap: 6px; } .lens { width: 34px; height: 34px; border-width: 4px; } .led { display: none; } .lid h1 { font-size: 24px; margin-left: 4px; } .lid button { padding: 4px 8px; font-size: 12px; } .lid nav { gap: 4px; }
+  .half, .toggles { display: none; } .bezel { margin: 8px; padding: 8px 8px 0; }
+}

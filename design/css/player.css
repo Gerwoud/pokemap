@@ -1,0 +1,79 @@
+/* Your save, Nuzlocke run and pins. */
+
+/* ---------- your save: a trainer card ---------- */
+.save-load { color: var(--link); cursor: pointer; text-decoration: underline; }
+#save-card { flex: none; margin: 0 0 18px; padding: 0 10px 8px; color: var(--ink); background: var(--paper); box-shadow: var(--window); }
+.save-head { display: flex; align-items: baseline; justify-content: space-between; margin: 0 -10px; padding: 4px 10px 5px; background: var(--tint); }
+.save-head b { font: 400 var(--game-m)/1 var(--font-game); }
+.save-facts { display: flex; flex-wrap: wrap; gap: 0 12px; margin: 6px 0; font-size: var(--text-m); }
+.save-actions { display: flex; gap: 4px; }
+.save-actions button { flex: 1 1 auto; padding: 4px 6px; font-size: var(--text-s); }
+.save-actions [data-save="forget"] { flex: 0 1 auto; }
+.save-note { margin: 0 0 6px; color: var(--good); font-size: var(--text-s); }
+.save-party { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0 8px; }
+.party-mon { display: flex; flex-direction: column; align-items: center; padding-bottom: 2px; cursor: pointer; background: var(--inset); }
+.party-mon:hover { background: var(--tint); }
+.party-mon img { margin: -4px 0; }
+.party-mon small { color: var(--ink); font-weight: 700; line-height: 1.2; }
+.party-mon.fainted, .sv-mon.fainted { background: var(--bad-bg); }
+:is(.party-mon, .sv-mon).fainted img { filter: grayscale(1); opacity: .6; }
+
+/* what you've already done, on the map */
+.item-ball.taken { opacity: .35; filter: grayscale(1); }
+.npc.beaten > img { filter: grayscale(.8); opacity: .7; }
+.npc.gone :is(.walker, .ev-bubble), .npc.gone > img { opacity: .28; filter: grayscale(1); }
+.player-pin .pin { position: absolute; left: 0; bottom: 0; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; }
+.player-pin .pin span { padding: 2px 8px; font: 700 var(--text-s)/1.4 var(--font-body); color: #fff; background: var(--desk); box-shadow: var(--line); white-space: nowrap; }
+.player-pin .pin::after { content: ""; border: 8px solid transparent; border-top-color: var(--deep); margin-top: 2px; }
+
+/* party, boxes and bag */
+.sv-mon { display: grid; grid-template-columns: 32px 1fr 104px; align-items: center; gap: 8px; min-height: 44px; padding: 2px 6px 2px 20px; border-top: 1px solid var(--rule); cursor: pointer; }
+.sv-mon > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
+.shiny { font-style: normal; color: var(--mid); }
+.sv-hp { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; background: linear-gradient(var(--hp-track), var(--hp-track)) top / 100% 10px no-repeat; }
+.sv-hp i { align-self: flex-start; height: 10px; background: var(--hp-high); border: solid var(--hp-track); border-width: 2px 0; }
+.sv-hp small { color: var(--ink); font-variant-numeric: tabular-nums; }
+.sv-box, .sv-pocket { margin: 6px 0 12px; }
+.sv-box-head { margin-bottom: 4px; font-weight: 700; }
+.sv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.sv-slot { height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--inset); }
+.sv-slot[data-dex] { cursor: pointer; }
+.sv-slot[data-dex]:hover { background: var(--tint); }
+.sv-slot img { margin: -6px 0 -4px; }
+.sv-slot small { line-height: 1.1; color: var(--ink); }
+.sv-slot.shiny { box-shadow: inset 0 0 0 2px var(--type-electric); }
+.sv-pocket { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+.sv-pocket .sv-box-head { grid-column: 1 / -1; }
+.sv-item { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+.sv-item small { margin-left: auto; }
+
+/* ---------- Nuzlocke: every state has its own word and its own line on the map ---------- */
+.nuz { margin: 10px 0; padding: 8px; background: var(--inset); }
+.nuz-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.nuz-tag { padding: 1px 8px; font: 700 var(--text-s)/1.5 var(--font-body); color: #fff; }
+.nuz-tag.open { color: var(--t-dark); background: var(--nuz-open); }
+.nuz-row { display: flex; align-items: center; gap: 4px; margin-bottom: 6px; }
+.nuz-row img { margin: -6px 0; }
+.nuz-row select { flex: 1; }
+.nuz-row button { flex: 1; padding: 4px; font-size: var(--text-s); }
+.nuz-row button.on { color: #fff; background: var(--c); }
+.nuz-row button.clear { flex: none; width: 32px; }
+.nuz-summary { display: flex; flex-wrap: wrap; gap: 0 12px; font-size: var(--text-s); color: var(--ink); }
+.nuz-badge div { box-shadow: 0 0 0 3px var(--c, var(--deep)), 0 0 0 5px var(--t-dark); }
+
+/* ---------- your own pins ---------- */
+.pin-mark div { width: 24px; height: 24px; background: var(--c); -webkit-mask: var(--i-pin) center / contain no-repeat; mask: var(--i-pin) center / contain no-repeat; }
+.pin-mark { filter: drop-shadow(2px 0 var(--t-dark)) drop-shadow(-2px 0 var(--t-dark)) drop-shadow(0 2px var(--t-dark)) drop-shadow(0 -2px var(--t-dark)); }
+.pin-note { max-width: 240px; white-space: pre-wrap; }
+.leaflet-popup-content { margin: 12px; }
+.pin-popup .leaflet-popup-tip { display: none; }
+.pin-form { display: flex; flex-direction: column; gap: 10px; min-width: 230px; }
+.pin-where { color: var(--ink-2); font-size: var(--text-s); }
+.pin-form textarea { resize: vertical; }
+.pin-colors { display: flex; gap: 8px; }
+.pin-colors input { position: absolute; opacity: 0; }
+.pin-colors span { display: block; width: 28px; height: 28px; background: var(--c); border: 2px solid var(--paper); box-shadow: 0 0 0 2px var(--edge); cursor: pointer; }
+.pin-colors input:checked + span { box-shadow: 0 0 0 3px var(--ink); }
+.pin-colors input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 4px; }
+.pin-buttons { display: flex; gap: 8px; }
+.pin-buttons button { flex: 1; }

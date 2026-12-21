@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" data-game="firered" data-time="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PokéMap: Field menu</title>
+  <link rel="stylesheet" href="../css/all.css">
+  <link rel="stylesheet" href="../css/mock.css">
+  <script src="../js/local.js"></script>
+  <script src="../js/mock.js"></script>
+</head>
+<!-- The recommended direction as a clickable prototype, with the ids and classes of frontend/index.html.
+     Address: ?scene=main&game=firered&time=day&frame=&bare=1 -->
+<body>
+  <aside id="sidebar">
+    <header>
+      <h1>PokéMap <button id="sim-open" type="button" data-go="sim">My team</button><button id="dex-open" type="button" data-go="dexlist">Pokédex</button></h1>
+      <select id="rom-select" aria-label="Game"></select>
+    </header>
+    <section id="save-card" data-in="save nuzlocke"><div class="save-head"><b>Red</b><small>3:42 played</small></div><div class="save-facts"><span>1 badge</span><span>8 caught</span><span>₽2,140</span><span>at Route 3</span></div>
+      <div class="save-party"><span class="party-mon" title="Ember"><img data-art="icon/4.png" alt="" width="32" height="32"><small>12</small></span><span class="party-mon" title="Kite"><img data-art="icon/16.png" alt="" width="32" height="32"><small>11</small></span><span class="party-mon" title="Pikachu"><img data-art="icon/25.png" alt="" width="32" height="32"><small>10</small></span><span class="party-mon fainted" title="Spike"><img data-art="icon/32.png" alt="" width="32" height="32"><small>9</small></span></div>
+      <div class="save-actions"><button type="button">Where am I?</button><button type="button" data-go="save">Boxes &amp; bag</button><button type="button" data-save="forget">Forget</button></div></section>
+    <input id="search" type="search" placeholder="Search maps, Pokémon, trainers, items" autocomplete="off">
+    <nav id="world-list" data-out="loading error">
+      <div data-in="*">
+        <h2>Outdoor areas</h2>
+          <div class="item active" tabindex="0"><span>Kanto</span><small>37 maps</small></div>
+          <div class="item" tabindex="0"><span>Viridian Forest</span></div>
+          <div class="item" tabindex="0"><span>Safari Zone center area</span></div>
+          <div class="item" tabindex="0"><span>Safari Zone area 1</span></div>
+          <div class="item" tabindex="0"><span>Safari Zone area 2</span></div>
+          <div class="item" tabindex="0"><span>Safari Zone area 3</span></div>
+          <div class="item" tabindex="0"><span>Mt. Ember</span></div>
+          <div class="item" tabindex="0"><span>Berry Forest</span></div>
+          <div class="item" tabindex="0"><span>Pattern Bush</span></div>
+          <div class="item" tabindex="0"><span>One Island</span><small>3 maps</small></div>
+          <div class="item" tabindex="0"><span>Two Island</span><small>2 maps</small></div>
+          <div class="item" tabindex="0"><span>Three Island</span><small>3 maps</small></div>
+        <h2>Interiors</h2><details open><summary>
+          <div class="item" tabindex="0"><span>Mt. Moon</span><small>3 floors</small></div></summary><div class="sub">
+          <div class="item" tabindex="0"><span>Mt. Moon 1F</span></div>
+          <div class="item" tabindex="0"><span>Mt. Moon B1F</span></div>
+          <div class="item" tabindex="0"><span>Mt. Moon B2F</span></div></div></details>
+          <div class="item" tabindex="0"><span>Rock Tunnel</span><small>2 floors</small></div>
+          <div class="item" tabindex="0"><span>Silph Co.</span><small>11 floors</small></div>
+      </div>
+      <div data-in="search"><h2>Pokémon</h2>
+        <div class="mon-result"><div class="mon-title" data-dex="56" data-go="dex"><img data-art="icon/56.png" alt="" width="32" height="32"><b>Mankey</b><small>4 places</small><button type="button" class="heat-btn" data-go="heat">Show on map</button></div>
+          <div class="item place" tabindex="0"><span>Route 22</span><small>Grass · 45% · Lv 2–5</small></div>
+          <div class="item place" tabindex="0"><span>Route 23</span><small>Grass · 30% · Lv 32–34</small></div>
+          <div class="item place" tabindex="0"><span>Rock Tunnel</span><small>Cave · 15% · Lv 16–17</small></div>
+          <div class="item place" tabindex="0"><span>Route 3</span><small>Grass · 10% · Lv 7</small></div></div>
+        <h2>Trainers with Mankey</h2>
+          <div class="item-row trainer-row"><img data-art="npc/18/down.png" alt="" class="npc-mini"><span>Youngster, Route 4</span><small>2× · Lv 14</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/20/down.png" alt="" class="npc-mini"><span>Bug Catcher, Route 6</span><small>3× · Lv 16</small><button type="button" class="battle-btn">Battle</button></div>
+        <h2>Items</h2><div class="item-row"><img data-art="itemicon/4.png" alt="" width="24" height="24"><span>Poké Ball</span><small class="price">₽200</small></div></div>
+    </nav>
+    <section id="details" data-out="search loading error">
+      <h3>Route 3</h3>
+      <div class="meta">Route · Sunny</div>
+      <div class="nuz" data-in="nuzlocke"><div class="nuz-head"><b>Nuzlocke · Route 3</b><span class="nuz-tag" style=background:var(--nuz-caught)>Caught</span></div>
+        <div class="nuz-row"><img data-art="icon/21.png" alt="" width="32" height="32"><select aria-label="First encounter"><option>Spearow</option></select></div>
+        <div class="nuz-row"><button type="button" class="on" style="--c:var(--nuz-caught)">Caught</button><button type="button">Fainted</button><button type="button">Missed</button><button type="button" class="clear" aria-label="Forget this area">×</button></div>
+        <div class="nuz-summary"><span><b>5</b> caught</span><span><b>1</b> fainted</span><span><b>1</b> missed</span><span><b>58</b> open</span></div></div>
+      <div class="enc"><div class="repel"><label>Repel, lead at Lv <input type="number" placeholder="off" min="1" max="100"></label></div>
+        <div class="enc-method"><div class="enc-head"><span>Grass</span></div>
+          <div class="mon"><img data-art="icon/21.png" alt="" width="32" height="32"><span class="mon-name">Spearow</span><span class="mon-lv">Lv 6–8</span><span class="mon-pct"><i style="width:35%"></i><b>35%</b></span></div>
+          <div class="mon"><img data-art="icon/16.png" alt="" width="32" height="32"><span class="mon-name">Pidgey</span><span class="mon-lv">Lv 6–7</span><span class="mon-pct"><i style="width:30%"></i><b>30%</b></span></div>
+          <div class="mon"><img data-art="icon/32.png" alt="" width="32" height="32"><span class="mon-name">Nidoran♂</span><span class="mon-lv">Lv 6–7</span><span class="mon-pct"><i style="width:14%"></i><b>14%</b></span></div>
+          <div class="mon"><img data-art="icon/39.png" alt="" width="32" height="32"><span class="mon-name">Jigglypuff<small class="held">Holds Oran Berry (50%)</small></span><span class="mon-lv">Lv 3–7</span><span class="mon-pct"><i style="width:10%"></i><b>10%</b></span></div>
+          <div class="mon caught"><img data-art="icon/56.png" alt="" width="32" height="32"><span class="mon-name">Mankey</span><span class="mon-lv">Lv 7</span><span class="mon-pct"><i style="width:10%"></i><b>10%</b></span></div>
+          <div class="mon"><img data-art="icon/29.png" alt="" width="32" height="32"><span class="mon-name">Nidoran♀</span><span class="mon-lv">Lv 6</span><span class="mon-pct"><i style="width:1%"></i><b>1%</b></span></div>
+        </div></div>
+      <div class="enc"><div class="enc-method"><div class="enc-head"><span>Trainers</span><small>8</small></div>
+          <div class="item-row trainer-row"><img data-art="npc/22/down.png" alt="" class="npc-mini"><span>Lass Robin</span><small>1× · Lv 14</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/20/down.png" alt="" class="npc-mini"><span>Bug Catcher James</span><small>2× · Lv 11</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/22/down.png" alt="" class="npc-mini"><span>Lass Sally</span><small>2× · Lv 10</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/20/down.png" alt="" class="npc-mini"><span>Bug Catcher Greg</span><small>4× · Lv 9</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/18/down.png" alt="" class="npc-mini"><span>Youngster Calvin</span><small>1× · Lv 14</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/22/down.png" alt="" class="npc-mini"><span>Lass Janice</span><small>2× · Lv 9</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/20/down.png" alt="" class="npc-mini"><span>Bug Catcher Colton</span><small>3× · Lv 10</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/18/down.png" alt="" class="npc-mini"><span>Youngster Ben</span><small>2× · Lv 11</small><button type="button" class="battle-btn">Battle</button></div>
+        </div></div>
+    </section>
+  </aside>
+
+  <main id="map-wrap">
+    <div id="map" class="leaflet-container">
+      <div class="stage" data-in="*" data-out="heat nuzlocke" data-zoom="1" data-spot="3.0,126.5,76.5" data-phone-spot="3.0,117,82">
+        <div class="area pick kanto" data-at="96,70" data-size="84,20"></div>
+        <div class="npc kanto" data-at="136.5,82"><img data-art="npc/22/up.png" alt=""></div>
+        <div class="npc kanto beaten" data-at="128.5,77"><img data-art="npc/20/right.png" alt=""></div>
+        <div class="npc kanto beaten" data-at="126.5,74"><img data-art="npc/22/left.png" alt=""></div>
+        <div class="npc kanto beaten" data-at="121.5,75"><img data-art="npc/20/down.png" alt=""></div>
+        <div class="npc kanto" data-at="125.5,81"><img data-art="npc/18/left.png" alt=""></div>
+        <div class="npc kanto" data-at="115.5,80"><img data-art="npc/22/left.png" alt=""></div>
+        <div class="npc kanto" data-at="108.5,77"><img data-art="npc/20/right.png" alt=""></div>
+        <div class="npc kanto" data-at="113.5,75"><img data-art="npc/18/down.png" alt=""></div>
+        <div class="spawn kanto" data-at="133.5,81.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/32.png"></div></div>
+        <div class="spawn kanto" data-at="140.5,82.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/56.png"></div></div>
+        <div class="spawn kanto" data-at="132.5,85.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/32.png"></div></div>
+        <div class="spawn kanto" data-at="139.5,86.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/16.png"></div></div>
+        <div class="map-label kanto" data-at="138,80"><span>Route 3</span></div>
+        <div class="leaflet-tooltip trainer-tooltip kanto" data-in="main" data-at="116.7,73.6" data-phone-at="112.3,81"><div class="tr-tip"><div class="tr-head"><img data-art="trainerpic/84.png" alt="" width="64" height="64"><div><small>Lass</small><b>Janice</b><div><span class="tag sight">Sees 5 tiles</span></div></div></div>
+          <p class="tr-quote">“Hey, you looked at me!”</p><div class="tr-party"><div class="tr-mon"><img data-art="icon/16.png" alt="" width="32" height="32"><span><b>Pidgey</b></span><span class="lv">Lv 9</span></div><div class="tr-mon"><img data-art="icon/16.png" alt="" width="32" height="32"><span><b>Pidgey</b></span><span class="lv">Lv 9</span></div></div><div class="tr-rematch"><div class="team"><small>Rematch 1</small><div class="team-mons"><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>20</i></span><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>20</i></span></div></div><div class="team"><small>Rematch 2</small><div class="team-mons"><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>28</i></span><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>28</i></span></div></div></div></div></div>
+      </div>
+      <div class="stage" data-in="heat" data-zoom="0" data-spot="3.0,112,96" data-phone-spot="3.0,73,110">
+        <div class="area dim kanto" data-at="0,0" data-size="310,70"></div>
+        <div class="area dim kanto" data-at="0,70" data-size="96,30"></div>
+        <div class="area dim kanto" data-at="180,70" data-size="130,20"></div>
+        <div class="area dim kanto" data-at="96,90" data-size="214,10"></div>
+        <div class="area dim kanto" data-at="0,100" data-size="60,140"></div>
+        <div class="area dim kanto" data-at="84,100" data-size="226,140"></div>
+        <div class="area dim kanto" data-at="60,180" data-size="24,60"></div>
+        <div class="heat-mask kanto" data-at="96,70" data-size="84,20" data-sprite="encmask/3.21/land.png?c=d92c97" style="background-size:100% 100%"></div>
+        <div class="heat-mask kanto" data-at="60,100" data-size="24,80" data-sprite="encmask/3.20/land.png?c=7d0f58" style="background-size:100% 100%"></div>
+        <div class="heat-badge kanto" data-at="138,79"><div style="--c:var(--odds-3)"><img data-art="icon/16.png" alt="" width="32" height="32"><span>30%</span></div></div>
+        <div class="heat-badge kanto" data-at="72,112"><div style="--c:var(--odds-4)"><img data-art="icon/16.png" alt="" width="32" height="32"><span>45%</span></div></div>
+        <div class="map-label kanto" data-at="72,80"><span>Pewter City</span></div></div>
+      <div class="stage" data-in="nuzlocke" data-zoom="-1" data-spot="3.0,120,102" data-phone-spot="3.0,82,100">
+        <div class="area kanto " data-at="96,70" data-size="84,20" style="--c:var(--nuz-caught)"></div>
+        <div class="area kanto " data-at="60,100" data-size="24,80" style="--c:var(--nuz-fainted)"></div>
+        <div class="area kanto open" data-at="156,50" data-size="108,20" style="--c:var(--nuz-open)"></div>
+        <div class="nuz-badge kanto" data-at="97,71"><div style="--c:var(--nuz-caught)"><img data-art="icon/21.png" alt="" width="32" height="32"><b>Caught</b></div></div>
+        <div class="nuz-badge kanto" data-at="61,101"><div style="--c:var(--nuz-fainted)"><img data-art="icon/19.png" alt="" width="32" height="32"><b>Fainted</b></div></div>
+        <div class="map-label kanto" data-at="72,80"><span>Pewter City</span></div>
+        <div class="map-label kanto" data-at="138,80"><span>Route 3</span></div>
+        <div class="map-label kanto" data-at="72,112"><span>Route 2</span></div></div>
+    </div>
+    <button id="menu-btn" type="button" aria-label="Menu">☰</button>
+    <button id="layers-btn" type="button" aria-label="Choose what to show">◧<span>Show</span></button>
+    <div class="leaflet-top leaflet-left"><div class="leaflet-control-zoom leaflet-bar leaflet-control"><a href="#" role="button" aria-label="Zoom in">+</a><a href="#" role="button" aria-label="Zoom out">−</a></div></div>
+    <div id="title-chip"><span id="title-text">Kanto</span></div>
+    <div id="heat-chip" data-in="heat"><img data-art="icon/16.png" alt="" width="32" height="32"><span><b>Pidgey</b>: 11 areas on this map</span><button type="button">Next: Viridian Forest</button><span class="heat-legend">Chance <i style="background:var(--odds-1)"></i>under 10% <i style="background:var(--odds-2)"></i>10% <i style="background:var(--odds-3)"></i>20% <i style="background:var(--odds-4)"></i>40% and up</span><button type="button" class="heat-off" data-go="main">Stop</button></div>
+    <div id="layers" class="panel">
+      <label><input type="checkbox" checked> Wild Pokémon</label>
+      <label><input type="checkbox" checked> Trainers</label>
+      <label><input type="checkbox" checked> People</label>
+      <label><input type="checkbox" checked> Items</label>
+      <label><input type="checkbox"> Hidden items</label>
+      <label><input type="checkbox" checked> Place names</label>
+      <a href="#">Copy link to this view</a>
+      <details id="layers-more"><summary>More</summary>
+        <h4>Playing along</h4>
+      <label><input type="checkbox"> Still to catch</label>
+      <label><input type="checkbox" id="opt-nuzlocke"> Nuzlocke</label>
+      <label class="save-load" data-go="save">Load save file (.sav)</label>
+        <h4>Display</h4>
+      <label><input type="checkbox" id="opt-night"> Night colours</label>
+      <label><input type="checkbox" checked> Animate</label>
+      <label><input type="checkbox"> Tile grid</label>
+      <label>Window <select id="opt-frame" aria-label="Window frame"><option value="">This game</option><option value="plain">Plain</option><option value="classic">Classic</option><option value="berry">Berry</option><option value="sea">Sea</option></select></label>
+      </details>
+    </div>
+    <div id="hint" data-in="hint"><span>Welcome! Click or tap any place on the map to see what lives there.</span><button type="button" data-go="main" aria-label="Got it">×</button></div>
+    <div id="empty" data-in="loading error">
+      <div class="state" data-in="loading" role="status"><i class="busy"></i><b>Reading your game…</b><p>The first time takes a minute. After that it starts at once.</p></div>
+      <div class="state" data-in="error" role="alert"><b>No games found</b><p>Put a .gba or .nds file of your own game in the roms folder and try again.</p><button type="button" class="primary">Try again</button></div>
+    </div>
+    <aside id="dex" class="panel" data-in="dex dexlist save"><div data-in="dexlist"><div class="dex-top"><b>Pokédex</b><span class="dex-count">Caught <b>8</b> / 386</span><button type="button" class="dex-close" data-go="main" aria-label="Close">×</button></div>
+      <input id="dex-filter" type="search" placeholder="Filter by name, number or type"><label class="dex-missing"><input type="checkbox"> Only show the ones I still need</label>
+      <div class="dex-list">
+        <div class="dex-row caught" data-go="dex"><small>001</small><img data-art="icon/1.png" alt="" width="32" height="32"><span>Bulbasaur</span><span><span class="type" style="--c:var(--type-grass)">Grass</span><span class="type light" style="--c:var(--type-poison)">Poison</span></span><button type="button" class="catch on" aria-label="Bulbasaur caught" aria-pressed="true"></button></div>
+        <div class="dex-row caught" data-go="dex"><small>004</small><img data-art="icon/4.png" alt="" width="32" height="32"><span>Charmander</span><span><span class="type" style="--c:var(--type-fire)">Fire</span></span><button type="button" class="catch on" aria-label="Charmander caught" aria-pressed="true"></button></div>
+        <div class="dex-row" data-go="dex"><small>007</small><img data-art="icon/7.png" alt="" width="32" height="32"><span>Squirtle</span><span><span class="type light" style="--c:var(--type-water)">Water</span></span><button type="button" class="catch" aria-label="Squirtle caught" aria-pressed="false"></button></div>
+        <div class="dex-row caught" data-go="dex"><small>010</small><img data-art="icon/10.png" alt="" width="32" height="32"><span>Caterpie</span><span><span class="type" style="--c:var(--type-bug)">Bug</span></span><button type="button" class="catch on" aria-label="Caterpie caught" aria-pressed="true"></button></div>
+        <div class="dex-row caught" data-go="dex"><small>013</small><img data-art="icon/13.png" alt="" width="32" height="32"><span>Weedle</span><span><span class="type" style="--c:var(--type-bug)">Bug</span><span class="type light" style="--c:var(--type-poison)">Poison</span></span><button type="button" class="catch on" aria-label="Weedle caught" aria-pressed="true"></button></div>
+        <div class="dex-row caught" data-go="dex"><small>016</small><img data-art="icon/16.png" alt="" width="32" height="32"><span>Pidgey</span><span><span class="type" style="--c:var(--type-normal)">Normal</span><span class="type" style="--c:var(--type-flying)">Flying</span></span><button type="button" class="catch on" aria-label="Pidgey caught" aria-pressed="true"></button></div>
+        <div class="dex-row caught" data-go="dex"><small>019</small><img data-art="icon/19.png" alt="" width="32" height="32"><span>Rattata</span><span><span class="type" style="--c:var(--type-normal)">Normal</span></span><button type="button" class="catch on" aria-label="Rattata caught" aria-pressed="true"></button></div>
+        <div class="dex-row" data-go="dex"><small>021</small><img data-art="icon/21.png" alt="" width="32" height="32"><span>Spearow</span><span><span class="type" style="--c:var(--type-normal)">Normal</span><span class="type" style="--c:var(--type-flying)">Flying</span></span><button type="button" class="catch" aria-label="Spearow caught" aria-pressed="false"></button></div>
+        <div class="dex-row" data-go="dex"><small>023</small><img data-art="icon/23.png" alt="" width="32" height="32"><span>Ekans</span><span><span class="type light" style="--c:var(--type-poison)">Poison</span></span><button type="button" class="catch" aria-label="Ekans caught" aria-pressed="false"></button></div>
+        <div class="dex-row caught" data-go="dex"><small>025</small><img data-art="icon/25.png" alt="" width="32" height="32"><span>Pikachu</span><span><span class="type" style="--c:var(--type-electric)">Electric</span></span><button type="button" class="catch on" aria-label="Pikachu caught" aria-pressed="true"></button></div>
+        <div class="dex-row" data-go="dex"><small>035</small><img data-art="icon/35.png" alt="" width="32" height="32"><span>Clefairy</span><span><span class="type" style="--c:var(--type-normal)">Normal</span></span><button type="button" class="catch" aria-label="Clefairy caught" aria-pressed="false"></button></div>
+        <div class="dex-row" data-go="dex"><small>039</small><img data-art="icon/39.png" alt="" width="32" height="32"><span>Jigglypuff</span><span><span class="type" style="--c:var(--type-normal)">Normal</span></span><button type="button" class="catch" aria-label="Jigglypuff caught" aria-pressed="false"></button></div>
+        <div class="dex-row" data-go="dex"><small>041</small><img data-art="icon/41.png" alt="" width="32" height="32"><span>Zubat</span><span><span class="type light" style="--c:var(--type-poison)">Poison</span><span class="type" style="--c:var(--type-flying)">Flying</span></span><button type="button" class="catch" aria-label="Zubat caught" aria-pressed="false"></button></div>
+        <div class="dex-row" data-go="dex"><small>046</small><img data-art="icon/46.png" alt="" width="32" height="32"><span>Paras</span><span><span class="type" style="--c:var(--type-bug)">Bug</span><span class="type" style="--c:var(--type-grass)">Grass</span></span><button type="button" class="catch" aria-label="Paras caught" aria-pressed="false"></button></div>
+        <div class="dex-row caught" data-go="dex"><small>056</small><img data-art="icon/56.png" alt="" width="32" height="32"><span>Mankey</span><span><span class="type light" style="--c:var(--type-fighting)">Fighting</span></span><button type="button" class="catch on" aria-label="Mankey caught" aria-pressed="true"></button></div>
+        <div class="dex-row" data-go="dex"><small>063</small><img data-art="icon/63.png" alt="" width="32" height="32"><span>Abra</span><span><span class="type" style="--c:var(--type-psychic)">Psychic</span></span><button type="button" class="catch" aria-label="Abra caught" aria-pressed="false"></button></div>
+        <div class="dex-row" data-go="dex"><small>074</small><img data-art="icon/74.png" alt="" width="32" height="32"><span>Geodude</span><span><span class="type" style="--c:var(--type-rock)">Rock</span><span class="type" style="--c:var(--type-ground)">Ground</span></span><button type="button" class="catch" aria-label="Geodude caught" aria-pressed="false"></button></div>
+        <div class="dex-row" data-go="dex"><small>095</small><img data-art="icon/95.png" alt="" width="32" height="32"><span>Onix</span><span><span class="type" style="--c:var(--type-rock)">Rock</span><span class="type" style="--c:var(--type-ground)">Ground</span></span><button type="button" class="catch" aria-label="Onix caught" aria-pressed="false"></button></div></div></div><div data-in="dex"><div class="dex-top"><button type="button" class="dex-back" data-go="dexlist"><i class="icon" style="--i:var(--i-menu)"></i>All</button><b>No. 056</b><button type="button" class="dex-close" data-go="main" aria-label="Close">×</button></div>
+      <div class="dex-head"><div class="dex-pic"><img data-art="pokepic/56.png" alt="Mankey" width="96" height="96"><button type="button" class="shiny-btn" aria-label="Show the shiny colours">✦</button></div>
+        <div><h3>Mankey</h3><small>Pig Monkey Pokémon</small><div><span class="type light" style="--c:var(--type-fighting)">Fighting</span></div></div><button type="button" class="catch on" aria-label="Caught" aria-pressed="true"></button></div>
+      <p class="dex-desc">Quick on its feet and quick to anger. It is hard to tell what sets it off, so give it some room.</p>
+      <div class="dex-sec"><span>Base stats</span><small>total 305</small></div><div class="stats"><div class="stat"><span>HP</span><b>40</b><i><u style="width:25%;background:var(--hp-low)"></u></i></div><div class="stat"><span>Atk</span><b>80</b><i><u style="width:50%;background:var(--hp-high)"></u></i></div><div class="stat"><span>Def</span><b>35</b><i><u style="width:22%;background:var(--hp-low)"></u></i></div><div class="stat"><span>SpA</span><b>35</b><i><u style="width:22%;background:var(--hp-low)"></u></i></div><div class="stat"><span>SpD</span><b>45</b><i><u style="width:28%;background:var(--hp-low)"></u></i></div><div class="stat"><span>Spe</span><b>70</b><i><u style="width:44%;background:var(--hp-mid)"></u></i></div></div>
+      <dl class="facts"><dt>Height</dt><dd>0.5 m</dd><dt>Weight</dt><dd>28 kg</dd><dt>Abilities</dt><dd><a class="dex-find" href="#">Vital Spirit</a></dd><dt>Catch rate</dt><dd>190</dd><dt>Growth</dt><dd>Medium Fast</dd><dt>EV yield</dt><dd>1 Atk</dd></dl>
+      <div class="dex-sec"><span>Evolution</span></div><div class="evo"><div class="evo-mon cur"><img data-art="icon/56.png" alt="" width="32" height="32"><span>Mankey</span></div><i class="icon" style="--i:var(--i-next)"></i><div class="evo-mon"><img data-art="icon/57.png" alt="" width="32" height="32"><span>Primeape</span><small>Level 28</small></div></div>
+      <div class="dex-sec"><span>Where to find</span><button type="button" class="heat-btn" data-go="heat">Show on map</button></div><div class="dex-where">
+          <div class="item place" tabindex="0"><span>Route 22</span><small>Grass · 45% · Lv 2–5</small></div>
+          <div class="item place" tabindex="0"><span>Route 23</span><small>Grass · 30% · Lv 32–34</small></div>
+          <div class="item place" tabindex="0"><span>Rock Tunnel</span><small>Cave · 15% · Lv 16–17</small></div>
+          <div class="item place" tabindex="0"><span>Route 3</span><small>Grass · 10% · Lv 7</small></div></div>
+      <div class="dex-sec"><span>Level-up moves</span></div><table class="moves"><thead><tr><th>Lv</th><th>Move</th><th>Type</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody><tr><td>1</td><td>Scratch</td><td><span class="type" style="--c:var(--type-normal)">Normal</span></td><td>40</td><td>100</td><td>35</td></tr><tr><td>1</td><td>Leer</td><td><span class="type" style="--c:var(--type-normal)">Normal</span></td><td>—</td><td>100</td><td>30</td></tr><tr><td>6</td><td>Low Kick</td><td><span class="type light" style="--c:var(--type-fighting)">Fighting</span></td><td>—</td><td>100</td><td>20</td></tr><tr><td>11</td><td>Karate Chop</td><td><span class="type light" style="--c:var(--type-fighting)">Fighting</span></td><td>50</td><td>100</td><td>25</td></tr><tr><td>16</td><td>Fury Swipes</td><td><span class="type" style="--c:var(--type-normal)">Normal</span></td><td>18</td><td>80</td><td>15</td></tr></tbody></table></div><div data-in="save"><div class="dex-top"><b>Red's save</b><button type="button" class="dex-close" data-go="main" aria-label="Close">×</button></div>
+      <div class="dex-sec"><span>Party</span></div>
+        <div class="sv-mon"><img data-art="icon/4.png" alt="" width="32" height="32"><span><b>Ember</b><small>Charmander · Lv 12</small></span><span class="sv-hp"><i style="width:100%;background:var(--hp-high)"></i><small>33/33 HP</small></span></div>
+        <div class="sv-mon"><img data-art="icon/16.png" alt="" width="32" height="32"><span><b>Kite</b><small>Pidgey · Lv 11</small></span><span class="sv-hp"><i style="width:58%;background:var(--hp-high)"></i><small>18/31 HP</small></span></div>
+        <div class="sv-mon"><img data-art="icon/25.png" alt="" width="32" height="32"><span><b>Pikachu</b><small>Pikachu · Lv 10</small></span><span class="sv-hp"><i style="width:22%;background:var(--hp-mid)"></i><small>6/27 HP</small></span></div>
+        <div class="sv-mon fainted"><img data-art="icon/32.png" alt="" width="32" height="32"><span><b>Spike</b><small>Nidoran♂ · Lv 9</small></span><span class="sv-hp"><i style="width:0%;background:var(--hp-low)"></i><small>Fainted</small></span></div>
+      <div class="dex-sec"><span>PC boxes</span></div><div class="sv-box"><div class="sv-box-head">Box 1 <small>8 / 30</small></div><div class="sv-grid"><span class="sv-slot" data-dex="1"><img data-art="icon/10.png" alt="" width="32" height="32"><small>4</small></span><span class="sv-slot" data-dex="1"><img data-art="icon/13.png" alt="" width="32" height="32"><small>5</small></span><span class="sv-slot" data-dex="1"><img data-art="icon/19.png" alt="" width="32" height="32"><small>6</small></span><span class="sv-slot shiny" data-dex="1"><img data-art="icon/19.png" alt="" width="32" height="32"><small>✦ 7</small></span><span class="sv-slot" data-dex="1"><img data-art="icon/11.png" alt="" width="32" height="32"><small>8</small></span><span class="sv-slot" data-dex="1"><img data-art="icon/21.png" alt="" width="32" height="32"><small>4</small></span><span class="sv-slot" data-dex="1"><img data-art="icon/41.png" alt="" width="32" height="32"><small>5</small></span><span class="sv-slot" data-dex="1"><img data-art="icon/39.png" alt="" width="32" height="32"><small>6</small></span><span class="sv-slot"></span><span class="sv-slot"></span><span class="sv-slot"></span><span class="sv-slot"></span></div></div>
+      <div class="dex-sec"><span>Bag</span></div><div class="sv-pocket"><div class="sv-box-head">Items</div><span class="sv-item"><img data-art="itemicon/4.png" alt="" width="24" height="24">Poké Ball<small>×12</small></span><span class="sv-item"><img data-art="itemicon/13.png" alt="" width="24" height="24">Potion<small>×5</small></span><span class="sv-item"><img data-art="itemicon/14.png" alt="" width="24" height="24">Antidote<small>×2</small></span><span class="sv-item"><img data-art="itemicon/85.png" alt="" width="24" height="24">Escape Rope<small>×1</small></span></div></div></aside>
+    <aside id="sim" class="panel" data-in="sim battle catch whole"><div class="dex-top"><b>Can my team win?</b><button type="button" class="sim-close" data-go="main" aria-label="Close">×</button></div>
+    <div class="sim-cols"><section class="sim-side"><div class="dex-sec"><span>Your team</span><button type="button">Use my save's party</button></div>
+        <div class="sim-team"><button type="button" class="sim-slot"><img data-art="icon/4.png" alt="" width="32" height="32"><b>Charmander</b><small>Lv 12</small></button><button type="button" class="sim-slot"><img data-art="icon/16.png" alt="" width="32" height="32"><b>Pidgey</b><small>Lv 11</small></button><button type="button" class="sim-slot"><img data-art="icon/25.png" alt="" width="32" height="32"><b>Pikachu</b><small>Lv 10</small></button><button type="button" class="sim-slot add">+ Add</button><span class="sim-slot none"></span><span class="sim-slot none"></span></div>
+        <div class="sim-set"><label>Badges <select><option>0</option></select></label><label>Your starter <select><option>Charmander</option></select></label></div></section>
+      <section class="sim-side"><div class="dex-sec"><span>Against</span><small>or press Battle on any trainer</small></div><select class="sim-foe-pick" aria-label="Against"><option>Leader Brock (Lv 14)</option></select>
+        <div class="sim-foe"><img data-art="trainerpic/116.png" alt="" width="64" height="64"><div><div class="sim-foe-mon"><img data-art="icon/74.png" alt="" width="32" height="32"><span><b>Geodude</b> Lv 12<small>Tackle · Defense Curl</small></span></div><div class="sim-foe-mon"><img data-art="icon/95.png" alt="" width="32" height="32"><span><b>Onix</b> Lv 14<small>Tackle · Bind · Rock Tomb</small></span></div></div></div></section></div>
+    <div class="sim-answer"><div class="sim-rate"><b class="bad">9%</b><span><strong>You're not ready for this one yet.</strong><small>On a win, 1.7 of 3 still standing. Charmander does the most work.</small></span></div>
+      <div class="sim-buttons"><button type="button" data-sim="watch" data-go="battle">Watch a battle</button><button type="button" data-go="catch">What should I catch?</button><button type="button" data-go="whole">Check the whole game</button></div></div>
+    <div data-in="battle" id="sim-watch"><div class="screen"><div class="gba"><i class="ground" style="left:51%;top:29%;width:46%;height:13%"></i><i class="ground" style="left:0;top:64%;width:50%;height:12%"></i>
+        <img data-art="pokepic/74.png" alt="" style="left:60%;top:8%;width:26.7%"><img data-art="battleart/back4.png" alt="" style="left:16.6%;top:30.5%;width:26.7%">
+        <div class="hpbox" style="left:5%;top:9%;width:43%"><div><span>Geodude</span><span>Lv12</span></div><span class="hp" style="--w:44%;--fill:var(--hp-mid)">HP<i></i></span></div>
+        <div class="hpbox" style="right:3%;top:39%;width:48%"><div><span>Charmander</span><span>Lv12</span></div><span class="hp" style="--w:100%">HP<i></i></span><div><span></span><span>33/ 33</span></div></div>
+        <div class="say">It's not very effective...</div></div></div>
+      <div class="sim-buttons"><button type="button">Pause</button><button type="button">Skip to the end</button><button type="button">Another one</button></div></div>
+    <div data-in="catch" id="sim-catch"><div class="dex-sec"><span>What should I catch?</span><small>18 Pokémon tried, all within reach with 0 badges</small></div><ol class="sim-finds">
+      <li><img data-art="icon/56.png" alt="" width="32" height="32"><div><b>Mankey</b><small class="where">Route 22 · Grass · 45% · Lv 4</small><small>Low Kick · Karate Chop · Leer · Scratch · send it out first</small></div><span class="sim-gain">9% → <b class="good">over 99%</b></span><span class="sim-buttons"><button type="button" data-go="heat">Show on map</button><button type="button">Add to team</button></span></li>
+      <li><img data-art="icon/10.png" alt="" width="32" height="32"><div><b>Caterpie</b> <small>Butterfree by level 11</small><small class="where">Viridian Forest · Grass · 40% · Lv 4</small><small>Confusion · Harden · String Shot · Tackle</small></div><span class="sim-gain">9% → <b class="mid">46%</b></span><span class="sim-buttons"><button type="button" data-go="heat">Show on map</button><button type="button">Add to team</button></span></li>
+      <li><img data-art="icon/13.png" alt="" width="32" height="32"><div><b>Weedle</b> <small>Beedrill by level 11</small><small class="where">Viridian Forest · Grass · 40% · Lv 4</small><small>Fury Attack · Harden · String Shot · Poison Sting</small></div><span class="sim-gain">9% → <b class="bad">28%</b></span><span class="sim-buttons"><button type="button" data-go="heat">Show on map</button><button type="button">Add to team</button></span></li></ol>
+      <p class="sim-note">Trained to your team's level (11), with moves they learn by leveling. Where you can go follows the story, so a spot can still be a detour.</p></div>
+    <div data-in="whole" id="sim-run"><div class="dex-sec"><span>The whole game</span><small>this team as it is now</small></div><table class="sim-table"><tr><th>Battle</th><th>Their top level</th><th>Now</th><th>Level you'd need</th></tr>
+      <tr data-foe="1"><td>Rival, first battle</td><td>5</td><td><b class="good">98%</b></td><td>4</td></tr>
+      <tr data-foe="1"><td>Rival, Route 22</td><td>9</td><td><b class="good">81%</b></td><td>9</td></tr>
+      <tr data-foe="1"><td>Leader Brock</td><td>14</td><td><b class="bad">9%</b></td><td>19</td></tr>
+      <tr data-foe="1"><td>Leader Misty</td><td>21</td><td><b class="bad">2%</b></td><td>27</td></tr>
+      <tr data-foe="1"><td>Rival, S.S. Anne</td><td>20</td><td><b class="bad">1%</b></td><td>25</td></tr>
+      <tr data-foe="1"><td>Leader Lt. Surge</td><td>24</td><td><b class="bad">0%</b></td><td>31</td></tr>
+      <tr data-foe="1"><td>Leader Erika</td><td>29</td><td><b class="bad">0%</b></td><td>34</td></tr>
+      <tr data-foe="1"><td>Giovanni</td><td>29</td><td><b class="bad">0%</b></td><td>38</td></tr></table></div>
+    <div data-in="sim battle"><ul class="sim-warn"><li>You barely hurt <b>Onix</b>: it takes at least 6 hits.</li><li>Nobody on your team takes more than two hits from <b>Geodude</b> (Tackle).</li></ul>
+    <div class="dex-sec"><span>One on one</span><small>hits you need · hits they need</small></div><div class="sim-scroll"><table class="sim-grid"><tr><th></th><th><img data-art="icon/74.png" alt="" width="32" height="32"><small>12</small></th><th><img data-art="icon/95.png" alt="" width="32" height="32"><small>14</small></th></tr>
+      <tr><th><img data-art="icon/4.png" alt="" width="32" height="32"><small>12</small></th><td class="good"><b>▸3</b><i>4</i></td><td class="bad"><b>6</b><i>▸3</i></td></tr>
+      <tr><th><img data-art="icon/16.png" alt="" width="32" height="32"><small>11</small></th><td class="bad"><b>▸9</b><i>3</i></td><td class="bad"><b>10+</b><i>▸2</i></td></tr>
+      <tr><th><img data-art="icon/25.png" alt="" width="32" height="32"><small>10</small></th><td class="bad"><b>▸4</b><i>3</i></td><td class="bad"><b>▸5</b><i>2</i></td></tr></table></div>
+    <p class="sim-key"><b class="good">✓</b> you win it · <b class="bad">✕</b> they do · ▸ moves first</p></div></aside>
+  </main>
+  <div id="mock-bar"><span>Mockup</span><select id="mock-scene" aria-label="Screen"><option value="main">Main screen</option><option value="search">Search</option><option value="heat">Show on map</option><option value="nuzlocke">Nuzlocke</option><option value="dexlist">Pokédex list</option><option value="dex">Pokédex entry</option><option value="save">Save file</option><option value="sim">Team simulator</option><option value="battle">Battle screen</option><option value="catch">What should I catch?</option><option value="whole">The whole game</option><option value="hint">First visit</option><option value="loading">Loading</option><option value="error">No games found</option><option value="menu">Sidebar on a phone</option></select><select id="mock-time" aria-label="Day or night"><option value="day">Day</option><option value="night">Night</option></select></div>
+
+  <script>
+    // data-in lists the screens that show a part ("*" is all), data-out the ones that don't.
+    const $ = (s) => document.querySelector(s), has = (list, scene) => (list || "").split(" ").includes(scene);
+    const phone = matchMedia("(max-width: 760px)").matches;
+    if (phone) for (const s of document.querySelectorAll("[data-phone-spot]")) s.dataset.spot = s.dataset.phoneSpot;
+    if (phone) for (const s of document.querySelectorAll("[data-phone-at]")) s.dataset.at = s.dataset.phoneAt;
+    function go(scene) {
+      for (const el of document.querySelectorAll("[data-in], [data-out]"))
+        el.hidden = has(el.dataset.out, scene) || !(!el.dataset.in || has(el.dataset.in, "*") || has(el.dataset.in, scene));
+      $("#world-list > [data-in='*']").hidden = scene === "search";
+      $("#search").value = scene === "search" ? "mankey" : "";
+      $("#opt-nuzlocke").checked = scene === "nuzlocke";
+      document.body.classList.toggle("layers-open", scene === "main" && !phone);
+      document.body.classList.toggle("sidebar-open", scene === "menu" || scene === "search");
+      $("#mock-scene").value = scene;
+      for (const p of document.querySelectorAll(".panel")) p.scrollTop = 0;
+      const at = { whole: "#sim-run", catch: "#sim-catch", battle: "#sim-watch" }[scene];
+      if (at) $("#sim").scrollTop = $(at).offsetTop - 80;
+      if (window.redrawStages) redrawStages();
+    }
+    const pick = $("#rom-select"), names = () => { $("#title-text").textContent = SPOTS[root.dataset.game][3]; };
+    for (const [k, n] of Object.entries(GAMES)) pick.append(new Option(`Pokémon ${n}`, k, false, k === root.dataset.game));
+    pick.addEventListener("change", () => { root.dataset.game = pick.value; names(); redrawStages(); });
+    $("#mock-scene").addEventListener("change", (e) => go(e.target.value));
+    $("#opt-nuzlocke").addEventListener("change", (e) => go(e.target.checked ? "nuzlocke" : "main"));
+    $("#opt-frame").addEventListener("change", (e) => { root.dataset.frame = e.target.value; });
+    const time = (night) => { root.dataset.time = $("#mock-time").value = night ? "night" : "day"; $("#opt-night").checked = night; };
+    $("#mock-time").addEventListener("change", (e) => time(e.target.value === "night"));
+    $("#opt-night").addEventListener("change", (e) => time(e.target.checked));
+    time(root.dataset.time === "night");
+    document.addEventListener("click", (e) => {
+      if (e.target.closest(".catch")) return e.target.closest(".catch").classList.toggle("on");
+      if (e.target.closest("a[href='#']")) e.preventDefault();
+      if (e.target.closest("#menu-btn")) return document.body.classList.add("sidebar-open");
+      if (e.target.closest("#map")) document.body.classList.remove("sidebar-open");
+      if (e.target.closest("#layers-btn")) return document.body.classList.toggle("layers-open");
+      const to = e.target.closest("[data-go]");
+      if (to) go(to.dataset.go);
+    });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") go("main"); });
+    document.body.classList.toggle("bare", query.has("bare"));
+    names();
+    addEventListener("DOMContentLoaded", () => go(query.get("scene") || "main"));
+  </script>
+</body>
+</html>
