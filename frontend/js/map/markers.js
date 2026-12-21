@@ -1,5 +1,6 @@
 // Everything standing on the map: doors, wild Pokémon, items, trainers, people and signs.
 "use strict";
+const warpAt = new Map(); // "x,y" world tile -> going through the door or exit there
 
 // A gift giver's speech bubble: every Pokémon they offer (Birch's bag holds three starters).
 function bubbleHtml(mons) {
@@ -18,6 +19,7 @@ function drawOverlays(w) {
   weatherLayer.clearLayers();
   labelsLayer.clearLayers();
   warpsLayer.clearLayers();
+  warpAt.clear();
   spawnsLayer.clearLayers();
   itemsLayer.clearLayers();
   hiddenItemsLayer.clearLayers();
@@ -40,8 +42,9 @@ function drawOverlays(w) {
         .addTo(bordersLayer);
       const major = m.mapType === 1 || m.mapType === 2;
       const fly = major && (state.npcs.fly || []).some((f) => f.map === m.key || f.name === m.name);
-      L.marker(b.getCenter(), {
+      L.marker(b.getNorthEast(), { // in the top-right corner, like a sign: out of the way of the town itself
         interactive: false,
+        zIndexOffset: 5000, // above people and Pokémon standing there
         icon: L.divIcon({ className: `map-label ${major ? "major" : "minor"}`, html: `<span${fly ? ` class="fly" title="You can Fly here"` : ""}>${esc(m.name).replace(/ (City|Town|Island|Plateau)$/, "<em>$&</em>")}</span>`, iconSize: [0, 0] }),
       }).addTo(labelsLayer);
     }
@@ -81,7 +84,9 @@ function drawOverlays(w) {
       mk.on("mouseover", (e) => animateDoor(e.target, true));
       mk.on("mouseout", (e) => animateDoor(e.target, false));
       if (wp.destWorld) {
-        mk.on("click", () => openWorld(wp.destWorld, { x: wp.destX, y: wp.destY, zoom: 1, through: { world: w, x: wp.x, y: wp.y } }));
+        const go = () => openWorld(wp.destWorld, { x: wp.destX, y: wp.destY, zoom: 1, through: { world: w, x: wp.x, y: wp.y } });
+        mk.on("click", go);
+        for (let y = top; y <= wp.y; y++) warpAt.set(`${wp.x},${y}`, go); // someone standing in the door still lets you in
       }
       mk.addTo(warpsLayer);
     }
