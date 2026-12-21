@@ -168,7 +168,7 @@ exits come from each map's event file and lead to the right spot in the map they
 first start renders every chunk of the overworld in parallel into `cache/` (a minute or two
 per game); after that it starts at once.
 
-The two Gen 3 engines differ in a few places, kept in one profile in `backend/rom.py`:
+The two Gen 3 engines differ in a few places, kept in one profile in `backend/gba/rom.py`:
 FireRed/LeafGreen have 640 primary tiles and 7 primary palettes with 32-bit metatile
 attributes that include an encounter type; Ruby/Sapphire/Emerald have 512 tiles, 6 palettes
 and 16-bit attributes, so which tiles have encounters comes from the game's per-behavior flag
@@ -177,55 +177,87 @@ also have per-game layouts.
 
 ## How it works
 
-- `backend/rom.py`: ROM parsing: map group table, map headers, layouts, connections,
-  tileset structs, LZ77 decompression, map-section names.
-- `backend/render.py`: Decodes 4bpp tiles and BGR555 palettes into 16×16 metatiles (numpy),
-  renders maps, places connected maps into worlds via BFS over map connections, reads warps.
-- `backend/encounters.py`: Wild encounter tables (slot odds merged per species), species
-  names and menu icons.
-- `backend/items.py`: Item balls (object events with a `finditem` script), hidden items
-  (bg events), item names/descriptions, TM moves, bag icons and the item-ball sprite.
-- `backend/trainers.py`: Trainers (object events whose script reaches `trainerbattle`, following
-  goto/call branches), the trainer table, class names, parties and portraits.
-- `backend/scripts.py`: A small event-script interpreter: steps through scripts, follows
-  branches, tracks constants in variables and evaluates compares on them, and reports wild
-  battles, gifts, eggs, shops and trainer battles.
-- `backend/events.py`: Static and gift Pokémon and shops on each map, found with `scripts.py`.
-- `backend/dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, TM/HM
-  compatibility, egg moves, move data, dex entries and front sprites.
-- `backend/npcs.py`: Regular people (dialogue, movement, where wanderers can walk), signs and
-  HM obstacles.
-- `backend/obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.
-- `backend/trades.py`: The in-game trade table.
-- `backend/buildings.py`: What each building is (gym, Poké Mart, whose house) and which floor.
-- `backend/places.py`: Fly destinations (the heal location table) and the roamer route table.
-- `backend/terrain.py`: Terrain overlay and per-tile data for the inspector.
-- `frontend/nuzlocke.js`: Nuzlocke tracking, kept in the browser.
-- `frontend/pins.js`: your own pins and notes, kept in the browser.
-- `frontend/poster.js`: Draws the poster export on a canvas.
-- `backend/weather.py`: Weather areas from trigger tiles (Emerald's ash, sandstorm and rain).
-- `frontend/save.js`: Reads `.sav` files in the browser (position, event flags, Pokédex, party, boxes, bag, money).
-- `backend/text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
-- `backend/anim.py`: Tile animations, found as tables of frame graphics matched against the
-  tilesets' own tiles.
-- `backend/sprites.py`: Overworld object sprites (any graphics id, any facing, walking sheets),
-  palettes and field-effect sprites (the warp arrow).
-- `backend/doors.py`: Door opening animations, tile behaviors, arrow warps, and filtering of
-  leftover warp events that can never fire.
-- `backend/nds.py`: The DS file system (FNT/FAT), NARC archives and BLZ (the packed main
-  program of HG/SS and B/W).
-- `backend/nsbmd.py`: Nitro 3D models (display lists, materials, nodes) and textures (all
-  seven DS texture formats, including 4×4-compressed).
-- `backend/raster.py`: A software rasterizer with a height buffer, translucency and an
-  optional camera tilt.
-- `backend/gen4.py`: DS maps: map headers, matrices, chunks, buildings, warps and texture sets for
-  Platinum and HG/SS, and the Black/White variant (WB map files, AB building packs, seasons).
-- `backend/gen5text.py`: Black/White text decoding. Gen 4 text is decoded in `gen4.py`.
-- `backend/ds_encounters.py`: DS wild encounters, species names and menu icons; spawns go on
-  tiles picked from each chunk's tile behaviours (tall grass, cave floor, water).
-- `backend/ds_people.py`: Platinum and HG/SS trainers, item balls and hidden items from the maps'
-  event files and scripts, with overworld sprites, portraits (encrypted) and item icons.
-- `backend/server.py`: HTTP server (stdlib) with the API and static frontend.
+```
+backend/
+  server.py        starts everything
+  gba/             reads Game Boy Advance ROMs
+    maps/          how maps look and fit together
+    data/          what's on them: Pokémon, items, people
+  ds/              reads DS ROMs
+  web/             loads the games and answers the browser
+frontend/
+  js/map/          drawing the map and moving around
+  js/things/       wild Pokémon, items, trainers, people: their tables and tooltips
+  js/panels/       sidebar, place panel, Pokédex, options
+  js/player/       save files, Nuzlocke, pins, poster
+  css/
+```
+
+**`backend/gba/`**
+
+- `rom.py`: ROM parsing: map group table, map headers, layouts, connections, tileset structs,
+  LZ77 decompression, map-section names.
+- `text.py`: Dialogue decoding: the full charset, line breaks and placeholders.
+- `scripts.py`: A small event-script interpreter: steps through scripts, follows branches, tracks
+  constants in variables and evaluates compares on them, and reports wild battles, gifts, eggs,
+  shops and trainer battles.
+
+**`backend/gba/maps/`**
+
+- `render.py`: Decodes 4bpp tiles and BGR555 palettes into 16×16 metatiles (numpy), renders maps,
+  places connected maps into worlds via BFS over map connections, reads warps.
+- `anim.py`: Tile animations, found as tables of frame graphics matched against the tilesets' own
+  tiles.
+- `doors.py`: Door opening animations, tile behaviors, arrow warps, and filtering of leftover warp
+  events that can never fire.
+- `sprites.py`: Overworld object sprites (any graphics id, any facing, walking sheets), palettes
+  and field-effect sprites (the warp arrow).
+- `terrain.py`: Terrain overlay and per-tile data for the inspector.
+- `weather.py`: Weather areas from trigger tiles (Emerald's ash, sandstorm and rain).
+- `buildings.py`: What each building is (gym, Poké Mart, whose house) and which floor.
+- `places.py`: Fly destinations (the heal location table) and the roamer route table.
+
+**`backend/gba/data/`**
+
+- `encounters.py`: Wild encounter tables (slot odds merged per species), species names and menu
+  icons.
+- `items.py`: Item balls (object events with a `finditem` script), hidden items (bg events), item
+  names/descriptions, TM moves, bag icons and the item-ball sprite.
+- `trainers.py`: Trainers (object events whose script reaches `trainerbattle`, following goto/call
+  branches), the trainer table, class names, parties and portraits.
+- `events.py`: Static and gift Pokémon and shops on each map, found with `scripts.py`.
+- `npcs.py`: Regular people (dialogue, movement, where wanderers can walk), signs and HM obstacles.
+- `obstacles.py`: Gym badge flags, the TM/HM move table and waterfall spots.
+- `trades.py`: The in-game trade table.
+- `dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, TM/HM compatibility,
+  egg moves, move data, dex entries and front sprites.
+
+**`backend/ds/`**
+
+- `nds.py`: The DS file system (FNT/FAT), NARC archives and BLZ (the packed main program of HG/SS
+  and B/W).
+- `nsbmd.py`: Nitro 3D models (display lists, materials, nodes) and textures (all seven DS texture
+  formats, including 4×4-compressed).
+- `raster.py`: A software rasterizer with a height buffer, translucency and an optional camera tilt.
+- `maps.py`: Map headers, matrices, chunks, buildings, warps, texture sets and text for Platinum and
+  HG/SS, and the Black/White variant (WB map files, AB building packs, seasons).
+- `text5.py`: Black/White text decoding.
+- `encounters.py`: Wild encounters, species names and menu icons; spawns go on tiles picked from
+  each chunk's tile behaviours (tall grass, cave floor, water).
+- `people.py`: Platinum and HG/SS trainers, item balls and hidden items from the maps' event files
+  and scripts, with overworld sprites, portraits (encrypted) and item icons.
+
+**`backend/web/`**
+
+- `game.py`: What every loaded game can do: tiles at any zoom, and the way back outside.
+  `gba_game.py` and `ds_game.py` fill in the rest for each console.
+- `library.py`: Finds and loads the ROMs.
+- `routes.py`: One small function per API endpoint.
+- `http_server.py`: The web server (stdlib), which also sends the frontend's files.
+- `config.py`, `images.py`: Paths and settings, and PNG encoding.
+
+The frontend is plain JavaScript without a build step: `index.html` loads the files in order, and
+each starts with a line saying what it does.
 
 | Endpoint | Returns |
 |---|---|

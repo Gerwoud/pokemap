@@ -14,11 +14,11 @@ read first, and later generations also change the battle rules.
 
 | Needed | Status |
 |---|---|
-| Base stats, types, abilities, learnsets, TMs | Read (`backend/dex.py`) |
+| Base stats, types, abilities, learnsets, TMs | Read (`backend/gba/data/dex.py`) |
 | Move type, power, accuracy, PP | Read |
-| Trainer teams: levels, held items, custom moves, rematches | Read (`backend/trainers.py`) |
-| Your party and boxes, with IVs | Read from the save, in the browser (`frontend/save.js`) |
-| What you can catch, and where | Read (`backend/encounters.py`) |
+| Trainer teams: levels, held items, custom moves, rematches | Read (`backend/gba/data/trainers.py`) |
+| Your party and boxes, with IVs | Read from the save, in the browser (`frontend/js/player/save.js`) |
+| What you can catch, and where | Read (`backend/gba/data/encounters.py`) |
 | Trainer Pokémon's IV value | In the data we parse, but thrown away |
 | Moves of trainer Pokémon without custom ones | To work out: the last four learned by that level |
 | Natures and abilities of trainer Pokémon | To work out from how the game generates them |

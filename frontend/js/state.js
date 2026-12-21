@@ -1,0 +1,43 @@
+// What the page knows, and small helpers every other file uses.
+"use strict";
+
+// World pixel (px, py) <-> Leaflet LatLng in CRS.Simple: zoom 0 means 1 unit = 1 pixel.
+const ll = (px, py) => L.latLng(-py, px);
+const MT = 16; // metatile size in pixels
+
+const $ = (sel) => document.querySelector(sel);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const state = {
+  roms: [],
+  rom: null,          // rom summary
+  world: null,        // world detail
+  save: null,         // what we read from a loaded save file (save.js)
+  detailCache: new Map(),
+  selected: null,     // selected map key
+  enc: { maps: {}, species: {} }, // wild encounters of the current ROM
+  items: { maps: {} },             // ground and hidden items of the current ROM
+  trainers: { maps: {} },          // trainers standing on maps
+  events: { maps: {} },            // static/gift Pokémon and shops on maps
+  npcs: { maps: {} },              // regular people and signs on maps
+  otherEnc: null,                  // the other version's encounters (FireRed <-> LeafGreen), if loaded
+  dex: [],                         // Pokédex index: [{species, no, name, types}]
+  dexCache: new Map(),             // species -> full Pokédex entry
+  dexOpen: null,                   // species shown in the Pokédex panel
+  heat: null,                      // species shown by the heatmap
+};
+
+// ---------- data ----------
+async function api(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
+
+async function getWorld(id) {
+  const key = `${state.rom.id}/${id}`;
+  if (!state.detailCache.has(key)) {
+    state.detailCache.set(key, await api(`/api/${state.rom.id}/world/${encodeURIComponent(id)}`));
+  }
+  return state.detailCache.get(key);
+}

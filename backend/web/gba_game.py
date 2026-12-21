@@ -1,0 +1,276 @@
+"""A loaded Game Boy Advance game: its maps as worlds and everything found on them."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from gba.data.dex import Dex
+from gba.data.encounters import Encounters
+from gba.data.events import MapEvents
+from gba.data.items import Items
+from gba.data.npcs import Npcs
+from gba.data.trainers import Trainers
+from gba.maps.anim import STEP_MS, TileAnims
+from gba.maps.buildings import name_worlds
+from gba.maps.doors import Doors
+from gba.maps.places import find_fly_spots, find_roamer_routes, roamer_notes
+from gba.maps.render import Renderer, World, build_worlds, read_warps
+from gba.maps.sprites import FieldEffects, ObjectSprites
+from gba.maps.weather import weather_areas
+from gba.rom import Rom
+from gba.scripts import ScriptWalker
+from web.config import ANIMATE, MAX_ZOOM, MIN_ZOOM, TILE
+from web.game import Game, NotFound
+from web.images import LRU, png_bytes
+
+
+class GbaGame(Game):
+    def __init__(self, rid: str, path: Path):
+        super().__init__(rid, path)
+        self.rom = Rom(str(path))
+        self.renderer = Renderer(self.rom)
+        self.renderer.anims = TileAnims(self.rom) if ANIMATE else None
+        self.doors = Doors(self.rom, self.renderer)
+        self.worlds = build_worlds(self.rom)
+        self.encounters = self._read("Encounter", lambda: Encounters(self.rom))
+        self.items = self._read("Item", lambda: Items(self.rom))
+        self.sprites = ObjectSprites(self.rom)
+        self.field_effects = FieldEffects(self.rom, self.sprites)
+        species = self.encounters.species_names if self.encounters else {}
+        items = self.items.items if self.items else {}
+        item_names = {k: v["name"] for k, v in items.items()}
+        move_base = self.items.move_names_base if self.items else None
+        self.trainers = self._read("Trainer", lambda: Trainers(self.rom, species, item_names, move_base))
+        self.events = self._read("Event", lambda: MapEvents(self.rom, species, items))
+        self.dex = self._read("Pokédex", lambda: self._read_dex(species, item_names, move_base))
+        self.npcs = self._read("NPC", lambda: Npcs(
+            self.rom, self.items.ball_gfx_id if self.items else None,
+            move_name=self.dex.move_name if self.dex else None,
+            trainer_name=(lambda t: self.trainers.trainer(t)["name"]) if self.trainers else None,
+            item_names=item_names, species_names=species))
+        self.fly = self._read("Fly", lambda: find_fly_spots(self.rom)) or []
+        self.roamers = self._read("Roamer", lambda: self._read_roamers(species)) or self.roamers
+        self.world_by_id = {w.id: w for w in self.worlds}
+        self.world_of_map: dict[str, tuple[World, int, int]] = {}
+        for w in self.worlds:
+            for p in w.placed:
+                self.world_of_map[p.map.key] = (w, p.x, p.y)
+        self._read("Building name", lambda: name_worlds(self.rom, self.worlds, self.world_of_map, self.npcs,
+                                                        self.events, self.trainers))
+        self.anim_tiles = LRU(3000)  # (world, z, x, y) -> png strip of animation frames
+
+    def _read(self, what: str, read):
+        """What read() returns, or None: the map keeps working without one kind of data."""
+        try:
+            return read()
+        except Exception as e:
+            print(f"{what} data unavailable for {self.path.name}: {e}")
+            return None
+
+    def _read_dex(self, species: dict, item_names: dict, move_base: int | None) -> Dex:
+        dex = Dex(self.rom, species, item_names, move_base)
+        if dex.stats is None:
+            raise ValueError("base stats table not found")
+        return dex
+
+    def _read_roamers(self, species: dict) -> dict:
+        routes = find_roamer_routes(self.rom)
+        notes, level = roamer_notes(self.rom, species)
+        return {"routes": routes, "who": notes if routes else {}, "level": level}
+
+    def summary(self, counterpart: str | None) -> dict:
+        return {"id": self.id, "file": self.path.name, "title": self.rom.title,
+                "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.rom.maps),
+                "game": self.name, "counterpart": counterpart,
+                "worlds": [{"id": w.id, "name": w.name, "base": getattr(w, "base", None), "kind": w.kind,
+                            "width": w.width, "height": w.height,
+                            "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
+                           for w in self.worlds]}
+
+    def world_detail(self, w: World) -> dict:
+        maps = []
+        for p in w.placed:
+            m = p.map
+            warps = []
+            all_warps = read_warps(self.rom, m)
+            dead = self.doors.dead_warps(m, all_warps)
+            for i, wp in enumerate(all_warps):
+                if i in dead:  # leftover warp beside a real exit; it never fires in-game
+                    continue
+                dest = self.world_of_map.get(wp["dest"])
+                entry = {"x": p.x + wp["x"], "y": p.y + wp["y"], "destMap": wp["dest"]}
+                door = self.doors.door_at(m, wp["x"], wp["y"])
+                if door:  # animated door: height in tiles, and where to fetch its frames
+                    entry.update(door=door, doorUrl=f"door/{m.key}/{wp['x']}/{wp['y']}.png")
+                arrow = self.doors.arrow_at(m, wp["x"], wp["y"])
+                if arrow:
+                    entry["arrow"] = arrow
+                if dest:
+                    dw, dx, dy = dest
+                    dm = self.rom.maps[wp["dest"]]
+                    dwarps = read_warps(self.rom, dm)
+                    if wp["warpId"] < len(dwarps):
+                        tx, ty = dwarps[wp["warpId"]]["x"], dwarps[wp["warpId"]]["y"]
+                    else:
+                        tx, ty = dm.width // 2, dm.height // 2
+                    # outside, the town the door leads to says more than "Kanto"
+                    entry.update(destWorld=dw.id, destName=dm.name if len(dw.placed) > 1 else dw.name, destX=dx + tx, destY=dy + ty)
+                warps.append(entry)
+            spawns = []
+            if self.encounters:
+                for sp in self.encounters.spawns(m):
+                    spawns.append({**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": m.key})
+            try:
+                walker = self.npcs.walker if self.npcs else ScriptWalker(self.rom)
+                areas = weather_areas(self.rom, walker, m)
+            except Exception:  # weather is decoration
+                areas = {}
+            maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width,
+                         "weatherAreas": areas,
+                         "spawns": spawns,
+                         "h": m.height, "mapType": m.map_type, "weather": self.rom.data[m.header_offset + 22], "warps": warps,
+                         "primaryTileset": f"{m.primary + 0x08000000:#010x}",
+                         "secondaryTileset": f"{m.secondary + 0x08000000:#010x}"})
+        return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width,
+                "height": w.height, "tile": TILE, "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS,
+                "maps": maps, "escape": self.escape(w)}
+
+    # ----- the way outside -----
+    def is_outside(self, w) -> bool:
+        """The main map, and other map groups with a town on them (the Sevii Islands, Sootopolis)."""
+        return w is self.worlds[0] or (w.kind == "overworld" and any(p.map.map_type in (1, 2) for p in w.placed))
+
+    def _links(self) -> list[tuple]:
+        out = []
+        for key, (w, px, py) in self.world_of_map.items():
+            m = self.rom.maps[key]
+            for wp in read_warps(self.rom, m):
+                dest = self.world_of_map.get(wp["dest"])
+                if dest is None or dest[0] is w:
+                    continue
+                dm = self.rom.maps[wp["dest"]]
+                there = read_warps(self.rom, dm)
+                tx, ty = ((there[wp["warpId"]]["x"], there[wp["warpId"]]["y"]) if wp["warpId"] < len(there)
+                          else (dm.width // 2, dm.height // 2))
+                out.append((w.id, px + wp["x"], py + wp["y"], dest[0].id, dest[1] + tx, dest[2] + ty))
+        return out
+
+    def _nodes(self, w) -> list:
+        return [w.id]
+
+    def _world_of_node(self, node):
+        return self.world_by_id[node]
+
+    def _outside_nodes(self) -> set:
+        return {w.id for w in self.worlds if self.is_outside(w)}
+
+    # ----- tiles -----
+    def _native_tile(self, w: World, tx: int, ty: int) -> np.ndarray | None:
+        x0, y0 = tx * TILE, ty * TILE
+        out = None
+        for p in w.placed:
+            px, py = p.x * 16, p.y * 16
+            pw, ph = p.map.width * 16, p.map.height * 16
+            ix0, iy0 = max(x0, px), max(y0, py)
+            ix1, iy1 = min(x0 + TILE, px + pw), min(y0 + TILE, py + ph)
+            if ix0 >= ix1 or iy0 >= iy1:
+                continue
+            if out is None:
+                out = np.zeros((TILE, TILE, 4), dtype=np.uint8)
+            img = self.renderer.render_map(p.map)
+            out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0, :3] = img[iy0 - py:iy1 - py, ix0 - px:ix1 - px]
+            out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0, 3] = 255
+        return out
+
+    # ----- animated tiles -----
+    def _blocks_in_tile(self, w: World, tx: int, ty: int):
+        """For each map overlapping native tile (tx, ty): (placed map, metatile ids of the
+        overlapping block rectangle, its top-left in tile pixels, the crop inside it)."""
+        x0, y0 = tx * TILE, ty * TILE
+        for p in w.placed:
+            m = p.map
+            px, py = p.x * 16, p.y * 16
+            ix0, iy0 = max(x0, px), max(y0, py)
+            ix1, iy1 = min(x0 + TILE, px + m.width * 16), min(y0 + TILE, py + m.height * 16)
+            if ix0 >= ix1 or iy0 >= iy1:
+                continue
+            bx0, by0 = (ix0 - px) // 16, (iy0 - py) // 16
+            bx1, by1 = (ix1 - px + 15) // 16, (iy1 - py + 15) // 16
+            blocks = np.frombuffer(self.rom.data, dtype="<u2", count=m.width * m.height,
+                                   offset=m.blocks_ptr).reshape(m.height, m.width)[by0:by1, bx0:bx1] & 0x3FF
+            crop = (ix0 - px - bx0 * 16, iy0 - py - by0 * 16, ix1 - ix0, iy1 - iy0)
+            yield p, blocks, (ix0 - x0, iy0 - y0), crop
+
+    def tile_anims(self, w: World, tx: int, ty: int) -> list:
+        found = {}
+        for p, blocks, _at, _crop in self._blocks_in_tile(w, tx, ty):
+            for a, mask in self.renderer.anim_masks(p.map.primary, p.map.secondary):
+                if mask[blocks].any():
+                    found[id(a)] = a
+        return list(found.values())
+
+    def _native_tile_step(self, w: World, tx: int, ty: int, step: int) -> np.ndarray | None:
+        out = None
+        for p, blocks, (ox, oy), (cx, cy, cw, ch) in self._blocks_in_tile(w, tx, ty):
+            if out is None:
+                out = np.zeros((TILE, TILE, 4), dtype=np.uint8)
+            mt = self.renderer.metatiles(p.map.primary, p.map.secondary, step)
+            bh, bw = blocks.shape
+            img = mt[blocks].transpose(0, 2, 1, 3, 4).reshape(bh * 16, bw * 16, 3)
+            out[oy:oy + ch, ox:ox + cw, :3] = img[cy:cy + ch, cx:cx + cw]
+            out[oy:oy + ch, ox:ox + cw, 3] = 255
+        return out
+
+    def anim_tile_png(self, w: World, z: int, x: int, y: int) -> bytes | None:
+        """A tile as a vertical strip of animation frames (one frame if nothing animates).
+        Zoomed-out tiles are always still."""
+        if z < 0:
+            return self.tile_png(w, z, x, y)
+        key = (w.id, z, x, y)
+        with self.lock:
+            if key in self.anim_tiles:
+                return self.anim_tiles.get(key)
+            f = 2 ** z
+            bx, by = x // f, y // f
+            anims = self.tile_anims(w, bx, by) if self.renderer.anims else []
+            if not anims:
+                png = self.tile_png(w, z, x, y)
+            else:
+                n = self.renderer.anims.cycle(anims)
+                frames = []
+                for step in range(n):
+                    base = self._native_tile_step(w, bx, by, step)
+                    if base is None:
+                        break
+                    if z > 0:
+                        sz = TILE // f
+                        base = base[(y % f) * sz:(y % f + 1) * sz, (x % f) * sz:(x % f + 1) * sz]
+                        base = base.repeat(f, axis=0).repeat(f, axis=1)
+                    frames.append(base)
+                png = png_bytes(np.concatenate(frames)) if frames else None
+            self.anim_tiles.put(key, png)
+            return png
+
+    # ----- overlays -----
+    def map_or_404(self, key: str):
+        m = self.rom.maps.get(key)
+        if m is None:
+            raise NotFound("unknown map")
+        return m
+
+    def encounter_mask(self, key: str, group: str, rgb: bytes) -> np.ndarray:
+        """One pixel per tile. Rock Smash marks the rocks."""
+        m = self.map_or_404(key)
+        if group == "rock_smash":
+            mask = np.zeros((m.height, m.width), dtype=bool)
+            for ob in (self.npcs.by_map.get(m.key, {}).get("obstacles", []) if self.npcs else []):
+                if ob.get("move") == 249 and 0 <= ob["y"] < m.height and 0 <= ob["x"] < m.width:
+                    mask[ob["y"], ob["x"]] = True
+        else:
+            mask = self.encounters.tile_mask(m, group)
+        if mask is None:
+            raise NotFound("unknown group")
+        arr = np.zeros((m.height, m.width, 4), dtype=np.uint8)
+        arr[mask] = (*rgb, 255)
+        return arr

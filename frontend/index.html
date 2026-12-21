@@ -6,7 +6,12 @@
   <title>PokéMap</title>
   <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
   <link rel="stylesheet" href="vendor/vt323/vt323.css">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/tooltips.css">
+  <link rel="stylesheet" href="css/panels.css">
+  <link rel="stylesheet" href="css/player.css">
+  <link rel="stylesheet" href="css/phones.css">
 </head>
 <body>
   <aside id="sidebar">
@@ -67,10 +72,31 @@
   </main>
 
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
-  <script src="app.js"></script>
-  <script src="save.js"></script>
-  <script src="nuzlocke.js"></script>
-  <script src="pins.js"></script>
-  <script src="poster.js"></script>
+  <!-- Plain scripts that share one scope; the order matters: state first, boot last. -->
+  <script src="js/state.js"></script>
+  <script src="js/map/layers.js"></script>
+  <script src="js/map/tiles.js"></script>
+  <script src="js/map/world.js"></script>
+  <script src="js/map/markers.js"></script>
+  <script src="js/map/heatmap.js"></script>
+  <script src="js/map/sight.js"></script>
+  <script src="js/map/walkers.js"></script>
+  <script src="js/map/terrain.js"></script>
+  <script src="js/map/view.js"></script>
+  <script src="js/things/wild.js"></script>
+  <script src="js/things/events.js"></script>
+  <script src="js/things/items.js"></script>
+  <script src="js/things/people.js"></script>
+  <script src="js/things/trainers.js"></script>
+  <script src="js/panels/place.js"></script>
+  <script src="js/panels/dex.js"></script>
+  <script src="js/panels/sidebar.js"></script>
+  <script src="js/link.js"></script>
+  <script src="js/panels/options.js"></script>
+  <script src="js/player/save.js"></script>
+  <script src="js/player/nuzlocke.js"></script>
+  <script src="js/player/pins.js"></script>
+  <script src="js/player/poster.js"></script>
+  <script src="js/boot.js"></script>
 </body>
 </html>

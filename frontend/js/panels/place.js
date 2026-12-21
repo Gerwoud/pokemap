@@ -1,0 +1,45 @@
+// The panel about the selected place.
+"use strict";
+
+function selectMap(key) {
+  const w = state.world;
+  const m = w.maps.find((mm) => mm.key === key);
+  if (!m) return;
+  state.selected = key;
+  highlightLayer.clearLayers();
+  const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
+  if (w.maps.length > 1) {
+    L.rectangle(b, { color: "#f2c94c", weight: 3, fill: false, interactive: false }).addTo(highlightLayer);
+  }
+
+  const dests = new Map();
+  for (const wp of m.warps) {
+    if (!wp.destWorld) continue;
+    const k = wp.destWorld;
+    if (!dests.has(k)) dests.set(k, wp);
+  }
+  const typeNames = { 1: "Town", 2: "City", 3: "Route", 4: "Underground", 5: "Underwater", 8: "Indoor", 9: "Secret base" };
+  $("#details").innerHTML = `
+    <h3>${esc(state.world.maps.length > 1 ? m.name : state.world.name)}</h3>
+    <div class="meta">${typeNames[m.mapType] || ""}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}<span class="nerd-only"><br>Map ${m.key} · ${m.w}×${m.h} tiles</span>${m.primaryTileset !== undefined ? `<span class="nerd-only"><br>
+      Tilesets ${m.primaryTileset} / ${m.secondaryTileset}</span>` : ""}</div>
+    ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
+      `<li><a data-world="${esc(wp.destWorld)}" data-x="${wp.destX}" data-y="${wp.destY}" data-from-x="${wp.x}" data-from-y="${wp.y}">${esc(wp.destName)}</a></li>`).join("")}</ul>` : ""}
+    ${typeof nuzlockeHtml === "function" ? nuzlockeHtml(m) : ""}
+    ${encounterHtml(m.key)}
+    ${eventsHtml(m)}
+    ${trainersHtml(m)}
+    ${itemsHtml(m)}
+    ${shopsHtml(m)}`;
+  $("#details").hidden = false;
+  writeHash();
+}
+
+$("#details").addEventListener("click", (e) => {
+  const ij = e.target.closest("[data-item-map]");
+  if (ij) return goToItem(ij.dataset.itemMap, +ij.dataset.x, +ij.dataset.y);
+  const sp = e.target.closest("[data-species]");
+  if (sp) return openDex(+sp.dataset.species);
+  const a = e.target.closest("a[data-world]");
+  if (a) openWorld(a.dataset.world, { x: +a.dataset.x, y: +a.dataset.y, zoom: 1, through: { world: state.world, x: +a.dataset.fromX, y: +a.dataset.fromY } });
+});

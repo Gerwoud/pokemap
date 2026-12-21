@@ -1,0 +1,107 @@
+/* What is drawn on the map. */
+
+.map-label { background: none; border: none; }
+.map-label span { display: inline-block; transform: translate(-50%, -50%); white-space: nowrap;
+  background: rgba(18,21,28,.78); color: #fff; padding: 2px 8px; border-radius: 10px;
+  font-size: 12px; font-weight: 600; pointer-events: none; }
+.map-label span.fly::before { content: "➶ "; color: #7dbbff; }
+.map-label em { font-style: normal; }
+.very-zoomed-out .map-label span { font-size: 10px; padding: 1px 5px; }
+.very-zoomed-out .map-label em, .very-zoomed-out .map-label span.fly::before { display: none; }
+.zoomed-out .map-label.minor, .zoomed-out .fly-spot { display: none; }
+.hide-labels .map-label, .hide-labels .fly-spot { display: none; }
+.leaflet-tooltip { background: var(--panel); color: var(--text); border: 1px solid var(--line); }
+.leaflet-tooltip-top::before { border-top-color: var(--line); }
+.leaflet-tooltip.moved::before { display: none; }
+
+/* wild Pokémon standing on the map */
+.spawn { --s: var(--spawn-scale, 1); }
+.spawn-sprite { position: absolute; left: 0; bottom: 0; width: 32px; height: 32px;
+  background-size: 32px 64px; image-rendering: pixelated; transform-origin: 50% 100%;
+  transform: translateX(-50%) scale(var(--s)); animation: icon-frames .6s steps(1) infinite;
+  cursor: pointer; filter: drop-shadow(0 0 1px rgba(0,0,0,.55)); }
+@keyframes icon-frames { 0% { background-position: 0 0; } 50% { background-position: 0 -32px; } }
+.spawn-shadow { position: absolute; left: 0; bottom: 0; width: 18px; height: 6px; border-radius: 50%;
+  transform: translate(-50%, 50%) scale(var(--s)); background: rgba(0,0,0,.28); pointer-events: none; }
+.spawn.water .spawn-shadow, .spawn.fishing .spawn-shadow { background: none; width: 26px; height: 9px;
+  border: 2px solid rgba(255,255,255,.75); animation: ripple 1.6s ease-out infinite; }
+.spawn.fishing .spawn-shadow { border-style: dashed; border-color: rgba(255,240,170,.9); }
+@keyframes ripple { from { opacity: 1; } to { opacity: .25; } }
+
+/* items on the ground */
+.item-ball .ball { position: absolute; left: 0; top: 0; width: 16px; height: 16px; background-size: 16px 16px;
+  image-rendering: pixelated; transform: translate(-50%, -50%) scale(var(--tile-scale, 1)); cursor: pointer; }
+.item-ball.hidden .ball { opacity: .55; filter: grayscale(.4) drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #7fd3ff); }
+
+/* warps: invisible hotspots; doors open with the game's own animation frames on hover */
+.warp { position: absolute; left: 0; top: 0; width: 16px; height: 16px; cursor: pointer;
+  image-rendering: pixelated; transform-origin: 50% 0; transform: translateX(-50%) scale(var(--tile-scale, 1)); }
+.warp.door { height: calc(16px * var(--h)); background-size: 64px calc(16px * var(--h));
+  background-position: 0 0; background-repeat: no-repeat; }
+.warp.door.open { animation: door-open .24s steps(3) forwards; }
+.warp.door.closing { animation: door-close .24s steps(3) forwards; }
+@keyframes door-open { from { background-position: 0 0; } to { background-position: -48px 0; } }
+@keyframes door-close { from { background-position: -48px 0; } to { background-position: 0 0; } }
+.warp.spot { border-radius: 2px; transition: background-color .15s, box-shadow .15s; }
+.warp.spot:hover { background: rgba(255, 236, 140, .35); box-shadow: 0 0 0 1px rgba(255,255,255,.85), 0 0 6px 1px rgba(255,236,140,.9); }
+.warp.door:hover { box-shadow: 0 0 6px 1px rgba(255,236,140,.75); }
+
+/* Arrow warps: the game's blinking warp arrow, one tile ahead in the walking direction.
+   Sheet frames: up 0-1, down 2-3, left 4-5, right 6-7 (16 px each). */
+.warp-arrow { position: absolute; width: 16px; height: 16px; background-size: 128px 16px;
+  image-rendering: pixelated; display: none; pointer-events: none;
+  animation: arrow-blink 1.06s steps(1) infinite; }
+.warp:hover .warp-arrow { display: block; }
+.warp-arrow.up    { left: 0; top: -16px; --a: 0px;    --b: -16px; }
+.warp-arrow.down  { left: 0; top: 16px;  --a: -32px;  --b: -48px; }
+.warp-arrow.left  { left: -16px; top: 0; --a: -64px;  --b: -80px; }
+.warp-arrow.right { left: 16px; top: 0;  --a: -96px;  --b: -112px; }
+@keyframes arrow-blink { 0% { background-position: var(--a) 0; } 50% { background-position: var(--b) 0; } }
+
+/* HM obstacles: trees, boulders and rocks are drawn like people; waterfalls get a tag */
+.npc.obstacle:hover > img { filter: drop-shadow(0 0 3px #ffe58a); }
+.npc.obstacle .hm-tag { position: absolute; left: 0; bottom: 4px; transform: translateX(-50%); cursor: pointer;
+  font: 700 10px/1 system-ui, sans-serif; color: #10324a; background: #bfe4ff; border: 1px solid #2e6e9e;
+  border-radius: 4px; padding: 2px 4px; box-shadow: 0 1px 3px rgba(0,0,0,.5); white-space: nowrap; }
+.moves .tm-where { display: block; color: var(--muted); font-size: 10.5px; line-height: 1.2; }
+
+/* species heatmap */
+.heat-mask { image-rendering: pixelated; animation: heat-pulse 1.6s ease-in-out infinite alternate; }
+@keyframes heat-pulse { from { opacity: .4; } to { opacity: .85; } }
+.leaflet-container.heat-on .spawn { opacity: .35; }
+.heat-on .map-label { opacity: .45; }
+.heat-on .map-label.minor { display: none; }
+.heat-badge div { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 2px; padding: 0 8px 0 2px; cursor: pointer;
+  background: rgba(18,21,28,.92); border: 2px solid var(--c); border-radius: 18px; white-space: nowrap; color: #fff; font-size: 13px; }
+.heat-badge div:hover { background: #2b3342; }
+.heat-badge img { image-rendering: pixelated; margin: -6px 0 0; }
+.zoomed-out .heat-badge img { display: none; }
+.zoomed-out .heat-badge div { padding: 1px 6px; font-size: 11px; }
+.very-zoomed-out .heat-badge div { padding: 0 3px; font-size: 9px; border-width: 1px; }
+#heat-chip { position: absolute; z-index: 1000; top: 56px; left: 56px; display: flex; align-items: center;
+  gap: 8px; padding: 4px 6px 4px 8px; background: rgba(27,32,41,.94); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.4); font-size: 13px; }
+#heat-chip[hidden] { display: none; }
+#heat-chip img { image-rendering: pixelated; margin: -6px 0; }
+#heat-chip button { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 0 4px; }
+#heat-chip button:hover { color: #fff; }
+#heat-chip button.heat-next { font: 600 12px system-ui, sans-serif; color: var(--accent, #f2c94c); }
+.heat-legend { display: inline-flex; align-items: center; gap: 3px; color: var(--muted); font-size: 11px; margin-left: 4px; }
+.heat-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 4px; }
+.heat-btn { margin-left: 8px; font: 600 10px system-ui, sans-serif; text-transform: none; letter-spacing: 0; color: #1b2029;
+  background: #f2c94c; border: 0; border-radius: 4px; padding: 2px 6px; cursor: pointer; }
+
+/* fly destinations */
+.fly-spot div { position: absolute; transform: translate(-50%, -50%); font: 800 9px/1 system-ui, sans-serif; letter-spacing: .5px;
+  color: #fff; background: linear-gradient(#5aa9ff, #2f6fd6); border: 1.5px solid #fff; border-radius: 9px; padding: 3px 6px;
+  box-shadow: 0 2px 6px rgba(0,0,0,.5); white-space: nowrap; }
+.fly-spot div::before { content: "➶ "; }
+
+/* map weather */
+path.wx { pointer-events: none; }
+path.wx-shade { fill: #0a1a10; opacity: .22; }
+path.wx-fog { fill: #dfe6ee; animation: wx-fog 6s ease-in-out infinite alternate; }
+@keyframes wx-fog { from { opacity: .12; } to { opacity: .32; } }
+path.wx-rain { fill: #3a5a8a; opacity: .18; }
+.dex-find { color: #9fd3ff; cursor: pointer; text-decoration: underline dotted; }
+.dex-find:hover { color: #fff; }
