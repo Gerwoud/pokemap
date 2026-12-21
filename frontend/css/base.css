@@ -151,7 +151,7 @@ body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #la
 #cursor-info b { color: var(--ink); }
 
 /* nothing to show, busy, or something went wrong */
-#empty { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 40px 24px; text-align: center; font-size: var(--text-l); }
+#empty { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 40px 24px; font-size: var(--text-l); }
 #empty { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
 .state { display: grid; justify-items: center; gap: 8px; max-width: 420px; padding: 20px 24px; background: var(--paper); color: var(--ink); box-shadow: var(--window); }
 .state b { font: 400 var(--game-m)/1.1 var(--font-game); }
