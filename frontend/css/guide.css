@@ -50,7 +50,7 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .ch-head small { color: #fff; font-size: var(--text-m); }
 .ch-head h2 { margin: 2px 0; text-shadow: 3px 3px 0 var(--deep); font-size: var(--game-xl); }
 .ch-head span { font-weight: 700; }
-.shot { margin: 10px 0 14px; break-inside: avoid; }
+.shot { margin: 4px 0 8px; padding: calc(var(--p, 2px) * 3); break-inside: avoid; } /* room for the frame, so it moves to the next page with the picture */
 .shot img { display: block; width: 100%; image-rendering: pixelated; box-shadow: var(--window); }
 .shot figcaption { margin-top: 8px; color: var(--ink-2); font-size: var(--text-s); }
 .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
