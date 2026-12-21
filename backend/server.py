@@ -23,6 +23,7 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent))
 from render import Renderer, World, build_worlds, read_warps, render_world  # noqa: E402
+from buildings import name_worlds  # noqa: E402
 from anim import STEP_MS, TileAnims  # noqa: E402
 from doors import Doors  # noqa: E402
 from rom import Rom  # noqa: E402
@@ -154,6 +155,10 @@ class LoadedRom:
         for w in self.worlds:
             for p in w.placed:
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
+        try:
+            name_worlds(self.rom, self.worlds, self.world_of_map, self.npcs, self.events, self.trainers)
+        except Exception as e:  # keep the plain numbered names
+            print(f"Building names unavailable for {path.name}: {e}")
         self.tiles = LRU(20000)  # (world, z, x, y) -> png bytes | None (empty)
         self.anim_tiles = LRU(3000)  # same key -> png strip of animation frames
         self.lock = threading.RLock()  # tile building is recursive and shares caches
@@ -164,7 +169,7 @@ class LoadedRom:
                 "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.rom.maps),
                 "game": GAMES.get(self.rom.code[:3], self.rom.title),
                 "counterpart": APP.counterpart(self) if APP else None,
-                "worlds": [{"id": w.id, "name": w.name, "kind": w.kind,
+                "worlds": [{"id": w.id, "name": w.name, "base": getattr(w, "base", None), "kind": w.kind,
                             "width": w.width, "height": w.height,
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
                            for w in self.worlds]}
@@ -195,7 +200,8 @@ class LoadedRom:
                         tx, ty = dwarps[wp["warpId"]]["x"], dwarps[wp["warpId"]]["y"]
                     else:
                         tx, ty = dm.width // 2, dm.height // 2
-                    entry.update(destWorld=dw.id, destName=dw.name, destX=dx + tx, destY=dy + ty)
+                    # outside, the town the door leads to says more than "Kanto"
+                    entry.update(destWorld=dw.id, destName=dm.name if len(dw.placed) > 1 else dw.name, destX=dx + tx, destY=dy + ty)
                 warps.append(entry)
             spawns = []
             if self.encounters:

@@ -223,7 +223,7 @@ async function openWorld(id, view = {}) {
   tileLayer.on("tileunload", (e) => animTiles.delete(e.tile));
   startAnimClock(w.animStepMs || 267);
 
-  map.setMaxBounds(bounds.pad(0.5));
+  map.setMaxBounds(null); // set again below: moving there mustn't be held back by the old limits
   const fit = map.getBoundsZoom(bounds, false, L.point(40, 40));
   map.setMinZoom(Math.max(-6, Math.floor(fit) - 1));
 
@@ -239,6 +239,7 @@ async function openWorld(id, view = {}) {
   } else {
     map.fitBounds(bounds, { padding: [40, 40], animate: false });
   }
+  map.setMaxBounds(bounds.pad(0.5));
   if (view.select) selectMap(view.select);
   else if (w.maps.length === 1) selectMap(w.maps[0].key);
   updateZoomClasses();
@@ -302,9 +303,10 @@ function drawOverlays(w) {
       L.rectangle(b, { color: "#fff", weight: 1, opacity: 0.35, fill: false, interactive: false })
         .addTo(bordersLayer);
       const major = m.mapType === 1 || m.mapType === 2;
+      const fly = major && (state.npcs.fly || []).some((f) => f.map === m.key || f.name === m.name);
       L.marker(b.getCenter(), {
         interactive: false,
-        icon: L.divIcon({ className: `map-label ${major ? "major" : "minor"}`, html: `<span>${esc(m.name)}</span>`, iconSize: [0, 0] }),
+        icon: L.divIcon({ className: `map-label ${major ? "major" : "minor"}`, html: `<span${fly ? ` class="fly" title="You can Fly here"` : ""}>${esc(m.name).replace(/ (City|Town|Island|Plateau)$/, "<em>$&</em>")}</span>`, iconSize: [0, 0] }),
       }).addTo(labelsLayer);
     }
     if (WEATHER_FX[m.weather]) {
@@ -519,20 +521,60 @@ function drawHeat(w) {
     }
   }
   map.getContainer().classList.add("heat-on");
-  const elsewhere = places.size - here;
-  chip.innerHTML = `<img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span>Where <b>${esc(name)}</b> lives:
-    ${here} area${here === 1 ? "" : "s"} here${elsewhere > 0 ? `, ${elsewhere} elsewhere` : ""}</span>
+  const worlds = heatWorlds(state.heat), at = worlds.findIndex((x) => x.world.id === w.id);
+  const next = worlds.length > 1 || at < 0 ? worlds[(at + 1) % worlds.length] : null;
+  const where = here ? (w.maps.length > 1 ? `${here} area${here === 1 ? "" : "s"} on this map` : `<b>${esc(w.name)}</b>`) : "not on this map";
+  chip.innerHTML = `<img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span><b>${esc(name)}</b>: ${where}</span>
+    ${next ? `<button type="button" class="heat-next" title="Go to the next place with ${esc(name)}">Next: ${esc(next.world.name)} ›</button>` : ""}
     <span class="heat-legend"><i style="background:#8fe36a"></i>&lt;10% <i style="background:#ffd23f"></i>10% <i style="background:#ff9f2e"></i>20% <i style="background:#ff4d3a"></i>40%+</span>
     <button type="button" title="Stop showing">×</button>`;
   chip.hidden = false;
 }
 
-function showHeat(sp) {
+// The worlds a Pokémon lives in, best odds first: [{world, keys, chance}].
+function heatWorlds(sp) {
+  const places = heatPlaces(sp), out = [];
+  for (const w of state.rom.worlds) {
+    const keys = w.maps.map((m) => m.key).filter((k) => places.has(k));
+    const chances = keys.flatMap((k) => [...places.get(k).values()].map((g) => g.chance));
+    if (keys.length) out.push({ world: w, keys, chance: Math.max(...chances) });
+  }
+  return out.sort((a, b) => b.chance - a.chance);
+}
+
+// Show every spot of a species on the current map, or go to the best place that has it.
+async function showHeat(sp) {
   state.heat = sp;
+  if (sp && narrow()) {
+    document.body.classList.remove("sidebar-open");
+    $("#dex").hidden = true;
+    state.dexOpen = null;
+  }
+  const worlds = sp ? heatWorlds(sp) : [];
+  if (worlds.length && !worlds.some((x) => x.world.id === state.world.id)) return openHeatWorld(worlds[0]);
   drawHeat(state.world);
+  const here = worlds.find((x) => x.world.id === state.world.id);
+  if (here) fitHeat(here);
   writeHash();
 }
-$("#heat-chip").addEventListener("click", (e) => { if (e.target.closest("button")) showHeat(null); });
+async function openHeatWorld(at) {
+  await openWorld(at.world.id);
+  fitHeat(at);
+}
+// Bring its areas into view, unless one already is.
+function fitHeat({ keys }) {
+  const boxes = state.world.maps.filter((m) => keys.includes(m.key))
+    .map((m) => L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT)));
+  if (!boxes.length || boxes.some((b) => map.getBounds().intersects(b))) return;
+  map.fitBounds(boxes.reduce((a, b) => a.extend(b), L.latLngBounds(boxes[0])), { padding: [40, 40], animate: false });
+}
+$("#heat-chip").addEventListener("click", (e) => {
+  if (e.target.closest(".heat-next")) {
+    const worlds = heatWorlds(state.heat);
+    return openHeatWorld(worlds[(worlds.findIndex((x) => x.world.id === state.world.id) + 1) % worlds.length]);
+  }
+  if (e.target.closest("button")) showHeat(null);
+});
 
 function animateDoor(marker, open) {
   const el = marker.getElement() && marker.getElement().querySelector(".door");
@@ -611,7 +653,7 @@ function selectMap(key) {
   }
   const typeNames = { 1: "Town", 2: "City", 3: "Route", 4: "Underground", 5: "Underwater", 8: "Indoor", 9: "Secret base" };
   $("#details").innerHTML = `
-    <h3>${esc(m.name)}</h3>
+    <h3>${esc(state.world.maps.length > 1 ? m.name : state.world.name)}</h3>
     <div class="meta">Map ${m.key} · ${m.w}×${m.h} tiles${m.mapType ? ` · ${typeNames[m.mapType] || "type " + m.mapType}` : ""}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}${m.primaryTileset !== undefined ? `<br>
       Tilesets ${m.primaryTileset} / ${m.secondaryTileset}` : ""}</div>
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
@@ -1395,6 +1437,21 @@ $("#dex-open").addEventListener("click", () => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDex(); });
 
 // ---------- sidebar ----------
+// Compare names without accents or case, so "pokemon center" finds "Pokémon Center".
+const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "").toLowerCase();
+function mapSearch(worlds, q) {
+  const want = fold(q).replace(/\bpoke ?cent(er|re)s?\b/, "pokemon center").replace(/\bpokemarts?\b/, "poke mart");
+  const words = want.split(/\s+/).filter(Boolean);
+  const hits = [];
+  for (const w of worlds) {
+    const names = w.maps.length > 1 ? [...new Set(w.maps.map((m) => m.name))] : [w.name];
+    if (w.maps.length > 1 && fold(w.name).includes(want) && !names.some((n) => fold(n).includes(want))) names.push(w.name);
+    for (const n of names) if (words.every((x) => fold(n).includes(x))) hits.push({ w, n });
+  }
+  // The exact name, then names starting with it, then outdoors before indoors, then 2 before 10.
+  const rank = ({ w, n }) => (fold(n) === want ? 0 : fold(n).startsWith(want) ? 1 : 2) * 2 + (w.kind === "interior" ? 1 : 0);
+  return hits.sort((a, b) => rank(a) - rank(b) || a.n.localeCompare(b.n, "en", { numeric: true }));
+}
 function renderList() {
   const q = $("#search").value.trim().toLowerCase();
   const list = $("#world-list");
@@ -1407,13 +1464,9 @@ function renderList() {
     html += pokemonSearchHtml(q);
     html += trainerSearchHtml(q);
     html += itemSearchHtml(q);
-    const hits = [];
-    for (const w of worlds) {
-      const names = [...new Set(w.maps.map((m) => m.name))];
-      for (const n of names) if (n.toLowerCase().includes(q)) hits.push({ w, n });
-      if (!names.some((n) => n.toLowerCase().includes(q)) && w.name.toLowerCase().includes(q)) hits.push({ w, n: w.name });
-    }
-    html += `<h2>${hits.length} map${hits.length === 1 ? "" : "s"}</h2>`;
+    const hits = mapSearch(worlds, q);
+    if (hits.length) html += `<h2>${hits.length} map${hits.length === 1 ? "" : "s"}</h2>`;
+    else if (!html) html += `<h2>Nothing found</h2>`;
     for (const { w, n } of hits.slice(0, 300)) {
       const sub = w.maps.length > 1 ? w.name : (w.kind === "interior" ? "interior" : "");
       html += `<div class="item" data-world="${esc(w.id)}" data-map-name="${esc(n)}"><span>${esc(w.maps.length > 1 ? n : w.name)}</span><small>${esc(sub)}</small></div>`;
@@ -1425,10 +1478,10 @@ function renderList() {
     for (const w of outdoor) {
       html += `<div class="item ${w.id === cur ? "active" : ""}" data-world="${esc(w.id)}"><span>${esc(w.name)}</span><small>${w.maps.length > 1 ? w.maps.length + " maps" : ""}</small></div>`;
     }
-    // Group interiors by base name, e.g. all "Silph Co. (n)" floors together.
+    // Group interiors by base name, e.g. all Silph Co. floors together.
     const groups = new Map();
     for (const w of indoor) {
-      const base = w.name.replace(/ \(\d+\)$/, "");
+      const base = w.base || w.name.replace(/ \(\d+\)$/, "");
       if (!groups.has(base)) groups.set(base, []);
       groups.get(base).push(w);
     }
@@ -1440,6 +1493,7 @@ function renderList() {
       } else {
         const open = ws.some((w) => w.id === cur) ? "open" : "";
         html += `<details ${open}><summary><div class="item"><span>${esc(base)}</span><small>${ws.length}</small></div></summary><div class="sub">`;
+        ws.sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
         for (const w of ws) {
           html += `<div class="item ${w.id === cur ? "active" : ""}" data-world="${esc(w.id)}"><span>${esc(w.name)}</span><small>${w.width}×${w.height}</small></div>`;
         }
@@ -1509,6 +1563,20 @@ map.on("click", (e) => {
   const hit = mapAt(e.latlng.lng, -e.latlng.lat);
   if (hit) selectMap(hit.m.key);
 });
+
+// Hide labels that would cover another one, routes before towns.
+function thinLabels() {
+  const spans = [...map.getContainer().querySelectorAll(".map-label span")];
+  for (const s of spans) s.style.visibility = "";
+  const taken = [];
+  const boxes = spans.map((s) => ({ s, r: s.getBoundingClientRect(), major: !!s.closest(".major") }));
+  for (const { s, r } of boxes.sort((a, b) => b.major - a.major)) {
+    if (!r.width) continue;
+    const hit = taken.some((t) => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top);
+    if (hit) s.style.visibility = "hidden"; else taken.push(r);
+  }
+}
+map.on("moveend zoomend", () => requestAnimationFrame(thinLabels));
 
 function updateZoomClasses() {
   const z = map.getZoom();
@@ -1602,20 +1670,34 @@ const narrow = () => window.matchMedia("(max-width: 760px)").matches;
 $("#menu-btn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
 $("#layers-btn").addEventListener("click", () => document.body.classList.toggle("layers-open"));
 map.on("click dragstart", () => { if (narrow()) document.body.classList.remove("sidebar-open", "layers-open"); });
-// A tapped tooltip near the edge would be cut off: nudge the map so it fits on screen.
+// A tooltip near the edge would be cut off: put it where it fits. Beside or under the marker if
+// there's room, else as close as it goes.
 map.on("tooltipopen", (e) => {
-  if (!narrow()) return;
-  requestAnimationFrame(() => {
-    const el = e.tooltip.getElement();
-    if (!el) return;
-    const r = el.getBoundingClientRect(), box = map.getContainer().getBoundingClientRect();
-    const pad = 8;
-    let dx = 0, dy = 0;
-    if (r.left < box.left + pad) dx = r.left - box.left - pad;
-    else if (r.right > box.right - pad) dx = Math.min(r.right - box.right + pad, r.left - box.left - pad);
-    if (r.top < box.top + pad) dy = r.top - box.top - pad;
-    if (dx || dy) map.panBy([dx, dy], { animate: true, duration: 0.25, noMoveStart: true });
-  });
+  const el = e.tooltip.getElement();
+  if (!el || e.tooltip.options.sticky) return;
+  el.style.translate = "";
+  el.classList.remove("moved");
+  const r = el.getBoundingClientRect(), box = map.getContainer().getBoundingClientRect(), pad = 8;
+  const top = Math.max(box.top, $("#title-chip").getBoundingClientRect().bottom) + pad;
+  const panel = $("#layers").getBoundingClientRect(); // no size while it's folded away
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+  const place = (x, y) => {
+    y = clamp(y, top, Math.max(top, box.bottom - pad - r.height));
+    const right = panel.width && y < panel.bottom ? panel.left : box.right;
+    return { x, y, fits: x >= box.left + pad && x + r.width <= right - pad, right };
+  };
+  const p = map.latLngToContainerPoint(e.tooltip.getLatLng());
+  const px = box.left + p.x, py = box.top + p.y, half = MT * Math.max(1, map.getZoomScale(map.getZoom(), 0));
+  const stay = place(r.left, r.top);
+  if (stay.fits && stay.y === r.top) return;
+  const options = [
+    ...(r.top >= top ? [place(clamp(r.left, box.left + pad, stay.right - pad - r.width), r.top)] : []), // slide sideways
+    place(px + half, py - r.height / 2), place(px - half - r.width, py - r.height / 2), // beside
+    ...(py + half + r.height <= box.bottom - pad ? [place(clamp(px - r.width / 2, box.left + pad, stay.right - pad - r.width), py + half / 2)] : []), // under
+  ];
+  const best = options.find((o) => o.fits) || place(clamp(r.left, box.left + pad, stay.right - pad - r.width), r.top);
+  el.style.translate = `${best.x - r.left}px ${best.y - r.top}px`;
+  el.classList.add("moved");
 });
 $("#world-list").addEventListener("click", (e) => {
   // Picking a place in the list shows it: close the drawer so the map is visible.
