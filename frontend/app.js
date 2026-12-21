@@ -82,6 +82,7 @@ function recullAll() {
   for (const g of culledGroups) g.recull();
 }
 map.on("moveend", recullAll);
+map.on("drag", L.Util.throttle(recullAll, 200)); // a long drag leaves the margin before it ends
 
 const bordersLayer = L.layerGroup().addTo(map);
 const weatherLayer = L.layerGroup().addTo(map);
@@ -139,7 +140,14 @@ function drawTileFrame(c) {
   g.drawImage(c._img, 0, (animStep % c._frames) * 256, 256, 256, 0, 0, 256, 256);
 }
 
+const PRELOAD = 384; // pixels around the view to load before they're dragged into it
 const MapTileLayer = L.GridLayer.extend({
+  options: { updateWhenIdle: false, updateInterval: 60, className: "map-tiles" },
+  _getTiledPixelBounds(center) {
+    const b = L.GridLayer.prototype._getTiledPixelBounds.call(this, center);
+    const pad = L.point(PRELOAD, PRELOAD);
+    return L.bounds(b.min.subtract(pad), b.max.add(pad));
+  },
   createTile(coords, done) {
     const c = document.createElement("canvas");
     c.width = c.height = 256;
@@ -1474,6 +1482,8 @@ function updateZoomClasses() {
   const el = map.getContainer();
   el.classList.toggle("zoomed-out", z < -2);
   el.classList.toggle("very-zoomed-out", z < -4);
+  // Scaled tiles end between two screen pixels, which leaves thin lines between them.
+  el.classList.toggle("tile-overlap", (Math.pow(2, z % 1) * window.devicePixelRatio) % 1 !== 0);
   const showWarps = $("#opt-warps").checked && z >= -1;
   if (showWarps && !map.hasLayer(warpsLayer)) warpsLayer.addTo(map);
   if (!showWarps && map.hasLayer(warpsLayer)) map.removeLayer(warpsLayer);

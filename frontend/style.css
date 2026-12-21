@@ -49,6 +49,7 @@ details .sub { padding-left: 14px; }
 #map { position: absolute; inset: 0; background: #0b0e13; }
 .leaflet-container { background: #0b0e13; font: inherit; }
 .leaflet-tile { image-rendering: pixelated; }
+.tile-overlap .map-tiles .leaflet-tile { width: 257px !important; height: 257px !important; }
 
 .panel, #cursor-info, #title-chip { position: absolute; z-index: 1000; background: rgba(27,32,41,.92);
   border: 1px solid var(--line); border-radius: 8px; backdrop-filter: blur(4px); }
