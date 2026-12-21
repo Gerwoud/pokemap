@@ -1,0 +1,108 @@
+/* Every colour, size and frame of the design. css/ has no other raw colours, except white on a desk and
+   things that copy one fixed thing from the games: the speech box, the ball, the weather.
+   Set data-game, data-time and data-frame on <html>. palette.html measures the contrasts. */
+
+:root {
+  /* one "game pixel": borders, steps and offsets are multiples of this */
+  --p: 2px;
+
+  --font-body: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-game: "VT323", "Lucida Console", monospace; /* names and speech, 24px and up, never body text */
+  --text-s: 12px;   /* smallest allowed */
+  --text-m: 14px;   /* lists, tables, buttons */
+  --text-l: 16px;   /* running text, inputs on phones */
+  --game-m: 24px;
+  --game-l: 32px;
+  --game-xl: 48px;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --row: 32px;      /* list rows and buttons; 44px on touch screens */
+
+  /* --- Pokémon types: background and the text colour that passes on it --- */
+  --t-dark: #1d1b22; --t-light: #ffffff;
+  --type-normal: #8f8f70;   --type-fighting: #b5392f; --type-flying: #9683e6;  --type-poison: #9a429a;
+  --type-ground: #d9b75c;   --type-rock: #a68f35;     --type-bug: #9aad26;     --type-ghost: #665290;
+  --type-steel: #a9a9c4;    --type-fire: #e8702a;     --type-water: #3767cc;   --type-grass: #5fae3e;
+  --type-electric: #f0c632; --type-psychic: #ec5282;  --type-ice: #86cfd0;     --type-dragon: #6534e0;
+  --type-dark: #5e4a3e;     --type-unknown: #45746c;
+
+  /* --- encounter chance: one colour from light to dark, because no tileset uses magenta --- */
+  --odds-1: #ffd0ee; /* under 10% */
+  --odds-2: #ff86cf; /* 10 to 19% */
+  --odds-3: #d92c97; /* 20 to 39% */
+  --odds-4: #7d0f58; /* 40% and up */
+
+  /* --- HP bar, as in battle --- */
+  --hp-high: #58d080; --hp-mid: #f8d038; --hp-low: #f05838; --hp-track: #4a5560; --hp-tag: #ffb52e;
+
+  /* --- on the map: these lie on pixel art, so they don't change at night --- */
+  --sea: #82abc8; --sea-line: #8db4cf; /* around outdoor maps, like the Town Map */
+  --cave: #101014;                     /* around caves and buildings, black like in the games */
+  --fly: #1f5fc4; --fly-deep: #0e2f63;
+  --mark-pick: #ffe14a;   /* the selected area */
+  --mark-need: #14b8e0;   /* still to catch */
+  --nuz-caught: #1c7f39; --nuz-fainted: #c22f23; --nuz-missed: #5c5966; --nuz-open: #ffe14a;
+}
+
+/* ---------- day ---------- */
+:root, [data-time="day"] {
+  --paper: #fbfaf2;  /* inside a window */
+  --inset: #efecdc;  /* a well in a window: tracks, table heads, empty slots */
+  --rule: #d5d0bb;   /* lines between rows */
+  --edge: #7d7869;   /* outline of a field or checkbox (3:1) */
+  --ink: #2b2a33;
+  --ink-2: #5b5865;  /* secondary text */
+  --good: #1f6d33; --good-bg: #d8f0cf;
+  --mid: #7a5200;  --mid-bg: #fbe9b4;
+  --bad: #a8261c;  --bad-bg: #fbdad2;
+  --focus: #0b57d0;
+  --outline-night: initial;
+  --shine: #ffffff;  /* inner line of a frame */
+  --art: #e4e8d8;    /* behind sprites */
+}
+
+/* ---------- one colour set per game: desk = behind the windows, frame = the window's border ---------- */
+:root, [data-game="firered"] { --desk: #b8402a; --desk-2: #b03a25; --deep: #5e1a10; --frame: #f2a65a; --tint: #fde3c8; --link: #9c321d; --link-night: #ffb07c; --tint-night: #5a2f28; }
+[data-game="leafgreen"]  { --desk: #3c7d2e; --desk-2: #36742a; --deep: #1c4416; --frame: #a5d468; --tint: #e2f3c6; --link: #2f6622; --link-night: #a9dd7a; --tint-night: #2f4a2c; }
+[data-game="emerald"]    { --desk: #0c7a63; --desk-2: #0a705b; --deep: #053d32; --frame: #5ed0a4; --tint: #cdf1e1; --link: #096350; --link-night: #6fdcb4; --tint-night: #1c4a42; }
+[data-game="heartgold"]  { --desk: #946012; --desk-2: #8a5910; --deep: #4a2d05; --frame: #f0c24a; --tint: #fbeabb; --link: #7a4e0b; --link-night: #f3c95c; --tint-night: #54401f; }
+[data-game="soulsilver"] { --desk: #52708f; --desk-2: #4c6987; --deep: #22364c; --frame: #b9cfe4; --tint: #dde9f4; --link: #3f5a76; --link-night: #b3d0ec; --tint-night: #354a60; }
+[data-game="platinum"]   { --desk: #5f5a80; --desk-2: #585378; --deep: #2a2640; --frame: #b9b3d6; --tint: #e6e2f3; --link: #544e78; --link-night: #c9c1ee; --tint-night: #474068; }
+[data-game="black"]      { --desk: #3d3d45; --desk-2: #37373e; --deep: #141418; --frame: #8f8f9c; --tint: #e3e3e8; --link: #3d3d45; --link-night: #cfcfda; --tint-night: #42424c; }
+[data-game="white"]      { --desk: #5f6b76; --desk-2: #586470; --deep: #2c343c; --frame: #dfe6ec; --tint: #e8edf1; --link: #4d5863; --link-night: #d3dde6; --tint-night: #3b454e; }
+
+/* ---------- night: warm and dark, for long evenings ---------- */
+[data-time="night"] {
+  --paper: #2a2634; --inset: #353042; --rule: #474056; --edge: #948ba6;
+  --ink: #f4f0e4; --ink-2: #bdb5c9;
+  --good: #8fe07f; --good-bg: #2f4a33;
+  --mid: #ffd569;  --mid-bg: #4d4122;
+  --bad: #ffaaa0;  --bad-bg: #572f33;
+  --focus: #8fc1ff;
+  --outline-night: var(--edge); /* a dark line would disappear on a dark window */
+  --shine: #4b4459; --art: #413b50;
+  --link: var(--link-night); --tint: var(--tint-night);
+  --sea: #28405c; --sea-line: #2d4765;
+}
+
+/* ---------- frames: stepped corners made of offset shadows, no images ---------- */
+:root, [data-game], [data-time], [data-frame] {
+  --f1: var(--shine); --f2: var(--frame); --f3: var(--deep); --outline: var(--outline-night, var(--f3));
+  --window:
+    calc(var(--p) * -1) 0 var(--f1), var(--p) 0 var(--f1), 0 calc(var(--p) * -1) var(--f1), 0 var(--p) var(--f1),
+    calc(var(--p) * -2) 0 var(--f2), calc(var(--p) * 2) 0 var(--f2), 0 calc(var(--p) * -2) var(--f2), 0 calc(var(--p) * 2) var(--f2),
+    calc(var(--p) * -1) calc(var(--p) * -1) var(--f2), var(--p) calc(var(--p) * -1) var(--f2),
+    calc(var(--p) * -1) var(--p) var(--f2), var(--p) var(--p) var(--f2),
+    calc(var(--p) * -3) 0 var(--f3), calc(var(--p) * 3) 0 var(--f3), 0 calc(var(--p) * -3) var(--f3), 0 calc(var(--p) * 3) var(--f3),
+    calc(var(--p) * -2) calc(var(--p) * -1) var(--f3), calc(var(--p) * 2) calc(var(--p) * -1) var(--f3),
+    calc(var(--p) * -2) var(--p) var(--f3), calc(var(--p) * 2) var(--p) var(--f3),
+    calc(var(--p) * -1) calc(var(--p) * -2) var(--f3), var(--p) calc(var(--p) * -2) var(--f3),
+    calc(var(--p) * -1) calc(var(--p) * 2) var(--f3), var(--p) calc(var(--p) * 2) var(--f3);
+  /* one line with notched corners: buttons, chips, signs on the map */
+  --line: calc(var(--p) * -1) 0 var(--outline), var(--p) 0 var(--outline), 0 calc(var(--p) * -1) var(--outline), 0 var(--p) var(--outline);
+}
+/* The games let you pick your window frame. These are drawn here, not copied. */
+[data-frame="plain"]   { --f1: var(--paper); --f2: var(--paper); --f3: var(--ink); }
+[data-frame="classic"] { --f1: var(--ink); --f2: var(--paper); --f3: var(--ink); }
+[data-frame="berry"]   { --f1: #ffe3ec; --f2: #e0608c; --f3: #6b1f3d; }
+[data-frame="sea"]     { --f1: #e2f4ff; --f2: #8cc4e8; --f3: #3d6c98; }

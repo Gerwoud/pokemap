@@ -1,24 +1,42 @@
-/* Phones and narrow windows. Loaded last, so it wins. */
+/* Phones, narrow windows and touch screens. Loaded last, so it wins. */
 
-/* phones and narrow windows */
 #menu-btn { display: none; }
+@media (pointer: coarse), (max-width: 760px) {
+  :root { --row: 44px; }
+  select, textarea, input:not([type="checkbox"], [type="radio"]) { font-size: 16px !important; } /* smaller makes iOS zoom in */
+  .battle-btn, .heat-btn, .repel button, .dex-sec button { min-height: 36px; }
+  .catch { width: 32px; height: 32px; }
+  .catch::before { inset: 12px 0; }
+  .dex-row { grid-template-columns: 26px 32px 1fr auto 34px; gap: 4px; min-height: 44px; }
+  .dex-row .type { width: 60px; margin-right: 2px; }
+  .leaflet-bar a { width: 44px !important; height: 44px !important; line-height: 42px !important; }
+  .shiny-btn { width: 36px; min-height: 36px; }
+  .dex-close, .sim-close { width: 44px; }
+  .pin-colors span { width: 36px; height: 36px; }
+}
 @media (max-width: 760px) {
-  #sidebar { position: fixed; z-index: 2000; top: 0; bottom: 0; left: 0; width: min(86vw, 320px);
-    transform: translateX(-102%); transition: transform .2s ease; box-shadow: 4px 0 20px rgba(0,0,0,.5); }
-  body.sidebar-open #sidebar { transform: none; }
-  #menu-btn { display: block; }
-  #menu-btn, #layers-btn { position: absolute; z-index: 1001; top: 10px; width: 40px; height: 40px;
-    border-radius: 10px; border: 1px solid var(--line); background: rgba(27,32,41,.94); color: var(--text); font-size: 20px; }
+  #sidebar { position: fixed; z-index: 2000; inset: 0 auto 0 0; width: min(88vw, 340px); transform: translateX(-102%); visibility: hidden; }
+  body.sidebar-open #sidebar { transform: none; visibility: visible; }
+  #menu-btn, #layers-btn { display: inline-flex; position: absolute; z-index: 1001; top: 10px; width: 44px; height: 44px; padding: 0; font-size: 0; }
+  #menu-btn::before { width: 24px; height: 24px; -webkit-mask-image: var(--i-menu); mask-image: var(--i-menu); }
+  #layers-btn::before { width: 24px; height: 24px; }
   #menu-btn { left: 10px; }
-  #layers-btn { right: 10px; padding: 0; justify-content: center; }
+  #layers-btn { right: 10px; }
   #layers-btn span { display: none; }
-  .leaflet-top.leaflet-left { top: 56px; }
-  #title-chip { left: 58px; top: 14px; max-width: calc(100vw - 130px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #layers { top: 58px; right: 10px; max-height: calc(100% - 70px); }
+  .leaflet-top.leaflet-left { top: 60px; }
+  .leaflet-bar { margin: 8px 0 0 12px !important; }
+  #title-chip { top: 18px; left: 72px; max-width: calc(100vw - 144px); padding: 2px 10px 4px; }
+  #escape { font-size: 0; min-height: 28px; padding: 2px 6px; }
+  #layers { top: 72px; right: 18px; max-height: calc(100% - 100px); }
   #cursor-info { display: none; }
-  #dex { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; max-height: none; z-index: 2100; }
-  #heat-chip { top: 58px; left: 8px; right: 8px; flex-wrap: wrap; }
+  #dex, #sim { inset: 8px; width: auto; z-index: 2100; }
+  #heat-chip { top: 72px; left: 72px; right: 18px; }
   .heat-legend { display: none; }
+  #hint { bottom: 24px; }
   .leaflet-tooltip { max-width: 88vw; }
-  .talk-tooltip { width: min(340px, 86vw); }
+  .talk-tooltip { width: min(350px, 90vw); }
+  .sim-cols { grid-template-columns: 1fr; gap: 0; }
+  .sim-finds li { grid-template-columns: 40px 1fr auto; }
+  .sim-finds .sim-buttons { grid-column: 1 / -1; }
+  .sim-buttons button { flex: 1 1 auto; }
 }

@@ -4,7 +4,7 @@
 // Colour every tile where the chosen Pokémon can appear, by its encounter chance.
 const HEAT_GROUP = { land: "land", water: "water", rock_smash: "rock_smash", old_rod: "fishing", good_rod: "fishing", super_rod: "fishing",
   dark: "dark", shaking: "shaking", ripple: "water", fish_ripple: "fishing" };
-const heatColor = (c) => (c >= 40 ? "ff4d3a" : c >= 20 ? "ff9f2e" : c >= 10 ? "ffd23f" : "d58bff");  // no green: it disappears on grass
+const heatColor = (c) => tok(c >= 40 ? "odds-4" : c >= 20 ? "odds-3" : c >= 10 ? "odds-2" : "odds-1").slice(1);  // magenta: no tileset uses it
 function heatPlaces(sp) {
   const out = new Map(); // map key -> Map(group -> {chance, labels})
   for (const [key, e] of Object.entries(state.enc.maps)) {
@@ -53,7 +53,7 @@ function drawHeat(w) {
   const holes = w.maps.filter((m) => places.has(m.key)).map((m) => ring(m.x, m.y, m.x + m.w, m.y + m.h));
   if (holes.length && w.maps.length > 1) {
     L.polygon([ring(-w.width, -w.height, 2 * w.width, 2 * w.height), ...holes],
-      { stroke: false, fillColor: "#05070b", fillOpacity: 0.62, interactive: false }).addTo(heatLayer);
+      { stroke: false, fillColor: tok("cave"), fillOpacity: 0.62, interactive: false }).addTo(heatLayer);
   }
   for (const m of w.maps) {
     const groups = places.get(m.key);
@@ -66,7 +66,7 @@ function drawHeat(w) {
     if (w.maps.length > 1) {
       L.marker(b.getCenter(), {
         icon: L.divIcon({ className: "heat-badge", iconSize: [0, 0],
-          html: `<div style="--c:#${heatColor(best)}" title="${esc(m.name)}"><img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><b>${best ? `${best}%` : "roams"}</b></div>` }),
+          html: `<div style="--c:#${heatColor(best)}" title="${esc(m.name)}"><img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span>${best ? `${best}%` : "roams"}</span></div>` }),
         zIndexOffset: 2000,
       }).on("click", () => map.fitBounds(b, { ...heatPadding(), maxZoom: 1 })).addTo(heatLayer);
     }
@@ -83,7 +83,7 @@ function drawHeat(w) {
   const where = here ? (w.maps.length > 1 ? `${here} area${here === 1 ? "" : "s"} on this map` : `<b>${esc(w.name)}</b>`) : "not on this map";
   chip.innerHTML = `<img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span><b>${esc(name)}</b>: ${where}</span>
     ${next ? `<button type="button" class="heat-next" title="Go to the next place with ${esc(name)}">Next: ${esc(next.world.name)} ›</button>` : ""}
-    <span class="heat-legend"><i style="background:#d58bff"></i>&lt;10% <i style="background:#ffd23f"></i>10% <i style="background:#ff9f2e"></i>20% <i style="background:#ff4d3a"></i>40%+</span>
+    <span class="heat-legend"><i style="background:var(--odds-1)"></i>under 10% <i style="background:var(--odds-2)"></i>10% <i style="background:var(--odds-3)"></i>20% <i style="background:var(--odds-4)"></i>40% and up</span>
     <button type="button" class="heat-off" title="Stop showing where it lives (Esc)">Show whole map ×</button>`;
   chip.hidden = false;
 }

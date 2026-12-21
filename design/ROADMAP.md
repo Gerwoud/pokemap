@@ -50,6 +50,9 @@ From C, two ideas are worth taking later: tabs in the place panel, and big tabs 
 
 ## Getting it into the site
 
+**Status (December 2026):** direction A is in the site. Steps 1 to 7 are done, and from step 9 the night colours (following the
+system until you choose) and the window frame, both under Show > More > Display. Still to do: the rest of step 8 and step 9.
+
 Every step leaves the site working and can go live on its own. Check each one with the list at the end of
 [CLAUDE.md](CLAUDE.md).
 

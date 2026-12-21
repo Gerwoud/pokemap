@@ -10,6 +10,7 @@ async function openWorld(id, view = {}) {
     state.entrance = { world: from.world.id, name: mapNameAt(from.world, from.x, from.y), x: from.x, y: from.y };
   }
   state.world = w;
+  map.getContainer().classList.toggle("indoors", !!w.escape); // caves and buildings get black around them
   $("#cursor-info").innerHTML = "";
   state.selected = null;
   $("#details").hidden = true;

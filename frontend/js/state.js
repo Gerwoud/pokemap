@@ -6,6 +6,8 @@ const ll = (px, py) => L.latLng(-py, px);
 const MT = 16; // metatile size in pixels
 
 const $ = (sel) => document.querySelector(sel);
+// A colour from css/tokens.css, for what Leaflet draws itself: tok("odds-1") -> "#ffd0ee".
+const tok = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 const state = {

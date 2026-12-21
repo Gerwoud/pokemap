@@ -6,6 +6,8 @@
   <title>PokéMap</title>
   <link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
   <link rel="stylesheet" href="vendor/vt323/vt323.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/icons.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/map.css">
   <link rel="stylesheet" href="css/tooltips.css">
@@ -61,6 +63,8 @@
         <a id="poster" href="#" title="The whole map with names, Fly tags and your pins">Poster with names</a>
         <span class="pins-io"><a id="pins-export" href="#" title="Download your pins as a JSON file">Export pins</a> · <label class="save-load" title="Add pins from an exported JSON file">Import pins<input type="file" id="pins-import" accept=".json,application/json" hidden></label></span>
         <h4>Display</h4>
+        <label><input type="checkbox" id="opt-night"> Night colours</label>
+        <label>Window <select id="opt-frame" aria-label="Window frame"><option value="">This game</option><option value="plain">Plain</option><option value="classic">Classic</option><option value="berry">Berry</option><option value="sea">Sea</option></select></label>
         <label><input type="checkbox" id="opt-anim" checked> Animate</label>
         <label><input type="checkbox" id="opt-borders" checked> Map borders</label>
         <label><input type="checkbox" id="opt-grid"> Tile grid</label>

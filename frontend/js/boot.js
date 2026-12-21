@@ -4,6 +4,8 @@
 async function selectRom(id, view = {}) {
   state.rom = state.roms.find((r) => r.id === id) || state.roms[0];
   $("#rom-select").value = state.rom.id;
+  // Colours of the game (css/tokens.css); an unknown game keeps the FireRed ones.
+  document.documentElement.dataset.game = (state.rom.game || "").toLowerCase().replace(/[^a-z]/g, "");
   // DS games have maps but no game data yet: hide the toggles that would do nothing.
   document.body.classList.toggle("ds-rom", !!state.rom.ds);
   document.body.classList.toggle("no-people", !!state.rom.ds && !state.rom.people);
