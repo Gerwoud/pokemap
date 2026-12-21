@@ -462,7 +462,7 @@ function drawOverlays(w) {
 // Colour every tile where the chosen Pokémon can appear, by its encounter chance.
 const HEAT_GROUP = { land: "land", water: "water", rock_smash: "rock_smash", old_rod: "fishing", good_rod: "fishing", super_rod: "fishing",
   dark: "dark", shaking: "shaking", ripple: "water", fish_ripple: "fishing" };
-const heatColor = (c) => (c >= 40 ? "ff4d3a" : c >= 20 ? "ff9f2e" : c >= 10 ? "ffd23f" : "8fe36a");
+const heatColor = (c) => (c >= 40 ? "ff4d3a" : c >= 20 ? "ff9f2e" : c >= 10 ? "ffd23f" : "d58bff");  // no green: it disappears on grass
 function heatPlaces(sp) {
   const out = new Map(); // map key -> Map(group -> {chance, labels})
   for (const [key, e] of Object.entries(state.enc.maps)) {
@@ -506,6 +506,13 @@ function drawHeat(w) {
   const places = heatPlaces(state.heat);
   const name = (state.dex.find((d) => d.species === state.heat) || {}).name || state.enc.species[state.heat] || `#${state.heat}`;
   let here = 0;
+  // Darken the rest of a region, so the areas with this Pokémon stand out.
+  const ring = (x, y, x2, y2) => [ll(x * MT, y * MT), ll(x2 * MT, y * MT), ll(x2 * MT, y2 * MT), ll(x * MT, y2 * MT)];
+  const holes = w.maps.filter((m) => places.has(m.key)).map((m) => ring(m.x, m.y, m.x + m.w, m.y + m.h));
+  if (holes.length && w.maps.length > 1) {
+    L.polygon([ring(-w.width, -w.height, 2 * w.width, 2 * w.height), ...holes],
+      { stroke: false, fillColor: "#05070b", fillOpacity: 0.62, interactive: false }).addTo(heatLayer);
+  }
   for (const m of w.maps) {
     const groups = places.get(m.key);
     if (!groups) continue;
@@ -514,6 +521,13 @@ function drawHeat(w) {
     const best = Math.max(...[...groups.values()].map((g) => g.chance));
     L.rectangle(b, { color: `#${heatColor(best)}`, weight: 3, opacity: 0.95, fill: false, interactive: false, className: "heat-outline" })
       .addTo(heatLayer);
+    if (w.maps.length > 1) {
+      L.marker(b.getCenter(), {
+        icon: L.divIcon({ className: "heat-badge", iconSize: [0, 0],
+          html: `<div style="--c:#${heatColor(best)}" title="${esc(m.name)}"><img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><b>${best ? `${best}%` : "roams"}</b></div>` }),
+        zIndexOffset: 2000,
+      }).on("click", () => map.fitBounds(b, { ...heatPadding(), maxZoom: 1 })).addTo(heatLayer);
+    }
     for (const [group, g] of groups) {
       const url = `/api/${state.rom.id}/encmask/${encodeURIComponent(m.key)}/${group}.png?c=${heatColor(g.chance)}`;
       L.imageOverlay(url, b, { className: "heat-mask", interactive: true })
@@ -527,7 +541,7 @@ function drawHeat(w) {
   const where = here ? (w.maps.length > 1 ? `${here} area${here === 1 ? "" : "s"} on this map` : `<b>${esc(w.name)}</b>`) : "not on this map";
   chip.innerHTML = `<img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span><b>${esc(name)}</b>: ${where}</span>
     ${next ? `<button type="button" class="heat-next" title="Go to the next place with ${esc(name)}">Next: ${esc(next.world.name)} ›</button>` : ""}
-    <span class="heat-legend"><i style="background:#8fe36a"></i>&lt;10% <i style="background:#ffd23f"></i>10% <i style="background:#ff9f2e"></i>20% <i style="background:#ff4d3a"></i>40%+</span>
+    <span class="heat-legend"><i style="background:#d58bff"></i>&lt;10% <i style="background:#ffd23f"></i>10% <i style="background:#ff9f2e"></i>20% <i style="background:#ff4d3a"></i>40%+</span>
     <button type="button" title="Stop showing">×</button>`;
   chip.hidden = false;
 }
@@ -546,8 +560,8 @@ function heatWorlds(sp) {
 // Show every spot of a species on the current map, or go to the best place that has it.
 async function showHeat(sp) {
   state.heat = sp;
-  if (sp && narrow()) {
-    document.body.classList.remove("sidebar-open");
+  if (sp) { // nothing in front of the map
+    if (narrow()) document.body.classList.remove("sidebar-open", "layers-open");
     $("#dex").hidden = true;
     state.dexOpen = null;
   }
@@ -562,12 +576,18 @@ async function openHeatWorld(at) {
   await openWorld(at.world.id);
   fitHeat(at);
 }
-// Bring its areas into view, unless one already is.
+// Room for the bars at the top and the panel on the right.
+function heatPadding() {
+  const panel = $("#layers").offsetWidth;
+  return { paddingTopLeft: [30, 100], paddingBottomRight: [panel && !narrow() ? panel + 30 : 30, 30] };
+}
+// Bring all its areas into view.
 function fitHeat({ keys }) {
   const boxes = state.world.maps.filter((m) => keys.includes(m.key))
     .map((m) => L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT)));
-  if (!boxes.length || boxes.some((b) => map.getBounds().intersects(b))) return;
-  map.fitBounds(boxes.reduce((a, b) => a.extend(b), L.latLngBounds(boxes[0])), { padding: [40, 40], animate: false });
+  if (!boxes.length) return;
+  const all = boxes.reduce((a, b) => a.extend(b), L.latLngBounds(boxes[0].getSouthWest(), boxes[0].getNorthEast()));
+  map.fitBounds(all, { ...heatPadding(), maxZoom: 1 });
 }
 $("#heat-chip").addEventListener("click", (e) => {
   if (e.target.closest(".heat-next")) {
