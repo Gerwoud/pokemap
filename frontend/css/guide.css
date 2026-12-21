@@ -42,3 +42,21 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .win > b { font: 400 var(--game-xl)/1 var(--font-game); }
 .win p { margin: 0; font-weight: 700; color: var(--ink); }
 .note { margin: 12px 0 0; padding: 6px 10px; background: var(--mid-bg); color: var(--ink); }
+
+/* the story book: chapters flow on, each starting on a new page */
+.story .story-ch { width: 210mm; margin: 0 auto; padding: 0 16mm 10mm; background: var(--paper); break-before: page; font-size: var(--text-l); line-height: 1.6; }
+.story .story-ch p { margin: 0 0 10px; }
+.ch-head { margin: 0 -16mm 8mm; padding: 10mm 16mm 6mm; color: #fff; background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); }
+.ch-head small { color: #fff; font-size: var(--text-m); }
+.ch-head h2 { margin: 2px 0; text-shadow: 3px 3px 0 var(--deep); font-size: var(--game-xl); }
+.ch-head span { font-weight: 700; }
+.shot { margin: 10px 0 14px; break-inside: avoid; }
+.shot img { display: block; width: 100%; image-rendering: pixelated; box-shadow: var(--window); }
+.shot figcaption { margin-top: 8px; color: var(--ink-2); font-size: var(--text-s); }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.shot.one { width: 60%; margin-left: auto; margin-right: auto; }
+.cover-shot { margin-top: 6mm; }
+.ch-facts { margin-top: 12px; padding: 8px 12px; font-size: var(--text-s); color: var(--ink); background: var(--inset); break-inside: avoid; }
+/* the game's speech box, as on the site (a copy of one fixed thing from the games) */
+.talk-box { margin: 12px 0; padding: 9px 18px 10px; color: #55555e; background: #f8f8f8; border: 5px solid #b8dcf0; border-radius: 12px; box-shadow: 0 0 0 2px #4d7ba3;
+  font: 400 24px/1.15 var(--font-game); letter-spacing: 1px; text-shadow: 1px 1px 0 #d0d0c8, 2px 1px 0 #d0d0c8, 1px 2px 0 #d0d0c8; break-inside: avoid; }

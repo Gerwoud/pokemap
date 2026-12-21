@@ -54,7 +54,11 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
     const r = await simRun("rate", id, { n, badges, mine });
     return { win: r.wins / r.n, mons: r.mons, left: r.left };
   };
-  const battles = mainBattles(), pages = [];
+  const battles = mainBattles(), pages = [], shownEvos = new Set();
+  // Once you face the Elite Four you can't leave to catch anything: their five battles count as one.
+  const e4 = battles.findIndex((b) => /^Elite Four/.test(b.title));
+  const typesOf = (sp) => new Set(sim.data.species[sp].types);
+  const overlap = (sp, mine) => mine.filter((m) => [...typesOf(sp)].some((t) => typesOf(m.species).has(t))).length;
   let opened = -1;
   for (const [k, b] of battles.entries()) {
     progress(`${k + 1} of ${battles.length}: ${b.title}`);
@@ -64,7 +68,7 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
     const newPlaces = b.badges > opened ? Object.entries(STORY[storyOf()]).filter(([n]) => n !== "never" && +n > opened && +n <= b.badges).flatMap(([, s]) => s.split("|")) : [];
     opened = Math.max(opened, b.badges);
     // the Pokémon you asked for, as soon as they can be caught
-    const canCatch = k > 0; // the first battle is in the lab, with only your starter
+    const canCatch = k > 0 && (e4 < 0 || k <= e4); // the first battle is in the lab, with only your starter
     for (const sp of wishes) {
       if (!canCatch || team.length >= 6 || team.some((m) => m.wish === sp)) continue;
       const spot = spotFor(sp, b.badges);
@@ -83,9 +87,34 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
       }
       return hi;
     };
+    // Before the Elite Four: the helpers that do most over all five battles together.
+    if (helpers && k === e4) {
+      const block = battles.slice(e4);
+      const blockWin = async (mine) => (await Promise.all(block.map((x) => rate(x.id, growTeam(mine, x.level, x.id === b.id ? foes : sim.data.trainers[x.id].mons.map((m) => BT.makeMon(sim.data, m)), { badges: x.badges }), x.badges, 150)))).reduce((a, r) => a + r.win, 0) / block.length;
+      while (team.length < 6) {
+        const now = await blockWin(team), have = new Set(team.map((m) => m.species)), seen = new Map();
+        for (const spot of catchable(b.badges)) {
+          if (have.has(spot.species)) continue;
+          const mon = trained(spot, Math.max(top, spot.level), foes, st), old = seen.get(mon.species);
+          if (!old || ease(spot) > ease(old.spot)) seen.set(mon.species, { spot, mon });
+        }
+        const quick = [];
+        for (const o of seen.values()) quick.push({ ...o, s: (await rate(b.id, [...growTeam(team, top, foes, st), o.mon], b.badges, 80)).win - 0.12 * overlap(o.mon.species, team) });
+        quick.sort((x, y) => y.s - x.s);
+        let best = null;
+        for (const o of quick.slice(0, 5)) {
+          const helper = trained(o.spot, Math.max(level, o.spot.level), foes, st);
+          const w = await blockWin([...team, helper]) - 0.04 * overlap(o.mon.species, team);
+          if (!best || w > best.w) best = { w, o, helper };
+        }
+        if (!best || best.w < now + 0.04) break;
+        team.push(best.helper);
+        caught.push({ spot: best.o.spot, species: best.o.spot.species, why: "the Elite Four and the Champion come one after another, with no way out to catch more" });
+      }
+    }
     let at = await need(team);
     // Too hard, or only by training far past them: try everything you can catch by now.
-    if (helpers && canCatch && team.length < 6 && (at === null || at > top)) {
+    if (helpers && canCatch && k !== e4 && team.length < 6 && (at === null || at > top)) {
       const have = new Set(team.map((m) => m.species)), seen = new Map();
       for (const spot of catchable(b.badges)) {
         if (have.has(spot.species) || spot.level > top) continue;
@@ -93,8 +122,9 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
         if (!old || ease(spot) > ease(old.spot)) seen.set(mon.species, { spot, mon });
       }
       const tried = [];
+      // Win most, but a type the team doesn't have yet counts for something.
       for (const o of seen.values()) tried.push({ ...o, r: await rate(b.id, [...growTeam(team, top, foes, st), o.mon], b.badges, 100) });
-      tried.sort((x, y) => y.r.win - x.r.win);
+      tried.sort((x, y) => (y.r.win - 0.12 * overlap(y.mon.species, team)) - (x.r.win - 0.12 * overlap(x.mon.species, team)));
       for (const o of tried.slice(0, 4)) {
         const helper = trained(o.spot, Math.max(level, o.spot.level), foes, st);
         const with_ = await need([...team, helper]);
@@ -108,7 +138,9 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
       rate(b.id, growTeam(team, lv + 3, foes, st), b.badges, 500)]);
     if (at === null) notes.push("Even this far up it stays risky: bring Potions, and save before you go in.");
     const star = mine.map((m, i) => [r.mons[i].dealt, m]).sort((x, y) => y[0] - x[0])[0][1];
-    pages.push({ battle: b, place: trainerPlace(b.id), theirs, mine, level: lv, win: r.win, lower, higher, star, caught, newPlaces, notes });
+    const evos = mine.flatMap((m) => (m.evolved || []).filter((x) => !shownEvos.has(`${x.to}`)).map((x) => ({ ...x, mon: m })));
+    for (const x of evos) shownEvos.add(`${x.to}`);
+    pages.push({ battle: b, place: trainerPlace(b.id), theirs, mine, level: lv, win: r.win, lower, higher, star, caught, newPlaces, notes, evos });
     team = [...mine]; // keep what they became (a copy: the page keeps its own list)
     level = lv;
   }
@@ -138,6 +170,7 @@ function guideHtml(pages, { starter, wishes }) {
       <h3>Their team</h3><table class="mons">${p.theirs.map((m) => `<tr><td>${icon(m.species)}</td><td><b>${esc(name(m.species))}</b></td><td class="num">Lv ${m.level}</td><td class="mv">${moves(m)}</td></tr>`).join("")}</table>
       ${p.newPlaces.length ? `<h3>Opens up before this battle</h3><p class="places">${p.newPlaces.map(esc).join(" · ")}</p>` : ""}
       ${p.caught.length ? `<h3>Catch first</h3>${p.caught.map((c) => `<div class="catchbox">${pic(c.species)}<div><b>${esc(name(c.species))}</b>, ${esc(c.spot.place)}<small>${esc(c.spot.how)}${c.spot.chance ? ` · ${c.spot.chance}%` : ""} · Lv ${c.spot.level}. Why: ${c.why}.</small></div></div>`).join("")}` : ""}
+      ${p.evos.length ? `<h3>Evolve</h3><p class="places">${p.evos.map((x) => `${esc(name(x.to))}: ${x.stone ? `use a ${esc(STONE_NAMES[x.stone] || "stone")} at Lv ${x.at} or later` : `at Lv ${x.at}`}`).join(" · ")}</p>` : ""}
       <h3>Your team: train them to Lv ${p.level}</h3><table class="mons">${p.mine.map((m) => `<tr${m === p.star ? ' class="star"' : ""}><td>${icon(m.species)}</td><td><b>${esc(name(m.species))}</b>${m === p.star ? "<small>does most of the work</small>" : ""}</td><td class="num">Lv ${m.level}</td><td class="mv">${moves(m)}</td></tr>`).join("")}</table>
       <div class="win ${cls(p.win)}"><b>${pc(p.win)}</b><div><p>You win this ${odds(p.win)}.</p>
         <small>${p.lower ? `At Lv ${p.level - 3}: ${pc(p.lower.win)}. ` : ""}At Lv ${p.level + 3}: ${pc(p.higher.win)}.</small></div></div>
@@ -154,17 +187,20 @@ function guideHtml(pages, { starter, wishes }) {
     ${pages.map(page).join("")}</body></html>`;
 }
 
-async function openGuide() {
+async function openGuide(story = false) {
   const box = $("#sim-run");
   box.hidden = false;
-  box.innerHTML = `<div class="dex-sec">My battle plan</div><p class="sim-empty">Planning…</p>`;
+  box.innerHTML = `<div class="dex-sec">${story ? "My story" : "My battle plan"}</div><p class="sim-empty">Planning…</p>`;
+  const win = window.open("", "_blank"); // now, while it's still your click: later, browsers block it
+  if (win) win.document.write("<p style='font:16px sans-serif;padding:24px'>Writing your book… this takes a minute or two.</p>");
   const first = +Object.keys(sim.data.species).find((k) => sim.data.species[k].name === sim.starter), mine = familyOf(first);
   const wishes = [...new Set(sim.team.map((m) => m.species).filter((sp) => !mine.has(sp)))].slice(0, 5);
   const opts = { starter: sim.starter, wishes, progress: (t) => { box.lastChild.textContent = `Planning battle ${t}…`; } };
   const pages = await planGuide(opts);
-  const win = window.open("", "_blank");
   if (!win) { box.lastChild.textContent = "Your browser blocked the new window. Allow pop-ups for this site and try again."; return; }
-  win.document.write(guideHtml(pages, opts));
+  const html = story ? await storyHtml(pages, opts, (t) => { box.lastChild.textContent = `${t}…`; }) : guideHtml(pages, opts);
+  win.document.open();
+  win.document.write(html);
   win.document.close();
-  box.lastChild.textContent = "Your battle plan is open in a new tab. Print it, or save it as a PDF from there.";
+  box.lastChild.textContent = `Your ${story ? "story" : "battle plan"} is open in a new tab. Print it, or save it as a PDF from there.`;
 }

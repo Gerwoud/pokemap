@@ -118,7 +118,7 @@ class BattleData:
                                "other": sorted({m["id"] for m in dex._tmhm(sp)} |
                                                {m["id"] for m in dex.detail(sp)["eggMoves"]}),
                                "evolves": [e["species"] for e in dex._evo_list(sp)],
-                               "evolvesAt": dex.evolves_at(sp)}
+                               "evolvesAt": dex.evolves_at(sp), "evolvesBy": dex.evolves_by(sp)}
             self._json = {
                 "types": [dex.type_name(t) for t in range(18)], "chart": self.chart(), "moves": moves, "species": species,
                 "abilities": [dex.ability_name(a) for a in range(78)], "holds": self.holds, "ai": self.ai,

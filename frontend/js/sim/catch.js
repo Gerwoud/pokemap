@@ -36,6 +36,12 @@ const HM_MOVES = {
   kanto: { 15: 1, 19: 3, 57: 4, 70: 4, 249: 7 }, // Cut, Fly, Surf, Strength, Rock Smash
   hoenn: { 15: 1, 249: 3, 70: 3, 57: 5, 19: 5, 291: 7, 127: 8 }, // and Dive, Waterfall
 };
+// Evolution stones: by which badge you can get each (Kanto: Mt. Moon and the Celadon store), and its name.
+const STONES = {
+  kanto: { 94: 1, 93: Infinity, 95: 2, 96: 2, 97: 2, 98: 2 },
+  hoenn: { 95: 3, 96: 5, 97: 5, 98: 5, 94: 6, 93: 6 },
+};
+const STONE_NAMES = { 93: "Sun Stone", 94: "Moon Stone", 95: "Fire Stone", 96: "Thunderstone", 97: "Water Stone", 98: "Leaf Stone" };
 const CATCH = { quick: 120, sure: 1000, best: 12, show: 5, wins: 0.6 };
 const NOT_COUNTED = new Set([7, 8, 38]); // moves that knock out the user or need a sleeping target, and one-hit KOs
 
@@ -91,9 +97,20 @@ function catchable(badges) {
 // that do most against this trainer out of those it learned on the way.
 function trained(spot, level, foes, st) {
   let species = spot.species, from = spot.level;
+  const evolved = [];
   const pool = new Set(spot.moves || usualMoves(species, from)); // your own Pokémon keep what they know
   for (;;) {
-    const next = Object.entries(sim.data.species[species].evolvesAt).find(([sp, lv]) => lv <= level && sim.data.species[sp]);
+    let next = Object.entries(sim.data.species[species].evolvesAt).find(([sp, lv]) => lv <= level && sim.data.species[sp]);
+    let stone = null;
+    if (!next) { // a stone, once you can get one: after it has learned its strongest move (it learns little after)
+      const by = Object.entries(sim.data.species[species].evolvesBy || {}).find(([sp, item]) => sim.data.species[sp] && (STONES[storyOf()][item] ?? Infinity) <= st.badges);
+      if (by) {
+        const strong = sim.data.species[species].learn.filter(([lv, id]) => lv >= from && lv <= 45 && sim.data.moves[id].power >= 80).map(([lv]) => lv);
+        const at = Math.max(from, strong.length ? Math.min(...strong) : from);
+        if (at <= level) { next = [by[0], at]; stone = by[1]; }
+      }
+    }
+    if (next) evolved.push({ to: +next[0], at: Math.max(from, next[1]), stone });
     const until = next ? Math.max(from, next[1]) : level;
     for (const [lv, id] of sim.data.species[species].learn) if (lv > from && lv <= until) pool.add(id);
     if (!next) break;
@@ -114,7 +131,7 @@ function trained(spot, level, foes, st) {
     top.on.forEach((d, i) => { best[i] = Math.max(best[i], d); });
   }
   for (const id of [...pool].reverse().sort((a, b) => risky(a) - risky(b))) if (moves.length < 4 && !moves.includes(id)) moves.push(id);
-  return { ...mon, moves, own: true };
+  return { ...mon, moves, own: true, evolved: [...(spot.evolved || []), ...evolved] };
 }
 
 // ---------- trying them out ----------
