@@ -22,12 +22,41 @@ $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.ad
 // ---------- phones ----------
 // On narrow screens the sidebar is a drawer and the layers panel folds away behind a button.
 const narrow = () => window.matchMedia("(max-width: 760px)").matches;
-$("#menu-btn").addEventListener("click", () => document.body.classList.toggle("sidebar-open"));
+$("#menu-btn").addEventListener("click", () => {
+  // Into the drawer, so Tab goes on from there (not the search box: that would pop up the keyboard).
+  if (document.body.classList.toggle("sidebar-open")) { $("#sidebar").tabIndex = -1; $("#sidebar").focus({ preventScroll: true }); }
+});
 $("#layers-btn").addEventListener("click", () => {
   const open = document.body.classList.toggle("layers-open");
   if (!narrow()) localStorage.setItem("pokemap-layers", open ? "open" : "closed");
 });
 if (!narrow() && localStorage.getItem("pokemap-layers") !== "closed") document.body.classList.add("layers-open");
+// Tell screen readers whether the drawer and the Show menu are open, whatever opened or closed them.
+$("#menu-btn").setAttribute("aria-controls", "sidebar");
+$("#layers-btn").setAttribute("aria-controls", "layers");
+new MutationObserver(() => {
+  $("#menu-btn").setAttribute("aria-expanded", document.body.classList.contains("sidebar-open"));
+  $("#layers-btn").setAttribute("aria-expanded", document.body.classList.contains("layers-open"));
+}).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+$("#layers-btn").setAttribute("aria-expanded", document.body.classList.contains("layers-open"));
+$("#menu-btn").setAttribute("aria-expanded", "false");
+
+document.addEventListener("keydown", (e) => {
+  const typing = e.target.closest("input, textarea, select, [contenteditable]");
+  // Escape closes the drawer on a phone, and the Show menu there, before anything else.
+  if (e.key === "Escape" && narrow() && document.body.matches(".sidebar-open, .layers-open") && $("#dex").hidden && $("#sim").hidden) {
+    const was = document.body.classList.contains("sidebar-open") ? "#menu-btn" : "#layers-btn";
+    document.body.classList.remove("sidebar-open", "layers-open");
+    $(was).focus();
+  }
+  // "/" jumps to the search box, as on many sites.
+  if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    e.preventDefault();
+    if (narrow()) document.body.classList.add("sidebar-open");
+    $("#search").focus();
+    $("#search").select();
+  }
+});
 
 // ---------- details for nerds ----------
 const isNerd = () => $("#nerd").checked;
