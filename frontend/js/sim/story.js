@@ -147,7 +147,8 @@ async function catchBattle(spot, lead) {
 // One won battle, and three moments of it on the battle screen: {shots: [{src, text}], r}
 async function battleShots(p) {
   const t = sim.data.trainers[p.battle.id], named = p.mine.map((m) => ({ ...m, name: sim.data.species[m.species].name }));
-  let r = null;
+  // the closest win out of a few hundred makes the best story; else the first win there is
+  let r = await simRun("drama", p.battle.id, { n: 300, mine: named, badges: p.battle.badges, names: ["You", p.battle.title] });
   for (let seed = 1; seed <= 12 && !(r && r.win); seed++) r = await simRun("replay", p.battle.id, { seed, mine: named, badges: p.battle.badges, names: ["You", p.battle.title] });
   const canvas = Object.assign(document.createElement("canvas"), { width: 240, height: 160 });
   const screen = await BattleScreen.make(canvas, { trainer: p.battle.id, trainerPic: `/api/${state.rom.id}/trainerpic/${t.pic}.png`, team: p.mine.map((m) => m.species), foes: t.mons.map((m) => m.species) }).catch(() => null);
@@ -170,6 +171,49 @@ async function battleShots(p) {
   const last = log.at(-1);
   shots.push(snap(last.text, last.mons));
   return { shots, r, big, down };
+}
+
+// The moments of a battle worth telling, as short lines: who comes in, the hits that matter, who goes
+// down, and how it ends. A move and what it did become one line. At most `most` lines.
+const STORY_BIG = /critical hit|super effective|fainted|hung on|paralyzed|burned|poisoned|fell asleep|froze|confused|sharply|healing item|was trapped|protected itself|missed/i;
+function battleMoments(log, most = 18) {
+  const out = [];
+  for (let i = 0; i < log.length; i++) {
+    const t = log[i].text, next = log[i + 1] && log[i + 1].text;
+    if (/^Go! |sent out|come back|withdrew/.test(t)) out.push({ turn: log[i].turn, text: t, big: false });
+    else if (/ used .+!$/.test(t) && next && STORY_BIG.test(next) && !/ used /.test(next)) {
+      out.push({ turn: log[i].turn, text: `${t} ${next}`, big: true });
+      i++;
+    } else if (STORY_BIG.test(t)) out.push({ turn: log[i].turn, text: t, big: true });
+  }
+  const last = log.at(-1);
+  if (last && (!out.length || out.at(-1).text !== last.text)) out.push({ turn: last.turn, text: last.text, big: true });
+  if (out.length <= most) return out;
+  // keep the start, every big moment, and the end
+  const keep = new Set([0, 1, 2, out.length - 3, out.length - 2, out.length - 1]);
+  out.forEach((m, i) => { if (m.big && /fainted|critical|hung on/i.test(m.text)) keep.add(i); });
+  return out.filter((_, i) => keep.has(i)).slice(-most);
+}
+
+// Everything a writer may use for one chapter, and nothing else: the facts as plain data.
+function chapterFacts(c, { game, name }) {
+  const { p, k, fight, t, catches } = c, r = fight.r, end = r && r.log.at(-1);
+  const standing = end && end.mons[0] ? { species: end.mons[0][5], hp: end.mons[0][1], max: end.mons[0][2] } : null;
+  return {
+    chapter: k + 1, game, trainer: p.battle.title, place: p.place || null, badges: p.battle.badges,
+    newPlaces: p.newPlaces.slice(0, 5),
+    caught: catches.map((x) => ({ species: name(x.species), where: x.place, how: x.how, level: x.level, why: x.why })),
+    evolved: p.evos.map((x) => ({ into: name(x.to), stone: x.stone ? STONE_NAMES[x.stone] || "a stone" : null })),
+    team: p.mine.map((m) => ({ species: name(m.species), level: m.level })),
+    theirTeam: p.theirs.map((m) => ({ species: name(m.species), level: m.level })),
+    trainerSaysBefore: t && t.intro ? t.intro.split("\n\n")[0] : null,
+    trainerSaysAfter: t && t.defeat ? t.defeat.split("\n\n")[0] : null,
+    battle: r ? battleMoments(r.log).map((m) => `Turn ${m.turn}: ${m.text}`) : [],
+    turns: r ? r.turns : null,
+    lastStanding: standing,
+    closeness: r && r.tries ? `the closest of ${r.wins} wins out of ${r.tries} simulated battles` : null,
+    winChance: `${percent(p.win)} at level ${p.level}`,
+  };
 }
 
 async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
@@ -205,7 +249,7 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
           ? `Before the last road, you think ahead. Once the doors of the League close behind you, there's no going back to catch anything. So you bring ${mon} along: you find it ${where}, ${way}.`
           : storyPick(k, [`This battle needs a helper, so you catch a ${mon} ${where}, ${way}.`, `A ${mon} ${where} turns out to be just the Pokémon for this. You find it ${way}.`]);
       const [shot, wild] = await Promise.all([catchShot(s), s.gift && s.how !== "One only" ? [] : catchBattle(s, p.mine[0])]);
-      catches.push({ line, shot, place: s.place, wild });
+      catches.push({ line, shot, place: s.place, wild, species: c.species, how: s.how, level: s.level, why: c.why });
     }
     const after = [];
     for (const x of p.evos) after.push(x.stone ? `With a ${esc(STONE_NAMES[x.stone] || "stone")}, it's time: your Pokémon becomes <b>${esc(name(x.to))}</b>.` : `Training pays off: one of yours evolves into <b>${esc(name(x.to))}</b>.`);
@@ -226,7 +270,26 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
   const talk = (s) => (s ? `<div class="talk-box">${esc(s.split("\n\n")[0])}</div>` : "");
   const pic = (src, text) => `<figure class="shot"><img src="${src}" alt=""><figcaption>${esc(text)}</figcaption></figure>`;
   const caught = ({ line, shot, place, wild }) => `<p>${line}</p>${shot || wild.length ? `<div class="shots">${shot ? pic(shot, place) : ""}${wild.slice(0, shot ? 1 : 2).map((w) => pic(w.src, w.text)).join("")}</div>` : ""}`;
-  const chapter = ({ p, k, map, fight, t, text, catches, after, tale }) => `<section class="story-ch">
+  const shots2 = (fight) => (fight.shots[0] ? `<div class="shots">${fight.shots.slice(0, 2).map((s) => pic(s.src, s.text)).join("")}</div>` : "");
+  const shotEnd = (fight) => (fight.shots.length > 2 ? `<figure class="shot one"><img src="${fight.shots.at(-1).src}" alt=""><figcaption>${esc(fight.shots.at(-1).text)}</figcaption></figure>` : "");
+  const factBox = ({ p, catches }) => `<aside class="ch-facts"><b>To play it like this</b>
+      ${catches.map((x) => `catch ${esc(name(x.species))} ${/^Route|Road|Bridge|Beach|Island/.test(x.place) ? "on" : "in"} ${esc(x.place)} (${esc(x.how.toLowerCase())}), then `).join("")}train your team to level ${p.level}: ${p.mine.map((m) => esc(name(m.species))).join(", ")}.
+      In ${GUIDE.sure.toLocaleString()} tries, that wins ${percent(p.win)}.</aside>`;
+  // with a writer: its paragraphs, with the pictures between them where the story gets there
+  const written = ({ p, k, map, fight, t, catches, prose }) => {
+    const n = prose.length, a = Math.max(1, Math.ceil(n / 3)), b = Math.max(a, Math.ceil((2 * n) / 3));
+    const para = (xs) => xs.map((x) => `<p>${esc(x)}</p>`).join("");
+    const caughtPics = catches.map(({ shot, place, wild }) => (shot || wild.length ? `<div class="shots">${shot ? pic(shot, place) : ""}${wild.slice(0, shot ? 1 : 2).map((w) => pic(w.src, w.text)).join("")}</div>` : "")).join("");
+    return `<section class="story-ch">
+    <header class="ch-head"><small>Chapter ${k + 1}</small><h2>${esc(p.battle.title)}</h2><span>${esc(p.place)}</span></header>
+    ${para(prose.slice(0, a))}${caughtPics}${map ? pic(map, p.place) : ""}${talk(t && t.intro)}
+    ${para(prose.slice(a, b))}${shots2(fight)}
+    ${para(prose.slice(b))}${shotEnd(fight)}${talk(t && t.defeat)}
+    ${factBox({ p, catches })}
+  </section>`;
+  };
+  const chapter = (c) => (c.prose ? written(c) : fixed(c));
+  const fixed = ({ p, k, map, fight, t, text, catches, after, tale }) => `<section class="story-ch">
     <header class="ch-head"><small>Chapter ${k + 1}</small><h2>${esc(p.battle.title)}</h2><span>${esc(p.place)}</span></header>
     ${text.map((s) => `<p>${s}</p>`).join("")}
     ${catches.map(caught).join("")}
@@ -262,6 +325,19 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
   }))).join("");
   const hall = `<section class="story-ch hof"><header class="ch-head"><small>The end</small><h2>Hall of Fame</h2><span>${pages.length} battles won</span></header>
     <p>${esc(last.battle.title)} is beaten. These are the Pokémon that made it to the end.</p><div class="fame">${fame}</div></section>`;
+  // the facts of each chapter, kept in the page for a writer to turn into prose
+  const all = chapters.map((c) => chapterFacts(c, { game, name }));
+  // a writer on the server turns each chapter's facts into prose; without one, the fixed sentences stay
+  const writer = await fetch("/api/writer").then((r) => r.json()).catch(() => ({}));
+  if (writer.model) {
+    for (const [i, c] of chapters.entries()) {
+      progress(`The writer (${writer.model}) is writing chapter ${i + 1} of ${chapters.length}`);
+      const r = await fetch("/api/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facts: all[i] }) })
+        .then((x) => x.json()).catch(() => ({}));
+      if (r.text) c.prose = r.text.split(/\n\s*\n/).map((x) => x.replace(/\s+/g, " ").trim()).filter(Boolean);
+    }
+  }
+  const facts = JSON.stringify(all).replace(/</g, "\\u003c");
   const cover = chapters.find((c) => c.map);
   return `<!DOCTYPE html><html lang="en" data-game="${document.documentElement.dataset.game}" data-time="day"><head><meta charset="utf-8">
     <base href="${location.origin}/"><title>The journey of ${esc(starter)}</title>
@@ -270,5 +346,5 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
       <p>${pages.length} battles, from the lab to the Champion${wishes.length ? `, with ${list(wishes.map((sp) => esc(name(sp))))} at your side` : ""}.</p></div>
       ${cover ? `<figure class="shot cover-shot"><img src="${cover.map}" alt=""></figure>` : ""}
       <p class="fine">Every battle in this book was played out by the PokéMap simulator, with the trainers thinking the way the game's own AI does. The places, people and battle screens come from your own copy of the game.</p></section>
-    ${chapters.map(chapter).join("")}${hall}</body></html>`;
+    ${chapters.map(chapter).join("")}${hall}<script type="application/json" id="story-facts">${facts}</script></body></html>`;
 }
