@@ -137,6 +137,7 @@ body.layers-open #layers { display: flex; flex-direction: column; }
 #layers .pins-io { display: flex; align-items: center; color: var(--ink-2); }
 #layers .pins-io a { padding-right: 4px; }
 #layers .pins-io .save-load { padding-left: 4px; }
+body.ds-rom #layers .gba-only, /* the server can't draw a whole DS map as one picture yet */
 body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #layers .gamedata:not(.ds-too), body.no-people #layers .has-people { display: none; }
 
 /* first visit: the speech box, bottom centre, where the games talk to you */
