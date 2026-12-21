@@ -250,3 +250,6 @@ See [ROADMAP.md](ROADMAP.md) for more.
 
 The code is available under the [MIT License](LICENSE). This covers the PokéMap source code
 only; the games and all graphics and data read from them belong to their respective owners.
+
+`frontend/vendor/` holds two things made by others, under their own licences (included there):
+[Leaflet](https://leafletjs.com) (BSD 2-Clause) and the VT323 font (SIL Open Font License).

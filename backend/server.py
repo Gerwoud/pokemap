@@ -522,6 +522,9 @@ class App:
 APP: App | None = None
 
 
+mimetypes.add_type("font/woff2", ".woff2")  # not known to every Python version
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "PokeMap/1.0"
     protocol_version = "HTTP/1.1"  # keep connections open: a drag asks for dozens of tiles
@@ -770,7 +773,7 @@ class Handler(BaseHTTPRequestHandler):
         if FRONTEND_DIR.resolve() not in target.parents or not target.is_file():
             return self.send(404, b"not found", "text/plain")
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
-        self.send(200, target.read_bytes(), ctype)
+        self.send(200, target.read_bytes(), ctype, cache=rel.startswith("vendor/"))
 
 
 class _Server(ThreadingHTTPServer):
