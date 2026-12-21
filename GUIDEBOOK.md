@@ -335,7 +335,10 @@ the trainers' levels, so a few battles can swap places (the S.S. Anne rival befo
 the game shows it, each catch with its spot and the wild battle, three moments of one won battle, and a Hall
 of Fame drawn on the game's own summary screen (`backend/gba/data/summary_art.py`, `frontend/js/sim/summary.js`;
 FireRed and LeafGreen, other games get plain cards). Its sentences are still fixed text and read the same in
-every chapter: making them flow needs a writer (a language model) or hand-written notes.
+every chapter. With `POKEMAP_WRITER_MODEL` set, a model on Ollama writes each chapter from its facts instead
+(`backend/web/writer.py`); the facts are kept in the page as JSON. Each chapter retells the closest of 300 simulated
+wins. Tried on an RTX 5070 (12 GB): qwen3:14b writes a whole book in about 2 minutes and reads well, but can
+still slip (a trainer's words paraphrased, a moment out of order); qwen2.5:32b doesn't fit and takes 25 minutes.
 
 Each one is worth having on its own.
 

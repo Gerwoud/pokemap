@@ -15,6 +15,7 @@ from web.config import FRONTEND_DIR
 from web.game import NotFound
 from web.library import Library
 from web.routes import answer
+from web import writer
 
 mimetypes.add_type("font/woff2", ".woff2")  # not known to every Python version
 
@@ -66,9 +67,28 @@ class Handler(BaseHTTPRequestHandler):
             traceback.print_exc()
             self.json({"error": str(e)}, 500)
 
+    def do_POST(self):
+        """Only the story's writer takes a body: POST /api/write with {facts}."""
+        try:
+            if urlparse(self.path).path != "/api/write":
+                return self.json({"error": "not found"}, 404)
+            size = int(self.headers.get("Content-Length") or 0)
+            if not 0 < size <= writer.MAX_FACTS * 2:
+                return self.json({"error": "bad size"}, 413)
+            facts = json.loads(self.rfile.read(size)).get("facts")
+            if not isinstance(facts, dict):
+                return self.json({"error": "no facts"}, 400)
+            self.json(writer.write(facts))
+        except ConnectionError:
+            self.close_connection = True
+        except (ValueError, AttributeError):
+            self.json({"error": "bad request"}, 400)
+
     def api(self, parts: list[str], query: dict):
         if parts == ["roms"]:
             return self.json(self.library.to_json())
+        if parts == ["writer"]:
+            return self.json(writer.available())
         if len(parts) < 2 or parts[0] not in self.library.games:
             raise NotFound("unknown rom")
         reply = answer(self.library.games[parts[0]], query, *parts[1:])

@@ -1053,6 +1053,24 @@ const BT = (() => {
     return { ...r, log: b.log };
   }
 
+  // The most dramatic of n wins: the closest one, with the least HP left and the most of yours down.
+  // {seed, tries, wins, rank} and the replay of that battle, to tell as a story.
+  function dramatic(data, mine, theirs, { n = 300, seed = 1, badges = 0, names } = {}) {
+    let best = null, wins = 0;
+    for (let k = 0; k < n; k++) {
+      const s = (seed + k * 7919) >>> 0;
+      const b = new Battle(data, [mine, theirs.mons], { seed: s, badges, ai: theirs.ai, items: theirs.items });
+      const r = b.run();
+      if (!r.win) continue;
+      wins++;
+      const ms = b.sides[0].mons, hp = ms.reduce((a, m) => a + Math.max(0, m.hp), 0) / ms.reduce((a, m) => a + m.max, 0);
+      const score = (1 - hp) + (ms.length - r.left[0]) / ms.length + Math.min(r.turns, 20) / 100;
+      if (!best || score > best.score) best = { seed: s, score, hp };
+    }
+    if (!best) return null;
+    return { ...replay(data, mine, theirs, { seed: best.seed, badges, names }), tries: n, wins, hpLeft: best.hp };
+  }
+
   // The level the whole team would need to win most battles against a trainer, moves unchanged; null = not even at 100.
   function levelFor(data, mine, theirs, { badges = 0, wins = 0.7, n = 60 } = {}) {
     const good = (level) => winRate(data, mine.map((m) => ({ ...m, level })), theirs, { n, badges }).wins >= wins * n;
@@ -1062,5 +1080,5 @@ const BT = (() => {
     return hi;
   }
 
-  return { forAI: { AB, moveBase, typeStep, speedOf }, levelFor, NATURES, LEFT_OUT, Battle, makeMon, baseDamage, roll, damageRange, expected, chanceToHit, speedOf, typeMod, winRate, replay };
+  return { forAI: { AB, moveBase, typeStep, speedOf }, levelFor, NATURES, LEFT_OUT, Battle, makeMon, baseDamage, roll, damageRange, expected, chanceToHit, speedOf, typeMod, winRate, replay, dramatic };
 })();

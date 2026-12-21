@@ -128,6 +128,12 @@ Settings (environment variables): `PORT` (default `8000`), `POKEMAP_HOST` (defau
 only this machine; the Docker image uses `0.0.0.0`), `POKEMAP_ROM_DIR` (default `./roms`) and
 `POKEMAP_ANIMATE` (`0` turns tile animations off).
 
+The story book ("My story" in the team simulator) can have its chapters written by a language model running
+on your own machine with [Ollama](https://ollama.com): set `POKEMAP_WRITER_MODEL` (for example `qwen3:14b`,
+which needs about 10 GB of graphics memory) and, if Ollama isn't on this machine's port 11434,
+`POKEMAP_WRITER_URL` (from Docker: `http://host.docker.internal:11434`). The model only gets the facts of each
+chapter; without it the book uses fixed sentences.
+
 ### Show it to someone else
 
 The server only listens on your own machine. To share it temporarily, run a free
