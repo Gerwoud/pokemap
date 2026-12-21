@@ -46,6 +46,8 @@ their wild Pokémon; the rest of the list below is Gen 3 only for now.
 - **Search**: maps, Pokémon, items and trainers, plus a type ("water") for every Pokémon of that
   type you can find, and a Pokémon's name also lists the trainers who use it. `ability:levitate`
   and `egg:monster` do the same for abilities and egg groups (or click one in the Pokédex).
+- **Escape Rope**: in a cave or building, one click (or the R key) brings you back outside, to
+  the door you came in through or else the nearest way out.
 - **Repel calculator**: enter your lead's level above a map's encounter table to see which wild
   Pokémon still appear with a Repel on, how often, and what share of encounters are left.
 - **Prizes and vending machines**: the Game Corner prize counters list their TMs and items with
