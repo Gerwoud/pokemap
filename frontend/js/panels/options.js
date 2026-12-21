@@ -48,6 +48,23 @@ function fillRomSelect() {
   if (state.rom) $("#rom-select").value = state.rom.id;
 }
 
+// ---------- night colours and window frame (css/tokens.css), remembered in this browser ----------
+const nightQuery = matchMedia("(prefers-color-scheme: dark)");
+function applyLook() {
+  const saved = localStorage.getItem("pokemap-night");
+  const night = saved ? saved === "1" : nightQuery.matches; // until you choose, follow the system
+  document.documentElement.dataset.time = night ? "night" : "day";
+  $("#opt-night").checked = night;
+  const frame = localStorage.getItem("pokemap-frame") || "";
+  if (frame) document.documentElement.dataset.frame = frame;
+  else delete document.documentElement.dataset.frame;
+  $("#opt-frame").value = frame;
+}
+$("#opt-night").addEventListener("change", (e) => { localStorage.setItem("pokemap-night", e.target.checked ? "1" : "0"); applyLook(); });
+$("#opt-frame").addEventListener("change", (e) => { localStorage.setItem("pokemap-frame", e.target.value); applyLook(); });
+nightQuery.addEventListener("change", applyLook);
+applyLook();
+
 // ---------- first visit ----------
 function showHint() {
   if (localStorage.getItem("pokemap-hint")) return;

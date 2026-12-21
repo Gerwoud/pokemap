@@ -8,7 +8,7 @@ function showSight(t, tx, ty, m) {
   if (t.trigger && m) {
     const [gx, gy] = [m.x + t.trigger[0], m.y + t.trigger[1] - (t.lift || 0)];
     L.rectangle(L.latLngBounds(ll(gx * MT, (gy + 1) * MT), ll((gx + 1) * MT, gy * MT)), {
-      color: "#f2c94c", weight: 2, dashArray: "3 3", fillColor: "#f2c94c", fillOpacity: 0.25, interactive: false,
+      color: tok("mark-pick"), weight: 2, dashArray: "3 3", fillColor: tok("mark-pick"), fillOpacity: 0.25, interactive: false,
     }).addTo(sightLayer);
   }
   drawSight(t, tx, ty, sightLayer, 0.25);
@@ -24,7 +24,7 @@ function drawSight(t, tx, ty, layer, fill) {
     const x0 = Math.min(tx + dx, tx + dx * n), y0 = Math.min(ty + dy, ty + dy * n);
     const w = dx ? n : 1, h = dy ? n : 1;
     L.rectangle(L.latLngBounds(ll(x0 * MT, (y0 + h) * MT), ll((x0 + w) * MT, y0 * MT)), {
-      color: "#ff6b6b", weight: 1, fillColor: "#ff6b6b", fillOpacity: fill, interactive: false,
+      color: tok("nuz-fainted"), weight: 1, fillColor: tok("nuz-fainted"), fillOpacity: fill, interactive: false,
     }).addTo(layer);
   }
 }

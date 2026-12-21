@@ -1,13 +1,12 @@
 // The Pokédex panel and the caught checklist.
 "use strict";
 
-const TYPE_COLORS = {
-  Normal: "#9a9a7a", Fighting: "#b5392f", Flying: "#9a86e0", Poison: "#9a429a", Ground: "#d4b25e",
-  Rock: "#b39c3d", Bug: "#9aad26", Ghost: "#6a5690", Steel: "#b0b0c8", "???": "#5f8f86", Fire: "#ea7a34",
-  Water: "#5a88e6", Grass: "#6cb84a", Electric: "#efc534", Psychic: "#ef5784", Ice: "#8fd2d2",
-  Dragon: "#6c3cf0", Dark: "#6a5446",
+// The colour comes from css/tokens.css; these types have white text on it.
+const LIGHT_TYPES = new Set(["Fighting", "Poison", "Ghost", "Water", "Dragon", "Dark", "???"]);
+const typeTag = (t) => {
+  const key = t === "???" ? "unknown" : t.toLowerCase();
+  return `<span class="type${LIGHT_TYPES.has(t) ? " light" : ""}" style="--c:var(--type-${esc(key)}, var(--type-unknown))">${esc(t)}</span>`;
 };
-const typeTag = (t) => `<span class="type" style="background:${TYPE_COLORS[t] || "#666"}">${esc(t)}</span>`;
 const STAT_MAX = 255;
 
 async function openDex(sp) {
@@ -89,7 +88,7 @@ function drawMissing(w) {
     for (const meth of e.methods) for (const mon of meth.mons) if (!caught.has(mon.species)) need.add(mon.species);
     if (!need.size) continue;
     const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
-    L.rectangle(b, { color: "#5ad1ff", weight: 2, dashArray: "6 4", fillColor: "#5ad1ff", fillOpacity: 0.08, interactive: false }).addTo(missingLayer);
+    L.rectangle(b, { color: tok("mark-need"), weight: 2, dashArray: "6 4", fillColor: tok("mark-need"), fillOpacity: 0.08, interactive: false }).addTo(missingLayer);
     L.marker(ll(m.x * MT + 4, m.y * MT + 4), {
       interactive: false,
       icon: L.divIcon({ className: "missing-tag", html: `<div>${[...need].slice(0, 6).map((sp) => `<img src="${iconUrl(sp)}" alt="">`).join("")}${need.size > 6 ? `<b>+${need.size - 6}</b>` : ""}</div>`, iconSize: [0, 0] }),
@@ -100,7 +99,7 @@ function drawMissing(w) {
 function dexHtml(d) {
   const total = Object.values(d.stats).reduce((a, b) => a + b, 0);
   const stats = Object.entries(d.stats).map(([k, v]) => `
-    <div class="stat"><span>${k}</span><b>${v}</b><i><u style="width:${(v / STAT_MAX) * 100}%;background:hsl(${Math.min(v, 150) * 0.9},65%,48%)"></u></i></div>`).join("");
+    <div class="stat"><span>${k}</span><b>${v}</b><i><u style="width:${(v / STAT_MAX) * 100}%;background:var(--hp-${v >= 100 ? "high" : v >= 60 ? "mid" : "low"})"></u></i></div>`).join("");
   const chain = d.chain.length > 1 ? `<div class="dex-sec">Evolution</div><div class="evo">${d.chain.map((stage, i) => `
     ${i ? `<div class="evo-arrow">→</div>` : ""}<div class="evo-stage">${stage.map((e) => `
       <div class="evo-mon ${e.species === d.species ? "cur" : ""}" data-dex="${e.species}">

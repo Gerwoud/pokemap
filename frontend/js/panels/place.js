@@ -9,7 +9,7 @@ function selectMap(key) {
   highlightLayer.clearLayers();
   const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
   if (w.maps.length > 1) {
-    L.rectangle(b, { color: "#f2c94c", weight: 3, fill: false, interactive: false }).addTo(highlightLayer);
+    L.rectangle(b, { color: tok("mark-pick"), weight: 3, fill: false, interactive: false }).addTo(highlightLayer);
   }
 
   const dests = new Map();

@@ -124,7 +124,7 @@ function simGrid() {
       const ahead = me.hits === Infinity && they.hits === Infinity ? 0 : me.hits < they.hits || (me.hits === they.hits && first) ? 1 : -1;
       const tip = `${me.id ? `${m.name} needs ${times(me.hits)} with ${moveName(me.id)}` : `${m.name} can't hurt ${t.name}`}.\n${they.id ? `${t.name} needs ${times(they.hits)} with ${moveName(they.id)}` : `${t.name} can't hurt ${m.name}`}.\n${first ? m.name : t.name} moves first.`;
       return `<td class="${ahead > 0 ? "good" : ahead < 0 ? "bad" : ""}" title="${esc(tip)}"><b>${first ? "▸" : ""}${times(me.hits)}</b><i>${first ? "" : "▸"}${times(they.hits)}</i></td>`;
-    }).join("")}</tr>`).join("")}</table></div><p class="sim-key"><span class="good">green</span> you win it · <span class="bad">red</span> they do · ▸ moves first</p>`;
+    }).join("")}</tr>`).join("")}</table></div><p class="sim-key"><span class="good">✓ you win it</span> · <span class="bad">✕ they do</span> · ▸ moves first</p>`;
 }
 
 function simWarnings() {
