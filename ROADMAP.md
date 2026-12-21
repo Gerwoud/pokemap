@@ -19,6 +19,11 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
   checking against the game first), and lead abilities like Intimidate or Static.
 - Trainer Tower and other Sevii Island battle facilities with their teams.
 
+## Team simulator
+
+- Enter a team or load a save and see how it does against the game's trainers, from a damage
+  calculator up to simulated win rates. It has its own plan: [SIMULATOR.md](SIMULATOR.md).
+
 ## Sharing and usability
 
 - Run fully in the browser: parse the ROM client-side (WebAssembly or a JS port), so it can be
