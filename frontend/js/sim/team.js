@@ -9,20 +9,21 @@ const sim = {
   starter: "",      // which starter you chose: decides the rival's team
   foe: null,        // trainer id
   edit: -1,         // team slot being edited
+  before: null,     // your own team while you try a trained one
 };
 
 const teamKey = () => `pokemap:team:${state.rom.game || state.rom.id}`;
 function storeTeam() {
-  localStorage.setItem(teamKey(), JSON.stringify({ team: sim.team, badges: sim.badges, starter: sim.starter }));
+  localStorage.setItem(teamKey(), JSON.stringify({ team: sim.team, badges: sim.badges, starter: sim.starter, before: sim.before }));
 }
 async function loadSim() {
   if (sim.rom === state.rom.id) return;
   const rom = state.rom.id, data = await api(`/api/${rom}/battle`);
   if (rom !== state.rom.id) return;
-  Object.assign(sim, { rom, data, team: [], badges: 0, starter: "", foe: null, edit: -1 });
+  Object.assign(sim, { rom, data, team: [], badges: 0, starter: "", foe: null, edit: -1, before: null });
   try {
     const kept = JSON.parse(localStorage.getItem(teamKey()) || "null");
-    if (kept) Object.assign(sim, { badges: kept.badges || 0, starter: kept.starter || "", team: kept.team.filter((m) => data.species[m.species]) });
+    if (kept) Object.assign(sim, { badges: kept.badges || 0, starter: kept.starter || "", before: kept.before || null, team: kept.team.filter((m) => data.species[m.species]) });
   } catch { /* start with an empty team */ }
   if (!sim.starter) sim.starter = starters()[0];
   if (!sim.team.length && state.save) teamFromSave();
@@ -38,6 +39,7 @@ function teamFromSave() {
   });
   sim.badges = ((state.npcs && state.npcs.badges) || []).filter((b) => saveFlag(b.flag)).length;
   sim.edit = -1;
+  sim.before = null;
   storeTeam();
 }
 

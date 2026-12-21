@@ -75,7 +75,7 @@ body.ds-rom #dex-open { margin-left: auto; }
 .sim-finds li { display: grid; grid-template-columns: 32px 1fr auto auto; align-items: center; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
 .sim-finds li:first-child { border-top: 0; }
 .sim-finds img { image-rendering: pixelated; }
-#sim-catch .train { color: var(--accent); font-size: 12px; }
+#sim-catch .train { color: var(--accent); }
 .sim-finds small { color: var(--muted); font-size: 11px; }
 .sim-finds div small.where { display: block; color: var(--text); font-size: 12px; }
 .sim-gain { color: var(--muted); white-space: nowrap; }
