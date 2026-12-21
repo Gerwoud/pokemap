@@ -65,7 +65,7 @@ function nuzlockeHtml(m) {
       <select class="nuz-species"><option value="">First encounter…</option>${options}</select></div>
     <div class="nuz-row">${Object.entries(NUZ_STATUS).map(([k, s]) =>
       `<button type="button" data-nuz="${k}" class="${entry && entry.status === k ? "on" : ""}" style="--c:${s.color}">${s.label}</button>`).join("")}
-      ${entry ? `<button type="button" data-nuz="clear" class="clear" title="Forget this area">×</button>` : ""}</div>
+      ${entry ? `<button type="button" data-nuz="clear" class="clear" title="Forget this area" aria-label="Forget this area">×</button>` : ""}</div>
     ${nuzSummary(data, areas)}</div>`;
 }
 

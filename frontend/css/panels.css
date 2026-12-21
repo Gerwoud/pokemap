@@ -40,7 +40,7 @@
 .dex-top :focus-visible { outline-color: #fff; }
 .dex-count { font-size: var(--text-s); }
 .dex-count b { font: 700 var(--text-m) var(--font-body); text-shadow: none; }
-.dex-close, .sim-close { width: 34px; padding: 0 !important; font-size: 20px !important; }
+.dex-close, .sim-close { width: 34px; padding: 0 !important; }
 .dex-head { display: flex; gap: 14px; align-items: center; }
 .dex-pic { position: relative; flex: none; background: var(--art); box-shadow: var(--line); margin: 2px; }
 .dex-pic img { display: block; }

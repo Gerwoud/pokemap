@@ -240,7 +240,7 @@ function renderSaveCard() {
 }
 
 function partyMonHtml(p) {
-  if (p.egg) return `<span class="party-mon egg" title="An egg">🥚</span>`;
+  if (p.egg) return `<span class="party-mon egg">Egg</span>`;
   return `<span class="party-mon${p.hp ? "" : " fainted"}" data-dex="${p.species}" title="${esc(monTip(p))}"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><small>${p.level}</small></span>`;
 }
 
@@ -295,7 +295,7 @@ function monTip(p) {
 function saveViewHtml() {
   const s = state.save;
   const name = (sp) => (state.dex.find((x) => x.species === sp) || {}).name || `#${sp}`;
-  const party = (s.party || []).map((p) => p.egg ? `<div class="sv-mon"><span class="party-mon egg">🥚</span><b>Egg</b></div>` : `
+  const party = (s.party || []).map((p) => p.egg ? `<div class="sv-mon"><span class="party-mon egg">Egg</span><b>Egg</b></div>` : `
     <div class="sv-mon${p.hp ? "" : " fainted"}" data-dex="${p.species}" title="${esc(monTip(p))}">
       <img src="${iconUrl(p.species)}" alt="" width="32" height="32">
       <span><b>${esc(p.nickname || name(p.species))}${p.shiny ? ` <em class="shiny">✦</em>` : ""}</b><small>${esc(name(p.species))} · Lv ${p.level}${p.item && state.itemNames[p.item] ? ` · ${esc(state.itemNames[p.item])}` : ""}</small>
@@ -307,13 +307,13 @@ function saveViewHtml() {
       Array.from({ length: 30 }, (_, i) => {
         const p = b.mons.find((m) => m.slot === i);
         if (!p) return `<span class="sv-slot"></span>`;
-        if (p.egg) return `<span class="sv-slot" title="An egg">🥚</span>`;
+        if (p.egg) return `<span class="sv-slot"><small>Egg</small></span>`;
         return `<span class="sv-slot${p.shiny ? " shiny" : ""}" data-dex="${p.species}" title="${esc(monTip(p))}"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><small>${levelOf(p) ?? ""}</small></span>`;
       }).join("")}</div></div>`).join("");
   const bag = Object.entries(s.bag || {}).map(([pocket, list]) => `
     <div class="sv-pocket"><div class="sv-box-head">${esc(pocket === "PC" ? "Items in the PC" : pocket)} <small>${list.length}</small></div>${
       list.map((it) => `<span class="sv-item"><img src="${itemIconUrl(it.id)}" alt="" width="24" height="24">${esc((state.itemNames && state.itemNames[it.id]) || `Item ${it.id}`)}${it.qty > 1 ? ` <small>×${it.qty}</small>` : ""}</span>`).join("")}</div>`).join("");
-  return `<div class="dex-top"><b>${esc(s.name)}'s save</b><button type="button" class="dex-close" title="Close">×</button></div>
+  return `<div class="dex-top"><b>${esc(s.name)}'s save</b><button type="button" class="dex-close" title="Close" aria-label="Close">×</button></div>
     <div class="dex-sec">Party</div>${party || `<div class="muted">No Pokémon with you.</div>`}
     ${boxes ? `<div class="dex-sec">PC boxes</div>${boxes}` : (s.boxes && s.boxes.length ? "" : `<div class="muted">This save has no PC box data.</div>`)}
     ${bag ? `<div class="dex-sec">Bag</div>${bag}` : ""}`;
