@@ -28,8 +28,12 @@ async function openWorld(id, view = {}) {
   startAnimClock(w.animStepMs || 267);
 
   map.setMaxBounds(null); // set again below: moving there mustn't be held back by the old limits
+  // Not setMinZoom(): coming from further out, that starts an animated zoom to the new limit,
+  // which ends after the view is set below and undoes it (a forest opened tiny in the middle).
+  // And the fit is measured without the old limit, which getBoundsZoom() would hold it to.
+  map.options.minZoom = -6;
   const fit = map.getBoundsZoom(bounds, false, L.point(40, 40));
-  map.setMinZoom(Math.max(-6, Math.floor(fit) - 1));
+  map.options.minZoom = Math.max(-6, Math.floor(fit) - 1);
 
   drawOverlays(w);
   $("#title-text").textContent = w.name;
@@ -44,6 +48,7 @@ async function openWorld(id, view = {}) {
     map.fitBounds(bounds, { padding: [40, 40], animate: false });
   }
   map.setMaxBounds(bounds.pad(0.5));
+  map.fire("zoomlevelschange"); // so the − button knows the new limit
   if (view.select) selectMap(view.select);
   else if (w.maps.length === 1) selectMap(w.maps[0].key);
   updateZoomClasses();
