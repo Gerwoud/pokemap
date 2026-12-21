@@ -33,10 +33,11 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 - Ruby and Sapphire: recognised (they share Emerald's engine) but untested; their Pokédex
   text has two pages and their save files have no encryption key.
-- DS games: the maps, doors and wild Pokémon of Platinum, HG/SS and B/W are in. Next is the
-  rest of their data, game by game: the other rooms of B/W's Relic Castle (ten encounter tables
-  that share one map grid), icons for Basculin's blue stripe, Platinum's Great Marsh and Trophy Garden daily Pokémon, HG/SS swarms, Rock Smash rocks and headbutt trees, map events (warps are in;
-  next people, items and signs), trainers, the Pokédex and Pokémon sprites. Also Diamond and
+- DS games: the maps, doors and wild Pokémon of Platinum, HG/SS and B/W are in, and the trainers
+  and items of Platinum and HG/SS. Next: people with their dialogue, signs and shops, the Pokédex
+  and Pokémon sprites, trainers and items for B/W, icons for Basculin's blue stripe, Platinum's
+  Great Marsh and Trophy Garden daily Pokémon, HG/SS swarms, apricorn and headbutt trees, Rock
+  Smash rocks, and clear names for gyms and shops like the GBA games have. Also Diamond and
   Pearl (other paths and header table), Black 2/White 2, drawing B/W's maps per season, and animated water.
 - Non-English ROMs: some tables are found by searching for English text ("PALLET TOWN",
   "MASTER BALL", "YOUNGSTER", "POUND"); they need per-language strings or text-free anchors.

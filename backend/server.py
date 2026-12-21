@@ -41,6 +41,8 @@ from terrain import terrain_rgba, tile_info  # noqa: E402
 from nds import NdsRom  # noqa: E402
 from gen4 import CHUNK, open_maps, prerender  # noqa: E402
 from ds_encounters import open_encounters  # noqa: E402
+import ds_people  # noqa: E402
+from ds_people import open_people  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
@@ -440,7 +442,8 @@ class LoadedRom:
 
 
 class DsLoadedRom(LoadedRom):
-    """A DS ROM: the map is drawn from 3D models, so only the map itself is served so far."""
+    """A DS ROM: the map is drawn from 3D models. Wild Pokémon, trainers and items are read for
+    the games ds_encounters.py and ds_people.py know."""
 
     def __init__(self, rid: str, path: Path):
         self.id = rid
@@ -450,8 +453,8 @@ class DsLoadedRom(LoadedRom):
         self.maps4 = open_maps(self.rom)
         self.worlds = self.maps4.worlds
         self.world_by_id = {w.id: w for w in self.worlds}
-        self.renderer = self.doors = self.sprites = self.field_effects = None
-        self.items = self.trainers = self.events = self.dex = self.npcs = None
+        self.renderer = self.doors = self.field_effects = None
+        self.events = self.dex = self.npcs = None
         self.encounters = open_encounters(self.maps4)
         if self.encounters:
             self.encounters.chunk_img = self._chunk_img
@@ -463,9 +466,28 @@ class DsLoadedRom(LoadedRom):
         self.chunks = LRU(48)  # (world, cx, cy) -> RGBA of one grid cell
         self.cache_dir = str(CACHE_DIR / rid)
         self.lock = threading.RLock()
+        self._people, self._people_lock = None, threading.Lock()
+
+    @property
+    def people(self):
+        """Trainers, items and sprites, read when first needed: it takes a few seconds per game."""
+        with self._people_lock:
+            if self._people is None:
+                try:
+                    self._people = (open_people(self.maps4, self.encounters.species_names if self.encounters else {}),)
+                except Exception:  # the map still works without them
+                    traceback.print_exc()
+                    self._people = (None,)
+        return self._people[0]
+
+    trainers = property(lambda self: self.people and self.people.trainers)
+    items = property(lambda self: self.people and self.people.items)
+    sprites = property(lambda self: self.people and self.people.sprites)
 
     def prewarm(self):
-        """Render the overworld's cells in parallel, then build its zoomed-out tiles."""
+        """Read the trainers and items, render the overworld's cells in parallel, then build its
+        zoomed-out tiles."""
+        self.people
         try:
             with PRERENDER:
                 n = prerender(str(self.path), self.maps4, self.worlds[0], self.cache_dir)
@@ -479,7 +501,7 @@ class DsLoadedRom(LoadedRom):
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
                 "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.maps4.headers),
                 "game": GAMES.get(self.rom.code[:3], self.rom.title), "counterpart": APP.counterpart(self) if APP else None,
-                "ds": True,
+                "ds": True, "people": self.rom.code in ds_people.PROFILES,
                 "worlds": [{"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height,
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
                            for w in self.worlds]}
@@ -536,7 +558,7 @@ class DsLoadedRom(LoadedRom):
         of every header that uses its matrix."""
         g = self.maps4
         hids = [p.map.header]
-        if w.id != "w0":
+        if len(w.placed) == 1:
             mid = g.headers[p.map.header]["matrix"]
             hids = [h for h, hd in enumerate(g.headers) if hd["matrix"] == mid]
         out, seen = [], set()
@@ -712,7 +734,7 @@ class Handler(BaseHTTPRequestHandler):
                     arr[max(top, 0):max(top + 4, 0), x * 4:x * 4 + 4] = (*rgb, 255)
                 lr.pngs[key] = png_bytes(arr)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
-        if kind in ("arrow.png", "door", "encmask", "terrain", "tileinfo", "npcsheet", "npc") and lr.renderer is None:
+        if kind in ("arrow.png", "door", "encmask", "terrain", "tileinfo", "npcsheet") and lr.renderer is None:
             return self.json({"error": "not available for this game yet"}, 404)
         if kind == "arrow.png":
             if ("arrow",) not in lr.pngs:
@@ -814,7 +836,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.json({"maps": lr.trainers.by_map if lr.trainers else {}})
         if kind in ("npc", "trainerpic"):
             # /npc/{gfx}/{facing}.png   /trainerpic/{pic}.png
-            if kind == "npc" and len(parts) == 5:
+            if kind == "npc" and len(parts) == 5 and lr.sprites:
                 key = ("npc", int(parts[3]), parts[4].removesuffix(".png"))
             elif kind == "trainerpic" and len(parts) == 4 and lr.trainers:
                 key = ("pic", int(parts[3].removesuffix(".png")))

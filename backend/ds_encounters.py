@@ -276,17 +276,39 @@ class DsEncounters:
             wid, at = h["wild"], placed.get(hid)
             if at is None or wid in (0xFF, 0xFFFF) or wid >= len(arc) or at[1].map.key in self.by_map:
                 continue
-            key = at[1].map.key
-            if self.gen5:
-                methods = self._load_bw(arc, wid, *at)
-            else:
-                methods = self._pt(arc[wid]) if self.profile["layout"] == "pt" else self._hgss(arc[wid])
-                ground = self._ground(*at)
-                for m in methods:
-                    if m["method"] == "land" and m["label"].startswith("Grass"):
-                        m["label"] = m["label"].replace("Grass", ground, 1)
+            methods = self._methods(arc, wid, *at)
             if methods:
-                self.by_map[key] = {"methods": methods}
+                self.by_map[at[1].map.key] = {"methods": methods}
+        self._add_deeper(arc)
+
+    def _methods(self, arc, wid: int, world, placed) -> list[dict]:
+        if self.gen5:
+            return self._load_bw(arc, wid, world, placed)
+        methods = self._pt(arc[wid]) if self.profile["layout"] == "pt" else self._hgss(arc[wid])
+        ground = self._ground(world, placed)
+        for m in methods:
+            if m["method"] == "land" and m["label"].startswith("Grass"):
+                m["label"] = m["label"].replace("Grass", ground, 1)
+        return methods
+
+    def _add_deeper(self, arc):
+        """Rooms that look the same share one map here. Most have the same Pokémon too (Relic
+        Castle), but in Turnback Cave they get stronger the deeper you go: list those as well."""
+        for w in self.maps.worlds:
+            first = self.by_map.get(w.placed[0].map.key) if len(w.placed) == 1 and w.id != "w0" else None
+            if not first:
+                continue
+            level = lambda methods: max(m["max"] for x in methods if x["method"] == "land" for m in x["mons"])
+            tables = [first["methods"]]
+            for h in self.maps.headers:
+                if h["matrix"] == w.matrix.id and h["wild"] not in (0xFF, 0xFFFF) and h["wild"] < len(arc):
+                    methods = self._methods(arc, h["wild"], w, w.placed[0])
+                    if any(x["method"] == "land" for x in methods) and level(methods) > max(map(level, tables)) + 2:
+                        tables.append(methods)
+            for k, methods in enumerate(tables[1:], 1):
+                where = "deepest rooms" if k == len(tables) - 1 and k > 1 else "deeper rooms"
+                first["methods"] = first["methods"] + [{**x, "label": f"{x['label']} · {where}"} for x in methods
+                                                       if x["method"] == "land" and not re.match("Poké Radar|With ", x["label"])]
 
     def _ground(self, world, placed) -> str:
         """What you walk through to meet Pokémon: "Grass", or the floor of a "Cave" or "Inside"."""
