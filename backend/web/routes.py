@@ -164,10 +164,22 @@ def battleart(game, query, name):
     n = int(name[len(kind):] or 0)
     make = {"bg": lambda: art.background(n), "back": lambda: art.back(n), "boxme": lambda: art.box(True),
             "boxfoe": lambda: art.box(False), "textbox": art.text_box, "bars": art.bars,
-            "font": lambda: art.font("font"), "smallfont": lambda: art.font("smallfont")}.get(kind)
+            "font": lambda: art.font("font"), "smallfont": lambda: art.font("smallfont"),
+            "darkfont": lambda: art.font("darkfont")}.get(kind)
     if make is None:
         raise NotFound("unknown image")
     return game.png(("battleart", name), make, "no image")
+
+
+@route("summaryart", needs="summary_art")
+def summaryart(game, query, name):
+    """The summary screen's graphics (FireRed and LeafGreen): info, skills, moves (pages without words), types."""
+    art, name = game.summary_art, name.removesuffix(".png")
+    make = {"info": lambda: art.page("info"), "skills": lambda: art.page("skills"), "moves": lambda: art.page("moves"),
+            "types": art.types}.get(name)
+    if make is None:
+        raise NotFound("unknown image")
+    return game.png(("summaryart", name), make, "no image")
 
 
 @route("pokepic", needs="dex")

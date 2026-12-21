@@ -74,3 +74,8 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .fame-mon small { display: inline; } .fame-mon ul small { color: var(--ink-2); margin-left: 4px; }
 .hof .type { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; line-height: 16px; color: #222; background: var(--c); }
 .hof .type.light { color: #fff; }
+.fame:has(.fame-row) { display: block; }
+.fame-row { margin-bottom: 8px; break-inside: avoid; }
+.fame-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: calc(var(--p, 2px) * 3); }
+.fame-shots img { display: block; width: 100%; image-rendering: pixelated; box-shadow: var(--window); }
+.fame-row .from { margin: 6px 0 0; font-size: var(--text-s); color: var(--ink-2); }
