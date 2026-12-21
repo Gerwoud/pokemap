@@ -245,6 +245,18 @@ class Dex:
             return species
         return self.rom.u16(self.national + (species - 1) * 2)
 
+    def regional_no(self, species: int) -> int | None:
+        """Number in the game's own Pokédex, or None if it isn't in it. FireRed/LeafGreen: Kanto, the
+        first 151 national numbers. Ruby/Sapphire/Emerald: Hoenn, from the u16 table (species from 1)
+        just before the national one, where 1 to 202 are in the Hoenn dex."""
+        if self.rom.frlg:
+            n = self.national_no(species)
+            return n if n <= 151 else None
+        if self.national is None:
+            return None
+        n = self.rom.u16(self.national - (self.count - 1) * 2 + (species - 1) * 2)
+        return n if 1 <= n <= 202 else None
+
     def valid(self, species: int) -> bool:
         return 1 <= species < self.count and 1 <= self.national_no(species) <= NATIONAL_DEX_MAX
 
@@ -259,7 +271,7 @@ class Dex:
             t1, t2 = self.rom.data[o + 6], self.rom.data[o + 7]
             types = [self.type_name(t1)] + ([self.type_name(t2)] if t2 != t1 else [])
             egg1, egg2, ab1, ab2 = self.rom.data[o + 20:o + 24]
-            out.append({"species": sp, "no": self.national_no(sp), "name": self.species_names.get(sp, f"#{sp}"),
+            out.append({"species": sp, "no": self.national_no(sp), "reg": self.regional_no(sp), "name": self.species_names.get(sp, f"#{sp}"),
                         "types": types, "growth": self.rom.data[o + 19],
                         "abilities": [a for a in (self.ability_name(ab1), self.ability_name(ab2)) if a],
                         "eggGroups": [EGG_GROUPS[g] for g in dict.fromkeys((egg1, egg2)) if 0 < g < len(EGG_GROUPS)]})

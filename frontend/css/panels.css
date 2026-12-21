@@ -39,6 +39,9 @@
 .dex-top b { flex: 1; font: 400 var(--game-m)/1 var(--font-game); text-shadow: 2px 2px 0 var(--deep); }
 .dex-top :focus-visible { outline-color: #fff; }
 .dex-count { font-size: var(--text-s); }
+.dex-which { display: flex; gap: 4px; margin: 0 0 8px; }
+.dex-which button { flex: 1; }
+.dex-which button[aria-pressed="true"] { color: #fff; background: var(--desk); }
 .dex-count b { font: 700 var(--text-m) var(--font-body); text-shadow: none; }
 .dex-close, .sim-close { width: 34px; padding: 0 !important; font-size: 20px !important; }
 .dex-head { display: flex; gap: 14px; align-items: center; }
@@ -87,7 +90,8 @@ table.moves td:nth-last-child(-n+3), table.moves th:nth-last-child(-n+3) { text-
 /* the "caught" ball: the item ball from the game's own overworld, grey until you tick it. --ball is set in js/boot.js */
 .catch { flex: none; width: 32px; height: 32px; min-height: 32px; margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; cursor: pointer;
   background: var(--ball) center / 32px 32px no-repeat; image-rendering: pixelated; filter: grayscale(1) contrast(.8); opacity: .55; }
-.catch:hover { opacity: .8; }
+.catch:hover { opacity: .8; background: var(--ball) center / 32px 32px no-repeat; }
+.dex-head .catch:hover { background-size: 48px 48px; }
 .catch.on { filter: none; opacity: 1; }
 .dex-head .catch { width: 48px; height: 48px; background-size: 48px 48px; align-self: flex-start; margin-left: auto; }
 

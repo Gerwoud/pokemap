@@ -32,15 +32,26 @@ function closeDex() {
   writeHash();
 }
 
+// The game's own Pokédex (Kanto or Hoenn) first, as in the game; the National one on request.
+const dexRegion = () => (/FireRed|LeafGreen/.test(state.rom.game || "") ? "Kanto" : "Hoenn");
+const hasRegional = () => state.dex.some((d) => d.reg);
+const dexNational = () => !hasRegional() || localStorage.getItem("pokemap-dex") === "national";
+function dexShown() {
+  if (dexNational()) return state.dex.map((d) => ({ ...d, show: d.no }));
+  return state.dex.filter((d) => d.reg).map((d) => ({ ...d, show: d.reg })).sort((a, b) => a.show - b.show);
+}
+
 function dexListHtml() {
-  const caught = caughtSet();
-  const n = state.dex.filter((d) => caught.has(d.species)).length;
-  return `<div class="dex-top"><b>Pokédex</b><span class="dex-count">Caught <b>${n}</b> / ${state.dex.length}</span><button type="button" class="dex-close" title="Close">×</button></div>
+  const caught = caughtSet(), list = dexShown(), nat = dexNational();
+  const n = list.filter((d) => caught.has(d.species)).length;
+  return `<div class="dex-top"><b>Pokédex</b><span class="dex-count">Caught <b>${n}</b> / ${list.length}</span><button type="button" class="dex-close" title="Close">×</button></div>
+    ${hasRegional() ? `<div class="dex-which" role="group" aria-label="Which Pokédex">
+      <button type="button" data-dexmode="regional" aria-pressed="${!nat}">${dexRegion()}</button><button type="button" data-dexmode="national" aria-pressed="${nat}">National</button></div>` : ""}
     <input id="dex-filter" type="search" placeholder="Filter by name, number or type" autocomplete="off">
     <label class="dex-missing"><input type="checkbox" id="dex-missing"> Only show the ones I still need</label>
-    <div class="dex-list">${state.dex.map((d) => `
-      <div class="dex-row${caught.has(d.species) ? " caught" : ""}" data-dex="${d.species}" data-filter="${esc(`${d.no} ${d.name} ${d.types.join(" ")}`.toLowerCase())}">
-        <small>#${String(d.no).padStart(3, "0")}</small><img src="${iconUrl(d.species)}" alt="" width="32" height="32">
+    <div class="dex-list">${list.map((d) => `
+      <div class="dex-row${caught.has(d.species) ? " caught" : ""}" data-dex="${d.species}" data-filter="${esc(`${d.show} ${d.name} ${d.types.join(" ")}`.toLowerCase())}">
+        <small>#${String(d.show).padStart(3, "0")}</small><img src="${iconUrl(d.species)}" alt="" width="32" height="32">
         <span>${esc(d.name)}</span><span class="types">${d.types.map(typeTag).join("")}</span>${catchButton(d.species, caught)}</div>`).join("")}</div>`;
 }
 
@@ -59,7 +70,7 @@ function toggleCaught(sp) {
     el.closest(".dex-row")?.classList.toggle("caught", set.has(sp));
   }
   const count = $("#dex .dex-count b");
-  if (count) count.textContent = state.dex.filter((d) => set.has(d.species)).length;
+  if (count) count.textContent = dexShown().filter((d) => set.has(d.species)).length;
   filterDexList();
   drawMissing(state.world);
   if (state.selected) for (const el of document.querySelectorAll(`#details .mon[data-species="${sp}"]`)) el.classList.toggle("caught", set.has(sp));
@@ -178,6 +189,14 @@ $("#dex").addEventListener("click", (e) => {
     return;
   }
   if (e.target.closest(".dex-close")) return closeDex();
+  const mode = e.target.closest("[data-dexmode]");
+  if (mode) {
+    localStorage.setItem("pokemap-dex", mode.dataset.dexmode);
+    const q = $("#dex-filter").value, miss = $("#dex-missing").checked;
+    $("#dex").innerHTML = dexListHtml();
+    $("#dex-filter").value = q; $("#dex-missing").checked = miss; filterDexList();
+    return;
+  }
   const heatBtn = e.target.closest(".heat-btn");
   if (heatBtn) return showHeat(+heatBtn.dataset.heat);
   if (e.target.closest(".dex-back")) {
