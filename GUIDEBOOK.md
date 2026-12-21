@@ -325,6 +325,12 @@ Common sense, not legal advice:
 
 ## Phases
 
+**Status (December 2026):** phase 1 is in the site: "My battle plan" in the team simulator
+(`frontend/js/sim/guide.js`, styled by `frontend/css/guide.css`). It plays every hard battle in story order with
+your starter and the Pokémon in your team, trains them to the lowest level that wins 70% of the time, adds a
+helper when that saves two levels or more, and opens a booklet to print or save as a PDF. The order follows
+the trainers' levels, so a few battles can swap places (the S.S. Anne rival before Misty).
+
 Each one is worth having on its own.
 
 1. **Your battle plan.** The 22-line list and the battle pages: portrait, words, team, plan, chance per
