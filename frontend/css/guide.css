@@ -60,3 +60,17 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 /* the game's speech box, as on the site (a copy of one fixed thing from the games) */
 .talk-box { margin: 12px 0; padding: 9px 18px 10px; color: #55555e; background: #f8f8f8; border: 5px solid #b8dcf0; border-radius: 12px; box-shadow: 0 0 0 2px #4d7ba3;
   font: 400 24px/1.15 var(--font-game); letter-spacing: 1px; text-shadow: 1px 1px 0 #d0d0c8, 2px 1px 0 #d0d0c8, 1px 2px 0 #d0d0c8; break-inside: avoid; }
+/* the Hall of Fame */
+.fame { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fame-mon { display: flex; gap: 12px; padding: 10px; background: var(--inset); break-inside: avoid; }
+.fame-mon img { width: 80px; height: 80px; image-rendering: pixelated; background: var(--art); flex: none; }
+.fame-mon h3 { margin: 0; font: 400 var(--game-l, 28px)/1 var(--font-game); }
+.fame-mon h3 small { font-size: 0.7em; color: var(--ink-2); }
+.fame-mon p { margin: 4px 0; font-size: var(--text-s); line-height: 1.4; }
+.fame-mon .from { color: var(--ink-2); }
+.fame-mon ul { margin: 4px 0 0; padding: 0; list-style: none; font-size: var(--text-s); line-height: 1.6; }
+.fame-mon li { white-space: nowrap; }
+.fame-mon h3 { padding: 0; background: none; border: 0; }
+.fame-mon small { display: inline; } .fame-mon ul small { color: var(--ink-2); margin-left: 4px; }
+.hof .type { display: inline-block; padding: 0 6px; border-radius: 3px; font-size: 11px; line-height: 16px; color: #222; background: var(--c); }
+.hof .type.light { color: #fff; }

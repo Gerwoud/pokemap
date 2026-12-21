@@ -48,11 +48,12 @@ const BattleScreen = (() => {
 
   class Screen {
     // fight: {trainer, trainerPic, team, foes} (species numbers); opens with the trainer in view.
+    // A wild battle has no trainer: give {scene} (the background) and no trainerPic.
     static async make(canvas, fight) {
       await load();
-      const s = new Screen(), scene = art.scenes[fight.trainer] ?? 9;
+      const s = new Screen(), scene = fight.scene ?? art.scenes[fight.trainer] ?? 9;
       const mine = [...new Set(fight.team)], theirs = [...new Set(fight.foes)];
-      const [bg, person, ...mons] = await Promise.all([picture(url(`bg${scene}`)), picture(fight.trainerPic),
+      const [bg, person, ...mons] = await Promise.all([picture(url(`bg${scene}`)), fight.trainerPic ? picture(fight.trainerPic) : null,
         ...mine.map((sp) => picture(url(`back${sp}`))), ...theirs.map((sp) => picture(pokePicUrl(sp)))]);
       Object.assign(s, { g: canvas.getContext("2d"), bg, person, backs: new Map(mine.map((sp, i) => [sp, mons[i]])),
         fronts: new Map(theirs.map((sp, i) => [sp, mons[mine.length + i]])), sides: [null, null], pages: [[]], since: 0, alone: true, frame: 0 });
@@ -88,7 +89,7 @@ const BattleScreen = (() => {
       const g = this.g;
       now = Math.max(now, this.since);
       g.drawImage(this.bg, 0, 0);
-      if (this.alone) g.drawImage(this.person, FOE.x - 32, FOE.y - 32 + 8);
+      if (this.alone) { if (this.person) g.drawImage(this.person, FOE.x - 32, FOE.y - 32 + 8); }
       else {
         this.mon(this.sides[1], FOE, this.fronts, 0, now);
         this.mon(this.sides[0], ME, this.backs, 1, now);
