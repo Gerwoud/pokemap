@@ -32,6 +32,9 @@ function groupSearchHtml(q) {
 // ---------- sidebar ----------
 // Compare names without accents or case, so "pokemon center" finds "Pokémon Center".
 const fold = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[’']/g, "").toLowerCase();
+// Looser still, for names of Pokémon, items and trainers: "mr mime" finds Mr. Mime, "pokeball" Poké Ball.
+const loose = (s) => fold(s).replace(/[\s.\-]/g, "");
+const looseHas = (name, q) => loose(name).includes(loose(q));
 function mapSearch(worlds, q) {
   const want = fold(q).replace(/\bpoke ?cent(er|re)s?\b/, "pokemon center").replace(/\bpokemarts?\b/, "poke mart");
   const words = want.split(/\s+/).filter(Boolean);

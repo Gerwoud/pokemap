@@ -100,7 +100,10 @@ function mapName(key) {
 function pokemonSearchHtml(q) {
   const names = state.dex.length ? state.dex.map((d) => [d.species, d.name])
     : Object.entries(state.enc.species).map(([sp, n]) => [+sp, n]);
-  const species = names.filter(([, n]) => n.toLowerCase().includes(q)).slice(0, 12);
+  // A number finds that Pokédex number: "25", "025" or "#25".
+  const no = /^#?\d{1,4}$/.test(q) ? +q.replace("#", "") : 0;
+  const byNo = no ? state.dex.filter((d) => d.no === no).map((d) => [d.species, d.name]) : [];
+  const species = [...byNo, ...names.filter(([, n]) => looseHas(n, q))].slice(0, 12);
   if (!species.length) return "";
   let html = `<h2>Pokémon</h2>`;
   for (const [sp, name] of species) {

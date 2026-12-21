@@ -67,6 +67,8 @@
 .pin-note { max-width: 240px; white-space: pre-wrap; }
 .leaflet-popup-content { margin: 12px; }
 .pin-popup .leaflet-popup-tip { display: none; }
+.leaflet-container a.leaflet-popup-close-button { top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; font-size: 0; color: var(--ink-2); }
+.leaflet-container a.leaflet-popup-close-button:hover { color: var(--ink); background: var(--tint); }
 .pin-form { display: flex; flex-direction: column; gap: 10px; min-width: 230px; }
 .pin-where { color: var(--ink-2); font-size: var(--text-s); }
 .pin-form textarea { resize: vertical; }
@@ -77,4 +79,4 @@
 .pin-colors input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 4px; }
 .pin-buttons { display: flex; gap: 8px; }
 .pin-buttons button { flex: 1; }
-.party-mon.egg { width: 32px; height: 32px; align-items: center; justify-content: center; font-size: var(--text-l); }
+.party-mon.egg { min-height: 32px; align-items: center; justify-content: center; font-size: var(--text-s); font-weight: 700; }

@@ -1,7 +1,8 @@
 // ---------- your own pins and notes ----------
 // Right-click (or long-press on a phone) anywhere on the map to drop a pin with a note. Pins are
 // kept per game in this browser, and can be exported to or imported from a JSON file.
-const PIN_COLORS = ["#f2c94c", "#ff5a4f", "#4fd06a", "#4fa3ff", "#c77dff"];
+const PIN_COLORS = [1, 2, 3, 4, 5].map((n) => tok(`pin-${n}`)); // css/tokens.css
+const PIN_NAMES = ["Yellow", "Red", "Green", "Blue", "Purple"];
 const pinsLayer = L.layerGroup().addTo(map);
 const pinKey = () => `pokemap:pins:${state.rom.game || state.rom.id}`;
 const pinsOn = () => $("#opt-pins").checked;
@@ -23,8 +24,8 @@ function pinWhere(p) {
 function pinFormHtml(p) {
   return `<form class="pin-form" data-pin="${esc(p.id)}">
     <div class="pin-where">${esc(pinWhere(p))}</div>
-    <textarea name="text" rows="3" maxlength="500" placeholder="Your note">${esc(p.text || "")}</textarea>
-    <div class="pin-colors">${PIN_COLORS.map((c) => `<label style="--c:${c}"><input type="radio" name="color" value="${c}"${c === (p.color || PIN_COLORS[0]) ? " checked" : ""}><span></span></label>`).join("")}</div>
+    <textarea name="text" rows="3" aria-label="Your note" maxlength="500" placeholder="Your note">${esc(p.text || "")}</textarea>
+    <div class="pin-colors" role="radiogroup" aria-label="Colour">${PIN_COLORS.map((c, i) => `<label style="--c:${c}" title="${PIN_NAMES[i]}"><input type="radio" name="color" value="${c}" aria-label="${PIN_NAMES[i]}"${c === (p.color || PIN_COLORS[0]) ? " checked" : ""}><span></span></label>`).join("")}</div>
     <div class="pin-buttons"><button type="submit">Save</button><button type="button" class="pin-delete">Delete</button></div>
   </form>`;
 }
