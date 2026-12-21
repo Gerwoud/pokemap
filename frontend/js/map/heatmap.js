@@ -84,7 +84,7 @@ function drawHeat(w) {
   chip.innerHTML = `<img src="${iconUrl(state.heat)}" alt="" width="32" height="32"><span><b>${esc(name)}</b>: ${where}</span>
     ${next ? `<button type="button" class="heat-next" title="Go to the next place with ${esc(name)}">Next: ${esc(next.world.name)} ›</button>` : ""}
     <span class="heat-legend"><i style="background:#d58bff"></i>&lt;10% <i style="background:#ffd23f"></i>10% <i style="background:#ff9f2e"></i>20% <i style="background:#ff4d3a"></i>40%+</span>
-    <button type="button" title="Stop showing">×</button>`;
+    <button type="button" class="heat-off" title="Stop showing where it lives (Esc)">Show whole map ×</button>`;
   chip.hidden = false;
 }
 
@@ -137,4 +137,7 @@ $("#heat-chip").addEventListener("click", (e) => {
     return openHeatWorld(worlds[(worlds.findIndex((x) => x.world.id === state.world.id) + 1) % worlds.length]);
   }
   if (e.target.closest("button")) showHeat(null);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && state.heat && $("#sim").hidden && $("#dex").hidden) showHeat(null);
 });

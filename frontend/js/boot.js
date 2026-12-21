@@ -67,7 +67,10 @@ async function selectRom(id, view = {}) {
   }
 }
 
-$("#rom-select").addEventListener("change", (e) => selectRom(e.target.value));
+$("#rom-select").addEventListener("change", (e) => {
+  state.heat = null; // "Show on map" darkens the rest: don't carry that into another game
+  selectRom(e.target.value);
+});
 
 (async function boot() {
   let data;
