@@ -43,7 +43,7 @@ function renderSim() {
   $("#sim").innerHTML = `<div class="dex-top"><b>Can my team win?</b><button type="button" class="sim-close" title="Close">×</button></div>
     <div class="sim-cols">
       <section class="sim-side">
-        <div class="dex-sec">Your team<small>${state.save ? `<button type="button" data-sim="save">Use my save's party</button>` : "Pick them here, or load your save"}</small></div>
+        <div class="dex-sec">Your team<small>${sim.before ? `<button type="button" data-sim="back">Back to my own team</button>` : state.save ? `<button type="button" data-sim="save">Use my save's party</button>` : "Pick them here, or load your save"}</small></div>
         <div class="sim-team">${Array.from({ length: 6 }, (_, i) => simSlot(sim.team[i], i)).join("")}</div>
         <div id="sim-edit">${sim.edit >= 0 ? simEditor() : ""}</div>
         <div class="sim-set">
@@ -232,6 +232,7 @@ $("#sim").addEventListener("click", (e) => {
   const m = sim.team[sim.edit];
   switch (b.dataset.sim) {
     case "save": teamFromSave(); return simChanged();
+    case "back": sim.team = sim.before; sim.before = null; sim.edit = -1; return simChanged();
     case "remove": sim.team.splice(sim.edit, 1); sim.edit = -1; return simChanged();
     case "done": sim.edit = -1; return renderSim();
     case "usual": m.moves = usualMoves(m.species, m.level); m.own = false; return simChanged();
