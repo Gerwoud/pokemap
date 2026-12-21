@@ -12,7 +12,7 @@ function simRun(job, id, extra = {}) {
     simWorker = new Worker("js/sim/worker.js");
     simWorker.onmessage = (e) => { const done = simWaiting.get(e.data.id); simWaiting.delete(e.data.id); if (done) done(e.data.result); };
   }
-  const msg = { id: ++simJob, job, mine: sim.team, theirs: sim.data.trainers[id], opts: { badges: sim.badges, ...extra } };
+  const msg = { id: ++simJob, job, mine: extra.mine || sim.team, theirs: sim.data.trainers[id], opts: { badges: sim.badges, ...extra, mine: undefined } };
   if (simWorker.rom !== sim.rom) { msg.data = sim.data; simWorker.rom = sim.rom; }
   return new Promise((ok) => { simWaiting.set(msg.id, ok); simWorker.postMessage(msg); });
 }
@@ -91,8 +91,8 @@ function simEditor() {
 async function simResults() {
   const out = $("#sim-out"), id = sim.foe, team = sim.team;
   out.innerHTML = `<div class="sim-answer"><div id="sim-rate" class="sim-rate">Playing ${SIM_BATTLES.toLocaleString("en")} battles…</div>
-      <div class="sim-buttons"><button type="button" data-sim="watch">Watch a battle</button><button type="button" data-sim="run">Check the whole game</button></div></div>
-    <div id="sim-watch" hidden></div><div id="sim-run" hidden></div>
+      <div class="sim-buttons"><button type="button" data-sim="watch">Watch a battle</button><button type="button" data-sim="catch">What should I catch?</button><button type="button" data-sim="run">Check the whole game</button></div></div>
+    <div id="sim-watch" hidden></div><div id="sim-catch" hidden></div><div id="sim-run" hidden></div>
     ${simWarnings()}${simGrid()}
     <p class="sim-note">An estimate: the trainer picks moves the way the game's trainers do, but you're played by a simple rule (hit hard, switch out of bad matchups) and never use items from the bag. It's best for comparing teams.${simLeftOut()}</p>`;
   const r = await simRun("rate", id, { n: SIM_BATTLES });
@@ -237,13 +237,19 @@ $("#sim").addEventListener("click", (e) => {
     case "usual": m.moves = usualMoves(m.species, m.level); m.own = false; return simChanged();
     case "watch": return simReplay.start();
     case "run": return simWholeGame();
+    case "catch": return simCatch();
     case "skip": simReplay.stop(); simReplay.at = simReplay.log.length - 1; return simReplay.show(true);
     case "pause": if (simReplay.timer) { simReplay.stop(); b.textContent = "Play"; } else { simReplay.play(); b.textContent = "Pause"; }
   }
 });
 $("#sim").addEventListener("change", (e) => {
   const { set, mon, move } = e.target.dataset, v = e.target.value;
-  if (set === "foe") { sim.foe = +v; simReplay.stop(); return renderSim(); }
+  if (set === "foe") {
+    sim.foe = +v;
+    const b = mainBattles().find((x) => x.id === sim.foe);
+    if (b && b.badges !== sim.badges) { sim.badges = b.badges; storeTeam(); } // what you'd have by then
+    simReplay.stop(); return renderSim();
+  }
   if (set === "badges") { sim.badges = +v; return simChanged(); }
   if (set === "starter") { sim.starter = v; return simChanged(); }
   const m = sim.team[sim.edit];

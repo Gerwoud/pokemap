@@ -40,7 +40,8 @@ rest of the list below is Gen 3 only for now.
   bag pocket, and the Repel calculator can use your lead's level. The file is read in your browser and never uploaded.
 - **Can my team win?** (Gen 3): enter your team or take it from your save, pick any trainer, and see
   your win rate over 1000 simulated battles, who beats whom one on one, and the level you'd need for
-  each main battle. "Watch a battle" plays one out on the game's own battle screen. How it works and
+  each main battle. "What should I catch?" finds the Pokémon within reach that would help you most,
+  and shows them on the map. "Watch a battle" plays one out on the game's own battle screen. How it works and
   what it can't do yet: [SIMULATOR.md](SIMULATOR.md).
 - **Nuzlocke mode**: record the first encounter of every area (caught, fainted or missed); the
   map colours each area by its status and shows which ones are still open.

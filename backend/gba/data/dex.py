@@ -348,6 +348,15 @@ class Dex:
                             "how": self._evo_text(method, param)})
         return out
 
+    def evolves_at(self, sp: int) -> dict[int, int]:
+        """What it becomes by leveling up alone: {species: level}."""
+        out = {}
+        for k in range(5 if self.evolutions is not None else 0):
+            method, param, target, _pad = struct.unpack_from("<4H", self.rom.data, self.evolutions + sp * EVO_SIZE + k * 8)
+            if target and method in (4, 8, 9, 10, 11, 12, 13):
+                out[target] = param
+        return out
+
     def _evolutions(self, sp: int) -> list[dict]:
         return self._evo_list(sp)
 
