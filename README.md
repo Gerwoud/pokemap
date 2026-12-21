@@ -38,6 +38,10 @@ rest of the list below is Gen 3 only for now.
   after you woke it, a starter after you chose it), and fill the Pokédex checklist. It also shows
   your party (hover for IVs and moves) and money, "Boxes & bag" lists your PC boxes and every
   bag pocket, and the Repel calculator can use your lead's level. The file is read in your browser and never uploaded.
+- **Can my team win?** (Gen 3): enter your team or take it from your save, pick any trainer, and see
+  your win rate over 1000 simulated battles, who beats whom one on one, and the level you'd need for
+  each main battle. "Watch a battle" plays one out on the game's own battle screen. How it works and
+  what it can't do yet: [SIMULATOR.md](SIMULATOR.md).
 - **Nuzlocke mode**: record the first encounter of every area (caught, fainted or missed); the
   map colours each area by its status and shows which ones are still open.
 - **Pokédex checklist**: tick off what you've caught (saved in your browser, per game), filter
@@ -190,6 +194,7 @@ frontend/
   js/things/       wild Pokémon, items, trainers, people: their tables and tooltips
   js/panels/       sidebar, place panel, Pokédex, options
   js/player/       save files, Nuzlocke, pins, poster
+  js/sim/          the team simulator: battle engine, team, battle screen
   css/
 ```
 
@@ -231,6 +236,10 @@ frontend/
 - `trades.py`: The in-game trade table.
 - `dex.py`: Pokédex data: base stats, types, abilities, evolutions, learnsets, TM/HM compatibility,
   egg moves, move data, dex entries and front sprites.
+- `battle.py`: What the team simulator needs: move effects, the type chart and every trainer's exact
+  team (IVs, natures, AI flags).
+- `battle_art.py`: The battle screen: backgrounds, health boxes, HP bars, text box, back sprites and
+  the game's fonts.
 
 **`backend/ds/`**
 
@@ -276,6 +285,8 @@ each starts with a line saying what it does.
 | `GET /api/{rom}/npcsheet/{gfx}.png` | Walking sheet: 4 directions × (standing, 2 steps) |
 | `GET /api/{rom}/events` | Static/gift Pokémon and shops per map |
 | `GET /api/{rom}/dex`, `/dex/{species}` | Pokédex list, and one species' full entry |
+| `GET /api/{rom}/battle` | Moves, type chart, species and trainer teams for the team simulator |
+| `GET /api/{rom}/battleart/info`, `/battleart/{name}.png` | Battle screen layout data, and its graphics (`bg0`, `boxme`, `boxfoe`, `textbox`, `bars`, `font`, `smallfont`, `back25`) |
 | `GET /api/{rom}/encmask/{map}/{group}.png?c=rrggbb` | Tiles where land, dark grass, water, fishing or Rock Smash encounters happen |
 | `GET /api/{rom}/terrain/{map}.png`, `/tileinfo/{map}` | Terrain overlay, and each tile's metatile, behavior, collision and elevation |
 | `GET /api/{rom}/pokepic/{species}.png` | 64 px Pokémon front sprite |

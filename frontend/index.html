@@ -11,12 +11,13 @@
   <link rel="stylesheet" href="css/tooltips.css">
   <link rel="stylesheet" href="css/panels.css">
   <link rel="stylesheet" href="css/player.css">
+  <link rel="stylesheet" href="css/sim.css">
   <link rel="stylesheet" href="css/phones.css">
 </head>
 <body>
   <aside id="sidebar">
     <header>
-      <h1>PokéMap <button id="dex-open" type="button" title="Browse the Pokédex">Pokédex</button></h1>
+      <h1>PokéMap <button id="sim-open" type="button" title="Try your team against any trainer">My team</button><button id="dex-open" type="button" title="Browse the Pokédex">Pokédex</button></h1>
       <select id="rom-select" aria-label="ROM"></select>
     </header>
     <section id="save-card" hidden></section>
@@ -69,6 +70,7 @@
     <div id="hint" hidden><span></span><button type="button" title="Got it" aria-label="Got it">×</button></div>
     <div id="empty" hidden></div>
     <aside id="dex" class="panel" hidden></aside>
+    <aside id="sim" class="panel" hidden></aside>
   </main>
 
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
@@ -97,6 +99,10 @@
   <script src="js/player/nuzlocke.js"></script>
   <script src="js/player/pins.js"></script>
   <script src="js/player/poster.js"></script>
+  <script src="js/sim/battle.js"></script>
+  <script src="js/sim/team.js"></script>
+  <script src="js/sim/screen.js"></script>
+  <script src="js/sim/panel.js"></script>
   <script src="js/boot.js"></script>
 </body>
 </html>

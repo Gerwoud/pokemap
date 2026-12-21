@@ -76,7 +76,7 @@ function parseMon(dv, o, inBox = false) {
   if ((sum & 0xffff) !== dv.getUint16(o + 28, true)) return null; // corrupt or not a Pokémon
   const order = MON_ORDERS[pid % 24];
   const block = (c) => order.indexOf(c) * 12;
-  const g = block("G"), a = block("A"), m = block("M");
+  const g = block("G"), a = block("A"), m = block("M"), e = block("E");
   const ivs = data.getUint32(m + 4, true);
   if ((ivs >> 30) & 1) return { egg: true, species: data.getUint16(g, true) };
   const mon = {
@@ -86,6 +86,8 @@ function parseMon(dv, o, inBox = false) {
     nickname: saveText(dv, o + 8, 10),
     moves: [0, 1, 2, 3].map((k) => data.getUint16(a + k * 2, true)).filter(Boolean),
     ivs: [0, 1, 2, 3, 4, 5].map((k) => (ivs >> (k * 5)) & 31), // HP Atk Def Spe SpA SpD
+    evs: [0, 1, 2, 3, 4, 5].map((k) => data.getUint8(e + k)),
+    nature: pid % 25, abilityBit: ivs >>> 31, happiness: data.getUint8(g + 9),
     shiny: (((otId >>> 16) ^ (otId & 0xffff) ^ (pid >>> 16) ^ (pid & 0xffff)) < 8),
   };
   if (!inBox) Object.assign(mon, { level: dv.getUint8(o + 84), hp: dv.getUint16(o + 86, true), maxHp: dv.getUint16(o + 88, true) });

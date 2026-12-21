@@ -148,6 +148,28 @@ def dex_entry(game, query, species):
     return detail
 
 
+@route("battle", needs="battle")
+def battle(game, query):
+    """Everything the team simulator needs: moves, type chart, species and trainer teams."""
+    return game.battle.to_json()
+
+
+@route("battleart", needs="battle_art")
+def battleart(game, query, name):
+    """The battle screen's graphics: bg{n}, boxme, boxfoe, textbox, bars, font, smallfont, back{species}."""
+    art, name = game.battle_art, name.removesuffix(".png")
+    if name == "info":
+        return art.to_json()
+    kind = name.rstrip("0123456789")
+    n = int(name[len(kind):] or 0)
+    make = {"bg": lambda: art.background(n), "back": lambda: art.back(n), "boxme": lambda: art.box(True),
+            "boxfoe": lambda: art.box(False), "textbox": art.text_box, "bars": art.bars,
+            "font": lambda: art.font("font"), "smallfont": lambda: art.font("smallfont")}.get(kind)
+    if make is None:
+        raise NotFound("unknown image")
+    return game.png(("battleart", name), make, "no image")
+
+
 @route("pokepic", needs="dex")
 def pokepic(game, query, name):
     """{species}.png, or {species}-shiny.png with the shiny palette."""
