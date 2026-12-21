@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" data-game="firered" data-time="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PokéMap design: Colours</title>
+  <link rel="stylesheet" href="css/all.css">
+  <link rel="stylesheet" href="css/mock.css">
+  <script src="js/local.js"></script>
+  <script src="js/mock.js"></script>
+</head>
+<body class="page">
+  <header><p><a href="index.html">All mockups</a></p><h1>Colours</h1><p>All colours live in css/tokens.css. Pick a game and a time to see them change.</p><div class="pickers"><label>Game <select id="p-game"></select></label><label>Time <select id="p-time"><option value="day">Day</option><option value="night">Night</option></select></label><label>Window <select id="p-frame"><option value="">This game</option><option value="plain">Plain</option><option value="classic">Classic</option><option value="berry">Berry</option><option value="sea">Sea</option></select></label></div></header>
+  <main>
+    <h2>What each colour is for</h2><p>The ratio is measured in your browser, for the game and time picked above. Text needs 4.5, lines and icons 3.</p>
+    <table class="moves ratios"><thead><tr><th>Role</th><th>Looks like</th><th>Colours</th><th>Ratio</th><th>Needs</th></tr></thead><tbody id="pairs"></tbody></table>
+    <h2>One colour set per game</h2><p>Desk lies behind the windows, frame is the window's border, tint marks the chosen row.</p><div class="sheet" id="games"></div>
+    <h2>Pokémon types</h2><table class="moves ratios"><tbody id="types"></tbody></table>
+    <h2>Encounter chance</h2><p>One colour from light to dark, so it also works if you can't tell red from green. No map uses magenta much. The number is always written next to it.</p><div class="swatches" id="odds"></div>
+    <h2>HP and map markers</h2><div class="swatches" id="marks"></div>
+  </main>
+  <script>
+    for (const [k, n] of Object.entries(GAMES)) document.querySelector("#p-game").append(new Option(n, k));
+    for (const k of ["game", "time", "frame"]) {
+      const el = document.querySelector(`#p-${k}`);
+      el.value = root.dataset[k] || "";
+      el.addEventListener("change", () => { root.dataset[k] = el.value; dispatchEvent(new Event("themechange")); });
+    }
+  </script>
+  <style>.ratios td:nth-child(n), .ratios th:nth-child(n) { text-align: left; } .look { display: inline-block; min-width: 170px; padding: 4px 10px; font-weight: 700; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 12px; } .swatches div { width: 150px; font-size: 12px; } .swatches i { display: block; height: 48px; margin-bottom: 4px; box-shadow: inset 0 0 0 1px var(--edge); }
+    .set { padding: 18px; background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); } .set > div { padding: 10px; background: var(--paper); color: var(--ink); box-shadow: var(--window); } .set p { margin: 0 0 6px; padding: 4px 8px; background: var(--tint); }
+    @media (max-width: 760px) { .ratios td:nth-child(3), .ratios th:nth-child(3) { display: none; } .look { min-width: 0; } }</style>
+  <script>
+    const px = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+    const rgb = (el, name) => { const v = getComputedStyle(el).getPropertyValue(name).trim(); px.fillStyle = v.startsWith("#") ? v : "#f0f"; px.fillRect(0, 0, 1, 1); return [...px.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const light = (c) => { const [r, g, b] = c.map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [light(a), light(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const PAIRS = [["Text", "--ink", "--paper", 4.5], ["Text in a well", "--ink", "--inset", 4.5], ["Text on the chosen row", "--ink", "--tint", 4.5], ["Smaller text", "--ink-2", "--paper", 4.5], ["Smaller text in a well", "--ink-2", "--inset", 4.5], ["Smaller text on the chosen row", "--ink-2", "--tint", 4.5],
+      ["Link", "--link", "--paper", 4.5], ["Link on the chosen row", "--link", "--tint", 4.5], ["White on the desk, filled button", "--t-light", "--desk", 4.5], ["White on the desk's darker line", "--t-light", "--desk-2", 4.5], ["Good", "--good", "--paper", 4.5], ["Good on its colour", "--good", "--good-bg", 4.5], ["Could go either way", "--mid", "--paper", 4.5], ["Same, on its colour", "--mid", "--mid-bg", 4.5], ["Bad", "--bad", "--paper", 4.5], ["Bad on its colour", "--bad", "--bad-bg", 4.5],
+      ["Outline of a field", "--edge", "--paper", 3], ["Focus ring", "--focus", "--paper", 3], ["White on caught", "--t-light", "--nuz-caught", 4.5], ["White on fainted", "--t-light", "--nuz-fainted", 4.5], ["White on missed", "--t-light", "--nuz-missed", 4.5], ["Dark on open", "--t-dark", "--nuz-open", 4.5], ["White on Fly", "--t-light", "--fly", 4.5]];
+    const TYPES = { normal: 0, fighting: 1, flying: 0, poison: 1, ground: 0, rock: 0, bug: 0, ghost: 1, steel: 0, fire: 0, water: 1, grass: 0, electric: 0, psychic: 0, ice: 0, dragon: 1, dark: 1, unknown: 1 };
+    const row = (name, a, b, need, el = root) => { const r = ratio(rgb(el, a), rgb(el, b)), ok = r >= need; if (!ok) failed.push(`${name} ${r.toFixed(2)}`);
+      return `<tr><td>${name}</td><td><span class="look" style="color:var(${a});background:var(${b})">Route 3</span></td><td>${a.slice(2)} on ${b.slice(2)}</td><td class="${ok ? "good" : "bad"}"><b>${r.toFixed(1)}</b> ${ok ? "passes" : "fails"}</td><td>${need}</td></tr>`; };
+    const swatch = (name, v) => `<div><i style="background:var(${v})"></i><b>${name}</b><br>${getComputedStyle(root).getPropertyValue(v)}</div>`;
+    let failed = [];
+    function draw() {
+      failed = [];
+      document.querySelector("#pairs").innerHTML = PAIRS.map((p) => row(...p)).join("");
+      document.querySelector("#types").innerHTML = Object.entries(TYPES).map(([t, l]) => row(t[0].toUpperCase() + t.slice(1), l ? "--t-light" : "--t-dark", `--type-${t}`, 4.5)).join("");
+      document.querySelector("#games").innerHTML = Object.entries(GAMES).map(([k, n]) => `<div class="set" data-game="${k}" data-time="${root.dataset.time}"><div><p><b>${n}</b></p><a href="screens/app.html?game=${k}&time=${root.dataset.time}">Open the map</a></div></div>`).join("");
+      document.querySelector("#odds").innerHTML = [["under 10%", 1], ["10 to 19%", 2], ["20 to 39%", 3], ["40% and up", 4]].map(([n, i]) => swatch(n, `--odds-${i}`)).join("");
+      document.querySelector("#marks").innerHTML = [["HP above half", "--hp-high"], ["HP low", "--hp-mid"], ["HP very low", "--hp-low"], ["Chosen area", "--mark-pick"], ["Still to catch", "--mark-need"], ["Around the map", "--sea"], ["Around a cave", "--cave"]].map((s) => swatch(...s)).join("");
+      window.contrastFails = failed;
+    }
+    addEventListener("themechange", draw);
+    draw();
+  </script>
+</body>
+</html>

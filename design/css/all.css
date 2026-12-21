@@ -1,0 +1,12 @@
+/* The recommended direction, "Field menu", in one import. The real site keeps its separate <link>s. */
+@import "../../frontend/vendor/leaflet-1.9.4/leaflet.css";
+@import "../../frontend/vendor/vt323/vt323.css";
+@import "tokens.css";
+@import "icons.css";
+@import "base.css";
+@import "map.css";
+@import "tooltips.css";
+@import "panels.css";
+@import "player.css";
+@import "sim.css";
+@import "phones.css";

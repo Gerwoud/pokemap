@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en" data-game="firered" data-time="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PokéMap: Touch screen direction</title>
+  <link rel="stylesheet" href="../css/all.css">
+  <link rel="stylesheet" href="../css/mock.css">
+  <script src="../js/local.js"></script>
+  <script src="../js/mock.js"></script>
+  <link rel="stylesheet" href="c-touch-screen.css">
+</head>
+<!-- Direction C: the DS touch screen. Same content as the other two. -->
+<body>
+  <main><div class="stage" data-zoom="1" data-spot="3.0,126.5,76.5" data-phone-spot="3.0,117,82">
+      <div class="area pick kanto" data-at="96,70" data-size="84,20"></div>
+        <div class="npc kanto" data-at="136.5,82"><img data-art="npc/22/up.png" alt=""></div>
+        <div class="npc kanto beaten" data-at="128.5,77"><img data-art="npc/20/right.png" alt=""></div>
+        <div class="npc kanto beaten" data-at="126.5,74"><img data-art="npc/22/left.png" alt=""></div>
+        <div class="npc kanto beaten" data-at="121.5,75"><img data-art="npc/20/down.png" alt=""></div>
+        <div class="npc kanto" data-at="125.5,81"><img data-art="npc/18/left.png" alt=""></div>
+        <div class="npc kanto" data-at="115.5,80"><img data-art="npc/22/left.png" alt=""></div>
+        <div class="npc kanto" data-at="108.5,77"><img data-art="npc/20/right.png" alt=""></div>
+        <div class="npc kanto" data-at="113.5,75"><img data-art="npc/18/down.png" alt=""></div>
+        <div class="spawn kanto" data-at="133.5,81.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/32.png"></div></div>
+        <div class="spawn kanto" data-at="140.5,82.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/56.png"></div></div>
+        <div class="spawn kanto" data-at="132.5,85.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/32.png"></div></div>
+        <div class="spawn kanto" data-at="139.5,86.8"><div class="spawn-shadow"></div><div class="spawn-sprite" data-sprite="iconsheet/16.png"></div></div>
+        <div class="map-label kanto" data-at="138,80"><span>Route 3</span></div>
+      <div class="leaflet-tooltip trainer-tooltip kanto" data-at="116.7,73.6" data-phone-at="112.3,81"><div class="tr-tip"><div class="tr-head"><img data-art="trainerpic/84.png" alt="" width="64" height="64"><div><small>Lass</small><b>Janice</b><div><span class="tag sight">Sees 5 tiles</span></div></div></div>
+          <p class="tr-quote">“Hey, you looked at me!”</p><div class="tr-party"><div class="tr-mon"><img data-art="icon/16.png" alt="" width="32" height="32"><span><b>Pidgey</b></span><span class="lv">Lv 9</span></div><div class="tr-mon"><img data-art="icon/16.png" alt="" width="32" height="32"><span><b>Pidgey</b></span><span class="lv">Lv 9</span></div></div><div class="tr-rematch"><div class="team"><small>Rematch 1</small><div class="team-mons"><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>20</i></span><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>20</i></span></div></div><div class="team"><small>Rematch 2</small><div class="team-mons"><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>28</i></span><span title="Pidgey"><img data-art="icon/16.png" alt="" width="32" height="32"><i>28</i></span></div></div></div></div></div>
+    </div>
+    <header class="bar"><h1>PokéMap</h1><select aria-label="Game"><option>Pokémon FireRed</option></select><input type="search" aria-label="Search" placeholder="Search maps, Pokémon, trainers, items"></header>
+    <div class="zoom"><button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button></div>
+    <section class="sheet-l"><h2><span>Route 3</span><small>Route · Sunny</small></h2><div class="tabs"><button type="button" class="on">Wild</button><button type="button">Trainers</button><button type="button">Exits</button></div>
+      <div class="scroll" tabindex="0"><div class="enc"><div class="repel"><label>Repel, lead at Lv <input type="number" placeholder="off" min="1" max="100"></label></div>
+        <div class="enc-method"><div class="enc-head"><span>Grass</span></div>
+          <div class="mon"><img data-art="icon/21.png" alt="" width="32" height="32"><span class="mon-name">Spearow</span><span class="mon-lv">Lv 6–8</span><span class="mon-pct"><i style="width:35%"></i><b>35%</b></span></div>
+          <div class="mon"><img data-art="icon/16.png" alt="" width="32" height="32"><span class="mon-name">Pidgey</span><span class="mon-lv">Lv 6–7</span><span class="mon-pct"><i style="width:30%"></i><b>30%</b></span></div>
+          <div class="mon"><img data-art="icon/32.png" alt="" width="32" height="32"><span class="mon-name">Nidoran♂</span><span class="mon-lv">Lv 6–7</span><span class="mon-pct"><i style="width:14%"></i><b>14%</b></span></div>
+          <div class="mon"><img data-art="icon/39.png" alt="" width="32" height="32"><span class="mon-name">Jigglypuff<small class="held">Holds Oran Berry (50%)</small></span><span class="mon-lv">Lv 3–7</span><span class="mon-pct"><i style="width:10%"></i><b>10%</b></span></div>
+          <div class="mon caught"><img data-art="icon/56.png" alt="" width="32" height="32"><span class="mon-name">Mankey</span><span class="mon-lv">Lv 7</span><span class="mon-pct"><i style="width:10%"></i><b>10%</b></span></div>
+          <div class="mon"><img data-art="icon/29.png" alt="" width="32" height="32"><span class="mon-name">Nidoran♀</span><span class="mon-lv">Lv 6</span><span class="mon-pct"><i style="width:1%"></i><b>1%</b></span></div>
+        </div></div>
+      <div class="enc"><div class="enc-method"><div class="enc-head"><span>Trainers</span><small>8</small></div>
+          <div class="item-row trainer-row"><img data-art="npc/22/down.png" alt="" class="npc-mini"><span>Lass Robin</span><small>1× · Lv 14</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/20/down.png" alt="" class="npc-mini"><span>Bug Catcher James</span><small>2× · Lv 11</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/22/down.png" alt="" class="npc-mini"><span>Lass Sally</span><small>2× · Lv 10</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/20/down.png" alt="" class="npc-mini"><span>Bug Catcher Greg</span><small>4× · Lv 9</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/18/down.png" alt="" class="npc-mini"><span>Youngster Calvin</span><small>1× · Lv 14</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/22/down.png" alt="" class="npc-mini"><span>Lass Janice</span><small>2× · Lv 9</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/20/down.png" alt="" class="npc-mini"><span>Bug Catcher Colton</span><small>3× · Lv 10</small><button type="button" class="battle-btn">Battle</button></div>
+          <div class="item-row trainer-row"><img data-art="npc/18/down.png" alt="" class="npc-mini"><span>Youngster Ben</span><small>2× · Lv 11</small><button type="button" class="battle-btn">Battle</button></div>
+        </div></div></div></section>
+    <section class="show">
+      <label><input type="checkbox" checked> Wild Pokémon</label>
+      <label><input type="checkbox" checked> Trainers</label>
+      <label><input type="checkbox" checked> People</label>
+      <label><input type="checkbox" checked> Items</label>
+      <label><input type="checkbox"> Hidden items</label>
+      <label><input type="checkbox" checked> Place names</label></section>
+    <nav class="dock"><button type="button" class="tab on"><i class="icon big" style="--i:var(--i-map)"></i>Map</button><button type="button" class="tab"><i class="icon big" style="--i:var(--i-dex)"></i>Pokédex</button><button type="button" class="tab"><i class="icon big" style="--i:var(--i-team)"></i>My team</button><button type="button" class="tab"><i class="icon big" style="--i:var(--i-save)"></i>My save</button><button type="button" class="tab"><i class="icon big" style="--i:var(--i-show)"></i>Show</button></nav>
+  </main>
+  <script>
+    if (matchMedia("(max-width: 760px)").matches) for (const el of document.querySelectorAll("[data-phone-spot], [data-phone-at]")) {
+      if (el.dataset.phoneSpot) el.dataset.spot = el.dataset.phoneSpot;
+      if (el.dataset.phoneAt) el.dataset.at = el.dataset.phoneAt;
+    }
+  </script>
+</body>
+</html>

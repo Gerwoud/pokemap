@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en" data-game="firered" data-time="day">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PokéMap design: Popups and markers</title>
+  <link rel="stylesheet" href="css/all.css">
+  <link rel="stylesheet" href="css/mock.css">
+  <script src="js/local.js"></script>
+  <script src="js/mock.js"></script>
+</head>
+<body class="page">
+  <header><p><a href="index.html">All mockups</a></p><h1>Popups and markers</h1><p>Everything that appears when you point at the map, and what lies on it.</p><div class="pickers"><label>Game <select id="p-game"></select></label><label>Time <select id="p-time"><option value="day">Day</option><option value="night">Night</option></select></label><label>Window <select id="p-frame"><option value="">This game</option><option value="plain">Plain</option><option value="classic">Classic</option><option value="berry">Berry</option><option value="sea">Sea</option></select></label></div></header>
+  <main>
+<h2>Pointing at something</h2><div class="sheet">
+    <div><p class="cap">Gym leader, with moves and what you win</p><div class="leaflet-tooltip trainer-tooltip"><div class="tr-tip"><div class="tr-head"><img data-art="trainerpic/116.png" alt="" width="64" height="64"><div><small>Leader</small><b>Brock</b><div><span class="tag beaten">Beaten</span></div></div></div>
+          <p class="tr-quote">“Show me what you have got!”</p><div class="tr-party"><div class="tr-mon"><img data-art="icon/74.png" alt="" width="32" height="32"><span><b>Geodude</b><small class=moves>Tackle · Defense Curl</small></span><span class="lv">Lv 12</span></div><div class="tr-mon"><img data-art="icon/95.png" alt="" width="32" height="32"><span><b>Onix</b><small class=moves>Tackle · Bind · Rock Tomb</small></span><span class="lv">Lv 14</span></div></div><div class="gives"><small>Gives you</small><span><img data-art="itemicon/327.png" alt="" width="24" height="24">TM39 Rock Tomb</span></div></div></div></div>
+    <div><p class="cap">Rival: one team per starter</p><div class="leaflet-tooltip trainer-tooltip"><div class="tr-tip"><div class="tr-head"><img data-art="trainerpic/124.png" alt="" width="64" height="64"><div><small>Rival</small><b>Blue</b><div><span class="tag">Starts on the marked tile</span></div></div></div>
+          <div class="tr-party"><div class="team"><small>If you chose Bulbasaur</small><div class="team-mons"><span title="Pidgeotto"><img data-art="icon/17.png" alt="" width="32" height="32"><i>19</i></span><span title="Raticate"><img data-art="icon/20.png" alt="" width="32" height="32"><i>16</i></span><span title="Kadabra"><img data-art="icon/64.png" alt="" width="32" height="32"><i>18</i></span><span title="Charmeleon"><img data-art="icon/5.png" alt="" width="32" height="32"><i>20</i></span></div></div><div class="team"><small>If you chose Charmander</small><div class="team-mons"><span title="Pidgeotto"><img data-art="icon/17.png" alt="" width="32" height="32"><i>19</i></span><span title="Raticate"><img data-art="icon/20.png" alt="" width="32" height="32"><i>16</i></span><span title="Kadabra"><img data-art="icon/64.png" alt="" width="32" height="32"><i>18</i></span><span title="Wartortle"><img data-art="icon/8.png" alt="" width="32" height="32"><i>20</i></span></div></div><div class="team"><small>If you chose Squirtle</small><div class="team-mons"><span title="Pidgeotto"><img data-art="icon/17.png" alt="" width="32" height="32"><i>19</i></span><span title="Raticate"><img data-art="icon/20.png" alt="" width="32" height="32"><i>16</i></span><span title="Kadabra"><img data-art="icon/64.png" alt="" width="32" height="32"><i>18</i></span><span title="Ivysaur"><img data-art="icon/2.png" alt="" width="32" height="32"><i>20</i></span></div></div></div></div></div></div>
+    <div><p class="cap">A person talking</p><div class="leaflet-tooltip talk-tooltip"><div class="talk"><div class="talk-box">Have you been to the museum yet? You really should go!</div></div></div></div>
+    <div><p class="cap">A sign, or a person who gives something</p><div class="leaflet-tooltip talk-tooltip"><div class="talk"><div class="talk-box">You look like you could use this. Here, take it!</div><div class="gives"><small>Gives you</small><span><img data-art="itemicon/13.png" alt="" width="24" height="24">Potion <em>picked up</em></span></div></div></div></div>
+    <div><p class="cap">Trade</p><div class="leaflet-tooltip trainer-tooltip"><b>Trade</b><div class="trade-mons"><img data-art="icon/63.png" alt="" width="32" height="32"><span>Abra</span><b>→</b><img data-art="icon/122.png" alt="" width="32" height="32"><span>Mr. Mime</span></div><small>You give an Abra and get a Mr. Mime. It keeps its nickname.</small></div></div>
+    <div><p class="cap">Item, hidden</p><div class="leaflet-tooltip item-tooltip"><div class="item-tip"><div class="item-tip-head"><img data-art="itemicon/4.png" alt="" width="24" height="24"><b>Poké Ball</b><span class=tag>Hidden</span></div><p>A ball for catching wild Pokémon.</p></div></div></div>
+    <div><p class="cap">Shop</p><div class="leaflet-tooltip shop-tooltip"><b>Pewter City Poké Mart</b><div class="shop-list"><div><img data-art="itemicon/4.png" alt="" width="24" height="24"><span>Poké Ball</span><small>₽200</small></div><div><img data-art="itemicon/13.png" alt="" width="24" height="24"><span>Potion</span><small>₽300</small></div><div><img data-art="itemicon/14.png" alt="" width="24" height="24"><span>Antidote</span><small>₽100</small></div><div><img data-art="itemicon/85.png" alt="" width="24" height="24"><span>Escape Rope</span><small>₽550</small></div></div></div></div>
+    <div><p class="cap">Wild Pokémon</p><div class="leaflet-tooltip item-tooltip"><div class="item-tip"><div class="item-tip-head"><img data-art="icon/56.png" alt="" width="32" height="32"><b>Mankey</b><span class="tag excl">FireRed only</span></div><p>Grass · 10% · Lv 7</p></div></div></div>
+    <div><p class="cap">HM obstacle</p><div class="leaflet-tooltip item-tooltip"><div class="item-tip"><div class="item-tip-head"><b>Tree</b><span class="tag">Cut</span></div><p>Needs the Cascade Badge (Misty) and a Pokémon that knows Cut.</p></div></div></div>
+    <div><p class="cap">Your own pin</p><div class="leaflet-popup-content-wrapper pin-popup"><form class="pin-form leaflet-popup-content"><span class="pin-where">Route 3</span><textarea rows="2" aria-label="Note">Come back here with Cut</textarea><div class="pin-colors"><label><input type="radio" name="c" checked aria-label="Red"><span style="--c:#c22f23"></span></label><label><input type="radio" name="c" aria-label="Yellow"><span style="--c:#f0c632"></span></label><label><input type="radio" name="c" aria-label="Green"><span style="--c:#1f8a3f"></span></label><label><input type="radio" name="c" aria-label="Blue"><span style="--c:#3767cc"></span></label><label><input type="radio" name="c" aria-label="Purple"><span style="--c:#9a429a"></span></label></div><div class="pin-buttons"><button type="submit">Save pin</button><button type="button">Delete</button></div></form></div></div></div><h2>On the map</h2><p class="cap">Place names, Fly, gifts, still to catch, pins and where you saved.</p>
+    <div style="position:relative;height:340px;box-shadow:var(--window);margin:8px"><div class="stage" data-zoom="1" data-spot="3.0,72,84">
+        <div class="map-label kanto" data-at="72,77.5"><span>Pewter City</span></div>
+      <div class="fly-spot kanto" data-at="66,83"><div>Fly</div></div>
+      <div class="missing-tag kanto" data-at="58,79.5"><div><img data-art="icon/16.png" alt="" width="32" height="32"><img data-art="icon/19.png" alt="" width="32" height="32"><b>2 to catch</b></div></div>
+      <div class="pin-mark kanto" data-at="80,84"><div style="--c:#f0c632"></div></div>
+      <div class="player-pin kanto" data-at="75,88"><div class="pin"><span>Red saved here</span></div></div>
+      <div class="npc obstacle kanto" data-at="85,83"><div class="hm-tag">Cut</div></div>
+    </div></div>
+  </main>
+  <script>
+    for (const [k, n] of Object.entries(GAMES)) document.querySelector("#p-game").append(new Option(n, k));
+    for (const k of ["game", "time", "frame"]) {
+      const el = document.querySelector(`#p-${k}`);
+      el.value = root.dataset[k] || "";
+      el.addEventListener("change", () => { root.dataset[k] = el.value; dispatchEvent(new Event("themechange")); });
+    }
+  </script>
+
+</body>
+</html>

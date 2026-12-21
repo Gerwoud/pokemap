@@ -1,0 +1,86 @@
+/* What shows when you point at something. A window without a tail, like every box in the games. */
+
+.leaflet-tooltip { opacity: 1 !important; padding: 8px 10px; font: var(--text-m)/1.4 var(--font-body); }
+.leaflet-tooltip::before { display: none; }
+.item-tooltip { width: 270px; white-space: normal; }
+.item-tip-head { display: flex; align-items: center; gap: 6px; }
+.item-tip-head img { flex: none; margin: -2px 0; }
+.item-tip-head .tag { margin-left: auto; }
+.item-tip p { margin: 4px 0 0; color: var(--ink-2); font-size: var(--text-m); }
+.item-row { display: flex; align-items: center; gap: 8px; min-height: var(--row); padding: 2px 6px 2px 20px; cursor: pointer; }
+.item-row:hover { background: var(--inset); }
+.item-row img { flex: none; }
+
+/* small facts about a thing: words first, colour second */
+.tag { display: inline-block; margin-left: 6px; padding: 1px 6px; font-size: var(--text-s); font-weight: 700; line-height: 1.4; vertical-align: middle;
+  color: var(--ink); background: var(--inset); border: 1px solid var(--edge); }
+.tag.sight { color: var(--bad); background: var(--bad-bg); border-color: currentColor; }
+.tag.beaten { color: var(--good); background: var(--good-bg); border-color: currentColor; }
+.tag.excl { color: var(--mid); background: var(--mid-bg); border-color: currentColor; }
+
+/* trainers */
+.npc > img { position: absolute; left: 0; bottom: 0; cursor: pointer; transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--tile-scale, 1)); }
+.trainer-tooltip { width: 300px; white-space: normal; }
+.tr-head { display: flex; gap: 12px; align-items: center; padding-bottom: 8px; border-bottom: 2px solid var(--rule); }
+.tr-head img { flex: none; background: var(--art); }
+.tr-head small { display: block; }
+.tr-head b { display: block; font: 400 var(--game-m)/1 var(--font-game); }
+.tr-head .tag { margin: 4px 4px 0 0; }
+.tr-quote { margin: 8px 0 4px; }
+.tr-party { margin-top: 4px; }
+.tr-mon { display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; min-height: var(--row); }
+.tr-mon img { margin: -6px 0 -2px; }
+.tr-mon .moves { display: block; line-height: 1.3; }
+.tr-mon .lv { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.trainer-row small { margin-left: auto; white-space: nowrap; }
+.battle-btn { flex: none; min-height: 24px; padding: 2px 8px; font-size: var(--text-s); }
+.npc-mini { width: 16px; height: 32px; object-fit: cover; object-position: top; margin: -6px 4px; flex: none; }
+.team { margin-top: 6px; }
+.team > small { font-weight: 700; color: var(--ink); }
+.team-mons { display: flex; flex-wrap: wrap; gap: 2px 6px; }
+.team-mons span { width: 34px; text-align: center; }
+.team-mons img { display: block; margin: -4px auto -4px; }
+.team-mons i { font: 700 var(--text-s)/1.2 var(--font-body); font-style: normal; }
+.tr-rematch { margin-top: 8px; padding-top: 2px; border-top: 2px solid var(--rule); }
+.trigger-mark { position: absolute; left: 0; bottom: 0; width: 16px; height: 16px; transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--tile-scale, 1)); display: grid; place-items: center;
+  font: 700 12px/1 var(--font-body); color: var(--t-dark); background: var(--mark-pick); box-shadow: 0 0 0 1px var(--t-dark); cursor: pointer; }
+.trigger-mini { display: inline-grid; place-items: center; height: 16px; font-weight: 700; color: var(--t-dark); background: var(--mark-pick); }
+
+/* gifts, legendaries and shops */
+.npc.event .ev-bubble { position: absolute; left: 0; width: 26px; height: 24px; display: grid; place-items: center; pointer-events: none; color: var(--t-dark); background: #fff;
+  box-shadow: -2px 0 var(--t-dark), 2px 0 var(--t-dark), 0 -2px var(--t-dark), 0 2px var(--t-dark); font: 700 12px/1 var(--font-body);
+  bottom: calc(var(--h, 32) * 1px * var(--tile-scale, 1)); transform-origin: 50% 100%; transform: translateX(-50%) scale(min(var(--tile-scale, 1), 1.25)); }
+.npc.event .ev-bubble img { width: 32px; height: 32px; margin-top: -10px; }
+.npc.event .ev-bubble.multi { width: calc(var(--n) * 24px + 4px); display: flex; justify-content: center; }
+.npc.event .ev-bubble.multi img { margin: -10px -4px 0; }
+.mon.ev { grid-template-columns: 32px 1fr auto; }
+.mon.ev .mon-name small { display: block; }
+.shop-tooltip { width: 280px; }
+.shop-list { margin-top: 4px; }
+.shop-list div { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; min-height: 28px; border-top: 1px solid var(--rule); }
+.shop-list small, .item-row .price { margin-left: auto; color: var(--ink); font-size: var(--text-m); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* people and signs: the speech box (its colours are in base.css, shared with the hint) */
+.npc.person .walker { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; background-repeat: no-repeat; transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--tile-scale, 1)); }
+.npc.person.maybe .walker { opacity: .5; }
+.leaflet-marker-icon.walking { transition: transform .267s linear; }
+.sign-spot { position: absolute; left: 0; top: 0; width: 16px; height: 16px; cursor: help; transform-origin: 50% 0; transform: translateX(-50%) scale(var(--tile-scale, 1)); }
+.talk-tooltip { width: 350px; padding: 6px; white-space: normal; background: none; box-shadow: none; }
+.talk { display: flex; flex-direction: column; gap: 8px; }
+.talk-box:last-child::after { content: ""; display: inline-block; width: 14px; height: 8px; margin-left: 4px; background: #e03828; clip-path: polygon(0 0, 100% 0, 50% 100%); vertical-align: 2px; }
+@media (prefers-reduced-motion: no-preference) { .talk-box:last-child::after { animation: more-arrow .8s steps(2) infinite; } @keyframes more-arrow { 50% { transform: translateY(2px); } } }
+.talk-note { align-self: flex-start; padding: 1px 8px; font-size: var(--text-s); color: var(--ink); background: var(--paper); box-shadow: var(--line); }
+
+/* what someone gives or trades */
+.gives { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; padding: 6px 10px; color: var(--ink); background: var(--paper); box-shadow: var(--line); }
+.gives small { font-weight: 700; }
+.gives span { display: inline-flex; align-items: center; gap: 4px; }
+.gives em { font-style: normal; font-weight: 700; color: var(--good); }
+.tr-tip .gives { box-shadow: none; border-top: 2px solid var(--rule); padding: 8px 0 0; }
+.gives.trade { flex-direction: column; align-items: flex-start; }
+.gives.trade small { font-weight: 400; }
+.trade-mons { display: flex; align-items: center; gap: 4px; }
+.trade-mons img { margin: -6px 0; }
+.trade-mons b { margin: 0 6px; }
+.dex-version { margin: 6px 0 2px; font-size: var(--text-m); color: var(--mid); }
+.tm-where { display: block; }
