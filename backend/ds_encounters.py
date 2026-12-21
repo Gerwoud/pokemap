@@ -208,7 +208,7 @@ class DsEncounters:
             for game, pair in zip(("Ruby", "Sapphire", "Emerald", "FireRed", "LeafGreen"), gba):
                 self._swap(methods, rate, levels, base, f"With {game} inserted", (8, 9), pair,
                            f"Replaces two 4% grass slots while Pokémon {game} is in the DS's GBA slot")
-        o = 200
+        o = 204
         for method, label, slot_rates in (("water", "Surfing", PT_SURF_RATES), (None, "", PT_SURF_RATES),
                                           ("old_rod", "Old Rod", PT_OLD_ROD_RATES), ("good_rod", "Good Rod", PT_ROD_RATES),
                                           ("super_rod", "Super Rod", PT_ROD_RATES)):

@@ -524,6 +524,9 @@ APP: App | None = None
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "PokeMap/1.0"
+    protocol_version = "HTTP/1.1"  # keep connections open: a drag asks for dozens of tiles
+    disable_nagle_algorithm = True  # don't hold back the body of a reply until its header is confirmed
+    timeout = 60  # seconds an unused connection stays open
 
     def log_message(self, fmt, *args):  # keep the console quiet for tile requests
         if "/tiles/" not in (self.path or ""):
@@ -543,6 +546,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         try:
             self.route(unquote(urlparse(self.path).path))
+        except ConnectionError:  # the browser went away or no longer wants this tile
+            self.close_connection = True
         except Exception as e:
             traceback.print_exc()
             self.json({"error": str(e)}, 500)
@@ -768,7 +773,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send(200, target.read_bytes(), ctype)
 
 
-class _Server6(ThreadingHTTPServer):
+class _Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        if not isinstance(sys.exc_info()[1], ConnectionError):  # a browser closing its connection is fine
+            super().handle_error(request, client_address)
+
+
+class _Server6(_Server):
     address_family = socket.AF_INET6
 
 
@@ -785,7 +796,7 @@ def main():
     for lr in APP.roms.values():
         target = lr.prewarm if isinstance(lr, DsLoadedRom) else lr.warm_overview
         threading.Thread(target=target, daemon=True).start()
-    httpd = ThreadingHTTPServer((host, port), Handler)
+    httpd = _Server((host, port), Handler)
     if host == "127.0.0.1":
         # Browsers try localhost over IPv6 (::1) first; without a listener there, every request
         # waits about 200 ms before falling back to IPv4.
