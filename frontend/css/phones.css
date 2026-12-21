@@ -1,0 +1,24 @@
+/* Phones and narrow windows. Loaded last, so it wins. */
+
+/* phones and narrow windows */
+#menu-btn { display: none; }
+@media (max-width: 760px) {
+  #sidebar { position: fixed; z-index: 2000; top: 0; bottom: 0; left: 0; width: min(86vw, 320px);
+    transform: translateX(-102%); transition: transform .2s ease; box-shadow: 4px 0 20px rgba(0,0,0,.5); }
+  body.sidebar-open #sidebar { transform: none; }
+  #menu-btn { display: block; }
+  #menu-btn, #layers-btn { position: absolute; z-index: 1001; top: 10px; width: 40px; height: 40px;
+    border-radius: 10px; border: 1px solid var(--line); background: rgba(27,32,41,.94); color: var(--text); font-size: 20px; }
+  #menu-btn { left: 10px; }
+  #layers-btn { right: 10px; padding: 0; justify-content: center; }
+  #layers-btn span { display: none; }
+  .leaflet-top.leaflet-left { top: 56px; }
+  #title-chip { left: 58px; top: 14px; max-width: calc(100vw - 130px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #layers { top: 58px; right: 10px; max-height: calc(100% - 70px); }
+  #cursor-info { display: none; }
+  #dex { left: 8px; right: 8px; top: 8px; bottom: 8px; width: auto; max-height: none; z-index: 2100; }
+  #heat-chip { top: 58px; left: 8px; right: 8px; flex-wrap: wrap; }
+  .heat-legend { display: none; }
+  .leaflet-tooltip { max-width: 88vw; }
+  .talk-tooltip { width: min(340px, 86vw); }
+}

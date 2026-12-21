@@ -1,0 +1,19 @@
+"""Where things are, and settings from the environment."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ROM_DIR = Path(os.environ.get("POKEMAP_ROM_DIR", ROOT / "roms"))
+FRONTEND_DIR = ROOT / "frontend"
+CACHE_DIR = Path(os.environ.get("POKEMAP_CACHE_DIR", ROOT / "cache"))
+ANIMATE = os.environ.get("POKEMAP_ANIMATE", "1") != "0"
+
+TILE = 256
+MIN_ZOOM, MAX_ZOOM = -6, 3
+
+GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire",
+         "CPU": "Platinum", "IPK": "HeartGold", "IPG": "SoulSilver", "IRB": "Black", "IRA": "White"}
+COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV", "IPK": "IPG", "IPG": "IPK",
+               "IRB": "IRA", "IRA": "IRB"}

@@ -1,0 +1,188 @@
+"""What every loaded game can do, whichever console it's from: map tiles at any zoom, and the
+way back outside. gba_game.py and ds_game.py fill in how each reads and draws its maps."""
+from __future__ import annotations
+
+import io
+import threading
+from collections import deque
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+from web.config import GAMES, MIN_ZOOM, TILE
+from web.images import LRU, png_bytes
+
+
+class NotFound(Exception):
+    """The ROM has nothing for this request; the message goes to the browser."""
+
+
+class Game:
+    """A parsed ROM with its worlds and a tile pyramid cache. Subclasses set `rom` and `worlds`,
+    and leave None for the kinds of data they can't read."""
+
+    renderer = doors = field_effects = None
+    encounters = items = trainers = events = dex = npcs = sprites = None
+
+    def __init__(self, rid: str, path: Path):
+        self.id = rid
+        self.path = path
+        self.fly: list = []
+        self.roamers = {"routes": [], "who": {}, "level": 0}
+        self.tiles = LRU(20000)  # (world, z, x, y) -> png bytes | None (empty)
+        self.pngs: dict[tuple, bytes | None] = {}  # sprites, icons and overlays
+        self.lock = threading.RLock()  # tile building is recursive and shares caches
+        self._escapes: dict | None = None
+
+    # ----- for the subclasses -----
+    def world_detail(self, w) -> dict:
+        """A world's maps, with their positions, doors and wild Pokémon."""
+        raise NotImplementedError
+
+    def encounter_mask(self, key: str, group: str, rgb: bytes) -> np.ndarray:
+        """The tiles of a map where a kind of encounter happens, as an image in one color."""
+        raise NotImplementedError
+
+    def _native_tile(self, w, tx: int, ty: int) -> np.ndarray | None:
+        """256×256 pixels of a world at full size."""
+        raise NotImplementedError
+
+    def is_outside(self, w) -> bool:
+        raise NotImplementedError
+
+    def _nodes(self, w) -> list:
+        """What the search for a way out steps through: worlds, or single rooms in DS games."""
+        raise NotImplementedError
+
+    def _world_of_node(self, node):
+        raise NotImplementedError
+
+    def _outside_nodes(self) -> set:
+        raise NotImplementedError
+
+    def _links(self) -> list[tuple]:
+        """Every warp between two worlds: (from node, x, y, to node, x, y), see _nodes."""
+        raise NotImplementedError
+
+    # ----- shared -----
+    @property
+    def name(self) -> str:
+        return GAMES.get(self.rom.code[:3], self.rom.title)
+
+    def png(self, key: tuple, make, missing: str) -> bytes:
+        """An image made once and kept: make() returns its pixels, or None if there is none."""
+        if key not in self.pngs:
+            arr = make()
+            self.pngs[key] = None if arr is None else png_bytes(arr)
+        if self.pngs[key] is None:
+            raise NotFound(missing)
+        return self.pngs[key]
+
+    def prewarm(self):
+        """Work to do in the background right after starting."""
+        self.warm_overview()
+
+    def anim_tile_png(self, w, z: int, x: int, y: int) -> bytes | None:
+        """A tile as a vertical strip of animation frames; here always one."""
+        return self.tile_png(w, z, x, y)
+
+    # ----- the way outside -----
+    def escape(self, w) -> dict | None:
+        """Where an Escape Rope brings you from a world: {world, name, x, y}, or None outside.
+        That's the end of the shortest way out through its exits; failing that, the shortest way
+        in from outside, then the town it's named after, then the whole main map (no x and y)."""
+        if self.is_outside(w):
+            return None
+        if self._escapes is None:
+            self._escapes = self._find_escapes()
+        at = next((self._escapes[n] for n in self._nodes(w) if n in self._escapes), None)
+        if at is None:
+            town = next(((o, p) for o in self.worlds if self.is_outside(o)
+                         for p in o.placed if p.map.name == w.placed[0].map.name), None)
+            if town is None:
+                return {"world": self.worlds[0].id, "name": self.worlds[0].name}
+            o, p = town
+            return {"world": o.id, "name": p.map.name, "x": p.x + p.map.width // 2, "y": p.y + p.map.height // 2}
+        node, x, y = at
+        there = self._world_of_node(node)
+        place = next((p.map.name for p in there.placed
+                      if p.x <= x < p.x + p.map.width and p.y <= y < p.y + p.map.height), there.name)
+        return {"world": there.id, "name": place, "x": x, "y": y}
+
+    def _find_escapes(self) -> dict:
+        links, found = self._links(), {}
+        outside = self._outside_nodes()
+        out_of, into = {}, {}
+        for a, ax, ay, b, bx, by in links:
+            out_of.setdefault(b, []).append((a, (b, bx, by)))  # a's exit arrives in b
+            into.setdefault(a, []).append((b, (a, ax, ay)))    # b is entered from a
+        for step in (out_of, into):
+            # Breadth first from outside, so every world gets its shortest way.
+            queue = deque((node, None) for node in sorted(outside))
+            seen = set(outside)
+            while queue:
+                node, spot = queue.popleft()
+                for nxt, here in step.get(node, []):
+                    if nxt not in seen:
+                        seen.add(nxt)
+                        found.setdefault(nxt, spot or here)
+                        queue.append((nxt, spot or here))
+        return found
+
+    # ----- tiles -----
+    def tile_array(self, w, z: int, x: int, y: int) -> np.ndarray | None:
+        span = TILE * 2.0 ** -z  # world pixels covered by this tile
+        if x < 0 or y < 0 or x * span >= w.width * 16 or y * span >= w.height * 16:
+            return None
+        if z == 0:
+            return self._native_tile(w, x, y)
+        if z > 0:
+            f = 2 ** z
+            base = self.tile_array(w, 0, x // f, y // f)
+            if base is None:
+                return None
+            s = TILE // f
+            crop = base[(y % f) * s:(y % f + 1) * s, (x % f) * s:(x % f + 1) * s]
+            return crop.repeat(f, axis=0).repeat(f, axis=1)
+        # z < 0: build from four children, downsampled 2x (box filter)
+        canvas = np.zeros((TILE * 2, TILE * 2, 4), dtype=np.uint8)
+        any_ = False
+        for dy in range(2):
+            for dx in range(2):
+                child = self.tile_png_array(w, z + 1, x * 2 + dx, y * 2 + dy)
+                if child is not None:
+                    canvas[dy * TILE:(dy + 1) * TILE, dx * TILE:(dx + 1) * TILE] = child
+                    any_ = True
+        if not any_:
+            return None
+        c = canvas.astype(np.uint16).reshape(TILE, 2, TILE, 2, 4)
+        rgb_w = c[..., 3:4]
+        rgb = (c[..., :3] * rgb_w).sum(axis=(1, 3)) // np.maximum(rgb_w.sum(axis=(1, 3)), 1)
+        alpha = c[..., 3].sum(axis=(1, 3)) // 4
+        return np.dstack([rgb, alpha]).astype(np.uint8)
+
+    def warm_overview(self):
+        """Build every zoomed-out tile of the main region (and with them every level below),
+        so the first look at a game, zoomed out to fit, doesn't wait for them."""
+        w = self.worlds[0]
+        span = TILE * 2 ** -MIN_ZOOM
+        for ty in range(-(-w.height * 16 // span)):
+            for tx in range(-(-w.width * 16 // span)):
+                self.tile_png(w, MIN_ZOOM, tx, ty)
+
+    def tile_png_array(self, w, z: int, x: int, y: int) -> np.ndarray | None:
+        png = self.tile_png(w, z, x, y)
+        if png is None:
+            return None
+        return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))
+
+    def tile_png(self, w, z: int, x: int, y: int) -> bytes | None:
+        key = (w.id, z, x, y)
+        with self.lock:
+            if key in self.tiles:
+                return self.tiles.get(key)
+            arr = self.tile_array(w, z, x, y)
+            png = None if arr is None else png_bytes(arr)
+            self.tiles.put(key, png)
+            return png

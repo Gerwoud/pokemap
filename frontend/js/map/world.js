@@ -1,0 +1,90 @@
+// Opening a world (the region, or an indoor map), and the Escape Rope back outside.
+"use strict";
+
+async function openWorld(id, view = {}) {
+  const w = await getWorld(id);
+  // The door you left the outside world through, for as long as you keep walking through doors.
+  const from = view.through;
+  if (!from) state.entrance = null;
+  else if (from.world && !from.world.escape) {
+    state.entrance = { world: from.world.id, name: mapNameAt(from.world, from.x, from.y), x: from.x, y: from.y };
+  }
+  state.world = w;
+  $("#cursor-info").innerHTML = "";
+  state.selected = null;
+  $("#details").hidden = true;
+
+  const W = w.width * MT, H = w.height * MT;
+  const bounds = L.latLngBounds(ll(0, H), ll(W, 0));
+
+  if (tileLayer) map.removeLayer(tileLayer);
+  animTiles.clear();
+  tileLayer = new MapTileLayer({
+    world: w.id, tileSize: 256, minZoom: -6, maxZoom: 3, minNativeZoom: w.minZoom, maxNativeZoom: w.maxZoom,
+    noWrap: true, bounds, keepBuffer: 4,
+  }).addTo(map);
+  tileLayer.on("tileunload", (e) => animTiles.delete(e.tile));
+  startAnimClock(w.animStepMs || 267);
+
+  map.setMaxBounds(null); // set again below: moving there mustn't be held back by the old limits
+  const fit = map.getBoundsZoom(bounds, false, L.point(40, 40));
+  map.setMinZoom(Math.max(-6, Math.floor(fit) - 1));
+
+  drawOverlays(w);
+  $("#title-text").textContent = w.name;
+  updateEscape();
+  $("#download").href = `/api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`;
+  $("#download").download = `${w.name}.png`;
+  renderList();
+
+  if (view.x !== undefined) {
+    map.setView(ll(view.x * MT + MT / 2, view.y * MT + MT / 2), view.zoom ?? 1, { animate: false });
+  } else {
+    map.fitBounds(bounds, { padding: [40, 40], animate: false });
+  }
+  map.setMaxBounds(bounds.pad(0.5));
+  if (view.select) selectMap(view.select);
+  else if (w.maps.length === 1) selectMap(w.maps[0].key);
+  updateZoomClasses();
+  writeHash();
+}
+
+// ---------- Escape Rope: back outside ----------
+function mapNameAt(w, x, y) {
+  const m = w.maps.find((p) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+  return m ? m.name : w.name;
+}
+const escapeSpot = () => state.world && state.world.escape && (state.entrance || state.world.escape);
+function updateEscape() {
+  const to = escapeSpot(), b = $("#escape");
+  b.hidden = !to;
+  if (!to) return;
+  b.title = `Back outside: ${to.name} (R)`;
+  // The game's own item icon; DS item icons aren't read yet, so those get a drawn rope.
+  const { rope } = state.items;
+  b.querySelector("i").style.backgroundImage = rope ? `url(${itemIconUrl(rope)})` : "";
+  b.classList.toggle("drawn", !rope);
+}
+function useEscapeRope() {
+  const to = escapeSpot();
+  if (to) openWorld(to.world, to.x === undefined ? {} : { x: to.x, y: to.y, zoom: 1 });
+}
+$("#escape").addEventListener("click", useEscapeRope);
+document.addEventListener("keydown", (e) => {
+  if (e.key.toLowerCase() !== "r" || e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select")) return;
+  useEscapeRope();
+});
+
+function mapAt(px, py) {
+  const w = state.world;
+  if (!w) return null;
+  const mx = Math.floor(px / MT), my = Math.floor(py / MT);
+  // Smaller maps win overlaps, matching the renderer.
+  let best = null;
+  for (const m of w.maps) {
+    if (mx >= m.x && mx < m.x + m.w && my >= m.y && my < m.y + m.h) {
+      if (!best || m.w * m.h < best.w * best.h) best = m;
+    }
+  }
+  return best && { m: best, lx: mx - best.x, ly: my - best.y };
+}
