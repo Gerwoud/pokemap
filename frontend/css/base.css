@@ -81,7 +81,7 @@ input[type="checkbox"]:checked::before { content: ""; display: block; width: 12p
 .item.active small { font-weight: 400; }
 details > summary { list-style: none; cursor: pointer; }
 details > summary::-webkit-details-marker { display: none; }
-details > summary .item::before { content: "+"; margin-left: -14px; width: 14px; font-weight: 700; color: var(--link); }
+details > summary .item::before { content: "+"; margin: 0 -8px 0 -14px; width: 14px; font-weight: 700; color: var(--link); } /* -8px: the row's gap, so the name lines up with the rows without a + */
 details[open] > summary .item::before { content: "−"; }
 details > summary .item::after { display: none; }
 details .sub { padding-left: 14px; }
