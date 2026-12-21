@@ -49,7 +49,8 @@ TILE = 256
 GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire",
          "CPU": "Platinum", "IPK": "HeartGold", "IPG": "SoulSilver", "IRB": "Black", "IRA": "White"}
 PRERENDER = threading.Lock()  # one DS game at a time: each pool holds its own copy of the maps
-COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV", "IPK": "IPG", "IPG": "IPK"}
+COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV", "IPK": "IPG", "IPG": "IPK",
+               "IRB": "IRA", "IRA": "IRB"}
 MIN_ZOOM, MAX_ZOOM = -6, 3
 
 _EMPTY_PNG: bytes
@@ -408,7 +409,9 @@ class DsLoadedRom(LoadedRom):
             spawns = []
             if self.encounters:
                 for sp in self.encounters.spawns(w, p):
-                    spawns.append({**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": p.map.key})
+                    x, y = p.x + sp["x"], p.y + sp["y"]
+                    spawns.append({**sp, "x": x, "y": y, "map": p.map.key,
+                                   "lift": self.maps4.lift(w, x, y, sp["method"] in ("water", "fishing"))})
             maps.append({"key": p.map.key, "name": p.map.name, "x": p.x, "y": p.y, "w": p.map.width,
                          "h": p.map.height, "weatherAreas": {}, "spawns": spawns, "mapType": 0,
                          "weather": 0, "warps": self._warps(w, p)})  # DS weather ids differ from the GBA ones
@@ -431,7 +434,7 @@ class DsLoadedRom(LoadedRom):
                 if (x, y) in seen or not (p.x <= x < p.x + p.map.width and p.y <= y < p.y + p.map.height):
                     continue
                 seen.add((x, y))
-                entry = {"x": x, "y": y, "destMap": f"h{wp['dest']}"}
+                entry = {"x": x, "y": y, "destMap": f"h{wp['dest']}", "lift": g.lift(w, x, y)}
                 dw = g.world_of_header(wp["dest"])
                 dest_world = self.world_by_id.get(dw) if dw else None
                 if dest_world is not None:
@@ -569,7 +572,7 @@ class Handler(BaseHTTPRequestHandler):
         if kind == "encmask" and len(parts) == 5 and isinstance(lr, DsLoadedRom) and lr.encounters:
             found = lr.placed_map(parts[3])
             group = parts[4].removesuffix(".png")
-            if found is None or group not in ("land", "water", "fishing", "rock_smash"):
+            if found is None or group not in ("land", "dark", "shaking", "water", "fishing", "rock_smash"):
                 return self.json({"error": "unknown map or group"}, 404)
             color = parse_qs(urlparse(self.path).query).get("c", ["f2c94c"])[0][:6]
             key = ("encmask", parts[3], group, color)
@@ -580,8 +583,13 @@ class Handler(BaseHTTPRequestHandler):
                     rgb = bytes.fromhex(color)
                 except ValueError:
                     rgb = bytes.fromhex("f2c94c")
-                arr = np.zeros((*mask.shape, 4), dtype=np.uint8)
-                arr[mask] = (*rgb, 255)
+                # 4 pixels per tile, so each tile can move up with the height of its ground.
+                world, placed = found
+                arr = np.zeros((mask.shape[0] * 4, mask.shape[1] * 4, 4), dtype=np.uint8)
+                for y, x in np.argwhere(mask).tolist():
+                    lift = lr.maps4.lift(world, placed.x + x, placed.y + y, group in ("water", "fishing"))
+                    top = round((y - lift) * 4)
+                    arr[max(top, 0):max(top + 4, 0), x * 4:x * 4 + 4] = (*rgb, 255)
                 lr.pngs[key] = png_bytes(arr)
             return self.send(200, lr.pngs[key], "image/png", cache=True)
         if kind in ("arrow.png", "door", "encmask", "terrain", "tileinfo", "npcsheet", "npc") and lr.renderer is None:

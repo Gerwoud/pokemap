@@ -294,7 +294,7 @@ function drawOverlays(w) {
       const html = wp.door
         ? `<div class="warp door" style="--h:${h};background-image:url(/api/${state.rom.id}/${wp.doorUrl})"></div>`
         : `<div class="warp spot">${wp.arrow ? `<div class="warp-arrow ${wp.arrow}" style="background-image:url(/api/${state.rom.id}/arrow.png)"></div>` : ""}</div>`;
-      const mk = L.marker(ll(wp.x * MT + MT / 2, top * MT), {
+      const mk = L.marker(ll(wp.x * MT + MT / 2, (top - (wp.lift || 0)) * MT), {
         icon: L.divIcon({ className: "warp-icon", html, iconSize: [0, 0] }),
         riseOnHover: true,
       });
@@ -306,9 +306,10 @@ function drawOverlays(w) {
       }
       mk.addTo(warpsLayer);
     }
+    // On the DS maps `lift` moves markers with the ground: the camera angle draws hills higher up.
     for (const sp of m.spawns || []) {
       // Anchor at the bottom-centre of the tile so the Pokémon stands on it.
-      const mk = L.marker(ll(sp.x * MT + MT / 2, sp.y * MT + MT * 0.8), {
+      const mk = L.marker(ll(sp.x * MT + MT / 2, (sp.y - (sp.lift || 0)) * MT + MT * 0.8), {
         icon: L.divIcon({
           className: `spawn ${sp.method}`,
           html: `<div class="spawn-shadow"></div><div class="spawn-sprite" style="background-image:url(${iconSheetUrl(sp.species)});animation-delay:-${(sp.x * 7 + sp.y * 13) % 10 / 10}s"></div>`,
@@ -415,7 +416,8 @@ function drawOverlays(w) {
 
 // ---------- species heatmap ----------
 // Colour every tile where the chosen Pokémon can appear, by its encounter chance.
-const HEAT_GROUP = { land: "land", water: "water", rock_smash: "rock_smash", old_rod: "fishing", good_rod: "fishing", super_rod: "fishing" };
+const HEAT_GROUP = { land: "land", water: "water", rock_smash: "rock_smash", old_rod: "fishing", good_rod: "fishing", super_rod: "fishing",
+  dark: "dark", shaking: "shaking", ripple: "water", fish_ripple: "fishing" };
 const heatColor = (c) => (c >= 40 ? "ff4d3a" : c >= 20 ? "ff9f2e" : c >= 10 ? "ffd23f" : "8fe36a");
 function heatPlaces(sp) {
   const out = new Map(); // map key -> Map(group -> {chance, labels})
@@ -611,7 +613,7 @@ const lv = (m) => (m.min === m.max ? `Lv ${m.min}` : `Lv ${m.min}–${m.max}`);
 // slot's level is uniform between its min and max. Fishing ignores Repel.
 const REPEL_KEY = "pokemap:repel";
 const repelLevel = () => { const n = parseInt(localStorage.getItem(REPEL_KEY), 10); return n >= 1 && n <= 100 ? n : 0; };
-const repelApplies = (meth) => meth.method === "land" || meth.method === "water" || meth.method === "rock_smash";
+const repelApplies = (meth) => meth.method === "land" || meth.method === "dark" || meth.method === "water" || meth.method === "rock_smash";
 
 // Share (0..1) of a Pokémon's encounters left with the lead at `lead`, as a percentage of all
 // rolls on this method.

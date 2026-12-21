@@ -265,8 +265,9 @@ class Encounters:
         return self.place_spawns(m.key, e, land, water, shore)
 
     @classmethod
-    def place_spawns(cls, key: str, e: dict, land: list, water: list, shore: list) -> list[dict]:
-        """Spread an area's species over its grass, water and shore cells, by encounter odds."""
+    def place_spawns(cls, key: str, e: dict, land: list, water: list, shore: list, dark: list = ()) -> list[dict]:
+        """Spread an area's species over its grass, dark grass (Black/White), water and shore cells,
+        by encounter odds."""
         methods: dict[str, dict] = {}
         for meth in e["methods"]:
             methods.setdefault(meth["method"], meth)  # the first table of a kind (daytime grass)
@@ -274,6 +275,8 @@ class Encounters:
         plan = []  # (group, cells, mons, density)
         if "land" in methods:
             plan.append(("land", land, methods["land"], 18))
+        if "dark" in methods:
+            plan.append(("dark", dark, methods["dark"], 18))
         if "water" in methods:
             plan.append(("water", water, methods["water"], 45))
         if fishing:
