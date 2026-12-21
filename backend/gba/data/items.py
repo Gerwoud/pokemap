@@ -93,7 +93,7 @@ class Items:
             dp = self.rom.ptr(o + 20)
             desc = (decode_text(d, dp, 200, lenient=True) if dp is not None else None) or ""
             items[i] = {"name": _pretty(name), "desc": " ".join(desc.split()),
-                        "price": self.rom.u16(o + 16), "pocket": d[o + 26]}
+                        "price": self.rom.u16(o + 16), "pocket": d[o + 26], "hold": d[o + 18]}
         return items
 
     def _load_tm_moves(self) -> list[str]:

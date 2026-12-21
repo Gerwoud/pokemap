@@ -30,7 +30,9 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
 - `backend/gba/data/battle_art.py` finds the battle screen's graphics.
 - `frontend/js/sim/battle.js` plays the battles, in a web worker so the page never freezes. Every
   battle runs from a seed, so it can be replayed.
-- The opponent picks moves by the game's AI flags. You're played by a simple rule: the move that
+- The opponent thinks like the real trainer: `backend/gba/data/battle_ai.py` reads the game's own trainer AI
+  scripts from the ROM, and `frontend/js/sim/ai.js` runs them, with the game's quirks (what the AI remembers
+  of your moves, when it switches or uses an item). You're played by a simple rule: the move that
   hurts most, and a switch out of bad matchups. So the win rate is best for comparing teams, not a
   promise.
 
@@ -48,7 +50,18 @@ engine for a win rate, a replay and a level, so it could still be swapped.
 **What's been checked.** Damage was compared with Smogon's Gen 3 calculator over 95,665 random hits:
 94,644 were identical. Most of the rest come from the order in which the game applies the type
 chart, or from a few abilities and Weather Ball that the two handle in different places. 12,000
-random battles ran without errors. Whole battles haven't been compared with the game or Showdown.
+random battles ran without errors.
+
+Then against the game itself, by running the ROM's own battle code:
+- Trainer teams: every trainer's team built the same as in the game.
+- AI decisions: 877 (FireRed) and 594 (Emerald) moments with fixed random values: move scores, switching,
+  items and the replacement after a faint were the same every time.
+- Every move on its own, 4 turns, 1,500 times each: 340 of 353 behave the same. Of the rest, 7 are moves the
+  engine leaves out on purpose (Beat Up, Nature Power, Psych Up, Mirror Move, Magic Coat, Bide, Mimic). Still
+  different: Milk Drink and Softboiled heal more than in the game, Secret Power's effect depends on the ground,
+  and Body Slam paralyses more often.
+- Whole battles, 60 FireRed trainers: the game won 60.8% of them, this engine 61.8%.
+- Speed: about 5,700 battles a second on one core, against about 200 for Pokémon Showdown.
 
 ## Still to do
 

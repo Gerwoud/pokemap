@@ -1,7 +1,7 @@
 "use strict";
 // A Gen 3 battle engine: exact damage, and single battles played turn by turn from a random
 // seed. It only computes, with the data of /api/{rom}/battle: no page, no network. The page
-// and its worker (worker.js) both load it.
+// and its worker (worker.js) both load it. What the trainer does is up to ai.js.
 //
 // Side 0 is you, side 1 the trainer. Stats are in the game's order: HP, Atk, Def, Spe, SpA, SpD.
 
@@ -43,7 +43,7 @@ const BT = (() => {
     108: [[EVA, 1, 0]], 156: [[DEF, 1, 0]], 205: [[ATK, -1, 1], [DEF, -1, 1]], 206: [[DEF, 1, 0], [SPD, 1, 0]], 208: [[ATK, 1, 0], [DEF, 1, 0]],
     211: [[SPA, 1, 0], [SPD, 1, 0]], 212: [[ATK, 1, 0], [SPE, 1, 0]] };
   // Extra effects of moves that also hit, by chance
-  const HIT_STATUS = { 2: "psn", 4: "brn", 5: "frz", 6: "par", 77: "psn", 125: "brn", 152: "par", 200: "brn", 202: "tox", 209: "psn" };
+  const HIT_STATUS = { 2: "psn", 4: "brn", 5: "frz", 6: "par", 77: "psn", 125: "brn", 152: "par", 155: "par", 200: "brn", 202: "tox", 209: "psn" };
   const HIT_STAGE = { 68: [ATK, -1, 1], 69: [DEF, -1, 1], 70: [SPE, -1, 1], 71: [SPA, -1, 1], 72: [SPD, -1, 1], 73: [ACC, -1, 1], 74: [EVA, -1, 1], 138: [DEF, 1, 0], 139: [ATK, 1, 0] };
   const FLINCH = new Set([31, 75, 92, 146, 150, 158]);
   const STATUS_MOVE = { 1: "slp", 33: "tox", 66: "psn", 67: "par", 167: "brn" };
@@ -128,12 +128,8 @@ const BT = (() => {
     return { type, power };
   }
 
-  // Damage before the 85-100% roll, 0 = no effect. a and d may carry stages, vol and side;
-  // st is {weather, badges you have}. Follows the game's steps, rounding down after each.
-  function baseDamage(data, id, a, d, st, crit) {
-    const mv = data.moves[id], facts = moveFacts(data, id, a, d, st), type = facts.type;
-    let power = facts.power;
-    if (!power || d.hp <= 0) return 0;
+  // The game's plain damage formula for a type and power, before anything about the matchup.
+  function plainDamage(type, power, effect, a, d, st, crit) {
     const as = a.stages || NO_STAGES, ds = d.stages || NO_STAGES, av = a.vol || NONE, dv = d.vol || NONE, side = d.side || NONE;
     const phys = isPhysical(type), badge = st.badges || 0;
     let atk = a.stats[ATK], def = d.stats[DEF], spa = a.stats[SPA], spd = d.stats[SPD];
@@ -156,13 +152,13 @@ const BT = (() => {
     if (a.ability === AB.HUSTLE) atk = floor((atk * 150) / 100);
     if (a.ability === AB.GUTS && a.status) atk = floor((atk * 150) / 100);
     if (d.ability === AB.MARVEL_SCALE && d.status) def = floor((def * 150) / 100);
-    if (type === ELECTRIC && st.mudSport) power = floor(power / 2);
-    if (type === FIRE && st.waterSport) power = floor(power / 2);
+    if (type === ELECTRIC && (av.mudSport || dv.mudSport)) power = floor(power / 2);
+    if (type === FIRE && (av.waterSport || dv.waterSport)) power = floor(power / 2);
     if (a.hp <= floor(a.max / 3)) {
       const pinch = type === GRASS ? AB.OVERGROW : type === FIRE ? AB.BLAZE : type === WATER ? AB.TORRENT : type === BUG ? AB.SWARM : -1;
       if (a.ability === pinch) power = floor((150 * power) / 100);
     }
-    if (mv.effect === 7) def = floor(def / 2); // Explosion
+    if (effect === 7) def = floor(def / 2); // Explosion
 
     // A critical hit ignores lowered attack and raised defense.
     const hit = phys ? (crit && as[ATK] <= 0 ? atk : staged(atk, as[ATK])) : (crit && as[SPA] <= 0 ? spa : staged(spa, as[SPA]));
@@ -176,11 +172,20 @@ const BT = (() => {
       if (side.lightScreen && !crit) dmg = floor(dmg / 2);
       const w = st.weather;
       if (w === "rain") { if (type === FIRE) dmg = floor(dmg / 2); else if (type === WATER) dmg = floor((15 * dmg) / 10); }
-      if (w && w !== "sun" && mv.effect === 151) dmg = floor(dmg / 2);
+      if (w && w !== "sun" && effect === 151) dmg = floor(dmg / 2);
       if (w === "sun") { if (type === FIRE) dmg = floor((15 * dmg) / 10); else if (type === WATER) dmg = floor(dmg / 2); }
       if (av.flashFire && type === FIRE) dmg = floor((15 * dmg) / 10);
     }
-    dmg += 2;
+    return dmg + 2;
+  }
+
+  // Damage before the 85-100% roll, 0 = no effect. a and d may carry stages, vol and side;
+  // st is {weather, badges you have}. Follows the game's steps, rounding down after each.
+  function baseDamage(data, id, a, d, st, crit) {
+    const mv = data.moves[id], { type, power } = moveFacts(data, id, a, d, st);
+    if (!power || d.hp <= 0) return 0;
+    const av = a.vol || NONE, dv = d.vol || NONE;
+    let dmg = plainDamage(type, power, mv.effect, a, d, st, crit);
     // Moves that double in the right circumstances
     let times = crit ? 2 : 1;
     if (mv.effect === 169 && ["brn", "psn", "tox", "par"].includes(a.status)) times *= 2; // Facade
@@ -226,6 +231,28 @@ const BT = (() => {
     }
   }
 
+  // What the trainers' AI goes by: the move as printed, without rules like Magnitude's or Facade's.
+  function moveBase(data, id, a, d, st) {
+    const mv = data.moves[id] || { type: 0, power: 0, effect: 0 }, dmg = plainDamage(mv.type, mv.power, mv.effect, a, d, st, false);
+    return a.vol.charged && mv.type === ELECTRIC ? dmg * 2 : dmg;
+  }
+  // The same-type bonus and type chart on their own: {dmg, none: doesn't affect it}
+  function typeStep(data, id, a, d, dmg) {
+    const { type } = data.moves[id];
+    let none = type === GROUND && d.ability === AB.LEVITATE;
+    if (hasType(a, type)) dmg = floor((dmg * 15) / 10);
+    if (none) return { dmg, none };
+    for (const [t, on, m] of data.chart) {
+      if (t !== type || (d.vol.foresight && m === 0 && on === GHOST)) continue;
+      for (let k = 0; k < (d.types[0] === d.types[1] ? 1 : 2); k++) {
+        if (d.types[k] !== on) continue;
+        dmg = floor((dmg * m) / 10);
+        if (m === 0) none = true; else if (!dmg) dmg = 1;
+      }
+    }
+    return { dmg, none };
+  }
+
   // Abilities that stop a damaging move completely: how, or "".
   function blocked(data, id, a, d, st) {
     const { type } = moveFacts(data, id, a, d, st);
@@ -252,7 +279,7 @@ const BT = (() => {
     if (fixed) dmg = (fixed[0] + fixed[1]) / 2;
     else {
       if (!mv.power || blocked(data, id, a, d, st)) return 0;
-      if ((e === 8 && d.status !== "slp") || (e === 92 && a.status !== "slp") || (e === 158 && a.vol && a.vol.turns)) return 0;
+      if ((e === 8 && d.status !== "slp") || (e === 92 && a.status !== "slp") || (e === 158 && a.vol && a.vol.old)) return 0;
       dmg = baseDamage(data, id, a, d, st, false) * 0.925 * (HITS[e] || 1) * 1.06;
       if (e === 80 || (CHARGES.has(e) && !(e === 151 && st.weather === "sun"))) dmg *= 0.55; // takes two turns
       if (e === 170) dmg *= 0.3; // Focus Punch
@@ -298,8 +325,8 @@ const BT = (() => {
       this.turn = 0;
       this.who = opts.names || ["You", "The trainer"];
       this.sides = teams.map((team, i) => {
-        const side = { mons: team.map((m) => makeMon(data, m)), at: 0, spikes: 0, items: i ? (opts.items || []).slice() : [], switched: 0 };
-        for (const mon of side.mons) Object.assign(mon, { mine: i === 0, side, stages: NO_STAGES.slice(), vol: {}, dealt: 0, kos: 0 });
+        const side = { mons: team.map((m) => makeMon(data, m)), at: 0, spikes: 0, seen: [], shown: 0, items: i ? (opts.items || []).slice() : [], switched: 0 };
+        for (const mon of side.mons) Object.assign(mon, { mine: i === 0, side, stages: NO_STAGES.slice(), vol: { here: true }, dealt: 0, kos: 0 });
         return side;
       });
     }
@@ -311,6 +338,10 @@ const BT = (() => {
       t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
       return ((t ^ (t >>> 14)) >>> 0) % n;
     }
+    // An ability that did something: the trainer knows it from now on.
+    show(mon) { mon.side.shown = mon.ability; }
+    // In its first turn since it came in (Fake Out works, trainers use their X items).
+    isNew(mon) { return !mon.vol.old; }
     chance(pct) { return this.rnd(100) < pct; }
     say(text) {
       if (this.log) this.log.push({ turn: this.turn, text, mons: this.sides.map((s) => { const m = s.mons[s.at]; return [m.species, m.hp, m.max, m.status, m.level, m.name]; }) });
@@ -340,8 +371,8 @@ const BT = (() => {
       }
       if (mon.ability === AB.TRACE && foe.hp > 0) mon.ability = foe.ability;
       const w = { [AB.DRIZZLE]: "rain", [AB.DROUGHT]: "sun", [AB.SAND_STREAM]: "sand" }[mon.ability];
-      if (w && this.st.weather !== w) { this.st.weather = w; this.st.turns = Infinity; this.say(`${this.name(mon)}'s ability changed the weather!`); }
-      if (mon.ability === AB.INTIMIDATE && foe.hp > 0 && !foe.vol.sub) this.stage(foe, ATK, -1, mon);
+      if (w && this.st.weather !== w) { this.st.weather = w; this.st.turns = Infinity; this.show(mon); this.say(`${this.name(mon)}'s ability changed the weather!`); }
+      if (mon.ability === AB.INTIMIDATE && foe.hp > 0 && !foe.vol.sub) { this.show(mon); this.stage(foe, ATK, -1, mon); }
       this.cureByAbility(mon);
     }
     swap(i, to, baton) {
@@ -351,6 +382,7 @@ const BT = (() => {
       this.reset(out);
       out.tox = 0;
       side.at = to;
+      if (this.data.ai && !this.data.ai.kanto) side.shown = 0; // FireRed and LeafGreen forget to forget it
       const mon = side.mons[to];
       this.reset(mon);
       if (baton) { mon.stages = stages; mon.vol = { sub, confused, focus, seeded, ingrain, curse, perish }; }
@@ -379,6 +411,7 @@ const BT = (() => {
     // ---------- a turn ----------
     step() {
       this.turn++;
+      this.lastMove = 0;
       const mons = [this.act(0), this.act(1)];
       for (const m of mons) { const v = m.vol; v.hurt = 0; v.hurtBy = null; delete v.flinch; delete v.protect; delete v.endure; delete v.focusing; }
       const acts = [this.choose(0), this.choose(1)];
@@ -395,7 +428,7 @@ const BT = (() => {
         }
         if (mons[i].hp > 0) { this.say(i ? `${this.who[1]} withdrew ${mons[i].name}!` : `${mons[i].name}, come back!`); this.swap(i, acts[i].to); }
       }
-      for (const i of [0, 1]) if (acts[i].item) this.useItem(i, acts[i].item);
+      for (const i of [0, 1]) if (acts[i].item) this.useItem(i, acts[i].item, acts[i].slot);
       const order = this.order(acts);
       for (const i of order) {
         if (this.over()) break;
@@ -407,7 +440,7 @@ const BT = (() => {
       this.refill();
     }
     refill() {
-      for (const i of [1, 0]) if (this.act(i).hp <= 0 && this.bench(i).length) this.swap(i, this.nextMon(i));
+      for (const i of [1, 0]) if (this.act(i).hp <= 0 && this.bench(i).length) { this.swap(i, this.nextMon(i)); this.act(i).vol.here = true; }
       // Spikes can knock out the one that just came in.
       if (!this.over() && [0, 1].some((i) => this.act(i).hp <= 0)) this.refill();
     }
@@ -491,7 +524,7 @@ const BT = (() => {
       for (const i of [0, 1]) {
         const m = this.act(i), it = m.item;
         if (!it || m.hp <= 0) continue;
-        const eat = (text) => { m.item = 0; this.say(`${this.name(m)} ate its berry and ${text}!`); };
+        const eat = (text) => { this.sides[i].usedItem = it; m.item = 0; this.say(`${this.name(m)} ate its berry and ${text}!`); };
         if ((it === IT.ORAN || it === IT.SITRUS || (it >= 143 && it <= 147)) && m.hp <= m.max / 2) { this.heal(m, it === IT.ORAN ? 10 : it === IT.SITRUS ? 30 : floor(m.max / 8)); eat("got some HP back"); }
         else if (it === IT.LUM && (m.status || m.vol.confused)) { m.status = ""; delete m.vol.confused; eat("cured itself"); }
         else if (CURE_BERRY[it] && (m.status === CURE_BERRY[it] || (it === 135 && m.status === "tox"))) { m.status = ""; eat("cured itself"); }
@@ -509,7 +542,7 @@ const BT = (() => {
     // first: this one moves before the other this turn, so it can make it flinch.
     useMove(i, act, first) {
       const me = this.act(i), foe = this.act(1 - i), v = me.vol, id = act.move, mv = this.data.moves[id], who = this.name(me);
-      const stop = (text) => { this.say(`${who} ${text}`); delete v.locked; delete v.charging; delete v.away; delete v.rollout; delete v.uproar; };
+      const stop = (text) => { this.say(`${who} ${text}`); delete v.locked; delete v.charging; delete v.away; delete v.rollout; delete v.uproar; v.last = 0xffff; };
       if (v.recharge) { delete v.recharge; return this.say(`${who} must recharge!`); }
       if (me.ability === AB.TRUANT && (v.loaf = !v.loaf) === false) return this.say(`${who} is loafing around!`);
       if (me.status === "slp") {
@@ -539,12 +572,13 @@ const BT = (() => {
       this.say(`${who} used ${mv.name}!`);
       if (me.item === IT.CHOICE_BAND && id !== STRUGGLE) v.choice = id;
       v.last = id;
+      this.lastMove = id;
       delete v.bond;
+      if (mv.effect !== 81) delete v.raging;
       if (mv.effect !== 117) delete v.rollout;
       if (mv.effect !== 119) delete v.fury;
       if (mv.effect !== 111 && mv.effect !== 116) delete v.shield;
       this.perform(i, id, me, foe, this.field(), first);
-      v.turns = (v.turns || 0) + 1;
       if (mv.effect !== 174) delete v.charged;
     }
     fail() { this.say("But it failed!"); return false; }
@@ -572,6 +606,7 @@ const BT = (() => {
       }
       delete v.charging; delete v.away;
 
+      foe.vol.landed = 0; // the last move that got through, which trainers look at when switching
       const damaging = mv.power || FIXED.has(e);
       if (damaging || STATUS_MOVE[e] || ON_FOE.has(e) || (STAGE_MOVE[e] && STAGE_MOVE[e][0][2])) {
         const boom = () => { if (e === 7) this.hurt(me, me.hp); return false; };
@@ -580,6 +615,7 @@ const BT = (() => {
         if (foe.vol.away && AWAY_HIT[e] !== foe.vol.away && !v.lockOn) { this.say(`${this.name(foe)} avoided the attack!`); return boom(); }
         const why = damaging || SOUND.has(id) || mv.type === ELECTRIC ? blocked(data, id, me, foe, st) : "";
         if (why) {
+          this.show(why === "damp" && foe.ability !== AB.DAMP ? me : foe);
           if (why === "heal") this.heal(foe, floor(foe.max / 4));
           if (why === "fire") foe.vol.flashFire = true;
           this.say(`${this.name(foe)}'s ability made it useless!`);
@@ -594,12 +630,14 @@ const BT = (() => {
           return boom();
         }
       }
-      return damaging ? this.attack(i, id, mv, me, foe, st, first) : this.support(i, id, mv, me, foe, st, first);
+      const done = damaging ? this.attack(i, id, mv, me, foe, st, first) : this.support(i, id, mv, me, foe, st, first);
+      if (done && this.act(1 - i) === foe) foe.vol.landed = id;
+      return done;
     }
 
     attack(i, id, mv, me, foe, st, first) {
       const data = this.data, e = mv.effect, v = me.vol, mySide = this.sides[i], foeSide = this.sides[1 - i];
-      if ((e === 8 && foe.status !== "slp") || (e === 92 && me.status !== "slp") || (e === 158 && v.turns) || (e === 161 && !v.stock)) return this.fail();
+      if ((e === 8 && foe.status !== "slp") || (e === 92 && me.status !== "slp") || (e === 158 && v.old) || (e === 161 && !v.stock)) return this.fail();
       if (e === 148) { // Future Sight: lands two turns later, without types
         if (foeSide.future) return this.fail();
         const plain = [MYSTERY, MYSTERY];
@@ -696,9 +734,9 @@ const BT = (() => {
     onContact(mv, me, foe) {
       if (!(mv.flags & 1) || me.hp <= 0) return;
       const status = { [AB.STATIC]: "par", [AB.FLAME_BODY]: "brn", [AB.POISON_POINT]: "psn" }[foe.ability];
-      if (status) { if (!this.rnd(3)) this.status(me, status, foe); }
+      if (status) { if (!this.rnd(3) && this.status(me, status, foe)) this.show(foe); }
       else if (foe.ability === AB.EFFECT_SPORE) { if (this.chance(10)) this.status(me, ["slp", "psn", "par"][this.rnd(3)], foe); }
-      else if (foe.ability === AB.ROUGH_SKIN) this.hurt(me, floor(me.max / 16), `${this.name(me)} was hurt by Rough Skin!`);
+      else if (foe.ability === AB.ROUGH_SKIN) { this.show(foe); this.hurt(me, floor(me.max / 16), `${this.name(me)} was hurt by Rough Skin!`); }
       else if (foe.ability === AB.CUTE_CHARM) { if (!this.rnd(3)) this.love(me, foe); }
     }
     // The second effect of a move that hit.
@@ -797,8 +835,8 @@ const BT = (() => {
         case 181: v.ingrain = true; return done(`${who} planted its roots!`);
         case 187: foe.vol.yawn = 2; return done(`${them} grew drowsy!`);
         case 193: me.status = ""; return done(`${who}'s status returned to normal!`);
-        case 201: this.st.mudSport = true; return done("Electricity's power was weakened!");
-        case 210: this.st.waterSport = true; return done("Fire's power was weakened!");
+        case 201: v.mudSport = true; return done("Electricity's power was weakened!");
+        case 210: v.waterSport = true; return done("Fire's power was weakened!");
       }
       return this.fail();
     }
@@ -823,7 +861,7 @@ const BT = (() => {
           () => v.ingrain && this.heal(m, part(16), `${name} absorbed nutrients with its roots!`),
           () => m.ability === AB.RAIN_DISH && w === "rain" && this.heal(m, part(16), `${name} was healed by the rain!`),
           () => { if (m.ability === AB.SHED_SKIN && m.status && !this.rnd(3)) { m.status = ""; this.say(`${name} shed its skin!`); } },
-          () => m.ability === AB.SPEED_BOOST && v.turns && this.stage(m, SPE, 1, m),
+          () => m.ability === AB.SPEED_BOOST && v.here && this.stage(m, SPE, 1, m),
           () => m.item === IT.LEFTOVERS && this.heal(m, part(16), `${name} ate some Leftovers.`),
           () => {
             if (!v.seeded || foe.hp <= 0) return;
@@ -849,14 +887,17 @@ const BT = (() => {
         if (f && --f.turns <= 0) { s.future = null; if (m.hp > 0) this.hurt(m, roll(f.dmg, 100 - this.rnd(16)), `${this.name(m)} took the ${f.name} attack!`); }
       }
       this.berries();
+      for (const i of [0, 1]) { const v = this.act(i).vol; v.old = v.here; v.here = true; }
     }
 
-    useItem(i, item) {
+    useItem(i, item, slot) {
       const side = this.sides[i], mon = this.act(i);
-      side.items.splice(side.items.indexOf(item), 1);
+      side.items[slot] = 0; // the empty spot still counts when it decides on the next one
       this.say(`${this.who[i]} used ${HEAL_ITEM[item] ? "a healing item" : "an item"} on ${mon.name}!`);
       if (HEAL_ITEM[item]) this.heal(mon, HEAL_ITEM[item]);
       if (X_ITEM[item]) this.stage(mon, X_ITEM[item], 1, mon);
+      else if (item === 73) side.mist = 5; // Guard Spec.
+      else if (item === 74) mon.vol.focus = true; // Dire Hit
       else if (item === 19 || !HEAL_ITEM[item]) { mon.status = ""; delete mon.vol.confused; }
     }
 
@@ -873,7 +914,7 @@ const BT = (() => {
       if (v.torment) out = out.filter((o) => o.move !== v.last);
       return out.length ? out : [{ move: STRUGGLE, slot: -1 }];
     }
-    choose(i) { return i ? this.trainerChoice() : this.playerChoice(); }
+    choose(i) { return i ? TrainerAI.choose(this) : this.playerChoice(); }
 
     // Whether a move can't do anything right now (the game's "bad move" check).
     useless(id, me, foe) {
@@ -881,7 +922,7 @@ const BT = (() => {
       if (LEFT_OUT.has(e) || e === 85 || e === 153) return true;
       const others = (s, m) => s.mons.some((x) => x !== m && x.hp > 0);
       if (mv.power || (FIXED.has(e) && e !== 89 && e !== 144)) {
-        if ((e === 8 && foe.status !== "slp") || (e === 92 && me.status !== "slp") || (e === 158 && v.turns) || (e === 161 && !v.stock) || (e === 148 && foe.side.future)) return true;
+        if ((e === 8 && foe.status !== "slp") || (e === 92 && me.status !== "slp") || (e === 158 && v.old) || (e === 161 && !v.stock) || (e === 148 && foe.side.future)) return true;
         if (blocked(this.data, id, me, foe, st)) return true;
         const fixed = fixedDamage(this.data, id, me, foe);
         return fixed ? fixed[1] <= 0 : baseDamage(this.data, id, me, foe, st, false) <= 0;
@@ -904,7 +945,7 @@ const BT = (() => {
         case 79: return !!v.sub || me.hp <= floor(me.max / 4) || me.max < 4;
         case 84: return !!(fv.seeded || fv.sub || hasType(foe, GRASS));
         case 28: return !others(foe.side, foe);
-        case 90: return !!fv.encore || !fv.last;
+        case 90: return !!fv.encore || !this.data.moves[fv.last];
         case 97: return me.status !== "slp";
         case 102: return !side.mons.some((m) => m.status);
         case 106: return !!fv.meanLook;
@@ -925,64 +966,6 @@ const BT = (() => {
         case 193: return !["brn", "psn", "tox", "par"].includes(me.status);
       }
       return false;
-    }
-
-    // The trainer, by the game's own flags: 1 avoids useless moves, 2 goes for the knockout,
-    // 4 weighs up status and support moves. Most ordinary trainers only have the first and
-    // otherwise pick at random.
-    trainerChoice() {
-      const me = this.act(1), foe = this.act(0), side = this.sides[1], data = this.data, st = this.field();
-      const opts = this.options(1), bench = this.bench(1);
-      if (opts[0].forced) return opts[0];
-      if (bench.length && this.canSwitch(1)) {
-        if (me.vol.perish === 1) return { to: this.nextMon(1) };
-        // Nothing it knows does anything: it usually switches if someone else can hurt you.
-        const attacks = opts.filter((o) => data.moves[o.move].power);
-        if ((foe.ability === AB.WONDER_GUARD ? attacks : opts).every((o) => this.useless(o.move, me, foe))) {
-          const better = bench.filter((k) => side.mons[k].moves.some((m) => data.moves[m].power && typeMod(data, data.moves[m].type, foe) >= 2));
-          if (better.length && this.rnd(3)) return { to: better[this.rnd(better.length)] };
-        }
-      }
-      // Items are held back while there are more Pokémon than items left.
-      for (const [k, item] of side.items.entries()) {
-        if (k && bench.length + 1 > side.items.length - k + 1) continue;
-        const heal = HEAL_ITEM[item];
-        if (heal ? me.hp < me.max / 4 || (item !== 19 && item !== 20 && me.max - me.hp > heal) : X_ITEM[item] ? !me.vol.turns : me.status) return { item };
-      }
-      const scores = opts.map((o) => this.trainerScore(o.move, me, foe, st, opts));
-      const top = Math.max(...scores), best = opts.filter((_, k) => scores[k] === top);
-      return best[this.rnd(best.length)];
-    }
-    trainerScore(id, me, foe, st, opts) {
-      const data = this.data, mv = data.moves[id], e = mv.effect;
-      if (this.ai & 1 && this.useless(id, me, foe)) return 90;
-      let s = 100;
-      const hits = (o) => (data.moves[o].power || FIXED.has(data.moves[o].effect)) && !this.useless(o, me, foe);
-      const dmg = (o) => { const f = fixedDamage(data, o, me, foe); return f ? f[0] : floor(baseDamage(data, o, me, foe, st, false) * 0.925) * (HITS[data.moves[o].effect] || 1); };
-      if (this.ai & 2 && hits(id) && e !== 7 && e !== 8) {
-        const n = dmg(id);
-        if (n >= foe.hp) s += mv.prio > 0 ? 6 : 4;
-        else if (opts.some((o) => o.move !== id && hits(o.move) && dmg(o.move) > n)) s -= 1;
-      }
-      if (this.ai & 4) {
-        const hp = fine(me) * 100, fhp = fine(foe) * 100, slower = speedOf(me, st) < speedOf(foe, st), most = (pct) => this.chance(pct);
-        if (e === 7) s += hp >= 80 ? -3 : hp > 50 ? (most(80) ? -1 : 0) : most(50) ? 1 : 0;
-        else if (HEALS.has(e) || e === 37) s += hp > 70 ? (most(88) ? -3 : 0) : most(80) ? 2 : 0;
-        else if (e === 1 || e === 187) s += most(50) ? 1 : 0;
-        else if (e === 67) s += slower && most(92) ? 3 : fhp <= 70 && most(50) ? -1 : 0;
-        else if (e === 33 || e === 84 || e === 66) s += (hp <= 50 ? -3 : 0) + (fhp <= 50 ? -3 : 0);
-        else if (e === 49 || e === 118 || e === 166) s += fhp <= 70 && most(50) ? -1 : 0;
-        else if (e === 35 || e === 65) s += hp < 50 ? -2 : 0;
-        else if (e === 111) s += me.vol.shield ? -2 : most(25) ? 1 : 0;
-        else if (e === 20 || e === 60 || e === 70) s += slower ? (most(73) ? 2 : 0) : mv.power ? 0 : -3;
-        else if (e === 80) s += typeMod(data, mv.type, foe) < 1 || (!slower && hp >= 40) ? -1 : 0;
-        else if (STAGE_MOVE[e]) {
-          const [stat, , target] = STAGE_MOVE[e][0];
-          if (target) s += (fhp <= 70 ? -2 : 0) + (foe.stages[stat] < 0 && most(40) ? -1 : 0) + (hp < 70 && most(50) ? -1 : 0);
-          else s += (me.stages[stat] >= 3 && most(60) ? -1 : 0) + (hp >= 100 && most(50) ? 2 : hp < 70 && most(80) ? -2 : 0);
-        }
-      }
-      return s;
     }
 
     // You: the best expected move, a finishing blow when there is one, status moves when there
@@ -1038,16 +1021,12 @@ const BT = (() => {
     nextMon(i) {
       const side = this.sides[i], bench = this.bench(i), foe = this.act(1 - i), st = this.field(), data = this.data;
       if (bench.length === 1) return bench[0];
+      if (i) return TrainerAI.next(this);
       const top = (score) => bench.reduce((a, b) => (score(b) > score(a) ? b : a));
-      if (i === 0) return top((k) => {
+      return top((k) => {
         const m = side.mons[k];
         return Math.min(1, this.threat(m, foe, st) / Math.max(1, foe.hp)) - Math.min(2, this.threat(foe, m, st) / m.hp) * (speedOf(m, st) > speedOf(foe, st) ? 0.6 : 1);
       });
-      // The game's rule: the type that resists you best, if it also has a super effective move...
-      const weak = (k) => { let x = 1; for (const a of new Set(foe.types)) x *= typeMod(data, a, { types: side.mons[k].types }); return x; };
-      const good = bench.filter((k) => side.mons[k].moves.some((m) => data.moves[m].power && typeMod(data, data.moves[m].type, foe) >= 2)).sort((a, b) => weak(a) - weak(b));
-      // ...otherwise whoever hits hardest.
-      return good.length ? good[0] : top((k) => this.threat(side.mons[k], foe, st));
     }
   }
 
@@ -1083,5 +1062,5 @@ const BT = (() => {
     return hi;
   }
 
-  return { levelFor, NATURES, LEFT_OUT, Battle, makeMon, baseDamage, roll, damageRange, expected, chanceToHit, speedOf, typeMod, winRate, replay };
+  return { forAI: { AB, moveBase, typeStep, speedOf }, levelFor, NATURES, LEFT_OUT, Battle, makeMon, baseDamage, roll, damageRange, expected, chanceToHit, speedOf, typeMod, winRate, replay };
 })();

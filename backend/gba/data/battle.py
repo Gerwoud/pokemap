@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import struct
 
+from gba.data.battle_ai import read_ai
 from gba.data.dex import MAX_MOVE, MOVE_SIZE, STATS_SIZE
 from gba.rom import Rom, decode_text, encode_text
 from gba.data.trainers import TRAINER_SIZE
@@ -17,12 +18,20 @@ SPECIES_NAME_LEN = 11
 
 
 class BattleData:
-    def __init__(self, rom: Rom, dex, trainers, species_names: dict[int, str]):
+    def __init__(self, rom: Rom, dex, trainers, species_names: dict[int, str], items: dict[int, dict]):
         if dex is None or dex.stats is None or dex.moves is None or trainers is None or trainers.table is None:
             raise ValueError("no battle data")
         self.rom, self.dex, self.trainers = rom, dex, trainers
         self.d = bytes(rom.data)
         self.names_base = self._species_names(species_names)
+        self.holds = {i: v["hold"] for i, v in items.items() if v["hold"]}  # held item -> what it does
+        self.ai = read_ai(self.d)
+        if self.ai:
+            # FireRed and LeafGreen have a bug: the scripts always hear "yes" to "does the player have a move like...?"
+            self.ai["kanto"] = rom.code[:3] in ("BPR", "BPG")
+            # When you couldn't move, the last move is number 65535, and the game reads whatever is there.
+            at = dex.moves + 0xFFFF * MOVE_SIZE
+            self.ai["noMove"] = list(self.d[at:at + 3]) if at + 3 <= len(self.d) else [0, 0, 0]  # effect, power, type
         self._json = None
 
     def _species_names(self, names: dict[int, str]) -> int:
@@ -112,7 +121,7 @@ class BattleData:
                                "evolvesAt": dex.evolves_at(sp)}
             self._json = {
                 "types": [dex.type_name(t) for t in range(18)], "chart": self.chart(), "moves": moves, "species": species,
-                "abilities": [dex.ability_name(a) for a in range(78)],
+                "abilities": [dex.ability_name(a) for a in range(78)], "holds": self.holds, "ai": self.ai,
                 "trainers": {t: self.trainer(t) for t in range(1, self.trainers.count)
                              if self.trainers._entry_ok(self.trainers.table + t * TRAINER_SIZE)}}
         return self._json
