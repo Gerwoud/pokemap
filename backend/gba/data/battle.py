@@ -8,7 +8,7 @@ from __future__ import annotations
 import struct
 
 from gba.data.battle_ai import read_ai
-from gba.data.dex import MAX_MOVE, MOVE_SIZE, STATS_SIZE
+from gba.data.dex import MAX_MOVE, MOVE_SIZE, NUM_TMS, STATS_SIZE
 from gba.rom import Rom, decode_text, encode_text
 from gba.data.trainers import TRAINER_SIZE
 
@@ -117,11 +117,13 @@ class BattleData:
                                "learn": self._level_moves(sp),
                                "other": sorted({m["id"] for m in dex._tmhm(sp)} |
                                                {m["id"] for m in dex.detail(sp)["eggMoves"]}),
+                               "tms": [int(m["tm"][2:]) for m in dex._tmhm(sp) if m["tm"].startswith("TM")],
                                "evolves": [e["species"] for e in dex._evo_list(sp)],
                                "evolvesAt": dex.evolves_at(sp), "evolvesBy": dex.evolves_by(sp)}
             self._json = {
                 "types": [dex.type_name(t) for t in range(18)], "chart": self.chart(), "moves": moves, "species": species,
                 "abilities": [dex.ability_name(a) for a in range(78)], "holds": self.holds, "ai": self.ai,
+                "tmMoves": dex.tmhm_moves[:NUM_TMS],  # the move of TM01 to TM50
                 "trainers": {t: self.trainer(t) for t in range(1, self.trainers.count)
                              if self.trainers._entry_ok(self.trainers.table + t * TRAINER_SIZE)}}
         return self._json

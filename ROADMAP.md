@@ -21,8 +21,7 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Team simulator
 
-- It's in for FireRed, LeafGreen and Emerald. Next: double battles, suggestions for TMs to
-  teach, and Nuzlocke odds. See [SIMULATOR.md](SIMULATOR.md).
+- It's in for FireRed, LeafGreen and Emerald. Next: double battles and Nuzlocke odds. See [SIMULATOR.md](SIMULATOR.md).
 
 ## Sharing and usability
 
