@@ -240,21 +240,24 @@ class GbaGame(Game):
             f = 2 ** z
             bx, by = x // f, y // f
             anims = self.tile_anims(w, bx, by) if self.renderer.anims else []
-            if not anims:
-                png = self.tile_png(w, z, x, y)
-            else:
-                n = self.renderer.anims.cycle(anims)
-                frames = []
-                for step in range(n):
-                    base = self._native_tile_step(w, bx, by, step)
-                    if base is None:
-                        break
-                    if z > 0:
-                        sz = TILE // f
-                        base = base[(y % f) * sz:(y % f + 1) * sz, (x % f) * sz:(x % f + 1) * sz]
-                        base = base.repeat(f, axis=0).repeat(f, axis=1)
-                    frames.append(base)
-                png = png_bytes(np.concatenate(frames)) if frames else None
+        if not anims:  # outside self.lock: tile_png may wait for another thread's tile
+            png = self.tile_png(w, z, x, y)
+            with self.lock:
+                self.anim_tiles.put(key, png)
+            return png
+        with self.lock:
+            n = self.renderer.anims.cycle(anims)
+            frames = []
+            for step in range(n):
+                base = self._native_tile_step(w, bx, by, step)
+                if base is None:
+                    break
+                if z > 0:
+                    sz = TILE // f
+                    base = base[(y % f) * sz:(y % f + 1) * sz, (x % f) * sz:(x % f + 1) * sz]
+                    base = base.repeat(f, axis=0).repeat(f, axis=1)
+                frames.append(base)
+            png = png_bytes(np.concatenate(frames)) if frames else None
             self.anim_tiles.put(key, png)
             return png
 
