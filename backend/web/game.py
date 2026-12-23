@@ -32,7 +32,11 @@ class Game:
         self.roamers = {"routes": [], "who": {}, "level": 0}
         self.tiles = LRU(20000)  # (world, z, x, y) -> png bytes | None (empty)
         self.pngs: dict[tuple, bytes | None] = {}  # sprites, icons and overlays
-        self.lock = threading.RLock()  # tile building is recursive and shares caches
+        self.lock = threading.RLock()  # the tile caches and the renderers' caches are shared
+        self._building: dict[tuple, threading.Lock] = {}  # tile key -> lock while it's being built
+        # Pixels of the tiles built last, so the zoomed-out tile above them needn't decode their
+        # PNGs again: it asks for its four children right after they're made. 16 MB at most.
+        self._fresh = LRU(64)
         self._escapes: dict | None = None
 
     # ----- for the subclasses -----
@@ -136,7 +140,8 @@ class Game:
         if x < 0 or y < 0 or x * span >= w.width * 16 or y * span >= w.height * 16:
             return None
         if z == 0:
-            return self._native_tile(w, x, y)
+            with self.lock:  # the renderers' caches are shared
+                return self._native_tile(w, x, y)
         if z > 0:
             f = 2 ** z
             base = self.tile_array(w, 0, x // f, y // f)
@@ -156,11 +161,13 @@ class Game:
                     any_ = True
         if not any_:
             return None
-        c = canvas.astype(np.uint16).reshape(TILE, 2, TILE, 2, 4)
-        rgb_w = c[..., 3:4]
-        rgb = (c[..., :3] * rgb_w).sum(axis=(1, 3)) // np.maximum(rgb_w.sum(axis=(1, 3)), 1)
-        alpha = c[..., 3].sum(axis=(1, 3)) // 4
-        return np.dstack([rgb, alpha]).astype(np.uint8)
+        # The four pixels of each 2×2 block as four slices: adding them is many times faster
+        # than summing over the axes of a reshaped array.
+        c = canvas.astype(np.uint32)
+        quads = (c[0::2, 0::2], c[0::2, 1::2], c[1::2, 0::2], c[1::2, 1::2])
+        weight = sum(q[..., 3:4] for q in quads)
+        rgb = sum(q[..., :3] * q[..., 3:4] for q in quads) // np.maximum(weight, 1)
+        return np.dstack([rgb, weight // 4]).astype(np.uint8)
 
     def warm_overview(self):
         """Build every zoomed-out tile of the main region (and with them every level below),
@@ -175,14 +182,31 @@ class Game:
         png = self.tile_png(w, z, x, y)
         if png is None:
             return None
+        with self.lock:
+            arr = self._fresh.get((w.id, z, x, y))
+        if arr is not None:
+            return arr
         return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))
 
     def tile_png(self, w, z: int, x: int, y: int) -> bytes | None:
+        """Each tile is built once, under its own lock: a zoomed-out tile waits only for the
+        tiles beneath it, so the browser's tiles don't queue behind the overview being warmed.
+        A tile only ever waits for tiles of a closer zoom, so two can't wait for each other.
+        self.lock is never held while waiting for a tile's lock."""
         key = (w.id, z, x, y)
         with self.lock:
             if key in self.tiles:
                 return self.tiles.get(key)
+            building = self._building.setdefault(key, threading.Lock())
+        with building:
+            with self.lock:
+                if key in self.tiles:  # built by another thread while this one waited
+                    return self.tiles.get(key)
             arr = self.tile_array(w, z, x, y)
             png = None if arr is None else png_bytes(arr)
-            self.tiles.put(key, png)
+            with self.lock:
+                self.tiles.put(key, png)
+                if arr is not None:
+                    self._fresh.put(key, arr)
+                self._building.pop(key, None)
             return png
