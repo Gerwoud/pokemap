@@ -125,7 +125,8 @@ function trained(spot, level, foes, st) {
     species = +next[0];
     for (const [lv, id] of sim.data.species[species].learn) if (lv === from) pool.add(id);
   }
-  if (!spot.moves) for (const [id, need] of Object.entries(HM_MOVES[storyOf()])) if (st.badges >= need && sim.data.species[species].other.includes(+id)) pool.add(+id);
+  // HMs you'd have by now: they can be taught to a Pokémon you've had all along just as well.
+  for (const [id, need] of Object.entries(HM_MOVES[storyOf()])) if (st.badges >= need && sim.data.species[species].other.includes(+id)) pool.add(+id);
   const mon = newMon(species, level), me = Object.assign(BT.makeMon(sim.data, mon), { mine: true });
   const hurt = [...pool].filter((id) => !NOT_COUNTED.has(sim.data.moves[id].effect))
     .map((id) => ({ id, on: foes.map((f) => Math.min(1, BT.expected(sim.data, id, me, f, st) / f.max)) }));
@@ -137,7 +138,11 @@ function trained(spot, level, foes, st) {
     moves.push(top.id);
     top.on.forEach((d, i) => { best[i] = Math.max(best[i], d); });
   }
-  for (const id of [...pool].reverse().sort((a, b) => risky(a) - risky(b))) if (moves.length < 4 && !moves.includes(id)) moves.push(id);
+  // Slots still free: attacks first, the most damage first, so a second attack is there when
+  // the best one takes two turns or misses; then the rest, the latest learned first.
+  const raw = new Map(hurt.map((m) => [m.id, foes.reduce((sum, f) => sum + BT.expected(sim.data, m.id, me, f, st) / f.max, 0)]));
+  const rest = [...pool].reverse().sort((a, b) => risky(a) - risky(b) || (raw.get(b) || 0) - (raw.get(a) || 0));
+  for (const id of rest) if (moves.length < 4 && !moves.includes(id)) moves.push(id);
   return { ...mon, moves, own: true, evolved: [...(spot.evolved || []), ...evolved] };
 }
 

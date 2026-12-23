@@ -148,9 +148,15 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
         if (with_ !== null && (at === null || with_ <= at - 2)) { team.push(helper); caught.push({ spot: o.spot, species: o.spot.species, why: "it makes this battle easier" }); at = with_; break; }
       }
     }
-    const lv = at === null ? top + GUIDE.over : Math.max(level, at);
-    const mine = growTeam(team, lv, foes, st);
-    const [r, lower, higher] = await Promise.all([rate(b.id, mine, b.badges, GUIDE.sure),
+    let lv = at === null ? top + GUIDE.over : Math.max(level, at);
+    let mine = growTeam(team, lv, foes, st), r = await rate(b.id, mine, b.badges, GUIDE.sure);
+    // The search used few battles per step; when the sure count falls just short, a level or two more.
+    for (let up = 0; at !== null && r.win < GUIDE.wins && up < 3; up++) {
+      lv++;
+      mine = growTeam(team, lv, foes, st);
+      r = await rate(b.id, mine, b.badges, GUIDE.sure);
+    }
+    const [lower, higher] = await Promise.all([
       lv - 3 >= level ? rate(b.id, growTeam(team, lv - 3, foes, st), b.badges, 500) : null,
       rate(b.id, growTeam(team, lv + 3, foes, st), b.badges, 500)]);
     if (at === null) notes.push("Even this far up it stays risky: bring Potions, and save before you go in.");
