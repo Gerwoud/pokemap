@@ -5,7 +5,7 @@
 //       lowest level at which it wins 70% of 300 battles against each main battle on its own.
 // plan: the app's battle plan for each starter, with the catches and TMs it picks.
 //
-// Run:  node research/studies/starters.js   ->  research/results/starters_solo.csv, starters_plan.csv
+// Run:  node research/studies/starters.js [solo|plan]  ->  research/results/starters_solo.csv, starters_plan.csv
 
 const { pool } = require("../lib/pool.js");
 const { writeCsv } = require("../lib/csv.js");
@@ -53,10 +53,12 @@ async function main() {
   const starters = g.starters(), count = g.mainBattles().length;
   const solo = starters.flatMap((starter) => Array.from({ length: count }, (_, battle) => ({ kind: "solo", starter, battle })));
   // the three plans take longest: start them first, next to the solo battles
-  const tasks = [...starters.map((starter) => ({ kind: "plan", starter })), ...solo];
+  const only = process.argv[2]; // "solo" or "plan" to run one half
+  const plans = only === "solo" ? [] : starters.map((starter) => ({ kind: "plan", starter }));
+  const tasks = [...plans, ...(only === "plan" ? [] : solo)];
   const out = await pool(__filename, tasks, { label: "starters" });
-  writeCsv("starters_plan.csv", out.slice(0, starters.length).flat());
-  writeCsv("starters_solo.csv", out.slice(starters.length));
+  if (plans.length) writeCsv("starters_plan.csv", out.slice(0, plans.length).flat());
+  if (only !== "plan") writeCsv("starters_solo.csv", out.slice(plans.length));
 }
 
 module.exports = { work };
