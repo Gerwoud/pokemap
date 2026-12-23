@@ -8,10 +8,16 @@ const STORY = {
   kanto: {
     0: "Pallet Town|Viridian City|Viridian Forest|Pewter City|Route 1|Route 2|Route 22",
     1: "Route 3|Route 4|Route 5|Route 6|Route 11|Route 24|Route 25|Mt. Moon|Cerulean City|Vermilion City|S.S. Anne|Diglett's Cave",
-    2: "Route 7|Route 8|Route 9|Route 10|Route 12|Route 13|Route 14|Route 15|Route 16|Route 17|Route 18|Rock Tunnel|Pokémon Tower|Celadon City|Saffron City|Silph Co.|Fuchsia City|Safari Zone",
+    // Cut, from the S.S. Anne, works with Misty's badge: east to Rock Tunnel. Celadon and the rest
+    // come after Lt. Surge in the story; Saffron's guards let you through once you have Celadon's Tea.
+    2: "Route 9|Route 10|Rock Tunnel",
+    3: "Lavender Town|Route 7|Route 8|Celadon City|Rocket Hideout|Saffron City",
+    // Snorlax blocks the way south until Mr. Fuji gives you the Poké Flute, at the top of the
+    // Pokémon Tower; its ghosts only show themselves through the Silph Scope from the Rocket Hideout.
+    4: "Pokémon Tower|Silph Co.|Route 12|Route 13|Route 14|Route 15|Route 16|Route 17|Route 18|Fuchsia City|Safari Zone",
     5: "Route 19|Route 20|Route 21|Seafoam Islands|Cinnabar Island|Pokémon Mansion|Power Plant",
     7: "One Island|Two Island|Three Island|Kindle Road|Treasure Beach|Cape Brink|Bond Bridge|Three Isle Port|Berry Forest|Mt. Ember|Mt. Ember (1)|Mt. Ember (2)|Mt. Ember (3)|Mt. Ember (4)|Mt. Ember (5)",
-    8: "Route 23|Victory Road",
+    8: "Route 23|Victory Road|Indigo Plateau",
     never: "Mt. Ember (6)|Mt. Ember (7)|Mt. Ember (8)|Mt. Ember (9)|Mt. Ember (10)|Mt. Ember (11)|Mt. Ember (12)|Pallet Town Oak's Lab",
   },
   hoenn: {
@@ -28,7 +34,7 @@ const STORY = {
 };
 // What a way of finding Pokémon needs besides getting there: Surf's badge, and Rock Smash or a rod.
 const MEANS = {
-  kanto: { water: 5, rock_smash: 7, old_rod: 1, good_rod: 2, super_rod: 2 },
+  kanto: { water: 5, rock_smash: 7, old_rod: 1, good_rod: 4, super_rod: 4 }, // both rods are behind Snorlax
   hoenn: { water: 5, rock_smash: 3, old_rod: 1, good_rod: 5, super_rod: 6 },
 };
 // HM moves with the badges by which you'd normally have them. TMs are left out: most exist only once.
@@ -38,7 +44,7 @@ const HM_MOVES = {
 };
 // Evolution stones: by which badge you can get each (Kanto: Mt. Moon and the Celadon store), and its name.
 const STONES = {
-  kanto: { 94: 1, 93: Infinity, 95: 2, 96: 2, 97: 2, 98: 2 },
+  kanto: { 94: 1, 93: Infinity, 95: 3, 96: 3, 97: 3, 98: 3 },
   hoenn: { 95: 3, 96: 5, 97: 5, 98: 5, 94: 6, 93: 6 },
 };
 const STONE_NAMES = { 93: "Sun Stone", 94: "Moon Stone", 95: "Fire Stone", 96: "Thunderstone", 97: "Water Stone", 98: "Leaf Stone" };
