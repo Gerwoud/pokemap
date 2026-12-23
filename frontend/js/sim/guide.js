@@ -60,10 +60,11 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
   const typesOf = (sp) => new Set(sim.data.species[sp].types);
   const overlap = (sp, mine) => mine.filter((m) => [...typesOf(sp)].some((t) => typesOf(m.species).has(t))).length;
   let opened = -1;
+  const usedTms = new Set(); // most TMs exist once: each goes to one Pokémon
   for (const [k, b] of battles.entries()) {
     progress(`${k + 1} of ${battles.length}: ${b.title}`);
     const theirs = sim.data.trainers[b.id].mons, foes = theirs.map((m) => BT.makeMon(sim.data, m)), st = { badges: b.badges };
-    const top = b.level, notes = [], caught = [];
+    const top = b.level, notes = [], caught = [], taught = [];
     // places that open with the badges you have now
     const newPlaces = b.badges > opened ? Object.entries(STORY[storyOf()]).filter(([n]) => n !== "never" && +n > opened && +n <= b.badges).flatMap(([, s]) => s.split("|")) : [];
     opened = Math.max(opened, b.badges);
@@ -113,6 +114,22 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
       }
     }
     let at = await need(team);
+    // Too hard, or only by training past where you are: a TM you can get by now may do it.
+    // Up to two, each one only if you then need two levels fewer (or can win at all).
+    for (let t = 0; t < 2 && helpers && (at === null || at > level); t++) {
+      const options = tmOptions(team, foes, st, tmSources(b.id), usedTms).slice(0, 4);
+      let best = null;
+      for (const o of options) {
+        const mine2 = team.map((m, i) => (i === o.i ? { ...m, moves: o.moves, tms: [...(m.tms || []), o.id], own: true } : m));
+        const with_ = await need(mine2);
+        if (with_ !== null && (at === null || with_ <= at - 2) && (!best || with_ < best.at)) best = { o, at: with_, team: mine2 };
+      }
+      if (!best) break;
+      team = best.team;
+      at = best.at;
+      if (!best.o.src.buy) usedTms.add(best.o.n);
+      taught.push({ ...best.o, species: team[best.o.i].species });
+    }
     // Too hard, or only by training far past them: try everything you can catch by now.
     if (helpers && canCatch && k !== e4 && team.length < 6 && (at === null || at > top)) {
       const have = new Set(team.map((m) => m.species)), seen = new Map();
@@ -140,7 +157,7 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
     const star = mine.map((m, i) => [r.mons[i].dealt, m]).sort((x, y) => y[0] - x[0])[0][1];
     const evos = mine.flatMap((m) => (m.evolved || []).filter((x) => !shownEvos.has(`${x.to}`)).map((x) => ({ ...x, mon: m })));
     for (const x of evos) shownEvos.add(`${x.to}`);
-    pages.push({ battle: b, place: trainerPlace(b.id), theirs, mine, level: lv, win: r.win, lower, higher, star, caught, newPlaces, notes, evos });
+    pages.push({ battle: b, place: trainerPlace(b.id), theirs, mine, level: lv, win: r.win, lower, higher, star, caught, taught, newPlaces, notes, evos });
     team = [...mine]; // keep what they became (a copy: the page keeps its own list)
     level = lv;
   }
@@ -160,7 +177,7 @@ function guideHtml(pages, { starter, wishes }) {
   const wishText = wishes.length ? ` and ${wishes.map((sp) => `<b>${esc(name(sp))}</b>`).join(", ")}` : "";
   const ladder = pages.map((p, i) => `<tr><th>${i + 1}</th><td><img src="/api/${rom}/trainerpic/${sim.data.trainers[p.battle.id].pic}.png" alt="" width="40" height="40"></td>
       <td><b>${esc(p.battle.title)}</b><small>${esc(p.place)}</small></td><td class="num">Lv ${p.level}</td><td class="num ${cls(p.win)}">${pc(p.win)}</td>
-      <td>${p.caught.map((c) => icon(c.species)).join("")}</td></tr>`).join("");
+      <td>${p.caught.map((c) => icon(c.species)).join("")}${p.taught.map((x) => `<small class="tm">TM${String(x.n).padStart(2, "0")}</small>`).join("")}</td></tr>`).join("");
   const page = (p, i) => {
     const t = sim.data.trainers[p.battle.id];
     return `<section class="page">
@@ -170,6 +187,7 @@ function guideHtml(pages, { starter, wishes }) {
       <h3>Their team</h3><table class="mons">${p.theirs.map((m) => `<tr><td>${icon(m.species)}</td><td><b>${esc(name(m.species))}</b></td><td class="num">Lv ${m.level}</td><td class="mv">${moves(m)}</td></tr>`).join("")}</table>
       ${p.newPlaces.length ? `<h3>Opens up before this battle</h3><p class="places">${p.newPlaces.map(esc).join(" · ")}</p>` : ""}
       ${p.caught.length ? `<h3>Catch first</h3>${p.caught.map((c) => `<div class="catchbox">${pic(c.species)}<div><b>${esc(name(c.species))}</b>, ${esc(c.spot.place)}<small>${esc(c.spot.how)}${c.spot.chance ? ` · ${c.spot.chance}%` : ""} · Lv ${c.spot.level}. Why: ${c.why}.</small></div></div>`).join("")}` : ""}
+      ${p.taught.length ? `<h3>Teach a TM</h3>${p.taught.map((x) => `<div class="catchbox">${pic(x.species)}<div><b>TM${String(x.n).padStart(2, "0")} ${esc(sim.data.moves[x.id].name)}</b> to ${esc(name(x.species))}${x.out ? `, in place of ${esc(sim.data.moves[x.out].name)}` : ""}<small>${esc(x.src.place)} · ${esc(x.src.how)}${x.src.buy ? "" : " · there's only one"}. Why: you need fewer levels for this battle.</small></div></div>`).join("")}` : ""}
       ${p.evos.length ? `<h3>Evolve</h3><p class="places">${p.evos.map((x) => `${esc(name(x.to))}: ${x.stone ? `use a ${esc(STONE_NAMES[x.stone] || "stone")} at Lv ${x.at} or later` : `at Lv ${x.at}`}`).join(" · ")}</p>` : ""}
       <h3>Your team: train them to Lv ${p.level}</h3><table class="mons">${p.mine.map((m) => `<tr${m === p.star ? ' class="star"' : ""}><td>${icon(m.species)}</td><td><b>${esc(name(m.species))}</b>${m === p.star ? "<small>does most of the work</small>" : ""}</td><td class="num">Lv ${m.level}</td><td class="mv">${moves(m)}</td></tr>`).join("")}</table>
       <div class="win ${cls(p.win)}"><b>${pc(p.win)}</b><div><p>You win this ${odds(p.win)}.</p>
@@ -183,7 +201,7 @@ function guideHtml(pages, { starter, wishes }) {
     <section class="page cover"><div class="title"><small>Pokémon ${esc(game)}</small><h1>My battle plan</h1>
       <p>With <b>${esc(starter)}</b>${wishText}: the ${pages.length} battles that count, in the order you meet them.</p></div>
       <table class="ladder"><tr><th></th><th></th><th>Battle</th><th>Your level</th><th>Win</th><th>Catch</th></tr>${ladder}</table>
-      <p class="fine">Win chances come from ${GUIDE.sure.toLocaleString()} simulated battles each, with the trainer thinking the way the game's own AI does. You are played by a simple rule and use no items, so in your hands it's usually a bit easier. Levels assume your whole team is trained that far; moves are the ones they learn by levelling, plus HMs.</p></section>
+      <p class="fine">Win chances come from ${GUIDE.sure.toLocaleString()} simulated battles each, with the trainer thinking the way the game's own AI does. You are played by a simple rule and use no items, so in your hands it's usually a bit easier. Levels assume your whole team is trained that far; moves are the ones they learn by levelling, plus HMs and the TMs this plan teaches.</p></section>
     ${pages.map(page).join("")}</body></html>`;
 }
 

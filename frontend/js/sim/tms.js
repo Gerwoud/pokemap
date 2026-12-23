@@ -4,9 +4,9 @@
 
 const TMS = { quick: 200, sure: 1000, best: 10, show: 5, tries: 16 };
 
-// TM number -> the easiest place to get it with these badges:
-// {badges, key, place, how, x, y, buy}. A gym leader's TM only counts once you've beaten them.
-function tmSources() {
+// TM number -> the easiest place to get it: {badges, key, place, how, x, y, buy}.
+// A gym leader's TM only counts once you've beaten them, and none before the battle against `foe`.
+function tmSources(foe = sim.foe) {
   const names = placeNames(), out = new Map();
   const leaders = new Map(mainBattles().filter((b) => b.leader).map((b) => [b.id, b.badges + 1]));
   const add = (name, key, how, need, at, buy = false) => {
@@ -26,7 +26,7 @@ function tmSources() {
     for (const t of list) {
       if (!t.gives) continue;
       const ids = (t.variants || [t]).map((v) => v.trainerId);
-      if (ids.includes(sim.foe)) continue; // you get it after this battle
+      if (ids.includes(foe)) continue; // you get it after this battle
       const leader = ids.map((id) => leaders.get(id)).find((n) => n !== undefined);
       for (const g of t.gives) add(g.name, key, `From ${t.name}`, leader ?? placeBadges(key), t);
     }
@@ -53,13 +53,13 @@ function tmCover(me, moves, foes, st) {
 // Every attacking TM one of your Pokémon could learn now, with the move it would replace,
 // most promising first. Your side always picks the move that hurts most, so a Toxic or a
 // Calm Mind would never be used here and isn't tried.
-function tmOptions(team, foes, st, sources) {
+function tmOptions(team, foes, st, sources, used = new Set()) {
   const out = [];
   team.forEach((m, i) => {
     const me = Object.assign(BT.makeMon(sim.data, m), { mine: true }), now = tmCover(me, m.moves, foes, st);
     for (const n of sim.data.species[m.species].tms || []) {
       const src = sources.get(n), id = sim.data.tmMoves[n - 1], mv = sim.data.moves[id];
-      if (!src || src.badges > st.badges || m.moves.includes(id) || mv.power <= 1 || NOT_COUNTED.has(mv.effect)) continue;
+      if (!src || src.badges > st.badges || (used.has(n) && !src.buy) || m.moves.includes(id) || mv.power <= 1 || NOT_COUNTED.has(mv.effect)) continue;
       let best = null;
       for (let k = m.moves.length < 4 ? -1 : 0; k < m.moves.length; k++) {
         const moves = k < 0 ? [...m.moves, id] : m.moves.map((x, j) => (j === k ? id : x));
@@ -93,7 +93,7 @@ async function simTms() {
   const options = tmOptions(team, foes, st, sources);
   const now = await rate(team, TMS.sure);
   if (stale()) return;
-  const teach = (o) => team.map((m, i) => (i === o.i ? { ...m, moves: o.moves, own: true } : m));
+  const teach = (o) => team.map((m, i) => (i === o.i ? { ...m, moves: o.moves, tms: [...(m.tms || []), o.id], own: true } : m));
 
   let tried = [];
   const first = options.slice(0, TMS.tries);
