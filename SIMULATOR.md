@@ -24,6 +24,8 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
   that can learn it, in place of the move it can best do without, and lists the five that help most:
   where to get the TM (a gym leader's only once you've beaten them), whether there's only one, and
   your win rate before and after. "Teach it" puts it in your team.
+  "My battle plan" uses them too: when a battle needs training, it teaches up to two TMs you can get
+  by then if that saves at least two levels, and gives each TM that exists once to only one Pokémon.
 - **Check the whole game**: the win rate against every main battle, and the level you'd need.
 
 ## How it works
@@ -72,6 +74,6 @@ Then against the game itself, by running the ROM's own battle code:
 - Double battles: they're played one on one for now, and the page says so.
 - The moves it leaves out; the page names them when a team uses one.
 - Castform's forms.
-- Suggestions for Pokémon that evolve by trading, and TMs in the battle plan.
+- Suggestions for Pokémon that evolve by trading.
 - Nuzlocke mode: the chance of losing each Pokémon, using the catches you've recorded.
 - The DS games. They need their Pokédex read first, and Gen 4 and 5 change the battle rules.

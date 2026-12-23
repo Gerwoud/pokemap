@@ -22,6 +22,7 @@ small { display: block; color: var(--ink-2); font-size: var(--text-s); }
 .ladder td, .ladder tr > th { padding: 2px 6px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
 .ladder td img { display: block; }
 .ladder td b + small { display: block; }
+.ladder small.tm { display: inline-block; margin-right: 4px; font-size: var(--text-s); color: var(--ink-2); }
 .fine { margin-top: 10mm; color: var(--ink-2); font-size: var(--text-s); }
 
 /* battle pages */

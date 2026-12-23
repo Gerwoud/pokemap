@@ -98,7 +98,8 @@ function catchable(badges) {
 function trained(spot, level, foes, st) {
   let species = spot.species, from = spot.level;
   const evolved = [];
-  const pool = new Set(spot.moves || usualMoves(species, from)); // your own Pokémon keep what they know
+  // Your own Pokémon keep what they know, and a TM once taught can always be used again.
+  const pool = new Set([...(spot.moves || usualMoves(species, from)), ...(spot.tms || [])]);
   for (;;) {
     let next = Object.entries(sim.data.species[species].evolvesAt).find(([sp, lv]) => lv <= level && sim.data.species[sp]);
     let stone = null;
