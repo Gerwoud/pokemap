@@ -39,7 +39,7 @@ const MEANS = {
 };
 // HM moves with the badges by which you'd normally have them. TMs are left out: most exist only once.
 const HM_MOVES = {
-  kanto: { 15: 1, 19: 3, 57: 4, 70: 4, 249: 7 }, // Cut, Fly, Surf, Strength, Rock Smash
+  kanto: { 15: 1, 19: 4, 57: 4, 70: 4, 249: 7 }, // Cut, Fly (Route 16, behind Snorlax), Surf, Strength, Rock Smash
   hoenn: { 15: 1, 249: 3, 70: 3, 57: 5, 19: 5, 291: 7, 127: 8 }, // and Dive, Waterfall
 };
 // Evolution stones: by which badge you can get each (Kanto: Mt. Moon and the Celadon store), and its name.
@@ -109,11 +109,18 @@ function trained(spot, level, foes, st) {
   for (;;) {
     let next = Object.entries(sim.data.species[species].evolvesAt).find(([sp, lv]) => lv <= level && sim.data.species[sp]);
     let stone = null;
-    if (!next) { // a stone, once you can get one: after it has learned its strongest move (it learns little after)
-      const by = Object.entries(sim.data.species[species].evolvesBy || {}).find(([sp, item]) => sim.data.species[sp] && (STONES[storyOf()][item] ?? Infinity) <= st.badges);
+    if (!next) { // a stone, once you can get one
+      // A branch chosen for this spot (Eevee into Jolteon, say) is the only one; otherwise the first in reach.
+      const all = Object.entries(sim.data.species[species].evolvesBy || {}).filter(([sp]) => sim.data.species[sp]);
+      const ways = all.filter(([, item]) => (STONES[storyOf()][item] ?? Infinity) <= st.badges);
+      const by = all.some(([sp]) => +sp === spot.branch) ? ways.find(([sp]) => +sp === spot.branch) : ways[0];
       if (by) {
+        // Right away when the evolved form gains a type and learns attacks of it (Eevee into Jolteon);
+        // otherwise after the strongest move it learns as it is, since most learn little after.
+        const was = new Set(sim.data.species[species].types), to = sim.data.species[by[0]];
+        const gains = to.learn.some(([lv, id]) => lv > 1 && sim.data.moves[id].power > 1 && !was.has(sim.data.moves[id].type) && to.types.includes(sim.data.moves[id].type));
         const strong = sim.data.species[species].learn.filter(([lv, id]) => lv >= from && lv <= 45 && sim.data.moves[id].power >= 80).map(([lv]) => lv);
-        const at = Math.max(from, strong.length ? Math.min(...strong) : from);
+        const at = gains ? from : Math.max(from, strong.length ? Math.min(...strong) : from);
         if (at <= level) { next = [by[0], at]; stone = by[1]; }
       }
     }
@@ -127,6 +134,10 @@ function trained(spot, level, foes, st) {
   }
   // HMs you'd have by now: they can be taught to a Pokémon you've had all along just as well.
   for (const [id, need] of Object.entries(HM_MOVES[storyOf()])) if (st.badges >= need && sim.data.species[species].other.includes(+id)) pool.add(+id);
+  // TMs within reach, by number, when the caller allows them (only the research studies do so far)
+  for (const n of spot.tmsInReach || []) if ((sim.data.species[species].tms || []).includes(n)) pool.add(sim.data.tmMoves[n - 1]);
+  // Moves the engine leaves out (Psych Up, Bide, ...) would only fail: they don't take a slot.
+  for (const id of [...pool]) if (BT.LEFT_OUT.has(sim.data.moves[id].effect)) pool.delete(id);
   const mon = newMon(species, level), me = Object.assign(BT.makeMon(sim.data, mon), { mine: true });
   const hurt = [...pool].filter((id) => !NOT_COUNTED.has(sim.data.moves[id].effect))
     .map((id) => ({ id, on: foes.map((f) => Math.min(1, BT.expected(sim.data, id, me, f, st) / f.max)) }));
@@ -143,7 +154,7 @@ function trained(spot, level, foes, st) {
   const raw = new Map(hurt.map((m) => [m.id, foes.reduce((sum, f) => sum + BT.expected(sim.data, m.id, me, f, st) / f.max, 0)]));
   const rest = [...pool].reverse().sort((a, b) => risky(a) - risky(b) || (raw.get(b) || 0) - (raw.get(a) || 0));
   for (const id of rest) if (moves.length < 4 && !moves.includes(id)) moves.push(id);
-  return { ...mon, moves, own: true, evolved: [...(spot.evolved || []), ...evolved] };
+  return { ...mon, moves, own: true, branch: spot.branch, tmsInReach: spot.tmsInReach, evolved: [...(spot.evolved || []), ...evolved] };
 }
 
 // ---------- trying them out ----------
