@@ -7,11 +7,11 @@
 // the levels it saves you. Both are trained to that level, evolving and learning moves on the way.
 //
 // Needs research/results/starters_solo.csv (node research/studies/starters.js solo).
-// Run:  node research/studies/tiers.js   ->  research/results/tiers.csv
+// Run:  node research/studies/tiers.js [family ...]  ->  research/results/tiers.csv
 
 const fs = require("fs");
 const path = require("path");
-const { writeCsv, RESULTS } = require("../lib/csv.js");
+const { writeCsv, readCsv, RESULTS } = require("../lib/csv.js");
 
 const WINS = 0.7, N = 150, BELOW = 15; // search from 15 levels under the boss
 
@@ -72,7 +72,9 @@ async function main() {
   const { pool } = require("../lib/pool.js"); // here, not at the top: the workers load this file too
   const { load } = require("../lib/engine.js");
   const { g } = load();
-  const solo = soloNeeds(), fams = families(g), main = g.mainBattles();
+  // `node tiers.js Scyther Cubone` reruns only those families, keeping the rest of tiers.csv
+  const only = process.argv.slice(2);
+  const solo = soloNeeds(), fams = families(g).filter((f) => !only.length || only.includes(g.sim.data.species[f.key].name)), main = g.mainBattles();
   const tasks = [];
   for (const starter of g.starters()) {
     g.sim.starter = starter;
@@ -84,7 +86,10 @@ async function main() {
     }
   }
   console.log(`${fams.length} families, ${tasks.length} pairings`);
-  writeCsv("tiers.csv", await pool(__filename, tasks, { label: "tiers" }));
+  const rows = await pool(__filename, tasks, { label: "tiers" });
+  const file = path.join(RESULTS, "tiers.csv");
+  const kept = only.length && fs.existsSync(file) ? readCsv(file).filter((r) => !only.includes(r.family)) : [];
+  writeCsv("tiers.csv", [...kept, ...rows]);
 }
 
 module.exports = { work, families };
