@@ -9,6 +9,7 @@ so the numbers match what the app shows. The analysis lives in notebooks, away f
 ```sh
 python research/export.py               # once per ROM: game data to research/data/
 node research/studies/starters.js       # a study: results to research/results/*.csv
+node research/studies/tiers.js          # needs the starter study's solo results first
 jupyter lab research/notebooks          # the analysis
 ```
 
@@ -19,7 +20,7 @@ notebooks are kept with their charts.
 
 | # | Question | Study | Notebook |
 |---|---|---|---|
-| 1 | Which Pokémon helps most in a playthrough? (a measured tier list) | to do | |
+| 1 | Which Pokémon helps most in a playthrough? (a measured tier list) | `studies/tiers.js` | `notebooks/01_tiers.ipynb` |
 | 2 | How hard is each main battle, per starter? | `studies/starters.js` | `notebooks/02_starters.ipynb` |
 | 3 | What's a level worth next to IVs, natures and badges? | to do | |
 | 4 | Who can beat the game alone? | to do | |
