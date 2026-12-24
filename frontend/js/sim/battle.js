@@ -923,6 +923,7 @@ const BT = (() => {
       const others = (s, m) => s.mons.some((x) => x !== m && x.hp > 0);
       if (mv.power || (FIXED.has(e) && e !== 89 && e !== 144)) {
         if ((e === 8 && foe.status !== "slp") || (e === 92 && me.status !== "slp") || (e === 158 && v.old) || (e === 161 && !v.stock) || (e === 148 && foe.side.future)) return true;
+        if (e === 101 && foe.hp <= 1) return true; // False Swipe always leaves 1 HP
         if (blocked(this.data, id, me, foe, st)) return true;
         const fixed = fixedDamage(this.data, id, me, foe);
         return fixed ? fixed[1] <= 0 : baseDamage(this.data, id, me, foe, st, false) <= 0;
@@ -978,7 +979,7 @@ const BT = (() => {
       const threat = this.threat(foe, me, st), quicker = speedOf(me, st) > speedOf(foe, st);
       const best = mine.reduce((a, b) => (b.dmg > a.dmg ? b : a));
       const least = (o) => { const f = fixedDamage(data, o.move, me, foe); return f ? f[0] : roll(baseDamage(data, o.move, me, foe, st, false), 85); };
-      const kills = mine.filter((o) => o.dmg > 0 && eff(o) !== 7 && !CHARGES.has(eff(o)) && eff(o) !== 148 && least(o) >= foe.hp);
+      const kills = mine.filter((o) => o.dmg > 0 && eff(o) !== 7 && eff(o) !== 101 && !CHARGES.has(eff(o)) && eff(o) !== 148 && least(o) >= foe.hp);
       if (kills.length) {
         const fast = !quicker && threat >= me.hp ? kills.filter((o) => data.moves[o.move].prio > 0) : [];
         return (fast.length ? fast : kills).reduce((a, b) => (b.hit > a.hit ? b : a));
