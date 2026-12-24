@@ -22,7 +22,7 @@ notebooks are kept with their charts.
 |---|---|---|---|
 | 1 | Which Pokémon helps most in a playthrough? (a measured tier list) | `studies/tiers.js` | `notebooks/01_tiers.ipynb` |
 | 2 | How hard is each main battle, per starter? | `studies/starters.js` | `notebooks/02_starters.ipynb` |
-| 3 | What's a level worth next to IVs, natures and badges? | to do | |
+| 3 | What's a level worth next to IVs, natures and badges? | `studies/worth.js` | `notebooks/03_worth.ipynb` |
 | 4 | Who can beat the game alone? | to do | |
 | 5 | Which TMs are worth the most, and on whom? | to do | |
 

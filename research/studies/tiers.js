@@ -11,7 +11,6 @@
 
 const fs = require("fs");
 const path = require("path");
-const { pool } = require("../lib/pool.js");
 const { writeCsv, RESULTS } = require("../lib/csv.js");
 
 const WINS = 0.7, N = 150, BELOW = 15; // search from 15 levels under the boss
@@ -70,6 +69,7 @@ async function work(g, task) {
 }
 
 async function main() {
+  const { pool } = require("../lib/pool.js"); // here, not at the top: the workers load this file too
   const { load } = require("../lib/engine.js");
   const { g } = load();
   const solo = soloNeeds(), fams = families(g), main = g.mainBattles();
