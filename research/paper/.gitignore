@@ -1,0 +1,8 @@
+generated/
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+build.log
+tiers.pdf
