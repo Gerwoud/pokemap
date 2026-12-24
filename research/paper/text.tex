@@ -11,8 +11,8 @@ alone minus the level the pair needs. Over \npairings{} pairings and \nseeds{} s
 \second{}, \third{} and Hypno form a leading group, while most families cannot be told apart. A second copy
 of the starter saves \controlmean{} levels per battle, more than all but eight families, so most of a
 family's value is that of having a second \poke{} at all. Across families, the badges before a \poke{} can
-be caught explain more of its score than its stats or type matchups. The ranking agrees with Smogon's tier
-list at $\rho=\rhosmogon$. Allowing TMs reshuffles the middle of the table. A replication in Pok\'emon Emerald
+be caught weigh more in its whole-game score than its stats or type matchups, partly by construction. Training is free in this measure, which favours families such as Magikarp and Abra that are weak before they evolve. The ranking agrees with Smogon's tier
+list at $\rho=\rhosmogon$. Allowing TMs changes the ranking (Nidoking comes first). A replication in Pok\'emon Emerald
 (\emnfamilies{} families) finds the same leader, a similar control baseline and the same dominance of
 availability.}
 \newcommand{\ResultsRanking}{%
@@ -32,7 +32,7 @@ cannot win alone even at level 100) for \sharecens\%. Late-game strength therefo
 number of battles suggests; Table~\ref{tab:sens} shows what happens without it.}
 \newcommand{\ResultsControl}{%
 A second copy of the starter, trained the same way, saves \controlmean{} levels per battle. Only eight
-families score higher, and the median family's net score is \mediannet{} levels: for a typical family most
+families score higher (Golbat ties it), and the median family's net score is \mediannet{} levels: for a typical family most
 of what it ``saves'' is what any second trained \poke{} would save. The differences between families are a
 few levels around that baseline: \first{} adds \firstnet{} levels per battle beyond it, and the bottom of the
 table loses up to four. The baseline is a strong one, a fully evolved starter with a balanced stat
@@ -51,11 +51,11 @@ Bulbasaur and Charmander, \rhoCS{} between Charmander and Squirtle and \rhoBS{} 
 Squirtle. A partner is worth more where it covers the starter's gaps; with Squirtle, the water families
 lose part of their lead and Kadabra and Hypno come first (Appendix~\ref{app:full}).
 
-\paragraph{Scoring choices.} Table~\ref{tab:sens} recomputes the ranking under eight other choices.
+\paragraph{Scoring choices.} Table~\ref{tab:sens} recomputes the ranking under nine other choices.
 Thresholds of 50\% and 90\% instead of 70\% barely change it ($\rho\ge0.98$). The largest changes come from
 scoring net of the control partner ($\rho=0.71$) and from leaving out the Elite Four ($\rho=0.81$) or
 everything but the gym leaders ($\rho=0.79$), which reward families that are strong early, such as
-Nidoqueen. \first{} is in the top three under all nine choices and Kadabra under eight.}
+Nidoqueen. \first{} is in the top three under all ten choices and Kadabra under eight.}
 \newcommand{\ResultsTypes}{%
 Type matchups are an input of the engine, so a ranking that ignored them would point to a bug rather than a
 finding. Table~\ref{tab:types} checks this per battle. Against Brock it is a Fighting type, against Lt.\
@@ -67,7 +67,7 @@ Psychic types have no weakness the player can easily exploit, and the most usefu
 level of the first, because his team is mixed and depends on the starter.}
 \newcommand{\ResultsWhy}{%
 Table~\ref{tab:explain} relates the whole-game score to features of each family; together they explain
-$R^2=\rsquared$ of its variance across families. By far the strongest is availability: one standard deviation
+$R^2=\rsquared$ of its variance across families. By far the strongest is availability, but this is partly built in: the whole-game score is the score once caught times the share of battles in which a family is available. With that caveat: one standard deviation
 more badges before a family can be caught costs 1.3 levels per battle, and leaving it out lowers $R^2$ by
 0.37. Of the rest, bulk, attack and speed have coefficients of 0.5 to 0.7 levels each, the offensive matchup
 one of 0.5 and the defensive matchup one of 0.3; all five intervals exclude zero but overlap. The number of attack types a family could learn by TM does not
@@ -83,8 +83,9 @@ the opposition the families face is shown in Figure~\ref{fig:opposition}.}
 \newcommand{\ResultsTms}{%
 The main runs teach no TMs. A variant (one seed stream) gives every \poke{}, the starter included, every
 TM it can learn that can be had by then, and lets the move choice use them. This is optimistic: single-use
-TMs are given to both partners. The starter alone then needs 3.3 levels less on average, and the ranking
-changes more than under any other choice ($\rho=0.83$ with the main score, Table~\ref{tab:sens}). The top
+TMs are given to both partners. Where the starter alone wins both with and without TMs, it needs 2.8 levels less with them. The ranking
+changes about as much as under the relative scoring ($\rho=0.83$ with the main score, Table~\ref{tab:sens}); only
+the net score and the restrictions to fewer battles change it more. The top
 three becomes Nidoking, Gyarados and Nidoqueen, and the largest gains go to families with a narrow level-up
 movepool but a wide TM one: \tmgainers{}. On the same seed stream, Haunter rises from 43rd to joint 10th,
 Jolteon from 27th to joint 10th and Raichu from 28th to 8th. How much a family gains correlates with the number of attack types it can learn by
