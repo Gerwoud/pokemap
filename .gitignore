@@ -27,5 +27,4 @@ cache/
 
 # Research: game data and results come from your ROMs
 research/data/
-research/results/
 .ipynb_checkpoints/

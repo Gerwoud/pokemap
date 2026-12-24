@@ -44,21 +44,29 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
 
 - `frontend/js/sim/catch.js` suggests catches. Species, odds, levels and evolutions come from the ROM,
   but which areas are open at each badge is a small table written by hand, because boats, guards and
-  a sleeping Snorlax aren't walls the map can show. Suggestions are trained to your team's level (or further, when that isn't enough), evolve
-  only by leveling, and know only moves they learn by themselves plus the HMs you'd have by then (no TMs). In Nuzlocke mode, areas you've
-  already used are left out.
+  a sleeping Snorlax aren't walls the map can show. Suggestions are trained to your team's level (or further, when that isn't enough).
+  They evolve by level, and by stone once you can buy one: right away when the evolved form gains a type and learns attacks of it
+  (Eevee, Poliwhirl), otherwise after their strongest move. They know the moves they learn by themselves plus the HMs you'd have by
+  then (no TMs), and the four that do most against the trainer are picked, a second attack before any status move. Trade evolutions
+  aren't used. In Nuzlocke mode, areas you've already used are left out.
 
 **Why not Pokémon Showdown's engine?** It's far more tested, and its licence (MIT) would fit. But
 it's made for players against players: it has no in-game trainer AI, badge boosts or trainers using
 Potions, and it brings its own Pokémon data instead of reading your ROM. The page only asks the
 engine for a win rate, a replay and a level, so it could still be swapped.
 
-**What's been checked.** Damage was compared with Smogon's Gen 3 calculator over 95,665 random hits:
-94,644 were identical. Most of the rest come from the order in which the game applies the type
-chart, or from a few abilities and Weather Ball that the two handle in different places. 12,000
-random battles ran without errors.
+**What's been checked.** Damage, reproducibly: `node research/validation/damage.js 50000` compares the
+engine with Smogon's calculator (`@smogon/calc` 0.12.0, pinned in `research/validation/package.json`) on
+50,000 random Gen 3 hits without items or weather. 49,971 give the same damage in all 16 rolls. The other 29:
+7 are Explosion or Selfdestruct against Damp, which the game stops and the calculator doesn't, and 22 are
+1 HP off on dual types whose multipliers cancel, because the engine applies the type table line by line
+with rounding, as the game does, and the calculator multiplies them first. The results and every
+difference are in `research/validation/`. An earlier comparison during development, with items and
+weather included, gave 94,644 of 95,665; most of the rest were the same type-table order, a few abilities
+and Weather Ball. 12,000 random battles ran without errors.
 
-Then against the game itself, by running the ROM's own battle code:
+Then against the game itself, by running the ROM's own battle code (that harness isn't in the repository
+yet, so these numbers can't be rerun from it):
 - Trainer teams: every trainer's team built the same as in the game.
 - AI decisions: 877 (FireRed) and 594 (Emerald) moments with fixed random values: move scores, switching,
   items and the replacement after a faint were the same every time.
