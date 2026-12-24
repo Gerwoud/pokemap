@@ -73,7 +73,7 @@ const simName = (m) => m.name && m.name.toLowerCase() !== sim.data.species[m.spe
 // ---------- the battles that matter ----------
 // Every trainer you can meet with the teams it can have: id -> {t, label, teams: [{id, label}]}
 function simFoe(id) {
-  for (const list of Object.values(state.trainers.maps)) {
+  for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) {
       const teams = [...(t.variants || [{ ...t, label: t.rematches ? "First battle" : "" }]).map((v) => ({ id: v.trainerId, label: v.label })),
         ...(t.rematches || []).map((r, i) => ({ id: r.trainerId, label: `Rematch ${i + 1}` }))];
@@ -91,7 +91,7 @@ function mainBattles() {
   const MAIN = new Set(["Leader", "Elite Four", "Champion", "Rival", "Boss", "Magma Leader", "Aqua Leader"]);
   const out = new Map();
   const mine = (v) => !v.label || !/chose/.test(v.label) || v.label.includes(`chose ${sim.starter}`);
-  for (const list of Object.values(state.trainers.maps)) {
+  for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) {
       if (!MAIN.has(t.class) && !(t.class === "Trainer" && ["Brendan", "May", "Wally", "Steven"].includes(t.name))) continue;
       const seen = new Set();
@@ -99,7 +99,7 @@ function mainBattles() {
         const nth = /^(\d)\w\w battle/.exec(v.label || "");
         if (!mine(v) || seen.has(nth && nth[1]) || /^Rematch/.test(v.label || "")) continue;
         seen.add(nth && nth[1]);
-        out.set(v.trainerId, { id: v.trainerId, title: trainerTitle(t), leader: t.class === "Leader" });
+        out.set(v.trainerId, { id: v.trainerId, title: trainerTitle(t), leader: t.class === "Leader", key });
       }
     }
   }
@@ -107,8 +107,31 @@ function mainBattles() {
   const last = Object.entries(sim.data.trainers).filter(([, t]) => t.class === "Champion" && Math.max(...t.mons.map((m) => m.level)) > 20).map(([id]) => +id);
   const k = last.length > 1 ? { Charmander: 0, Squirtle: 1, Bulbasaur: 2 }[sim.starter] || 0 : 0;
   if (last.length) out.set(last[k], { id: last[k], title: trainerTitle(sim.data.trainers[last[k]]), leader: false });
-  const list = [...out.values()].map((b) => ({ ...b, level: topLevel(b.id) })).sort((a, b) => a.level - b.level);
+  let list = [...out.values()].map((b) => ({ ...b, level: topLevel(b.id) })).sort((a, b) => a.level - b.level);
+  // After the Champion it's the post-game (Steven in Meteor Falls).
+  const champ = list.find((b) => sim.data.trainers[b.id].class === "Champion");
+  if (champ) list = list.filter((b) => b.level <= champ.level);
+  // The same trainer at the same place again with the same families, stronger, is a rematch (Wally in
+  // Victory Road); the rival's two battles on Kanto's Route 22 have different teams and both count.
+  const roots = (id) => new Set(sim.data.trainers[id].mons.map((m) => Math.min(...familyOf(m.species))));
+  const met = [];
+  list = list.filter((b) => {
+    const again = b.key && met.some((x) => {
+      if (x.title !== b.title || x.key !== b.key) return false;
+      const A = roots(x.id), B = roots(b.id), both = [...A].filter((r) => B.has(r)).length;
+      return both / new Set([...A, ...B]).size >= 0.8;
+    });
+    met.push(b);
+    return !again;
+  });
   let badges = 0;
   for (const b of list) { b.badges = badges; if (b.leader) badges++; }
+  // In Hoenn, level order puts some rival battles before the gym they come after (Route 119 needs
+  // Norman's badge): a battle outside a gym needs at least the badges that open its area.
+  if (typeof badgesFor === "function" && typeof storyOf === "function" && storyOf() === "hoenn") {
+    const names = placeNames();
+    for (const b of list) if (!b.leader && b.key) b.badges = Math.max(b.badges, Math.min(8, badgesFor(names.get(b.key) || "")));
+    list.sort((a, b) => a.badges - b.badges || a.level - b.level);
+  }
   return list;
 }

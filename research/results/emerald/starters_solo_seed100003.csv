@@ -1,0 +1,70 @@
+starter,battle,title,badges,boss_level,need_level,over_boss,win_at_boss_level,species_at_need,moves_at_need
+Treecko,1,Trainer Brendan,0,5,5,0,0.917,Treecko,Pound / Leer
+Treecko,2,Trainer Brendan,0,15,16,1,0.253,Grovyle,Pound / Quick Attack / Pursuit / Absorb
+Treecko,3,Leader Roxanne,0,15,16,1,0.52,Grovyle,Absorb / Pursuit / Quick Attack / Pound
+Treecko,4,Trainer Wally,1,16,14,-2,0.993,Treecko,Cut / Quick Attack / Absorb / Pound
+Treecko,5,Leader Brawly,1,19,28,9,0.003,Grovyle,Cut / Quick Attack / Pound / Absorb
+Treecko,6,Trainer Brendan,2,20,29,9,0.003,Grovyle,Leaf Blade / Cut / Quick Attack / Pound
+Treecko,7,Leader Wattson,2,24,36,12,0,Sceptile,Leaf Blade / Cut / Pursuit / Quick Attack
+Treecko,8,Magma Leader Maxie,3,25,34,9,0,Grovyle,Strength / Leaf Blade / Cut / Quick Attack
+Treecko,9,Leader Flannery,3,29,49,20,0,Sceptile,Leaf Blade / Strength / Slam / Cut
+Treecko,10,Leader Norman,4,31,40,9,0,Sceptile,Leaf Blade / Strength / Pursuit / Cut
+Treecko,11,Trainer Brendan,5,31,36,5,0.103,Sceptile,Leaf Blade / Strength / Cut / Quick Attack
+Treecko,12,Leader Winona,5,33,63,30,0,Sceptile,Strength / Leaf Blade / Slam / Cut
+Treecko,13,Trainer Brendan,6,34,38,4,0.003,Sceptile,Strength / Leaf Blade / Cut / Quick Attack
+Treecko,14,Magma Leader Maxie,6,39,58,19,0.01,Sceptile,Leaf Blade / Strength / Slam / Cut
+Treecko,15,Leader Tate&Liza,6,42,53,11,0.033,Sceptile,Leaf Blade / Pursuit / Strength / Absorb
+Treecko,16,Aqua Leader Archie,7,43,63,20,0.02,Sceptile,Strength / Leaf Blade / Slam / Cut
+Treecko,17,Leader Juan,7,46,53,7,0.283,Sceptile,Leaf Blade / Absorb / Strength / Slam
+Treecko,18,Trainer Wally,8,45,64,19,0,Sceptile,Strength / Leaf Blade / Slam / Pursuit
+Treecko,19,Elite Four Sidney,8,49,65,16,0.013,Sceptile,Leaf Blade / Strength / Slam / Cut
+Treecko,20,Elite Four Phoebe,8,51,80,29,0,Sceptile,Leaf Blade / Pursuit / Absorb / Fury Cutter
+Treecko,21,Elite Four Glacia,8,53,70,17,0,Sceptile,Leaf Blade / Strength / Slam / Absorb
+Treecko,22,Elite Four Drake,8,55,100,45,0,Sceptile,Strength / Leaf Blade / Slam / Pursuit
+Treecko,23,Champion Wallace,8,58,,,0,Sceptile,Leaf Blade / Strength / Slam / Absorb
+Torchic,1,Trainer Brendan,0,5,5,0,0.82,Torchic,Scratch / Growl
+Torchic,2,Trainer Brendan,0,15,16,1,0.007,Combusken,Double Kick / Scratch / Peck / Ember
+Torchic,3,Leader Roxanne,0,15,16,1,0,Combusken,Double Kick / Ember / Peck / Scratch
+Torchic,4,Trainer Wally,1,16,13,-3,0.993,Torchic,Ember / Cut / Scratch / Focus Energy
+Torchic,5,Leader Brawly,1,19,20,1,0.387,Combusken,Double Kick / Peck / Ember / Cut
+Torchic,6,Trainer Brendan,2,20,27,7,0.023,Combusken,Double Kick / Cut / Peck / Scratch
+Torchic,7,Leader Wattson,2,24,36,12,0,Blaziken,Double Kick / Blaze Kick / Ember / Cut
+Torchic,8,Magma Leader Maxie,3,25,36,11,0.013,Blaziken,Strength / Double Kick / Blaze Kick / Cut
+Torchic,9,Leader Flannery,3,29,36,7,0,Blaziken,Double Kick / Strength / Blaze Kick / Cut
+Torchic,10,Leader Norman,4,31,36,5,0,Blaziken,Double Kick / Blaze Kick / Strength / Rock Smash
+Torchic,11,Trainer Brendan,5,31,36,5,0.04,Blaziken,Double Kick / Strength / Blaze Kick / Cut
+Torchic,12,Leader Winona,5,33,46,13,0,Blaziken,Blaze Kick / Strength / Double Kick / Slash
+Torchic,13,Trainer Brendan,6,34,37,3,0.247,Blaziken,Strength / Blaze Kick / Double Kick / Peck
+Torchic,14,Magma Leader Maxie,6,39,54,15,0.007,Blaziken,Strength / Double Kick / Blaze Kick / Slash
+Torchic,15,Leader Tate&Liza,6,42,59,17,0,Blaziken,Sky Uppercut / Blaze Kick / Double Kick / Strength
+Torchic,16,Aqua Leader Archie,7,43,53,10,0.157,Blaziken,Blaze Kick / Double Kick / Strength / Slash
+Torchic,17,Leader Juan,7,46,59,13,0,Blaziken,Sky Uppercut / Double Kick / Strength / Slash
+Torchic,18,Trainer Wally,8,45,55,10,0.007,Blaziken,Blaze Kick / Strength / Double Kick / Ember
+Torchic,19,Elite Four Sidney,8,49,59,10,0.207,Blaziken,Double Kick / Sky Uppercut / Blaze Kick / Ember
+Torchic,20,Elite Four Phoebe,8,51,75,24,0,Blaziken,Blaze Kick / Ember / Peck / Rock Smash
+Torchic,21,Elite Four Glacia,8,53,61,8,0.013,Blaziken,Sky Uppercut / Double Kick / Blaze Kick / Strength
+Torchic,22,Elite Four Drake,8,55,86,31,0,Blaziken,Sky Uppercut / Strength / Double Kick / Slash
+Torchic,23,Champion Wallace,8,58,95,37,0,Blaziken,Sky Uppercut / Strength / Double Kick / Slash
+Mudkip,1,Trainer Brendan,0,5,5,0,0.883,Mudkip,Tackle / Growl
+Mudkip,2,Trainer Brendan,0,15,18,3,0.2,Marshtomp,Tackle / Mud Shot / Water Gun / Mud-slap
+Mudkip,3,Leader Roxanne,0,15,13,-2,0.997,Mudkip,Water Gun / Mud-slap / Tackle / Growl
+Mudkip,4,Trainer Wally,1,16,14,-2,1,Mudkip,Water Gun / Tackle / Mud-slap / Growl
+Mudkip,5,Leader Brawly,1,19,21,2,0.23,Marshtomp,Mud Shot / Water Gun / Tackle / Mud-slap
+Mudkip,6,Trainer Brendan,2,20,28,8,0,Marshtomp,Tackle / Mud Shot / Water Gun / Mud-slap
+Mudkip,7,Leader Wattson,2,24,24,0,0.73,Marshtomp,Mud Shot / Mud-slap / Water Gun / Tackle
+Mudkip,8,Magma Leader Maxie,3,25,33,8,0.007,Marshtomp,Strength / Water Gun / Take Down / Mud Shot
+Mudkip,9,Leader Flannery,3,29,33,4,0.353,Marshtomp,Mud Shot / Water Gun / Strength / Take Down
+Mudkip,10,Leader Norman,4,31,60,29,0,Swampert,Earthquake / Muddy Water / Strength / Mud Shot
+Mudkip,11,Trainer Brendan,5,31,40,9,0,Swampert,Strength / Surf / Muddy Water / Mud Shot
+Mudkip,12,Leader Winona,5,33,45,12,0,Swampert,Surf / Strength / Take Down / Muddy Water
+Mudkip,13,Trainer Brendan,6,34,49,15,0,Swampert,Strength / Surf / Muddy Water / Take Down
+Mudkip,14,Magma Leader Maxie,6,39,43,4,0.537,Swampert,Surf / Muddy Water / Water Gun / Strength
+Mudkip,15,Leader Tate&Liza,6,42,52,10,0,Swampert,Surf / Muddy Water / Water Gun / Strength
+Mudkip,16,Aqua Leader Archie,7,43,47,4,0.3,Swampert,Surf / Strength / Take Down / Muddy Water
+Mudkip,17,Leader Juan,7,46,55,9,0,Swampert,Earthquake / Strength / Mud Shot / Take Down
+Mudkip,18,Trainer Wally,8,45,52,7,0.083,Swampert,Earthquake / Strength / Mud Shot / Surf
+Mudkip,19,Elite Four Sidney,8,49,74,25,0,Swampert,Earthquake / Strength / Surf / Muddy Water
+Mudkip,20,Elite Four Phoebe,8,51,66,15,0.007,Swampert,Earthquake / Surf / Muddy Water / Waterfall
+Mudkip,21,Elite Four Glacia,8,53,70,17,0,Swampert,Earthquake / Strength / Surf / Mud Shot
+Mudkip,22,Elite Four Drake,8,55,83,28,0,Swampert,Strength / Earthquake / Surf / Take Down
+Mudkip,23,Champion Wallace,8,58,95,37,0,Swampert,Strength / Earthquake / Take Down / Mud Shot

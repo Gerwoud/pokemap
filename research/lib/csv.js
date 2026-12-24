@@ -3,7 +3,8 @@
 const fs = require("fs");
 const path = require("path");
 
-const RESULTS = path.resolve(__dirname, "../results");
+// Results of another game than FireRed (GAME=emerald) go to their own folder.
+const RESULTS = path.resolve(__dirname, "../results", process.env.GAME ? process.env.GAME.toLowerCase() : "");
 
 function writeCsv(name, rows) {
   fs.mkdirSync(RESULTS, { recursive: true });

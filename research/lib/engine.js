@@ -19,7 +19,8 @@ function roms() {
 // The sim with one game loaded. `rom` is a folder name in research/data (the first one if left out).
 // The files are joined into one function body in this process, not run in a vm sandbox: in a
 // sandbox every global (Math, sim, ...) goes through a slow lookup, which made battles 3.7x slower.
-function load(rom = roms()[0]) {
+// GAME=emerald (any part of a folder name in research/data) picks another game; FireRed by default.
+function load(rom = process.env.GAME ? roms().find((r) => r.includes(process.env.GAME.toLowerCase())) : roms()[0]) {
   if (!rom) throw new Error("No game data: run `python research/export.py` first.");
   const read = (part) => JSON.parse(fs.readFileSync(path.join(DATA, rom, `${part}.json`), "utf8"));
   const sources = FILES.map((f) => `// ---- ${f}\n${fs.readFileSync(path.join(SIM, f), "utf8")}`).join("\n");

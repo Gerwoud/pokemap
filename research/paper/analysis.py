@@ -18,12 +18,14 @@ import pandas as pd
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 
+import os
 HERE = Path(__file__).resolve().parent
-RESULTS = HERE.parent / "results"
-OUT = HERE / "generated"
-OUT.mkdir(exist_ok=True)
+GAME = os.environ.get("GAME", "").lower()          # "" is FireRed; GAME=emerald for the replication
+RESULTS = HERE.parent / "results" / GAME
+OUT = HERE / "generated" / GAME
+OUT.mkdir(parents=True, exist_ok=True)
+PREFIX = "em" if GAME == "emerald" else ""      # macro names for the second game: \emnfamilies, ...
 CONTROL = "(starter twin)"
-NB = 21  # main battles after the first, which is fought with the starter alone
 RNG = np.random.default_rng(20261224)
 plt.rcParams.update({
     "font.family": "serif", "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8,
@@ -33,7 +35,8 @@ plt.rcParams.update({
 GROUP_COLORS = {"leading": "#b03a2e", "middle": "#7f8c8d", "trailing": "#2e86c1"}
 
 # ---------- game data ----------
-battle = json.load(open(glob.glob(str(HERE.parent / "data" / "*" / "battle.json"))[0]))
+DATA = sorted(d for d in glob.glob(str(HERE.parent / "data" / "*")) if (GAME in Path(d).name if GAME else True))[0]
+battle = json.load(open(Path(DATA) / "battle.json"))
 TYPES = battle["types"]
 SPECIES = {int(k): v for k, v in battle["species"].items()}
 BYNAME = {v["name"]: v for v in SPECIES.values()}
@@ -60,7 +63,7 @@ def tex(s) -> str:
 
 
 def macro(name: str, value) -> str:
-    return f"\\newcommand{{\\{name}}}{{{tex(value)}}}\n"
+    return f"\\newcommand{{\\{PREFIX}{name}}}{{{tex(value)}}}\n"
 
 
 # ---------- results ----------
@@ -89,6 +92,7 @@ FAMILIES = sorted(f for f in allmain.family.unique() if f != CONTROL)
 STARTERS = sorted(allmain.starter.unique())
 BATTLES = sorted(allmain.battle.unique())
 SEEDS = sorted(allmain.seed.unique())
+NB = len(BATTLES)  # main battles after the first, which is fought with the starter alone
 print(f"{len(MAIN_SEEDS)} seed streams, {len(FAMILIES)} families, variants: {sorted(tiers)}")
 
 
@@ -159,7 +163,8 @@ rho_min_seed = seed_rho.values[np.triu_indices(len(SEEDS), 1)].min() if len(SEED
 starter_rho = per_starter.corr(method="spearman")
 
 # ---------- what the measure is made of ----------
-late = [i for i, b in enumerate(BATTLES) if b >= 17]
+titles = allmain.drop_duplicates("battle").set_index("battle").title
+late = [i for i, b in enumerate(BATTLES) if str(titles[b]).startswith(("Elite Four", "Champion"))]
 share_late = S[:, :, :-1, :][..., late].sum() / S[:, :, :-1, :].sum()
 cens = cube(allmain.assign(c=allmain.solo_need.isna().astype(int)), "c")[0] > 0
 share_cens = S[:, :, :-1, :][:, cens[:, :-1, :]].sum() / S[:, :, :-1, :].sum()
@@ -177,7 +182,7 @@ variants["Net of control partner"] = net
 variants["Relative (saved / solo level)"] = ranking_of(np.where(L > 0, S / np.maximum(L, 1), 0))
 variants["Censored rows dropped"] = ranking_of(np.where(cens[None], 0, S))
 variants["Saving capped at 10 levels"] = ranking_of(np.minimum(S, 10))
-variants["Before the Elite Four (2--16)"] = ranking_of(S, [i for i, b in enumerate(BATTLES) if b <= 16])
+variants["Before the Elite Four"] = ranking_of(S, [i for i in range(len(BATTLES)) if i not in late])
 gym_titles = allmain.drop_duplicates("battle").set_index("battle").title
 variants["Gym leaders only"] = ranking_of(S, [i for i, b in enumerate(BATTLES) if str(gym_titles[b]).startswith("Leader")])
 for label, key in [("Threshold 50\\%", "seed=1,wins=50,tms=False"), ("Threshold 90\\%", "seed=1,wins=90,tms=False"), ("With TMs", "seed=1,wins=70,tms=True")]:
@@ -293,6 +298,15 @@ SMOGON = {
     "E": ["Chansey", "Ditto", "Lickitung", "Onix", "Porygon"],
 }
 TIER_VALUE = {"S": 6, "A": 5, "B": 4, "C": 3, "D": 2, "E": 1}
+if GAME == "emerald":  # Smogon's Ruby, Sapphire and Emerald list; entries not in Emerald are dropped
+    RSE = {
+        "High": "Abra, Chinchou, Electrike, Groudon (Ruby only), Kyogre (Sapphire only), Lotad (Sapphire and Emerald only), Mudkip, Ralts, Rayquaza (Emerald only), Shroomish, Skarmory, Staryu, Taillow, Tentacool, Torchic, Treecko, Tropius, Whismur, Wingull, Zangoose (Ruby only), Zigzagoon",
+        "Middle": "Anorith, Barboach, Carvanha, Doduo, Feebas, Geodude, Heracross, Machop, Magikarp, Magnemite, Makuhita, Marill, Meditite (Ruby and Sapphire only), Numel, Oddish, Psyduck, Regice, Slakoth, Spheal, Spoink, Vulpix",
+        "Low": "Absol, Aron, Bagon, Cacnea, Castform, Corphish, Duskull, Grimer, Gulpin, Koffing, Lileep, Lunatone (Sapphire only), Natu, Pikachu, Pinsir, Poochyena, Regirock, Registeel, Relicanth, Rhyhorn, Sableye (Sapphire and Emerald only), Seedot (Ruby and Emerald only), Shuppet, Slugma, Snorunt, Solrock (Ruby and Emerald only), Swablu, Torkoal, Trapinch, Wailmer, Wurmple, Zubat",
+        "Bottom": "Chimecho, Clamperl, Goldeen, Illumise, Jigglypuff, Luvdisc, Mawile, Minun, Nincada, Nosepass, Plusle, Roselia (Ruby and Sapphire only), Sandshrew, Seviper (Sapphire and Emerald only), Skitty, Spinda, Surskit, Volbeat, Voltorb, Wobbuffet",
+    }
+    SMOGON = {t: [n.split(" (")[0] for n in names.split(", ") if not re.search(r"\((Ruby|Sapphire|Ruby and Sapphire) only\)", n)] for t, names in RSE.items()}
+    TIER_VALUE = {"High": 4, "Middle": 3, "Low": 2, "Bottom": 1}
 smo = {}
 for tier, names in SMOGON.items():
     for n in names:
@@ -323,7 +337,7 @@ if mono.exists():
 
 # ---------- damage validation (research/validation/damage.js) ----------
 VAL = HERE.parent / "validation"
-val = json.load(open(VAL / "damage_results.json"))
+val = json.load(open(VAL / "damage_results.json"))  # the same engine for both games; reported once
 mis = pd.read_csv(VAL / "damage_mismatches.csv")
 is_damp = (mis.def_ability == "Damp") & mis.move.isin(["Explosion", "Selfdestruct"])
 dual = {"Charizard", "Moltres", "Ho-Oh", "Camerupt", "Numel", "Sableye"}

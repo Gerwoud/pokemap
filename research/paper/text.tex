@@ -1,14 +1,129 @@
 % The paper's prose that depends on the results. Numbers come from generated/numbers.tex
 % (analysis.py); the wording here was written after reading them, and is rechecked on every rerun.
 
-\newcommand{\AbstractText}{TO WRITE}
-\newcommand{\ResultsRanking}{TO WRITE}
-\newcommand{\ResultsControl}{TO WRITE}
-\newcommand{\ResultsRobust}{TO WRITE}
-\newcommand{\ResultsTypes}{TO WRITE}
-\newcommand{\ResultsWhy}{TO WRITE}
-\newcommand{\ResultsTms}{TO WRITE}
-\newcommand{\ResultsSmogon}{TO WRITE}
+\newcommand{\AbstractText}{%
+Community tier lists rank \poke{} by how much they help in a playthrough of the main game, but they rest on
+players' judgement. We measure it instead. With a battle engine for the third-generation games, validated
+against Smogon's damage calculator on \valhits{} random hits (\valshare\% identical), and a model of how a
+player trains and teaches moves, we compute for every catchable family in Pok\'emon FireRed, every starter
+and every main battle how many levels the family saves its trainer: the level the starter needs to win
+alone minus the level the pair needs. Over \npairings{} pairings and \nseeds{} seed streams, \first{},
+\second{}, \third{} and Hypno form a leading group, while most families cannot be told apart. A second copy
+of the starter saves \controlmean{} levels per battle, more than all but eight families, so most of a
+family's value is that of having a second \poke{} at all. Across families, the badges before a \poke{} can
+be caught explain more of its score than its stats or type matchups. The ranking agrees with Smogon's tier
+list at $\rho=\rhosmogon$. Allowing TMs reshuffles the middle of the table. A replication in Pok\'emon Emerald
+(\emnfamilies{} families) finds the same leader, a similar control baseline and the same dominance of
+availability.}
+\newcommand{\ResultsRanking}{%
+Figure~\ref{fig:ranking} and Table~\ref{tab:top} give the ranking; Appendix~\ref{app:full} lists all
+\nfamilies{} families. \first{} saves \firstscore{} levels per battle over the whole game and is in the top
+three in \ptopthreeA\% of the replicates. With \second{}, \third{} and Hypno it forms the leading group of
+\nleading{}; \ntrailing{} families form the trailing group and \nmiddle{} the middle. The leading four can
+all be had by the third badge, three of them by the first.
+
+The middle group is wide on purpose. Its rank intervals overlap almost completely: the sixth family,
+Dragonair, has a 90\% rank interval of 4--20, and the fifteenth, Kangaskhan, one of 8--34. A letter tier
+inside it would claim distinctions the data do not support.
+
+The scale is dominated by the end of the game (Figure~\ref{fig:heatmap}). The Elite Four and the Champion
+are 5 of the 21 battles but account for \sharelate\% of all levels saved, and censored cases (a starter that
+cannot win alone even at level 100) for \sharecens\%. Late-game strength therefore weighs more than the
+number of battles suggests; Table~\ref{tab:sens} shows what happens without it.}
+\newcommand{\ResultsControl}{%
+A second copy of the starter, trained the same way, saves \controlmean{} levels per battle. Only eight
+families score higher, and the median family's net score is \mediannet{} levels: for a typical family most
+of what it ``saves'' is what any second trained \poke{} would save. The differences between families are a
+few levels around that baseline: \first{} adds \firstnet{} levels per battle beyond it, and the bottom of the
+table loses up to four. The baseline is a strong one, a fully evolved starter with a balanced stat
+spread available from the second battle, so a negative net score does not mean a family is a burden, only
+that the starter's own evolution line would do better. Ranked by net score (Table~\ref{tab:sens}), the
+leading families stay at the top and late arrivals with high stats, Lapras, Snorlax and Aerodactyl, move
+up, since the net score counts only the battles in which a family is available.}
+\newcommand{\ResultsRobust}{%
+\paragraph{Simulation noise.} Over the \nseeds{} seed streams, the level a pair needs has a mean standard
+deviation of \seedsd{} levels per starter--battle cell, and in \seedsame\% of cells it is the same in all
+four; the whole-game rankings from any two streams correlate at $\rho\ge\rhoseedmin$. Noise in the
+simulation is small next to the other two sources of uncertainty.
+
+\paragraph{Starters.} The rankings computed for one starter at a time agree less: $\rho=\rhoBC$ between
+Bulbasaur and Charmander, \rhoCS{} between Charmander and Squirtle and \rhoBS{} between Bulbasaur and
+Squirtle. A partner is worth more where it covers the starter's gaps; with Squirtle, the water families
+lose part of their lead and Kadabra and Hypno come first (Appendix~\ref{app:full}).
+
+\paragraph{Scoring choices.} Table~\ref{tab:sens} recomputes the ranking under eight other choices.
+Thresholds of 50\% and 90\% instead of 70\% barely change it ($\rho\ge0.98$). The largest changes come from
+scoring net of the control partner ($\rho=0.71$) and from leaving out the Elite Four ($\rho=0.81$) or
+everything but the gym leaders ($\rho=0.79$), which reward families that are strong early, such as
+Nidoqueen. \first{} is in the top three under all nine choices and Kadabra under eight.}
+\newcommand{\ResultsTypes}{%
+Type matchups are an input of the engine, so a ranking that ignored them would point to a bug rather than a
+finding. Table~\ref{tab:types} checks this per battle. Against Brock it is a Fighting type, against Lt.\
+Surge Ground types with a margin of 4.2 levels, against Erika Poison, Flying and Psychic types, against Koga, Bruno
+and Agatha Kadabra or Hypno, against Lorelei Fighting and Electric types, against Blaine Water types, against Lance and the Champion Ice types. Against
+Giovanni, Haunter's Levitate makes it immune to his Ground moves. The exceptions are informative: Sabrina's
+Psychic types have no weakness the player can easily exploit, and the most useful partners against her
+(Aerodactyl, Snorlax, Gyarados) are strong physical attackers instead. In the rival battles the margins are small, often with several families within one
+level of the first, because his team is mixed and depends on the starter.}
+\newcommand{\ResultsWhy}{%
+Table~\ref{tab:explain} relates the whole-game score to features of each family; together they explain
+$R^2=\rsquared$ of its variance across families. By far the strongest is availability: one standard deviation
+more badges before a family can be caught costs 1.3 levels per battle, and leaving it out lowers $R^2$ by
+0.37. Of the rest, bulk, attack and speed have coefficients of 0.5 to 0.7 levels each, the offensive matchup
+one of 0.5 and the defensive matchup one of 0.3; all five intervals exclude zero but overlap. The number of attack types a family could learn by TM does not
+matter, as expected, since no TMs are taught in the main runs.
+
+Within a battle the picture is similar. Across the families available in a battle, the levels saved
+correlate with the offensive matchup at a median $\rho=\withinoff$ (positive in \withinoffpos{} of
+\withinbattles{} battles), with the defensive matchup at \withindfn{} and with base stat total at
+\withinbst. Matchups show at the top of the gym battles of Table~\ref{tab:types}, but over the whole game a \poke{}
+is useful mainly by being there early and by having good stats. The matchup features are measured with
+the moves the training model chose, so they are partly an outcome of the model and not independent causes;
+the opposition the families face is shown in Figure~\ref{fig:opposition}.}
+\newcommand{\ResultsTms}{%
+The main runs teach no TMs. A variant (one seed stream) gives every \poke{}, the starter included, every
+TM it can learn that can be had by then, and lets the move choice use them. This is optimistic: single-use
+TMs are given to both partners. The starter alone then needs 3.3 levels less on average, and the ranking
+changes more than under any other choice ($\rho=0.83$ with the main score, Table~\ref{tab:sens}). The top
+three becomes Nidoking, Gyarados and Nidoqueen, and the largest gains go to families with a narrow level-up
+movepool but a wide TM one: \tmgainers{}. On the same seed stream, Haunter rises from 43rd to joint 10th,
+Jolteon from 27th to joint 10th and Raichu from 28th to 8th. How much a family gains correlates with the number of attack types it can learn by
+TM at $\rho=\tmgainrho$. The second copy of the starter gains nothing (6.9 levels against 7.3), and with TMs 21 families beat it
+instead of 8. With TMs the ranking agrees slightly better with Smogon's list ($\rho=\rhosmogontms$ against
+\rhosmogon), which assumes a player who uses them.}
+\newcommand{\ResultsSmogon}{%
+Smogon's in-game tier list for FireRed and LeafGreen~\cite{smogonfrlg} rates families by how much they
+ease a playthrough, judged by experienced players. Over the \nsmogon{} families both cover, its tiers and
+our whole-game score correlate at $\rho=\rhosmogon$ (Figure~\ref{fig:smogon}); with the score once caught,
+which ignores availability, at \rhosmogonthere. Both lists favour early, strong families; the list
+apparently weighs availability at least as much as our score does.
+
+The disagreements (Table~\ref{tab:smogon}) fall into two kinds. We rank lower mostly families that
+arrive after four or five badges (Zapdos, Magneton, Exeggutor, Haunter, Tentacruel), whose strength our
+whole-game score spreads over few battles; Clefable, available early, is the exception. We rank higher
+families that are available by the first badge with ordinary stats (Golbat, Pidgeot) and Hypno. Smogon's list also weighs what our measure leaves
+out, such as the cost of training and how easily a person plays a \poke{}; these data cannot tell which
+of these explains a given disagreement.}
+
+\newcommand{\ResultsEmerald}{%
+We repeated the study in Pok\'emon Emerald with the same engine, training model and measure, and two seed
+streams. Emerald needed two changes. Its main battles cannot be given badges by level order alone, because
+that would place some battles before the badges needed to reach them. So outside the gym leaders, a battle's
+badges are the larger of its level-order count and the badges needed to reach its place (from a
+hand-written table for Hoenn like the one for Kanto). Battles above the Champion's level (Steven) and
+rematches are left out, leaving 23. Tate and Liza's double battle is played as a single
+battle against their party.
+
+The results replicate in kind (Table~\ref{tab:emtop}). \emfirst{} is again first, in the top three in
+\emptopthreeA\% of the replicates, followed by \emsecond{} and \emthird; the leading group has \emnleading{}
+families, the middle \emnmiddle{} and the trailing \emntrailing. A second copy of the starter saves
+\emcontrolmean{} levels per battle and the median family's net score is \emmediannet. Availability is again
+the strongest feature ($\Delta R^2=0.29$, total $R^2=\emrsquared$), now followed by attack ($\Delta
+R^2=0.16$); TM coverage again does not matter. The seed streams agree almost perfectly ($\rho>0.99$) and the
+starters at $\rho=\emrhoBC$--$\emrhoCS$. Against Smogon's list for Ruby, Sapphire and
+Emerald~\cite{smogonrse}, with entries for Ruby and Sapphire only dropped, $\rho=\emrhosmogon$ over
+\emnsmogon{} families. Among the largest disagreements, we rank Mightyena, Sableye, Solrock and Raichu much
+higher than their tier, and Tropius, Lanturn and Starmie much lower.}
 
 \newcommand{\Discussion}{%
 \paragraph{What the measure is.} Levels saved compares two-\poke{} teams that are trained for free and given
