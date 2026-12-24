@@ -1,0 +1,147 @@
+{
+ "calc_version": "0.12.0",
+ "seed": 1,
+ "hits": 50000,
+ "identical": 49971,
+ "share_identical": 0.99942,
+ "off_by_at_most_one": 22,
+ "skipped_draws": 68616,
+ "skipped_moves": [
+  "Beat Up",
+  "Bide",
+  "Counter",
+  "Doom Desire",
+  "Endeavor",
+  "Eruption",
+  "Facade",
+  "Flail",
+  "Frustration",
+  "Fury Cutter",
+  "Future Sight",
+  "Hidden Power",
+  "Low Kick",
+  "Magnitude",
+  "Mirror Coat",
+  "Present",
+  "Psywave",
+  "Pursuit",
+  "Rage",
+  "Return",
+  "Revenge",
+  "Reversal",
+  "Rollout",
+  "SmellingSalt",
+  "Smellingsalt",
+  "Spit Up",
+  "Spite",
+  "Struggle",
+  "Triple Kick",
+  "Uproar",
+  "Water Spout",
+  "Weather Ball"
+ ],
+ "mismatches_by_move": [
+  [
+   "Blizzard",
+   9
+  ],
+  [
+   "Explosion",
+   5
+  ],
+  [
+   "Shadow Ball",
+   4
+  ],
+  [
+   "Ice Beam",
+   4
+  ],
+  [
+   "Selfdestruct",
+   2
+  ],
+  [
+   "Powder Snow",
+   1
+  ],
+  [
+   "Ice Punch",
+   1
+  ],
+  [
+   "Aurora Beam",
+   1
+  ],
+  [
+   "Icy Wind",
+   1
+  ],
+  [
+   "Astonish",
+   1
+  ]
+ ],
+ "mismatches_by_ability": [
+  [
+   "Levitate > Damp",
+   3
+  ],
+  [
+   "Sturdy > Damp",
+   2
+  ],
+  [
+   "Stench > Damp",
+   1
+  ],
+  [
+   "Hustle > Blaze",
+   1
+  ],
+  [
+   "Clear Body > Magma Armor",
+   1
+  ],
+  [
+   "Inner Focus > Pressure",
+   1
+  ],
+  [
+   "Thick Fat > Pressure",
+   1
+  ],
+  [
+   "Soundproof > Pressure",
+   1
+  ],
+  [
+   "Illuminate > Magma Armor",
+   1
+  ],
+  [
+   "Own Tempo > Keen Eye",
+   1
+  ],
+  [
+   "Synchronize > Blaze",
+   1
+  ],
+  [
+   "Thick Fat > Oblivious",
+   1
+  ],
+  [
+   "Static > Damp",
+   1
+  ],
+  [
+   "Rough Skin > Pressure",
+   1
+  ],
+  [
+   "Rock Head > Oblivious",
+   1
+  ]
+ ]
+}

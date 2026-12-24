@@ -1,0 +1,30 @@
+attacker,level,defender,dlevel,move,atk_ability,def_ability,ours_min,ours_max,calc_min,calc_max,max_diff
+Grimer,24,Poliwag,54,Explosion,Stench,Damp,0,0,118,139,139
+Delibird,91,Charizard,100,Blizzard,Hustle,Blaze,109,129,108,128,1
+Regice,97,Camerupt,84,Blizzard,Clear Body,Magma Armor,160,189,159,188,1
+Koffing,31,Golduck,66,Explosion,Levitate,Damp,0,0,37,44,44
+Snorunt,72,Ho-Oh,92,Blizzard,Inner Focus,Pressure,33,39,32,38,1
+Walrein,75,Moltres,48,Powder Snow,Thick Fat,Pressure,58,69,57,68,1
+Weezing,98,Poliwrath,89,Selfdestruct,Levitate,Damp,0,0,313,369,369
+Pineco,86,Politoed,58,Explosion,Sturdy,Damp,0,0,411,484,484
+Loudred,41,Ho-Oh,81,Blizzard,Soundproof,Pressure,11,13,10,12,1
+Forretress,22,Wooper,86,Explosion,Sturdy,Damp,0,0,31,37,37
+Staryu,26,Camerupt,73,Blizzard,Illuminate,Magma Armor,11,13,10,12,1
+Lickitung,99,Sableye,86,Shadow Ball,Own Tempo,Keen Eye,45,54,46,55,1
+Abra,6,Charizard,40,Ice Punch,Synchronize,Blaze,2,3,1,2,1
+Spheal,54,Numel,19,Aurora Beam,Thick Fat,Oblivious,97,115,96,114,1
+Electrode,74,Poliwhirl,43,Selfdestruct,Static,Damp,0,0,331,390,390
+Carvanha,79,Ho-Oh,38,Blizzard,Rough Skin,Pressure,73,87,73,86,1
+Cubone,20,Numel,85,Blizzard,Rock Head,Oblivious,5,7,5,6,1
+Altaria,95,Moltres,80,Ice Beam,Natural Cure,Pressure,73,87,73,86,1
+Wigglytuff,21,Charizard,88,Ice Beam,Cute Charm,Blaze,4,5,3,4,1
+Dewgong,38,Charizard,71,Icy Wind,Thick Fat,Blaze,12,15,11,14,1
+Lunatone,72,Poliwrath,34,Explosion,Levitate,Damp,0,0,311,367,367
+Dratini,78,Camerupt,15,Ice Beam,Shed Skin,Magma Armor,164,193,163,192,1
+Linoone,93,Moltres,32,Blizzard,Pickup,Pressure,187,221,187,220,1
+Feraligatr,25,Camerupt,5,Ice Beam,Torrent,Magma Armor,65,77,64,76,1
+Nuzleaf,70,Sableye,100,Shadow Ball,Early Bird,Keen Eye,25,30,26,31,1
+Noctowl,20,Sableye,64,Shadow Ball,Insomnia,Keen Eye,3,4,4,5,1
+Skitty,80,Camerupt,11,Blizzard,Cute Charm,Magma Armor,247,291,246,290,1
+Poochyena,61,Sableye,53,Astonish,Run Away,Keen Eye,15,18,16,19,1
+Vigoroth,24,Sableye,53,Shadow Ball,Vital Spirit,Keen Eye,6,8,7,9,1
