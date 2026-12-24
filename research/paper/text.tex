@@ -1,0 +1,34 @@
+% The paper's prose that depends on the results. Numbers come from generated/numbers.tex
+% (analysis.py); the wording here was written after reading them, and is rechecked on every rerun.
+
+\newcommand{\AbstractText}{TO WRITE}
+\newcommand{\ResultsRanking}{TO WRITE}
+\newcommand{\ResultsControl}{TO WRITE}
+\newcommand{\ResultsRobust}{TO WRITE}
+\newcommand{\ResultsTypes}{TO WRITE}
+\newcommand{\ResultsWhy}{TO WRITE}
+\newcommand{\ResultsTms}{TO WRITE}
+\newcommand{\ResultsSmogon}{TO WRITE}
+
+\newcommand{\Discussion}{%
+\paragraph{What the measure is.} Levels saved compares two-\poke{} teams that are trained for free and given
+the best moves for each battle, played by a rule with full information. It answers ``how much does adding
+this \poke{} to my starter lower the level I need'', not ``how much faster will a person finish the game''.
+The two differ most where training is slow or a strong form comes late.
+
+\paragraph{A pair, not a team.} Each family is measured next to the starter alone. In a team of four to six
+the contributions overlap (two water types against Blaine do not save twice), so the measure overrates
+families that cover the same gaps as each other. Leave-one-out value inside realistic teams, for instance
+those of a battle planner, is the natural next step.
+
+\paragraph{Levels are not equally costly.} A level at 15 costs a player far less experience than a level at
+60, and a saving measured against a starter that would need level 90 says little about a real run at levels
+55 to 65. The relative and capped scorings in Table~\ref{tab:sens} address this only in part.
+
+\paragraph{What is not modelled.} Acquisition costs (Game Corner coins, Safari Zone catch rates, one-time
+encounters, one-of-two choices), the experience curve of each species, trade evolutions, held items, items
+used in battle, double battles (played as single battles), and battle orders other than level order. The
+player's full information favours teams that rely on precise move choice.
+
+\paragraph{The engine.} Its validation against the game is not yet reproducible from the released code, and
+its known deviations (above) favour Pok\'emon that use Body Slam, Milk Drink or Softboiled.}

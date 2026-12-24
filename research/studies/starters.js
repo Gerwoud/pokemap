@@ -9,7 +9,8 @@
 
 const { writeCsv } = require("../lib/csv.js");
 
-const WINS = 0.7, N = 300;
+const { SEED, WINS, named, tmsInReach } = require("../lib/config.js");
+const N = 300;
 
 async function work(g, task) {
   const data = g.sim.data;
@@ -18,9 +19,9 @@ async function work(g, task) {
   const main = g.mainBattles();
   if (task.kind === "solo") {
     const b = main[task.battle], foes = data.trainers[b.id].mons.map((m) => g.BT.makeMon(data, m)), st = { badges: b.badges };
-    const me = [{ ...g.newMon(byName(task.starter), 5), name: "" }];
+    const me = [{ ...g.newMon(byName(task.starter), 5), name: "", tmsInReach: tmsInReach(g, b) }];
     const at = (level) => g.growTeam(me, level, foes, st);
-    const rate = (level) => { const r = g.BT.winRate(data, at(level), data.trainers[b.id], { n: N, badges: b.badges }); return r.wins / r.n; };
+    const rate = (level) => { const r = g.BT.winRate(data, at(level), data.trainers[b.id], { n: N, badges: b.badges, seed: SEED }); return r.wins / r.n; };
     let need = null;
     if (rate(100) >= WINS) {
       let lo = 5, hi = 100;
@@ -57,8 +58,8 @@ async function main() {
   const plans = only === "solo" ? [] : starters.map((starter) => ({ kind: "plan", starter }));
   const tasks = [...plans, ...(only === "plan" ? [] : solo)];
   const out = await pool(__filename, tasks, { label: "starters" });
-  if (plans.length) writeCsv("starters_plan.csv", out.slice(0, plans.length).flat());
-  if (only !== "plan") writeCsv("starters_solo.csv", out.slice(plans.length));
+  if (plans.length) writeCsv(named("starters_plan"), out.slice(0, plans.length).flat());
+  if (only !== "plan") writeCsv(named("starters_solo"), out.slice(plans.length));
 }
 
 module.exports = { work };
