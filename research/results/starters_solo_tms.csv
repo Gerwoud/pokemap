@@ -1,0 +1,67 @@
+starter,battle,title,badges,boss_level,need_level,over_boss,win_at_boss_level,species_at_need,moves_at_need
+Bulbasaur,1,Rival Terry,0,5,6,1,0.607,Bulbasaur,Tackle / Growl
+Bulbasaur,2,Rival Terry,0,9,12,3,0.48,Bulbasaur,Tackle / Vine Whip / Leech Seed / Growl
+Bulbasaur,3,Leader Brock,0,14,10,-4,1,Bulbasaur,Vine Whip / Tackle / Leech Seed / Growl
+Bulbasaur,4,Rival Terry,1,18,23,5,0.023,Ivysaur,Secret Power / Razor Leaf / Cut / Bullet Seed
+Bulbasaur,5,Rival Terry,1,20,29,9,0,Ivysaur,Secret Power / Razor Leaf / Cut / Vine Whip
+Bulbasaur,6,Leader Misty,1,21,20,-1,0.927,Ivysaur,Bullet Seed / Vine Whip / Secret Power / Cut
+Bulbasaur,7,Leader Lt. Surge,2,24,25,1,0.56,Ivysaur,Razor Leaf / Secret Power / Vine Whip / Bullet Seed
+Bulbasaur,8,Rival Terry,3,25,35,10,0,Venusaur,Frustration / Hyper Beam / Secret Power / Razor Leaf
+Bulbasaur,9,Boss Giovanni,3,29,32,3,0.24,Venusaur,Razor Leaf / Vine Whip / Bullet Seed / Frustration
+Bulbasaur,10,Leader Erika,3,29,35,6,0,Venusaur,Frustration / Razor Leaf / Hyper Beam / Secret Power
+Bulbasaur,11,Rival Terry,4,40,77,37,0,Venusaur,Strength / Frustration / Hyper Beam / Secret Power
+Bulbasaur,12,Boss Giovanni,4,41,44,3,0.507,Venusaur,Giga Drain / Strength / Razor Leaf / Vine Whip
+Bulbasaur,13,Leader Koga,4,43,57,14,0.043,Venusaur,Strength / Giga Drain / Frustration / Hyper Beam
+Bulbasaur,14,Leader Sabrina,5,43,54,11,0.193,Venusaur,Strength / Frustration / Hyper Beam / Secret Power
+Bulbasaur,15,Leader Blaine,6,47,83,36,0,Venusaur,Strength / Frustration / Hyper Beam / Secret Power
+Bulbasaur,16,Leader Giovanni,7,50,50,0,0.867,Venusaur,Solarbeam / Giga Drain / Razor Leaf / Vine Whip
+Bulbasaur,17,Rival Terry,8,53,82,29,0,Venusaur,Solarbeam / Strength / Giga Drain / Razor Leaf
+Bulbasaur,18,Elite Four Lorelei,8,54,76,22,0,Venusaur,Solarbeam / Earthquake / Giga Drain / Razor Leaf
+Bulbasaur,19,Elite Four Bruno,8,56,67,11,0.03,Venusaur,Solarbeam / Earthquake / Giga Drain / Razor Leaf
+Bulbasaur,20,Elite Four Agatha,8,58,,,0,Venusaur,Solarbeam / Earthquake / Strength / Giga Drain
+Bulbasaur,21,Elite Four Lance,8,60,,,0,Venusaur,Strength / Solarbeam / Earthquake / Frustration
+Bulbasaur,22,Champion Terry,8,63,,,0,Venusaur,Solarbeam / Strength / Earthquake / Giga Drain
+Charmander,1,Rival Terry,0,5,5,0,0.967,Charmander,Scratch / Growl
+Charmander,2,Rival Terry,0,9,11,2,0.17,Charmander,Ember / Scratch / Growl
+Charmander,3,Leader Brock,0,14,16,2,0.03,Charmeleon,Metal Claw / Ember / Scratch / Growl
+Charmander,4,Rival Terry,1,18,23,5,0.107,Charmeleon,Secret Power / Brick Break / Ember / Cut
+Charmander,5,Rival Terry,1,20,28,8,0,Charmeleon,Secret Power / Brick Break / Ember / Cut
+Charmander,6,Leader Misty,1,21,33,12,0.003,Charmeleon,Secret Power / Brick Break / Cut / Scratch
+Charmander,7,Leader Lt. Surge,2,24,30,6,0.157,Charmeleon,Brick Break / Secret Power / Dig / Ember
+Charmander,8,Rival Terry,3,25,31,6,0.103,Charmeleon,Flamethrower / Frustration / Secret Power / Aerial Ace
+Charmander,9,Boss Giovanni,3,29,32,3,0.25,Charmeleon,Flamethrower / Brick Break / Iron Tail / Metal Claw
+Charmander,10,Leader Erika,3,29,25,-4,0.963,Charmeleon,Flamethrower / Ember / Aerial Ace / Frustration
+Charmander,11,Rival Terry,4,40,46,6,0.197,Charizard,Flamethrower / Wing Attack / Aerial Ace / Ember
+Charmander,12,Boss Giovanni,4,41,42,1,0.69,Charizard,Flamethrower / Iron Tail / Brick Break / Aerial Ace
+Charmander,13,Leader Koga,4,43,43,0,0.73,Charizard,Flamethrower / Ember / Aerial Ace / Wing Attack
+Charmander,14,Leader Sabrina,5,43,40,-3,0.897,Charizard,Flamethrower / Aerial Ace / Wing Attack / Strength
+Charmander,15,Leader Blaine,6,47,62,15,0.013,Charizard,Wing Attack / Aerial Ace / Strength / Brick Break
+Charmander,16,Leader Giovanni,7,50,48,-2,0.74,Charizard,Fire Blast / Flamethrower / Iron Tail / Brick Break
+Charmander,17,Rival Terry,8,53,65,12,0.003,Charizard,Overheat / Fire Blast / Flamethrower / Earthquake
+Charmander,18,Elite Four Lorelei,8,54,,,0,Charizard,Overheat / Brick Break / Fire Blast / Flamethrower
+Charmander,19,Elite Four Bruno,8,56,70,14,0,Charizard,Overheat / Fire Blast / Flamethrower / Aerial Ace
+Charmander,20,Elite Four Agatha,8,58,76,18,0,Charizard,Flamethrower / Overheat / Fire Blast / Aerial Ace
+Charmander,21,Elite Four Lance,8,60,,,0,Charizard,Dragon Claw / Iron Tail / Overheat / Fire Blast
+Charmander,22,Champion Terry,8,63,95,32,0,Charizard,Overheat / Earthquake / Fire Blast / Flamethrower
+Squirtle,1,Rival Terry,0,5,5,0,0.923,Squirtle,Tackle / Tail Whip
+Squirtle,2,Rival Terry,0,9,12,3,0.027,Squirtle,Tackle / Bubble / Withdraw / Tail Whip
+Squirtle,3,Leader Brock,0,14,8,-6,1,Squirtle,Bubble / Tackle / Tail Whip
+Squirtle,4,Rival Terry,1,18,23,5,0.283,Wartortle,Secret Power / Brick Break / Bite / Water Gun
+Squirtle,5,Rival Terry,1,20,30,10,0.003,Wartortle,Secret Power / Brick Break / Bite / Water Gun
+Squirtle,6,Leader Misty,1,21,23,2,0.557,Wartortle,Secret Power / Bite / Brick Break / Tackle
+Squirtle,7,Leader Lt. Surge,2,24,33,9,0.007,Wartortle,Brick Break / Water Pulse / Secret Power / Dig
+Squirtle,8,Rival Terry,3,25,35,10,0.007,Wartortle,Ice Beam / Water Gun / Frustration / Water Pulse
+Squirtle,9,Boss Giovanni,3,29,31,2,0.407,Wartortle,Ice Beam / Brick Break / Water Pulse / Water Gun
+Squirtle,10,Leader Erika,3,29,36,7,0.107,Blastoise,Ice Beam / Bite / Iron Tail / Frustration
+Squirtle,11,Rival Terry,4,40,46,6,0.147,Blastoise,Surf / Ice Beam / Strength / Water Pulse
+Squirtle,12,Boss Giovanni,4,41,40,-1,0.853,Blastoise,Surf / Brick Break / Water Pulse / Ice Beam
+Squirtle,13,Leader Koga,4,43,49,6,0.257,Blastoise,Surf / Ice Beam / Water Pulse / Water Gun
+Squirtle,14,Leader Sabrina,5,43,43,0,0.773,Blastoise,Surf / Strength / Iron Tail / Frustration
+Squirtle,15,Leader Blaine,6,47,40,-7,1,Blastoise,Surf / Water Pulse / Water Gun / Strength
+Squirtle,16,Leader Giovanni,7,50,43,-7,1,Blastoise,Surf / Water Pulse / Ice Beam / Water Gun
+Squirtle,17,Rival Terry,8,53,58,5,0.083,Blastoise,Surf / Ice Beam / Earthquake / Water Pulse
+Squirtle,18,Elite Four Lorelei,8,54,70,16,0,Blastoise,Brick Break / Bite / Iron Tail / Hydro Pump
+Squirtle,19,Elite Four Bruno,8,56,70,14,0.003,Blastoise,Hydro Pump / Earthquake / Surf / Water Pulse
+Squirtle,20,Elite Four Agatha,8,58,76,18,0.02,Blastoise,Hydro Pump / Earthquake / Surf / Ice Beam
+Squirtle,21,Elite Four Lance,8,60,70,10,0.03,Blastoise,Ice Beam / Hydro Pump / Blizzard / Surf
+Squirtle,22,Champion Terry,8,63,80,17,0,Blastoise,Hydro Pump / Ice Beam / Earthquake / Surf

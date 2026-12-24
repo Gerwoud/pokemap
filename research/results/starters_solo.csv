@@ -1,0 +1,67 @@
+starter,battle,title,badges,boss_level,need_level,over_boss,win_at_boss_level,species_at_need,moves_at_need
+Bulbasaur,1,Rival Terry,0,5,6,1,0.607,Bulbasaur,Tackle / Growl
+Bulbasaur,2,Rival Terry,0,9,12,3,0.48,Bulbasaur,Tackle / Vine Whip / Leech Seed / Growl
+Bulbasaur,3,Leader Brock,0,14,10,-4,1,Bulbasaur,Vine Whip / Tackle / Leech Seed / Growl
+Bulbasaur,4,Rival Terry,1,18,27,9,0.033,Ivysaur,Cut / Vine Whip / Razor Leaf / Tackle
+Bulbasaur,5,Rival Terry,1,20,32,12,0,Venusaur,Razor Leaf / Cut / Vine Whip / Tackle
+Bulbasaur,6,Leader Misty,1,21,20,-1,0.867,Ivysaur,Vine Whip / Cut / Tackle / Sleep Powder
+Bulbasaur,7,Leader Lt. Surge,2,24,26,2,0.547,Ivysaur,Razor Leaf / Vine Whip / Cut / Tackle
+Bulbasaur,8,Rival Terry,3,25,40,15,0,Venusaur,Razor Leaf / Cut / Vine Whip / Tackle
+Bulbasaur,9,Boss Giovanni,3,29,32,3,0.24,Venusaur,Razor Leaf / Vine Whip / Cut / Tackle
+Bulbasaur,10,Leader Erika,3,29,42,13,0,Venusaur,Cut / Razor Leaf / Tackle / Vine Whip
+Bulbasaur,11,Rival Terry,4,40,73,33,0,Venusaur,Strength / Solarbeam / Razor Leaf / Cut
+Bulbasaur,12,Boss Giovanni,4,41,46,5,0.337,Venusaur,Razor Leaf / Strength / Vine Whip / Cut
+Bulbasaur,13,Leader Koga,4,43,60,17,0,Venusaur,Strength / Razor Leaf / Cut / Vine Whip
+Bulbasaur,14,Leader Sabrina,5,43,54,11,0.087,Venusaur,Strength / Cut / Razor Leaf / Tackle
+Bulbasaur,15,Leader Blaine,6,47,80,33,0,Venusaur,Strength / Cut / Solarbeam / Razor Leaf
+Bulbasaur,16,Leader Giovanni,7,50,55,5,0.173,Venusaur,Razor Leaf / Vine Whip / Strength / Cut
+Bulbasaur,17,Rival Terry,8,53,82,29,0,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Bulbasaur,18,Elite Four Lorelei,8,54,85,31,0,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Bulbasaur,19,Elite Four Bruno,8,56,73,17,0,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Bulbasaur,20,Elite Four Agatha,8,58,,,0,Venusaur,Razor Leaf / Strength / Vine Whip / Cut
+Bulbasaur,21,Elite Four Lance,8,60,,,0,Venusaur,Strength / Razor Leaf / Cut / Vine Whip
+Bulbasaur,22,Champion Terry,8,63,,,0,Venusaur,Razor Leaf / Strength / Vine Whip / Cut
+Charmander,1,Rival Terry,0,5,5,0,0.967,Charmander,Scratch / Growl
+Charmander,2,Rival Terry,0,9,11,2,0.17,Charmander,Ember / Scratch / Growl
+Charmander,3,Leader Brock,0,14,16,2,0.03,Charmeleon,Metal Claw / Ember / Scratch / Growl
+Charmander,4,Rival Terry,1,18,25,7,0.027,Charmeleon,Ember / Cut / Metal Claw / Scratch
+Charmander,5,Rival Terry,1,20,30,10,0,Charmeleon,Ember / Cut / Metal Claw / Scratch
+Charmander,6,Leader Misty,1,21,34,13,0,Charmeleon,Flamethrower / Cut / Scratch / Ember
+Charmander,7,Leader Lt. Surge,2,24,30,6,0.053,Charmeleon,Ember / Cut / Scratch / Metal Claw
+Charmander,8,Rival Terry,3,25,34,9,0,Charmeleon,Flamethrower / Ember / Cut / Scratch
+Charmander,9,Boss Giovanni,3,29,34,5,0.037,Charmeleon,Flamethrower / Metal Claw / Ember / Cut
+Charmander,10,Leader Erika,3,29,33,4,0.317,Charmeleon,Ember / Cut / Metal Claw / Scratch
+Charmander,11,Rival Terry,4,40,46,6,0.197,Charizard,Flamethrower / Wing Attack / Ember / Strength
+Charmander,12,Boss Giovanni,4,41,42,1,0.69,Charizard,Flamethrower / Wing Attack / Strength / Ember
+Charmander,13,Leader Koga,4,43,43,0,0.84,Charizard,Flamethrower / Ember / Wing Attack / Strength
+Charmander,14,Leader Sabrina,5,43,40,-3,0.897,Charizard,Flamethrower / Wing Attack / Strength / Fly
+Charmander,15,Leader Blaine,6,47,55,8,0.207,Charizard,Wing Attack / Strength / Slash / Flamethrower
+Charmander,16,Leader Giovanni,7,50,47,-3,0.763,Charizard,Flamethrower / Wing Attack / Ember / Strength
+Charmander,17,Rival Terry,8,53,68,15,0.017,Charizard,Flamethrower / Wing Attack / Ember / Strength
+Charmander,18,Elite Four Lorelei,8,54,87,33,0,Charizard,Flamethrower / Wing Attack / Strength / Ember
+Charmander,19,Elite Four Bruno,8,56,70,14,0.007,Charizard,Flamethrower / Wing Attack / Fly / Strength
+Charmander,20,Elite Four Agatha,8,58,73,15,0.103,Charizard,Flamethrower / Wing Attack / Ember / Fly
+Charmander,21,Elite Four Lance,8,60,98,38,0,Charizard,Flamethrower / Wing Attack / Metal Claw / Strength
+Charmander,22,Champion Terry,8,63,,,0,Charizard,Flamethrower / Wing Attack / Strength / Ember
+Squirtle,1,Rival Terry,0,5,5,0,0.923,Squirtle,Tackle / Tail Whip
+Squirtle,2,Rival Terry,0,9,12,3,0.027,Squirtle,Tackle / Bubble / Withdraw / Tail Whip
+Squirtle,3,Leader Brock,0,14,8,-6,1,Squirtle,Bubble / Tackle / Tail Whip
+Squirtle,4,Rival Terry,1,18,27,9,0,Wartortle,Bite / Water Gun / Tackle / Bubble
+Squirtle,5,Rival Terry,1,20,35,15,0,Wartortle,Bite / Water Gun / Tackle / Bubble
+Squirtle,6,Leader Misty,1,21,23,2,0.53,Wartortle,Bite / Tackle / Water Gun / Bubble
+Squirtle,7,Leader Lt. Surge,2,24,36,12,0,Blastoise,Water Gun / Bite / Tackle / Bubble
+Squirtle,8,Rival Terry,3,25,40,15,0,Blastoise,Bite / Water Gun / Tackle / Bubble
+Squirtle,9,Boss Giovanni,3,29,36,7,0.097,Blastoise,Water Gun / Bubble / Bite / Tackle
+Squirtle,10,Leader Erika,3,29,53,24,0,Blastoise,Bite / Water Gun / Tackle / Rapid Spin
+Squirtle,11,Rival Terry,4,40,57,17,0.017,Blastoise,Surf / Strength / Skull Bash / Water Gun
+Squirtle,12,Boss Giovanni,4,41,40,-1,0.847,Blastoise,Surf / Water Gun / Bubble / Bite
+Squirtle,13,Leader Koga,4,43,49,6,0.257,Blastoise,Surf / Water Gun / Bite / Strength
+Squirtle,14,Leader Sabrina,5,43,43,0,0.773,Blastoise,Surf / Strength / Bite / Tackle
+Squirtle,15,Leader Blaine,6,47,40,-7,1,Blastoise,Surf / Water Gun / Strength / Bubble
+Squirtle,16,Leader Giovanni,7,50,43,-7,1,Blastoise,Surf / Water Gun / Bubble / Bite
+Squirtle,17,Rival Terry,8,53,70,17,0.003,Blastoise,Hydro Pump / Strength / Surf / Water Gun
+Squirtle,18,Elite Four Lorelei,8,54,83,29,0,Blastoise,Bite / Strength / Hydro Pump / Surf
+Squirtle,19,Elite Four Bruno,8,56,71,15,0,Blastoise,Hydro Pump / Surf / Water Gun / Bubble
+Squirtle,20,Elite Four Agatha,8,58,76,18,0.023,Blastoise,Hydro Pump / Surf / Bite / Water Gun
+Squirtle,21,Elite Four Lance,8,60,99,39,0,Blastoise,Hydro Pump / Strength / Surf / Bite
+Squirtle,22,Champion Terry,8,63,88,25,0,Blastoise,Hydro Pump / Strength / Surf / Water Gun
