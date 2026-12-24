@@ -7,7 +7,6 @@
 //
 // Run:  node research/studies/starters.js [solo|plan]  ->  research/results/starters_solo.csv, starters_plan.csv
 
-const { pool } = require("../lib/pool.js");
 const { writeCsv } = require("../lib/csv.js");
 
 const WINS = 0.7, N = 300;
@@ -48,6 +47,7 @@ async function work(g, task) {
 }
 
 async function main() {
+  const { pool } = require("../lib/pool.js"); // here, not at the top: the workers load this file too
   const { load } = require("../lib/engine.js");
   const { g } = load();
   const starters = g.starters(), count = g.mainBattles().length;
