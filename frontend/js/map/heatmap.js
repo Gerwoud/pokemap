@@ -38,7 +38,7 @@ function heatPlaces(sp) {
 function roamerInfo(sp) {
   const r = state.npcs.roamers;
   if (!r || !r.routes.length || !r.who || !(sp in r.who)) return null;
-  return { routes: r.routes, note: r.who[sp], level: r.level };
+  return { routes: r.routes, note: r.who[sp], level: r.level, when: r.when };
 }
 
 function drawHeat(w) {
