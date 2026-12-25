@@ -55,7 +55,19 @@ function load(rom = process.env.GAME ? roms().find((r) => r.includes(process.env
     state: { rom: read("rom"), enc: read("encounters"), items: read("items"), trainers: read("trainers"), events: read("events"), npcs: read("npcs") },
     sim: { rom, data: read("battle"), team: [], badges: 0, starter: "", foe: null, edit: -1, before: null },
   });
+  if (process.env.ENGINE === "rust") useRust(g);
   return { rom, g };
+}
+
+// ENGINE=rust: battles run in the Rust port of the engine (engine-rs), which gives the same battle for
+// the same seed (research/validation/rust.js) about 15-25 times faster. Only BT.winRate is replaced;
+// training, move choice and everything else stays here.
+function useRust(g) {
+  const file = path.join(ROOT, "engine-rs/pokesim.node");
+  if (!fs.existsSync(file)) throw new Error("ENGINE=rust: build it first: (cd engine-rs && cargo build --release && cp target/release/libpokesim.so pokesim.node)");
+  const native = require(file), data = g.sim.data, handle = native.load(JSON.stringify(data)), js = g.BT.winRate;
+  g.BT.winRate = (d, mine, theirs, { n = 1000, seed = 1, badges = 0 } = {}) =>
+    d === data ? JSON.parse(native.winRate(handle, JSON.stringify(mine), JSON.stringify(theirs), n, seed, badges)) : js(d, mine, theirs, { n, seed, badges });
 }
 
 module.exports = { load, roms, ROOT };
