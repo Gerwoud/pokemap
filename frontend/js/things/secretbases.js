@@ -94,7 +94,13 @@ function baseWhyNot(d, x, y, g) {
       for (let j = 0; j < d.w; j++) {
         const b = beh(x + j, y);
         const ok = d.h === 2 ? b === MB.HOLDS_LARGE : b === MB.HOLDS_SMALL || b === MB.HOLDS_LARGE;
-        if (!ok) return d.h === 2 ? "Big dolls go on a big mat or desk" : "Dolls and cushions go on a desk or a mat";
+        if (!ok) {
+          const under = baseGrid(bases.placed).owner[y * r.width + x + j];
+          const on = under >= 0 ? decor(bases.placed[under].d) : null;
+          if (on && on.w === 1 && on.category === "Desk") return `${on.name}s hold nothing in the game: use a bigger desk or a mat`;
+          if (on && on.category === "Desk") return `Only the back of the ${on.name} holds things, not its front row`;
+          return d.h === 2 ? "Big dolls go on the middle of a big desk or a 3×3 mat (the green tiles)" : "Dolls and cushions go on a desk or a mat (the green tiles)";
+        }
         if (obj(x + j, y)) return "Something stands there";
       }
       return "";
@@ -200,6 +206,14 @@ function drawBase() {
     }
   });
   bases.placed.forEach((p) => { const d = decor(p.d); if (d && d.permission === "sprite") drawDecor(g, d, p.x, p.y); });
+  // With a decoration chosen: every tile it can stand on (its bottom-left corner) lights up
+  if (bases.sel) {
+    const d = decor(bases.sel), gr = baseGrid(bases.placed);
+    g.fillStyle = "rgba(63, 224, 106, .32)";
+    for (let y = 0; y < r.height; y++) for (let x = 0; x < r.width; x++) {
+      if (!baseWhyNot(d, x, y, gr)) g.fillRect(x * 16 + 1, y * 16 + 1, 14, 14);
+    }
+  }
   // Where the chosen decoration would go
   const h = bases.hover;
   if (h && bases.sel) {
