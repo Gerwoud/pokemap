@@ -12,7 +12,7 @@ from pathlib import Path
 # bank:address of each table, per ROM (sha1)
 LAYOUTS = {
     "49b163f7e57702bc939d642a18f591de55d92dae": {  # Silver (USA, Europe)
-        "game": "Silver", "code": "AAXE",
+        "game": "Silver", "code": "AAXE", "MapNames": "pokegold",
         "MapGroupPointers": (0x25, 0x40ED), "Tilesets": (0x05, 0x56BE),
         "TilesetBGPalette": (0x02, 0x775E), "EnvironmentColorsPointers": (0x02, 0x76CE),
         "RoofPals": (0x02, 0x79AE), "MapGroupPalettes": (0x02, 0x45D7),
@@ -29,7 +29,7 @@ LAYOUTS = {
         "PokemonPicPointers": (0x12, 0x4000), "UnownPicPointers": (0x1F, 0x4000), "PokemonPalettes": (0x02, 0x6D3D),
         "InitRoamMons": (0x0A, 0x67D7), "RoamMaps": (0x0A, 0x695B),
         "SpecialsPointers": (0x03, 0x4239), "TreeMonMaps": (0x2E, 0x63E6), "RockMonMaps": (0x2E, 0x644D),
-        "TreeMons": (0x2E, 0x6470), "GiveShuckle": (0x01, 0x73A7), "Version": 1,
+        "TreeMons": (0x2E, 0x6470), "TrainerPalettes": (0x02, 0x753D), "GiveShuckle": (0x01, 0x73A7), "Version": 1,
     },
 }
 

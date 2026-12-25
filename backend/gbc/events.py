@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from gbc.maps import MapInfo, read_events
 from gbc.rom import GbcRom
+from gbc.things import SHINY_SPRITE
 
 # Bytes after each script command (pokegold's macros/scripts/events.asm); givepoke is longer
 # when its "trainer" byte is set: a nickname and an OT name pointer follow.
@@ -161,7 +162,8 @@ class GbcEvents:
                 continue
             entry = self._entry(self.walk(bank, ob["script"]))
             if entry:
-                entry.update(x=ob["x"], y=ob["y"], gfx=ob["sprite"], facing="down")
+                shiny = any(mon.get("shiny") for mon in entry["mons"])
+                entry.update(x=ob["x"], y=ob["y"], gfx=ob["sprite"] + (SHINY_SPRITE if shiny else 0), facing="down")
                 out.append(entry)
         for sg in ev["signs"]:
             if sg["kind"] in READ_SIGNS:

@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 
 from gbc.rom import CHARS, GbcRom
-from gbc.things import decode_tiles, nice_name
+from gbc.things import decode_tiles, nice_name, outside as _outside
 
 COUNT = 251
 BASE_SIZE = 32
@@ -266,18 +266,3 @@ class GbcDex:
         out[_outside(img == 0), 3] = 0  # white is the background only where it reaches the edge
         return out
 
-
-def _outside(blank: np.ndarray) -> np.ndarray:
-    """The blank pixels joined to the picture's edge."""
-    seen = np.zeros_like(blank)
-    seen[0], seen[-1], seen[:, 0], seen[:, -1] = blank[0], blank[-1], blank[:, 0], blank[:, -1]
-    while True:
-        grow = seen.copy()
-        grow[1:] |= seen[:-1]
-        grow[:-1] |= seen[1:]
-        grow[:, 1:] |= seen[:, :-1]
-        grow[:, :-1] |= seen[:, 1:]
-        grow &= blank
-        if (grow == seen).all():
-            return seen
-        seen = grow
