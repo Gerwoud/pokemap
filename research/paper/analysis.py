@@ -479,5 +479,48 @@ acq = {"Gift": "gift", "Game Corner prize": "coins", "One only": "one-time"}
 write("tab_full.tex", [f"{rank[f]} & {group[f][0].upper()} & {tex(became[f])} & {tex(caught[f])} & {tex(place[f])} & {acq.get(how[f], '')} & {first[f]} & {main[f]:.1f} & {net[f]:+.1f} & {there[f]:.1f} & "
                        f"{int(lo[f])}--{int(hi[f])} & {per_starter.loc[f, STARTERS[0]]:.1f} & {per_starter.loc[f, STARTERS[1]]:.1f} & {per_starter.loc[f, STARTERS[2]]:.1f} & "
                        f"{smo.get(f, '--')} \\\\" for f in main.index])
+# ---------- study 5: the experience budget (research/studies/budget.js) ----------
+bfile = RESULTS / "budget.csv"
+if bfile.exists():
+    bd = pd.read_csv(bfile)
+    bd["offset"] = bd.offset.astype(str)
+    bd = bd[bd.battle.isin(BATTLES)]
+    # share of the starter's experience saved, per battle (0 before a family is available), per starter
+    cellb = bd.pivot_table(index=["family", "starter"], columns="battle", values="share_saved").reindex(columns=BATTLES).fillna(0)
+    per_sb = cellb.mean(axis=1).unstack("starter")
+    bscore = per_sb.mean(axis=1)
+    bctrl = bscore.get(CONTROL, np.nan)
+    bscore = bscore.drop(CONTROL, errors="ignore").sort_values(ascending=False)
+    brank = pd.Series(np.arange(1, len(bscore) + 1), index=bscore.index)
+    # bands: battles and starters resampled, as for the main score
+    arr = np.stack([cellb.xs(st, level="starter").reindex(bscore.index).values for st in STARTERS])  # starter x family x battle
+    reps = []
+    for _ in range(2000):
+        sb = RNG.integers(0, len(STARTERS), len(STARTERS)); bb = RNG.integers(0, arr.shape[2], arr.shape[2])
+        v = arr[sb][:, :, bb].mean(axis=(0, 2))
+        reps.append(pd.Series(v, index=bscore.index).rank(ascending=False, method="min"))
+    reps = pd.DataFrame(reps)
+    blo, bhi = reps.quantile(0.05), reps.quantile(0.95)
+    btop3 = (reps <= 3).mean()
+    common_b = [f for f in bscore.index if f in main.index]
+    rows_b = bd[bd.family != CONTROL]
+    shares = rows_b.offset.value_counts(normalize=True)
+    bm = {"bnfam": len(bscore), "bfirst": became[bscore.index[0]], "bsecond": became[bscore.index[1]], "bthird": became[bscore.index[2]],
+          "bfirstshare": f"{100 * bscore.iloc[0]:.0f}", "bcontrol": f"{100 * bctrl:.0f}",
+          "bbeatcontrol": int((bscore > bctrl + 1e-12).sum()), "bmedian": f"{100 * bscore.median():.0f}",
+          "brho": f"{bscore[common_b].corr(main[common_b], method='spearman'):.2f}",
+          "balone": f"{100 * shares.get('alone', 0):.0f}", "bcaught": f"{100 * shares.get('caught', 0):.0f}",
+          "bahead": f"{100 * rows_b.offset.isin(['5', '10']).mean():.0f}", "bbehind": f"{100 * rows_b.offset.isin(['-5', '-10']).mean():.0f}",
+          "bsame": f"{100 * (rows_b.offset == '0').mean():.0f}",
+          "bpositive": int((bscore > 0.005).sum()),
+          "bstarterrho": f"{per_sb.drop(CONTROL, errors='ignore').corr(method='spearman').values[np.triu_indices(3, 1)].min():.2f}"}
+    for name in ("Magikarp", "Abra", "Drowzee", "Eevee (Vaporeon)", "Lapras", "Nidoran♂"):
+        if name in brank:
+            key = "brank" + "".join(ch for ch in became.get(name, name) if ch.isalpha()).lower()
+            bm[key] = int(brank[name])
+    (OUT / "budget.tex").write_text("".join(macro(k, v) for k, v in bm.items()))
+    write("tab_budget.tex", [f"{brank[f]} & {tex(became[f])} & {first[f]} & {100 * bscore[f]:.0f} & {int(blo[f])}--{int(bhi[f])} & {100 * btop3[f]:.0f} & {rank.get(f, '--')} \\\\"
+                              for f in bscore.index[:15]])
+    print("budget: top", list(bscore.index[:5]), "control", round(bctrl, 3), bm)
 print("missing parties:", missing_parties)
 print(f"wrote {OUT.relative_to(HERE.parent.parent)}: top3 {list(main.index[:3])}, groups {group.value_counts().to_dict()}, R2 {r2:.2f}, rho smogon {rho_smogon:.2f}")

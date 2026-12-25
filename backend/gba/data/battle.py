@@ -113,7 +113,7 @@ class BattleData:
                 entry = dex.entries + dex.national_no(sp) * dex.entry_size if dex.entries is not None else None
                 species[sp] = {"name": dex.species_names.get(sp, f"#{sp}"), "stats": list(d[o:o + 6]),
                                "types": list(d[o + 6:o + 8]), "abilities": [a for a in d[o + 22:o + 24] if a],
-                               "gender": d[o + 16], "weight": struct.unpack_from("<H", d, entry + 14)[0] if entry else 0,
+                               "gender": d[o + 16], "growth": d[o + 19], "expYield": d[o + 9], "weight": struct.unpack_from("<H", d, entry + 14)[0] if entry else 0,
                                "learn": self._level_moves(sp),
                                "other": sorted({m["id"] for m in dex._tmhm(sp)} |
                                                {m["id"] for m in dex.detail(sp)["eggMoves"]}),
