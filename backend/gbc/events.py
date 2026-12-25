@@ -27,8 +27,9 @@ GIVEPOKE, GIVEEGG, LOADWILDMON, LOADTRAINER, LOADVAR = 0x2D, 0x2E, 0x5C, 0x5D, 0
 SPECIAL, CHECKVER, CHECKCOINS, TAKECOINS, CATCHTUTORIAL = 0x0F, 0x18, 0x27, 0x26, 0x60
 IFFALSE, IFTRUE = 0x08, 0x09
 WRITETEXT, WINLOSSTEXT = 0x4C, 0x63
+APPLYMOVEMENT, APPEAR, SETLASTTALKED = 0x68, 0x6E, 0x67
 READ_SIGNS = range(5)  # bg events that run a script when read (7 is a hidden item)
-STOPANDSJUMP = 0x8E
+STOPANDSJUMP, SDEFER = 0x8E, 0x8C
 ENDS = {0x05, 0x0C, 0x51, 0x52, 0x8F, 0x90, 0x91, 0x92}  # memjump, jumpstd, jumptext..., end...
 VAR_BATTLETYPE, BATTLETYPE_SHINY = 3, 7
 OBJECT_SCRIPT = 0
@@ -106,12 +107,18 @@ class GbcEvents:
                     out.append({"kind": "trainer", "group": d[o + 1], "id": d[o + 2]})
                 elif op == WRITETEXT:
                     out.append({"kind": "text", "at": rom.offset(b, rom.u16(o + 1))})
+                elif op in (APPEAR, APPLYMOVEMENT):
+                    out.append({"kind": "actor", "id": d[o + 1]})
+                elif op == SETLASTTALKED:  # who the battle is with, set just before it
+                    out.append({"kind": "talked", "id": d[o + 1]})
                 elif op == WINLOSSTEXT:
                     out.append({"kind": "win", "at": rom.offset(b, rom.u16(o + 1))})
                 elif op == LOADVAR and d[o + 1] == VAR_BATTLETYPE and d[o + 2] == BATTLETYPE_SHINY:
                     out.append({"kind": "shiny"})
                 nxt = o + 1 + size
-                if op in (SCALL, SJUMP, STOPANDSJUMP):
+                if op == SDEFER:  # runs the script once the map is drawn
+                    todo.append((b, rom.offset(b, rom.u16(o + 1))))
+                elif op in (SCALL, SJUMP, STOPANDSJUMP):
                     target = (b, rom.offset(b, rom.u16(o + 1)))
                     if op == SCALL:
                         todo.append(target)
@@ -181,9 +188,22 @@ class GbcEvents:
                 if entry:
                     entry.update(x=sg["x"], y=sg["y"], gfx=None, facing="down", trigger=True)
                     out.append(entry)
-        seen = set()
-        for c in ev["coords"]:
-            entry = self._entry(self.walk(bank, self.rom.offset(bank, c["script"])))
+        seen, battles = set(), set()
+        d = self.rom.data
+        scenes = [{"script": self.rom.u16(m.scripts + 1 + 4 * i), "x": None, "y": None}
+                  for i in range(d[m.scripts] if m.scripts and d[m.scripts] < 16 else 0)]
+        for c in scenes + ev["coords"]:  # scene scripts run when you come in, step triggers where you step
+            walked = self.walk(bank, self.rom.offset(bank, c["script"]))
+            sig = tuple(sorted({(f["group"], f["id"]) for f in walked if f["kind"] == "trainer"}))
+            if sig and sig not in battles:  # the rival steps in: drawn where the person the script brings in stands
+                battles.add(sig)
+                people = ev["people"]
+                ids = [f["id"] for f in walked if f["kind"] == "talked"] + [f["id"] for f in walked if f["kind"] == "actor"]
+                actor = next((people[i - 2] for i in ids if 2 <= i < len(people) + 2), None)  # 0 is you, 1 the camera
+                if actor is not None:
+                    tile = [c["x"], c["y"]] if c["x"] is not None else None  # scene scripts start as you come in
+                    self.script_trainers.setdefault(m.key, []).append(({**actor, "scripted": True, "trigger": tile}, walked))
+            entry = self._entry(walked) if c["x"] is not None else None
             if not entry:
                 continue
             sig = tuple(mon["species"] for mon in entry["mons"])

@@ -3,7 +3,7 @@
 
 // Colour every tile where the chosen Pokémon can appear, by its encounter chance.
 const HEAT_GROUP = { land: "land", water: "water", rock_smash: "rock_smash", old_rod: "fishing", good_rod: "fishing", super_rod: "fishing",
-  dark: "dark", shaking: "shaking", ripple: "water", fish_ripple: "fishing" };
+  dark: "dark", shaking: "shaking", ripple: "water", fish_ripple: "fishing", headbutt: "headbutt" };
 const heatColor = (c) => tok(c >= 40 ? "odds-4" : c >= 20 ? "odds-3" : c >= 10 ? "odds-2" : "odds-1").slice(1);  // magenta: no tileset uses it
 function heatPlaces(sp) {
   const out = new Map(); // map key -> Map(group -> {chance, labels})

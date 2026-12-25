@@ -16,7 +16,10 @@ BLOCKING = {COLL_WALL, COLL_CUT_TREE, COLL_HEADBUTT_TREE, COLL_BUOY, COLL_WATERF
 GRASS_ODDS = [30, 30, 20, 10, 5, 4, 1]
 WATER_ODDS = [60, 30, 10]
 TIMES = ["morning", "day", "night"]
-SHINY_SPRITE = 0x100  # a sprite number + this: the same Pokémon in its shiny colours (the Red Gyarados)
+# The rival's starter family -> the starter you picked (his is strong against yours)
+STARTER_COUNTERS = {(152, 153, 154): 155, (155, 156, 157): 158, (158, 159, 160): 152}
+SHINY_SPRITE = 0x100
+SMASHABLE_ROCK = 0x18  # a person's movement: a rock Rock Smash breaks  # a sprite number + this: the same Pokémon in its shiny colours (the Red Gyarados)
 OBJ_SCRIPT, OBJ_ITEMBALL, OBJ_TRAINER = 0, 1, 2
 BG_READ, BG_ITEM = 0, 7
 FACING = {6: "down", 7: "up", 8: "left", 9: "right", 5: "left"}  # movement -> the way it faces
@@ -260,14 +263,33 @@ class GbcThings:
         shore = [(int(x), int(y)) for y, x in zip(*np.nonzero(water_mask & near))]
         return Encounters.place_spawns(m.key, e, land, water, shore) + self._tree_spawns(m, e, coll)
 
+    def tile_mask(self, m: MapInfo, group: str) -> np.ndarray | None:
+        """Where a kind of encounter happens, a step a pixel, for "Show on map": grass (any floor in
+        caves), water, the water you can fish from, headbutt trees, and smashable rocks."""
+        coll, walk = self.grid(m)
+        if group == "land":
+            cave = m.environment in (CAVE, DUNGEON, INDOOR)
+            return walk & (np.ones_like(walk) if cave else np.isin(coll, [COLL_TALL_GRASS, COLL_LONG_GRASS]))
+        if group in ("water", "fishing"):
+            return coll == COLL_WATER
+        if group == "headbutt":
+            return coll == COLL_HEADBUTT_TREE
+        if group == "rock_smash":
+            mask = np.zeros_like(walk)
+            for p in self.events[m.key]["people"]:
+                if p["movement"] == SMASHABLE_ROCK and 0 <= p["y"] < m.height and 0 <= p["x"] < m.width:
+                    mask[p["y"], p["x"]] = True
+            return mask
+        return None
+
     @staticmethod
     def _tree_spawns(m: MapInfo, e: dict, coll: np.ndarray) -> list[dict]:
         """A few of the common headbutt Pokémon on the map's headbutt trees (one spot a tree: the
         left end of its bottom row)."""
         import random
         from gba.data.encounters import Encounters
-        meth = next((x for x in e["methods"] if x["method"] == "headbutt"), None)
-        if meth is None:
+        tables = [x for x in e["methods"] if x["method"] == "headbutt"]
+        if not tables:
             return []
         tree = coll == COLL_HEADBUTT_TREE
         bottom = tree & ~np.vstack([tree[1:], np.zeros((1, tree.shape[1]), bool)])
@@ -276,11 +298,16 @@ class GbcThings:
         if not cells:
             return []
         rng = random.Random(f"{m.key}/headbutt")
-        mons = Encounters._allocate(meth["mons"], max(1, min(12, len(cells) // 3)))
-        rng.shuffle(mons)
+        n = max(2, min(12, len(cells) // 3))
+        # Mostly the common table; a quarter from the rare trees' (Heracross, Pineco)
+        picks = [(tables[0], mon) for mon in Encounters._allocate(tables[0]["mons"], n - max(1, n // 4))]
+        if len(tables) > 1:
+            rare_only = [mon for mon in tables[1]["mons"] if mon["species"] not in {x["species"] for x in tables[0]["mons"]}]
+            picks += [(tables[1], mon) for mon in Encounters._allocate(rare_only or tables[1]["mons"], max(1, n // 4))]
+        rng.shuffle(picks)
         return [{"x": x, "y": y, "species": mon["species"], "name": mon["name"], "min": mon["min"], "max": mon["max"],
                  "chance": round(mon["chance"], 1), "method": "headbutt", "label": meth["label"]}
-                for (x, y), mon in zip(Encounters._pick(cells, len(mons), rng), mons)]
+                for (x, y), (meth, mon) in zip(Encounters._pick(cells, len(picks), rng), picks)]
 
     def icon_rgba(self, species: int, frames: int = 1) -> np.ndarray | None:
         """The menu icon in the Pokémon's own two colours. One frame: 16×16. Two frames: the GBA
@@ -386,35 +413,89 @@ class GbcThings:
             self.npcs_by_map[m.key] = {"npcs": npcs, "signs": signs, "obstacles": []}
 
     def add_script_trainers(self, script_trainers: dict[str, list]):
-        """People who battle from their script (gym leaders, the Elite Four, Red): their first
-        trainer, what they say first and when they lose. They stop being plain people."""
-        rom = self.rom
+        """People who battle from their script (gym leaders, the Elite Four, Red, the rival):
+        their team, what they say first and when they lose. A script that can load several teams
+        (the rival by your starter, rematches over the phone) gives them all as variants. They
+        stop being plain people."""
         for key, found in script_trainers.items():
-            m = self.maps[key]
             spots = set()
+            have = {t["trainerId"] for t in self.trainers_by_map.get(key, [])}
             for p, walked in found:
-                tr = next(f for f in walked if f["kind"] == "trainer")
-                try:
-                    info = self._trainer_party(tr["group"], tr["id"])
-                except (ValueError, IndexError):
+                teams = [t for t in self._script_teams(walked) if t["trainerId"] not in have]
+                if not teams:
+                    continue  # already there: a trainer who also has a step trigger
+                have |= {t["trainerId"] for t in teams}
+                same = next((t for t in self.trainers_by_map.get(key, []) if (t["x"], t["y"]) == (p["x"], p["y"])
+                             and t["class"] == teams[0]["class"] and t.get("scripted")), None)
+                if same is not None:  # the same person battles again later (the Radio Tower's executive)
+                    first = same.get("variants") or [{**{k: v for k, v in same.items() if k not in ("variants",)}, "label": "Battle 1"}]
+                    same["variants"] = first + [{**t, "label": f"Battle {len(first) + i + 1}"} for i, t in enumerate(teams)]
                     continue
-                ok = lambda mon: 1 <= mon.get("species", 0) <= 251 and 1 <= mon.get("level", 0) <= 100
-                if not 0 < tr["group"] <= len(self.class_names) or not info["party"] or not all(map(ok, info["party"])):
-                    continue  # a trainer chosen while the game runs (loaded from a variable)
-                text = next((f["at"] for f in walked if f["kind"] == "text"), None)
-                win = next((f["at"] for f in walked if f["kind"] == "win"), None)
-                cls = self.class_names[tr["group"] - 1] if 0 < tr["group"] <= len(self.class_names) else ""
                 facing = FACING.get(p["movement"], "down")
-                self.trainers_by_map.setdefault(key, []).append({
-                    "trainerId": tr["group"] * 256 + tr["id"], "class": cls, "name": info["name"], "pic": tr["group"],
-                    "double": False, "items": [], "party": info["party"],
-                    "intro": text_at(rom, text) if text is not None else "", "defeat": text_at(rom, win) if win is not None else "",
-                    "x": p["x"], "y": p["y"], "gfx": p["sprite"], "facing": facing, "looks": [facing],
-                    "sight": 0, "reach": {}})
+                entry = {**teams[0], "x": p["x"], "y": p["y"], "gfx": p["sprite"], "facing": facing,
+                         "looks": [facing], "sight": 0, "reach": {}}
+                if p.get("trigger"):
+                    entry["trigger"] = p["trigger"]  # the tile that starts it
+                if p.get("scripted"):
+                    entry["scripted"] = True
+                    # the person's own trainer header is a placeholder then (Burned Tower's rival reads as a sailor)
+                    self.trainers_by_map[key] = [t for t in self.trainers_by_map.get(key, [])
+                                                 if t.get("scripted") or (t["x"], t["y"]) != (p["x"], p["y"])]
+                if len(teams) > 1:
+                    entry["variants"] = [{**t, "label": label} for t, label in zip(teams, self._team_labels(teams))]
+                self.trainers_by_map.setdefault(key, []).append(entry)
                 spots.add((p["x"], p["y"]))
             people = self.npcs_by_map.get(key)
             if people and spots:
                 people["npcs"] = [n for n in people["npcs"] if (n["x"], n["y"]) not in spots]
+        # A sprite the game picks while it runs (0xF0 on): look like the same class elsewhere
+        looks = {}
+        for lst in self.trainers_by_map.values():
+            for t in lst:
+                if t["gfx"] is not None and t["gfx"] < 0xE0:
+                    looks.setdefault(t["class"], t["gfx"])
+        for lst in self.trainers_by_map.values():
+            for t in lst:
+                if t["gfx"] is not None and t["gfx"] >= 0xF0 and t["class"] in looks:
+                    t["gfx"] = looks[t["class"]]
+
+    def _script_teams(self, walked: list[dict]) -> list[dict]:
+        rom = self.rom
+        text = next((f["at"] for f in walked if f["kind"] == "text"), None)
+        win = next((f["at"] for f in walked if f["kind"] == "win"), None)
+        ok = lambda mon: 1 <= mon.get("species", 0) <= 251 and 1 <= mon.get("level", 0) <= 100
+        teams, seen = [], set()
+        for tr in (f for f in walked if f["kind"] == "trainer"):
+            if (tr["group"], tr["id"]) in seen or not 0 < tr["group"] <= len(self.class_names):
+                continue  # a trainer chosen while the game runs (loaded from a variable)
+            seen.add((tr["group"], tr["id"]))
+            try:
+                info = self._trainer_party(tr["group"], tr["id"])
+            except (ValueError, IndexError):
+                continue
+            if not info["party"] or not all(map(ok, info["party"])):
+                continue
+            teams.append({"trainerId": tr["group"] * 256 + tr["id"], "class": self.class_names[tr["group"] - 1],
+                          "name": "(your rival)" if info["name"] == "?" else info["name"],  # you name him
+                          "pic": tr["group"], "double": False, "items": [], "party": info["party"],
+                          "intro": text_at(rom, text) if text is not None else "",
+                          "defeat": text_at(rom, win) if win is not None else ""})
+        return sorted(teams, key=lambda t: t["trainerId"])
+
+    def _team_labels(self, teams: list[dict]) -> list[str]:
+        """"If you chose Totodile" when the teams differ by the rival's starter (he takes the one
+        strong against yours), else the first battle and the rematches, in the trainer table's order."""
+        labels = []
+        for t in teams:
+            mine = None
+            for mon in t["party"]:
+                for fam, yours in STARTER_COUNTERS.items():
+                    if mon["species"] in fam:
+                        mine = self.species_names.get(yours, "")
+            labels.append(f"If you chose {mine}" if mine else None)
+        if all(labels) and len(set(labels)) == len(labels):
+            return labels
+        return [f"Battle {i + 1}" for i in range(len(teams))]
 
     def _script_texts(self, m: MapInfo, o: int) -> list[str]:
         """The text of the simplest scripts: jumptext, jumptextfaceplayer, or opentext + writetext."""

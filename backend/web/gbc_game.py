@@ -43,6 +43,7 @@ class GbcGame(Game):
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
         self.drawing = Renderer(self.rom)  # not `renderer`: that name means the GBA one to the routes
         self._events: dict[str, dict] = {}
+        self.things = None
         try:  # the map works without them
             t = GbcThings(self.rom, self.maps, self.drawing)
             self.encounters, self.trainers, self.items = _Encounters(t), _Trainers(t), _Items(t)
@@ -113,8 +114,13 @@ class GbcGame(Game):
         return [{**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": m.key} for sp in self.encounters.spawns(m)]
 
     def encounter_mask(self, key: str, group: str, rgb: bytes) -> np.ndarray:
+        """One pixel a step, where that kind of encounter happens."""
         m = self.maps[key]
-        return np.zeros((m.height, m.width, 4), dtype=np.uint8)
+        arr = np.zeros((m.height, m.width, 4), dtype=np.uint8)
+        mask = self.things.tile_mask(m, group) if self.things else None
+        if mask is not None:
+            arr[mask] = (*rgb, 255)
+        return arr
 
     # ----- the way outside -----
     def is_outside(self, w) -> bool:
