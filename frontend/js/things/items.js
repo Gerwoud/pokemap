@@ -107,6 +107,13 @@ function tmWhere() {
 async function goToItem(key, x, y) {
   const w = state.rom.worlds.find((ww) => ww.maps.some((m) => m.key === key));
   if (!w) return;
+  // A hidden item: show the hidden-items layer, or there'd be nothing to see where we go
+  const it = (state.items.maps[key] || []).find((i) => i.x === x && i.y === y);
+  const opt = $("#opt-hidden");
+  if (it && it.hidden && opt && !opt.checked) {
+    opt.checked = true;
+    opt.dispatchEvent(new Event("change", { bubbles: true }));
+  }
   const d = await getWorld(w.id);
   const m = d.maps.find((mm) => mm.key === key);
   await openWorld(w.id, { x: m.x + x, y: m.y + y, zoom: 1, select: key });
