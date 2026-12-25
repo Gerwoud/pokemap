@@ -23,6 +23,8 @@ async function selectRom(id, view = {}) {
   ]);
   if (state.rom.id !== rom) return; // another game was picked while this one loaded
   Object.assign(state, { enc, items, trainers, events, npcs, otherEnc });
+  await loadBases(); // Emerald's secret bases
+  if (state.rom.id !== rom) return;
   document.body.classList.toggle("no-enc", !Object.keys(state.enc.maps).length);
   computeExclusives();
   sheetSizes.clear();
@@ -34,6 +36,7 @@ async function selectRom(id, view = {}) {
   state.dexCache.clear();
   closeDex();
   closeSim();
+  closeBase();
   loadStoredSave();
   renderSaveCard();
   const wid = view.world && state.rom.worlds.some((w) => w.id === view.world) ? view.world : state.rom.worlds[0].id;

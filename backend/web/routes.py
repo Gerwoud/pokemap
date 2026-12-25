@@ -230,6 +230,32 @@ def events(game, query):
     return {"maps": game.events.by_map if game.events else {}}
 
 
+# ---------- secret bases (Emerald) ----------
+@route("secretbases", needs="secret_bases")
+def secretbases(game, query):
+    """Where the bases are, and every decoration."""
+    sb = game.secret_bases
+    return {"maps": sb.by_map, "decorations": sb.decorations, "max": 16}
+
+
+@route("secretbase", needs="secret_bases")
+def secretbase(game, query, base):
+    """{id}: the room behind that spot. {id}.png: its picture. {id}-tiles.png: the metatiles decorations are made of."""
+    sb, name = game.secret_bases, base.removesuffix(".png")
+    if name.endswith("-tiles"):
+        n = int(name.removesuffix("-tiles"))
+        return game.png(("basetiles", n // 10), lambda: sb.atlas(n), "no image")
+    if base.endswith(".png"):
+        m = sb.room_map(int(name))
+        if m is None:
+            raise NotFound("no such base")
+        return game.png(("baseroom", m.key), lambda: game.renderer.render_map(m), "no image")
+    room = sb.room(int(name))
+    if room is None:
+        raise NotFound("no such base")
+    return room
+
+
 @route("items")
 def items(game, query):
     rope = next((i for i, it in game.items.items.items() if it["name"] == "Escape Rope"), None) if game.items else None

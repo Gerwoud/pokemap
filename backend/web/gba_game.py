@@ -11,6 +11,7 @@ from gba.data.summary_art import SummaryArt
 from gba.data.dex import Dex
 from gba.data.encounters import Encounters
 from gba.data.events import MapEvents
+from gba.data.secret_bases import SecretBases
 from gba.data.items import Items
 from gba.data.npcs import Npcs
 from gba.data.trainers import Trainers
@@ -46,6 +47,8 @@ class GbaGame(Game):
         move_base = self.items.move_names_base if self.items else None
         self.trainers = self._read("Trainer", lambda: Trainers(self.rom, species, item_names, move_base))
         self.events = self._read("Event", lambda: MapEvents(self.rom, species, items))
+        if self.rom.emerald:
+            self.secret_bases = self._read("Secret base", lambda: SecretBases(self.rom, self.renderer))
         self.dex = self._read("Pokédex", lambda: self._read_dex(species, item_names, move_base))
         self.battle = self._read("Battle", lambda: BattleData(self.rom, self.dex, self.trainers, species, items))
         self.battle_art = self._read("Battle screen", lambda: BattleArt(self.rom, self.dex, self.trainers))

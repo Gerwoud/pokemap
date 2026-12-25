@@ -123,6 +123,7 @@ function drawOverlays(w) {
       mk.on("click", () => selectMap(m.key));
       mk.addTo(it.hidden ? hiddenItemsLayer : itemsLayer);
     }
+    baseMarkers(m); // Emerald's secret bases
     for (const t of state.trainers.maps[m.key] || []) {
       const tx = m.x + t.x, ty = m.y + t.y - (t.lift || 0);
       // Feet on the tile: anchor the sprite's bottom-centre at the tile's bottom edge. A battle
