@@ -174,6 +174,14 @@ hidden items. People, signs, shops and the Pokédex aren't read from DS games ye
 Black/White have no trainers or items yet. Diamond and Pearl
 (same engine as Platinum, other file paths) and Black 2/White 2 aren't recognised yet.
 
+Game Boy: Pokémon Red, Blue and Yellow (USA, Europe) show their maps: Kanto joined from the maps'
+connections, every building, cave and floor, and the doors between them, in the colours the
+games give each place (the Super Game Boy palettes in Red and Blue, the Game Boy Color ones in
+Yellow). Doors that go back "to the last map" are followed to the right door on the right side,
+elevators lead to their floors, and the three warps the games can never reach are left out.
+Every map's size, connections, warps, signs and people were checked against pret's pokered and
+pokeyellow. Wild Pokémon, trainers, items and the rest of Gen 1 come next.
+
 Game Boy Color: Pokémon Silver (USA, Europe). Johto and Kanto are laid out from the maps'
 connections, with every interior and the doors between them, in the day colours and each town's
 roofs. Wild Pokémon by morning, day and night, surfing and the three rods; trainers with their

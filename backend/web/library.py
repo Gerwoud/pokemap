@@ -8,6 +8,8 @@ from web.ds_game import DsGame
 from web.game import Game
 from web.gba_game import GbaGame
 from web.gbc_game import GbcGame
+from web.gb1_game import Gb1Game
+from gb1.rom import known as is_gen1
 
 KINDS = {".gba": GbaGame, ".nds": DsGame, ".gbc": GbcGame, ".gb": GbcGame}
 
@@ -21,7 +23,10 @@ class Library:
             if rid in self.games:
                 continue
             try:
-                game = KINDS[path.suffix.lower()](rid, path)
+                kind = KINDS[path.suffix.lower()]
+                if path.suffix.lower() == ".gb" and is_gen1(path):  # Red, Blue, Yellow
+                    kind = Gb1Game
+                game = kind(rid, path)
             except Exception as e:  # unsupported or corrupt ROM
                 self.errors.append({"file": path.name, "error": str(e)})
                 print(f"Skipped {path.name}: {e}")
