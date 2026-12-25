@@ -7,16 +7,18 @@ from pathlib import Path
 
 import numpy as np
 
-from gb1.maps import LAST_MAP, Renderer, World, build_worlds, read_maps
+from gb1.maps import ANIM_FRAMES, ANIM_WATER_FLOWER, LAST_MAP, Renderer, World, build_worlds, read_maps
 from gb1.dex import Gb1Dex
 from gb1.rom import Gb1Rom
 from gb1.things import Gb1Things
 from web.config import MAX_ZOOM, MIN_ZOOM, TILE
 from web.game import Game
+from web.images import LRU, png_bytes
 
 # The GBA games' map types, which the page goes by: town, route, underground, indoor
 TOWN, ROUTE, UNDERGROUND, INDOOR = 1, 3, 4, 8
 CAVE_TILESETS = {17}  # Cavern
+FRAME_MS = 1000 / 59.7275  # a Game Boy frame
 
 
 class Gb1Game(Game):
@@ -32,6 +34,7 @@ class Gb1Game(Game):
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
         self.drawing = Renderer(self.rom, self.maps)  # not `renderer`: that name means the GBA one to the routes
         self.outside = self.drawing.outside
+        self.anim_tiles = LRU(3000)  # (world, z, x, y) -> png strip of animation frames
         self.things = None
         try:  # the map works without them
             t = Gb1Things(self.rom, self.maps, self.drawing)
@@ -119,7 +122,15 @@ class Gb1Game(Game):
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width, "h": m.height,
                          "weatherAreas": {}, "spawns": spawns, "mapType": self.map_type(m), "weather": 0, "warps": warps})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
-                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": 0, "maps": maps, "escape": self.escape(w)}
+                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": self._anim_step_ms(w), "maps": maps,
+                "escape": self.escape(w)}
+
+    def _anim_step_ms(self, w: World) -> float:
+        """A water step comes every 20 frames, or 21 where flowers move too."""
+        kinds = {self.drawing.anim(p.map.tileset) for p in w.placed} - {0}
+        if not kinds:
+            return 0
+        return round((21 if ANIM_WATER_FLOWER in kinds else 20) * FRAME_MS)
 
     def encounter_mask(self, key: str, group: str, rgb: bytes) -> np.ndarray:
         """One pixel a step, where that kind of encounter happens."""
@@ -159,6 +170,38 @@ class Gb1Game(Game):
     # ----- tiles -----
     def _native_tile(self, w: World, tx: int, ty: int) -> np.ndarray | None:
         return self.drawing.world_tile(w, tx, ty, TILE)
+
+    def anim_tile_png(self, w: World, z: int, x: int, y: int) -> bytes | None:
+        """A tile as a vertical strip of the water and flower frames (one where nothing moves).
+        Zoomed-out tiles are still."""
+        if z < 0:
+            return self.tile_png(w, z, x, y)
+        key = (w.id, z, x, y)
+        f = 2 ** z
+        bx, by = x // f, y // f
+        with self.lock:
+            if key in self.anim_tiles:
+                return self.anim_tiles.get(key)
+            moving = self.drawing.animates(w, bx, by, TILE)
+        if not moving:  # outside self.lock: tile_png may wait for another thread's tile
+            png = self.tile_png(w, z, x, y)
+            with self.lock:
+                self.anim_tiles.put(key, png)
+            return png
+        with self.lock:
+            frames = []
+            for step in range(ANIM_FRAMES):
+                base = self.drawing.world_tile(w, bx, by, TILE, step)
+                if base is None:
+                    break
+                if z > 0:
+                    sz = TILE // f
+                    base = base[(y % f) * sz:(y % f + 1) * sz, (x % f) * sz:(x % f + 1) * sz]
+                    base = base.repeat(f, axis=0).repeat(f, axis=1)
+                frames.append(base)
+            png = png_bytes(np.concatenate(frames)) if frames else None
+            self.anim_tiles.put(key, png)
+            return png
 
 
 # ----- what the routes ask of encounters, trainers, items, people and sprites -----

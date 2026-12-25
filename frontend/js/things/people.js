@@ -5,12 +5,14 @@
 // The Pokémon someone trades you, with what they want for it.
 function tradeHtml(t) {
   if (!t) return "";
-  const ivs = Object.entries(t.ivs).map(([k, v]) => `${v} ${k}`).join(" · ");
+  // Red, Blue and Yellow give a traded Pokémon a random ID and random DVs
+  const ivs = t.ivs ? Object.entries(t.ivs).map(([k, v]) => `${v} ${k}`).join(" · ") : "random";
+  const id = t.otId == null ? "random" : String(t.otId).padStart(5, "0");
   return `<div class="gives trade">
     <div class="trade-mons"><img src="${iconUrl(t.request)}" alt="" width="32" height="32"><span>${esc(t.requestName)}</span>
       <b>⇄</b><img src="${iconUrl(t.species)}" alt="" width="32" height="32"><span>“${esc(t.nickname)}” <small>${esc(t.name)}</small></span></div>
-    <small>OT ${esc(t.ot)} · ID ${String(t.otId).padStart(5, "0")}${t.itemName ? ` · holds ${esc(t.itemName)}` : ""}</small>
-    <small>IVs ${esc(ivs)}</small></div>`;
+    <small>OT ${esc(t.ot)} · ID ${id}${t.itemName ? ` · holds ${esc(t.itemName)}` : ""}</small>
+    <small>${state.rom.gb ? "DVs" : "IVs"} ${esc(ivs)}</small></div>`;
 }
 
 // Items someone hands over, as a strip under their text box or tooltip.

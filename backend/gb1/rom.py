@@ -26,6 +26,12 @@ _RED_BLUE = {
     "GivePokemon": (0x00, 0x3E48), "TalkToTrainer": (0x00, 0x31CC),
     "wCurOpponent": (0x00, 0xD059), "wBattleType": (0x00, 0xD05A), "wTrainerNo": (0x00, 0xD05D),
     "wCurEnemyLevel": (0x00, 0xD127), "wRivalStarter": (0x00, 0xD715), "wToggleableObjectIndex": (0x00, 0xCC4D),
+    # trades, Game Corner prizes, fossils, the Pokémon you pick from a ball
+    "TradeMons": (0x1C, 0x5B7B), "PrizeDifferentMenuPtrs": (0x14, 0x6843), "PrizeMonLevelDictionary": (0x14, 0x698A),
+    "GiveFossilToCinnabarLab": (0x18, 0x5006), "DisplayPokedex": (0x00, 0x349B), "AddPartyMon": (0x00, 0x3927),
+    "wWhichTrade": (0x00, 0xCD3D), "wFossilMon": (0x00, 0xD710), "wCurPartySpecies": (0x00, 0xCF91),
+    "FlowerTile1": (0x00, 0x1F19), "InGameTradeTextPointers": (0x1C, 0x5D64), "wInGameTradeGiveMonName": (0x00, 0xCD13),
+    "wInGameTradeReceiveMonName": (0x00, 0xCD1E),
 }
 LAYOUTS = {
     "ea9bcae617fdf159b045185467ae58b2e4a48b9a": {"game": "Red", "code": "RED", **_RED_BLUE},   # Red (USA, Europe)
@@ -47,6 +53,11 @@ LAYOUTS = {
         "GivePokemon": (0x00, 0x3E59), "TalkToTrainer": (0x00, 0x3168),
         "wCurOpponent": (0x00, 0xD058), "wBattleType": (0x00, 0xD059), "wTrainerNo": (0x00, 0xD05C),
         "wCurEnemyLevel": (0x00, 0xD126), "wRivalStarter": (0x00, 0xD714), "wToggleableObjectIndex": (0x00, 0xCC4D),
+        "TradeMons": (0x1C, 0x5C1D), "PrizeDifferentMenuPtrs": (0x14, 0x67AE), "PrizeMonLevelDictionary": (0x14, 0x68EA),
+        "GiveFossilToCinnabarLab": (0x18, 0x4FF2), "DisplayPokedex": (0x00, 0x347D), "AddPartyMon": (0x00, 0x391C),
+        "wWhichTrade": (0x00, 0xCD3D), "wFossilMon": (0x00, 0xD70F), "wCurPartySpecies": (0x00, 0xCF90),
+        "FlowerTile1": (0x00, 0x1CD5), "InGameTradeTextPointers": (0x1C, 0x5E38), "wInGameTradeGiveMonName": (0x00, 0xCD13),
+        "wInGameTradeReceiveMonName": (0x00, 0xCD1E),
     },
 }
 
