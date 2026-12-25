@@ -54,6 +54,7 @@ class GbcGame(Game):
             self.events = GbcEvents(self.rom, self.maps, t.species_names, t.item_names)
             self.roamers = read_roamers(self.rom, self.maps, t.species_names)
             t.add_script_trainers(self.events.script_trainers)
+            t.pick_variable_sprites(self.events.sprite_sets, self.events.by_map)
             self._weekday_people(t)
             from gbc.things import COLL_WATER
             for key, found in self.events.by_map.items():  # standing on water: you have to Surf there

@@ -214,8 +214,12 @@ and shiny, and catch odds use Gold and Silver's own formula. The tables' address
 pret's pokegold disassembly, per ROM checksum; everything else is read from the ROM. Headbutt trees
 (common and rare tables), Rock Smash, one-time battles (Sudowoodo, the Red Gyarados, Lugia,
 Ho-Oh...), gifts, eggs and Game Corner prizes are read from the map scripts, and the legendary
-dogs roam Johto's routes. Gold needs its own addresses and isn't recognised yet; swarms aren't
-read yet.
+dogs roam Johto's routes. People whose sprite the story swaps (variablesprite) look as they do
+when you first meet them: the start a new game gives them (Sudowoodo, Azalea's Rockets, Fuchsia
+Gym's Janine look-alikes), or what another map's script makes them by the time you can get there
+(Route 37's twins once Sudowoodo is gone, the Route 40 and 41 swimmers, Azalea's rival after the
+Slowpoke Well). The Day Care's Pokémon and your room's decorations aren't drawn: a new game has
+none. Gold needs its own addresses and isn't recognised yet; swarms aren't read yet.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
 on top. The backend decodes the models and their textures and rasterizes each chunk from

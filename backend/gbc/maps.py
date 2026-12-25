@@ -127,6 +127,45 @@ def read_maps(rom: GbcRom) -> dict[str, MapInfo]:
     return maps
 
 
+SPRITE_VARS = 0xF0  # sprites from here on are variables the scripts set (variablesprite)
+# From here on, sprites a new game hasn't set: the Pokémon you left at the Day Care (0xE0, 0xE1) and
+# your room's decorations (0xF0-0xF3). They only stand there once you've left or put one there.
+FIRST_UNSET_SPRITE = 0xE0
+
+
+VARIABLESPRITE, SETEVENT = 0x6C, 0x33  # script commands: variablesprite index, sprite; setevent flag
+
+
+def _new_game(rom: GbcRom) -> tuple[dict[int, int], set[int]]:
+    """What InitializeEventsScript, which a new game runs, sets: {sprite: the sprite it starts as}
+    (Sudowoodo, the rival at Olivine, the Rocket in Azalea, Fuchsia Gym's trainers disguised as
+    Janine) and the event flags (people hidden until the story shows them)."""
+    if getattr(rom, "_new_game", None) is None:
+        from gbc.events import ARGS, ENDS  # events imports this module
+        d, sprites, flags = rom.data, {}, set()
+        if "InitializeEventsScript" in rom.layout:
+            o = rom.at("InitializeEventsScript")
+            for _ in range(400):
+                op = d[o]
+                if op == VARIABLESPRITE:
+                    sprites[SPRITE_VARS + d[o + 1]] = d[o + 2]
+                elif op == SETEVENT:
+                    flags.add(rom.u16(o + 1))
+                if op in ENDS or op >= len(ARGS):
+                    break
+                o += 1 + ARGS[op]
+        rom._new_game = (sprites, flags)
+    return rom._new_game
+
+
+def variable_sprites(rom: GbcRom) -> dict[int, int]:
+    return _new_game(rom)[0]
+
+
+def hidden_at_start(rom: GbcRom) -> set[int]:
+    return _new_game(rom)[1]
+
+
 def read_events(rom: GbcRom, m: MapInfo) -> dict:
     """Warps, scripted spots, signs and people of a map, positions in steps."""
     d, o = rom.data, m.events + 2  # two filler bytes
@@ -151,7 +190,8 @@ def read_events(rom: GbcRom, m: MapInfo) -> dict:
     people = []
     for _ in range(d[o]):
         e = d[o + 1:o + 14]
-        people.append({"sprite": e[0], "y": e[1] - 4, "x": e[2] - 4, "movement": e[3], "radius": (e[4] & 0x0F, e[4] >> 4),
+        var = {"var": e[0]} if e[0] in variable_sprites(rom) else {}  # the sprite is a variable: which
+        people.append({**var, "sprite": variable_sprites(rom).get(e[0], e[0]), "y": e[1] - 4, "x": e[2] - 4, "movement": e[3], "radius": (e[4] & 0x0F, e[4] >> 4),
                        "hours": (rom.s8(o + 6), rom.s8(o + 7)), "palette": e[7] >> 4, "type": e[7] & 0x0F, "sight": e[8],
                        "script": rom.offset(m.scripts_bank, rom.u16(o + 10)), "flag": rom.u16(o + 12)})
         o += 13
