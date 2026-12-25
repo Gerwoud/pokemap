@@ -282,6 +282,12 @@ for _ in range(2000):
 boot_coef = pd.DataFrame(boot_coef)
 coef_lo, coef_hi = boot_coef.quantile(0.05), boot_coef.quantile(0.95)
 spear_feat = {c: y_game.corr(feat[c], method="spearman") for c in used + ["BST"]}
+# The whole-game score is the score once caught times the share of battles available, so availability is
+# partly built into it; the same model on the score once caught separates the two.
+coef_c, r2_c = ols(y_there, X[used])
+drop_c = {c: r2_c - ols(y_there, X[[u for u in used if u != c]])[1] for c in used}
+boot_c = pd.DataFrame([ols(y_there.iloc[idx], X[used].iloc[idx])[0] for idx in (RNG.integers(0, len(X), len(X)) for _ in range(2000))])
+coefc_lo, coefc_hi = boot_c.quantile(0.05), boot_c.quantile(0.95)
 
 tm_gain = None
 if "With TMs" in variants:
@@ -362,6 +368,25 @@ mac = {
     "valshare": f"{100 * val['share_identical']:.2f}", "valcalc": val["calc_version"], "valdamp": int(is_damp.sum()),
     "valorder": int((~is_damp & (mis.max_diff <= 1)).sum()), "valother": int((~is_damp & (mis.max_diff > 1)).sum()),
 }
+sens = {label: rho for label, rho, *_ in sens_rows}
+SENSKEY = {"Net of control partner": "net", "Relative (saved / solo level)": "rel", "Censored rows dropped": "cens", "Saving capped at 10 levels": "cap",
+           "Before the Elite Four": "early", "Gym leaders only": "gyms", "Threshold 50\\%": "low", "Threshold 90\\%": "high", "With TMs": "tms"}
+for label, key in SENSKEY.items():
+    if label in sens: mac[f"rho{key}"] = f"{sens[label]:.2f}"
+mac.update({"rsquaredthere": f"{r2_c:.2f}", "dropbadges": f"{drop['Badges before catch']:.2f}", "dropbadgesthere": f"{drop_c['Badges before catch']:.2f}",
+            "coefbadges": f"{-coef['Badges before catch']:.1f}", "coefbadgesthere": f"{coef_c['Badges before catch']:.1f}",
+            "dropattack": f"{drop['Attack (higher of Atk, SpA)']:.2f}", "dropattackthere": f"{drop_c['Attack (higher of Atk, SpA)']:.2f}",
+            "nbeatcontrol": int((main > control_mean + 1e-9).sum()), "netkeep": next((t10 for label, _, _, t10, _ in sens_rows if label.startswith("Net")), "n/a"), "nsensrows": len(sens_rows) - 1,
+            "ntopthreefirst": sum(main.index[0] in v.sort_values(ascending=False).index[:3] for v in variants.values()),
+            "ntopthreesecond": sum(main.index[1] in v.sort_values(ascending=False).index[:3] for v in variants.values()), "nvariants": len(variants)})
+if "With TMs" in variants:
+    tms_file = RESULTS / "tiers_tms.csv"
+    tm_ctrl = pd.read_csv(tms_file).query("family == @CONTROL").saved.sum() / (len(STARTERS) * NB)
+    mac["controltms"] = f"{tm_ctrl:.1f}"
+    mac["nbeatcontroltms"] = int((variants["With TMs"] > tm_ctrl + 1e-9).sum())
+    a0, a1 = pd.read_csv(RESULTS / "starters_solo.csv"), pd.read_csv(RESULTS / "starters_solo_tms.csv")
+    both = a0.merge(a1, on=["starter", "battle"], suffixes=("", "_tms")).dropna(subset=["need_level", "need_level_tms"])
+    mac["tmsolo"] = f"{(both.need_level - both.need_level_tms).mean():.1f}"
 for k in ("tmgainrho", "tmgainers", "monon", "monolower", "monogap", "monomulti"):
     mac.setdefault(k, "n/a")  # filled below when that run exists
 if tm_gain is not None:
@@ -419,10 +444,12 @@ fig.tight_layout(); fig.savefig(OUT / "fig_opposition.pdf"); plt.close(fig)
 # 5. what explains the score
 fig, ax = plt.subplots(figsize=(3.35, 2.4))
 ys = np.arange(len(used))[::-1]
-ax.errorbar(coef[used], ys, xerr=[coef[used] - coef_lo[used], coef_hi[used] - coef[used]], fmt="o", color="#b03a2e", ms=3, ecolor="#999", elinewidth=1)
+ax.errorbar(coef_c[used], ys + 0.15, xerr=[coef_c[used] - coefc_lo[used], coefc_hi[used] - coef_c[used]], fmt="o", color="#b03a2e", ms=3, ecolor="#b03a2e", elinewidth=1, label="once caught")
+ax.errorbar(coef[used], ys - 0.15, xerr=[coef[used] - coef_lo[used], coef_hi[used] - coef[used]], fmt="s", color="#777", ms=3, ecolor="#aaa", elinewidth=1, label="whole game")
 ax.axvline(0, color="#999", lw=0.8)
 ax.set_yticks(ys, used)
-ax.set_xlabel("effect of +1 SD on the whole-game score (levels/battle)")
+ax.legend(fontsize=6, frameon=False, loc="lower right")
+ax.set_xlabel("effect of +1 SD (levels saved per battle)")
 fig.tight_layout(); fig.savefig(OUT / "fig_explain.pdf"); plt.close(fig)
 
 # 6. against Smogon
@@ -445,7 +472,7 @@ fa = lambda f, b: form_at.get((f, b), caught[f])  # the form it has in that batt
 write("tab_types.tex", [f"{b} & {tex(t)} & {lvl} & {n} & " + "; ".join(f"{tex(fa(f, b))} ({tex(types_of(fa(f, b)))}, {v:.1f})" for f, v in top.items())
                         + f" & {m:.1f}{'' if ties <= 3 else f' ({ties} within 1)'} \\\\" for b, t, lvl, n, top, m, ties in battle_rows])
 write("tab_sens.tex", [f"{label} & {rho:.2f} & {t3} & {t10}/10 \\\\" for label, rho, t3, t10, _ in sens_rows])
-write("tab_explain.tex", [f"{c} & {coef[c]:+.2f} & [{coef_lo[c]:+.2f}, {coef_hi[c]:+.2f}] & {drop[c]:.2f} & {spear_feat[c]:+.2f} \\\\" for c in used])
+write("tab_explain.tex", [f"{c} & {coef_c[c]:+.2f} & [{coefc_lo[c]:+.2f}, {coefc_hi[c]:+.2f}] & {drop_c[c]:.2f} & {coef[c]:+.2f} & {drop[c]:.2f} \\\\" for c in used])
 write("tab_smogon.tex", [f"{tex(became[f])} & {smo[f]} & {rank[f]} \\\\" for f in list(gap.index[:6]) + list(gap.index[-6:])])
 write("tab_battles.tex", [f"{x['battle']} & {tex(x['title'])} & {x['badges']} & {x['level']} \\\\" for x in MAIN[STARTERS[0]]])
 acq = {"Gift": "gift", "Game Corner prize": "coins", "One only": "one-time"}
