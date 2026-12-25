@@ -8,8 +8,13 @@ import numpy as np
 
 from gbc.maps import Renderer, World, build_worlds, name_maps, read_events, read_maps
 from gbc.rom import GbcRom
+from gbc.things import GbcThings
 from web.config import MAX_ZOOM, MIN_ZOOM, TILE
 from web.game import Game
+
+
+# The GBA games' map types, which the page goes by: town, route, underground, indoor
+GBA_MAP_TYPE = {1: 1, 2: 3, 3: 8, 4: 4, 5: 8, 6: 8, 7: 4}
 
 
 class GbcGame(Game):
@@ -26,6 +31,14 @@ class GbcGame(Game):
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
         self.drawing = Renderer(self.rom)  # not `renderer`: that name means the GBA one to the routes
         self._events: dict[str, dict] = {}
+        try:  # the map works without them
+            t = GbcThings(self.rom, self.maps, self.drawing)
+            self.encounters, self.trainers, self.items = _Encounters(t), _Trainers(t), _Items(t)
+            self.npcs, self.sprites = _Npcs(t), _Sprites(t)
+            self.field_effects = self.sprites  # the walking sheets
+            self.things = t
+        except Exception as e:
+            print(f"Map contents unavailable for {path.name}: {e}")
 
     @property
     def name(self) -> str:
@@ -68,9 +81,14 @@ class GbcGame(Game):
                                  destX=dx + tx, destY=dy + ty)
                 warps.append(entry)
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width, "h": m.height,
-                         "weatherAreas": {}, "spawns": [], "mapType": m.environment, "weather": 0, "warps": warps})
+                         "weatherAreas": {}, "spawns": self._spawns(m, p), "mapType": GBA_MAP_TYPE.get(m.environment, 0), "weather": 0, "warps": warps})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                 "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": 0, "maps": maps, "escape": self.escape(w)}
+
+    def _spawns(self, m, p) -> list[dict]:
+        if not self.encounters:
+            return []
+        return [{**sp, "x": p.x + sp["x"], "y": p.y + sp["y"], "map": m.key} for sp in self.encounters.spawns(m)]
 
     def encounter_mask(self, key: str, group: str, rgb: bytes) -> np.ndarray:
         m = self.maps[key]
@@ -103,3 +121,62 @@ class GbcGame(Game):
     # ----- tiles -----
     def _native_tile(self, w: World, tx: int, ty: int) -> np.ndarray | None:
         return self.drawing.world_tile(w, tx, ty, TILE)
+
+
+# ----- what the routes ask of encounters, trainers, items, people and sprites -----
+class _Encounters:
+    def __init__(self, things):
+        self.t = things
+        self.species_names = things.species_names
+
+    def to_json(self):
+        return self.t.to_json()
+
+    def spawns(self, m):
+        return self.t.spawns(m)
+
+    def icon_rgba(self, species, frames=1):
+        return self.t.icon_rgba(species, frames)
+
+
+class _Trainers:
+    def __init__(self, things):
+        self.t = things
+        self.by_map = things.trainers_by_map
+        self._by_id = {tr["trainerId"]: tr for lst in self.by_map.values() for tr in lst}
+
+    def pic_rgba(self, pic):
+        return self.t.pic_rgba(pic)
+
+    def trainer(self, tid):
+        return self._by_id.get(tid, {"name": ""})
+
+
+class _Items:
+    ball_gfx_id = 0x54  # SPRITE_POKE_BALL
+
+    def __init__(self, things):
+        self.t = things
+        self.by_map = things.items_by_map
+        self.items = {i: {"name": n} for i, n in things.item_names.items()}
+
+    def icon_rgba(self, item):  # the Game Boy games have no item icons: the ball stands in
+        return self.t.sprite_rgba(self.ball_gfx_id)
+
+
+class _Npcs:
+    badges = None
+
+    def __init__(self, things):
+        self.by_map = things.npcs_by_map
+
+
+class _Sprites:
+    def __init__(self, things):
+        self.t = things
+
+    def render(self, gfx, facing="down"):
+        return self.t.sprite_rgba(gfx, facing)
+
+    def sheet(self, gfx):
+        return self.t.sprite_sheet(gfx)

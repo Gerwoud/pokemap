@@ -1,0 +1,410 @@
+"""What's on Gold and Silver's maps: wild Pokémon (by time of day, surfing, fishing), trainers and
+their parties, items on the ground and hidden, people and signs, with their sprites and the
+Pokémon menu icons."""
+from __future__ import annotations
+
+import numpy as np
+
+from gbc.maps import CAVE, DUNGEON, INDOOR, MapInfo, read_events
+from gbc.rom import GbcRom
+
+COLL_WALL, COLL_CUT_TREE, COLL_LONG_GRASS, COLL_HEADBUTT_TREE, COLL_TALL_GRASS = 0x07, 0x12, 0x14, 0x15, 0x18
+COLL_WATER, COLL_WHIRLPOOL, COLL_BUOY, COLL_WATERFALL = 0x29, 0x24, 0x27, 0x33
+BLOCKING = {COLL_WALL, COLL_CUT_TREE, COLL_HEADBUTT_TREE, COLL_BUOY, COLL_WATERFALL, COLL_WHIRLPOOL}
+GRASS_ODDS = [30, 30, 20, 10, 5, 4, 1]
+WATER_ODDS = [60, 30, 10]
+TIMES = ["morning", "day", "night"]
+OBJ_SCRIPT, OBJ_ITEMBALL, OBJ_TRAINER = 0, 1, 2
+BG_READ, BG_ITEM = 0, 7
+FACING = {6: "down", 7: "up", 8: "left", 9: "right", 5: "left"}  # movement -> the way it faces
+SPINNING = {3, 10}  # looks every way
+WALKING_SPRITE, STANDING_SPRITE, STILL_SPRITE = 1, 2, 3
+# Text control codes, as plain text
+TEXT = {0x4F: "\n", 0x51: "\n\n", 0x55: "\n", 0x52: "PLAYER", 0x53: "RIVAL", 0x54: "POKé", 0x56: "……", 0x5B: "PC",
+        0x5C: "TM", 0x5D: "TRAINER", 0x5E: "ROCKET", 0x5F: ".", 0x4A: "Pk Mn", 0x49: "POKéMON"}
+
+
+def names_list(rom: GbcRom, at: int, count: int) -> list[str]:
+    """A list of names, each ended by "@", one after the other."""
+    out, o = [], at
+    for _ in range(count):
+        end = rom.data.index(0x50, o)
+        out.append(rom.text(o, end - o + 1))
+        o = end + 1
+    return out
+
+
+def text_at(rom: GbcRom, o: int, limit: int = 600) -> str:
+    """A text script as plain text: its first text command, up to its end."""
+    d = rom.data
+    if d[o] == 0x00:  # text_start
+        o += 1
+    out = []
+    for b in d[o:o + limit]:
+        if b in (0x50, 0x57, 0x58):  # end, done, prompt
+            break
+        if b in TEXT:
+            out.append(TEXT[b])
+        else:
+            out.append(_char(b))
+        o += 1
+    return " ".join("".join(out).replace("\n\n", "\x00").replace("\n", " ").split()).replace("\x00", "\n")
+
+
+def _char(b: int) -> str:
+    from gbc.rom import CHARS
+    return CHARS.get(b, "")
+
+
+def nice_name(s: str) -> str:
+    """"BUG CATCHER" -> "Bug Catcher"; "POTION" -> "Potion"."""
+    keep = {"TM", "HM", "PP", "HP", "S.S.", "PC"}
+    return " ".join(w if w in keep or (w[:2] in ("TM", "HM") and w[2:].isdigit()) else w.capitalize()
+                    for w in s.replace("POKé", "Poké").split(" ")).replace("Pokémon", "Pokémon")
+
+
+class GbcThings:
+    def __init__(self, rom: GbcRom, maps: dict[str, MapInfo], drawing):
+        self.rom, self.maps, self.drawing = rom, maps, drawing
+        self._grids: dict[str, tuple] = {}
+        self.species_names = {i + 1: nice_name(n) for i, n in enumerate(
+            [rom.text(rom.at("PokemonNames") + 10 * i, 10) for i in range(251)])}
+        self.item_names = {i + 1: nice_name(n) for i, n in enumerate(names_list(rom, rom.at("ItemNames"), 255))}
+        self.class_names = [nice_name(n) for n in names_list(rom, rom.at("TrainerClassNames"), 66)]
+        self.move_names = [nice_name(n) for n in names_list(rom, rom.at("MoveNames"), 251)]
+        self.events = {k: read_events(rom, m) for k, m in maps.items()}
+        self.by_map = self._wild()
+        self.trainers_by_map, self.items_by_map, self.npcs_by_map = {}, {}, {}
+        for k, m in maps.items():
+            self._people(m)
+
+    # ----- wild Pokémon -----
+    def _grass(self, at: int, label_of) -> dict[str, list]:
+        rom, d, o, out = self.rom, self.rom.data, at, {}
+        while d[o] != 0xFF:
+            key = f"{d[o]}.{d[o + 1]}"
+            rates = d[o + 2:o + 5]
+            slots = [(d[o + 5 + 2 * i], d[o + 6 + 2 * i]) for i in range(21)]
+            tables = []
+            for t in range(3):
+                tables.append((rates[t], slots[t * 7:(t + 1) * 7]))
+            out.setdefault(key, []).extend(self._land_methods(key, tables, label_of(key)))
+            o += 5 + 42
+        return out
+
+    def _land_methods(self, key: str, tables, label: str) -> list[dict]:
+        """One table per time of day, merged where they're the same; the daytime one first (it's the
+        one drawn on the map)."""
+        groups: list[tuple] = []  # (table, [times])
+        for t in (1, 0, 2):
+            same = next((g for g in groups if g[0] == tables[t]), None)
+            if same:
+                same[1].append(t)
+            else:
+                groups.append((tables[t], [t]))
+        out = []
+        for (rate, slots), times in groups:
+            when = "" if len(times) == 3 else " (" + ", ".join(TIMES[t] for t in sorted(times)) + ")"
+            out.append({"method": "land", "label": label + when, "rate": rate, "mons": self._mons(slots, GRASS_ODDS)})
+        return out
+
+    def _mons(self, slots, odds) -> list[dict]:
+        mons: dict[int, dict] = {}
+        for (level, sp), pct in zip(slots, odds):
+            m = mons.setdefault(sp, {"species": sp, "name": self.species_names.get(sp, f"#{sp}"), "min": level,
+                                     "max": level, "chance": 0, "slots": []})
+            m["min"], m["max"] = min(m["min"], level), max(m["max"], level)
+            m["chance"] += pct
+            m["slots"].append([level, level, pct])
+        return sorted(mons.values(), key=lambda m: -m["chance"])
+
+    def _water(self, at: int) -> dict[str, list]:
+        d, o, out = self.rom.data, at, {}
+        while d[o] != 0xFF:
+            key = f"{d[o]}.{d[o + 1]}"
+            slots = [(d[o + 3 + 2 * i], d[o + 4 + 2 * i]) for i in range(3)]
+            out.setdefault(key, []).append({"method": "water", "label": "Surfing", "rate": d[o + 2],
+                                            "mons": self._mons(slots, WATER_ODDS)})
+            o += 3 + 6
+        return out
+
+    def _fishing(self, group: int) -> list[dict]:
+        rom, d = self.rom, self.rom.data
+        bank = rom.layout["FishGroups"][0]
+        g = rom.at("FishGroups") + 7 * (group - 1)
+        time_groups = rom.at("TimeFishGroups")
+        out = []
+        for r, label in enumerate(("Old Rod", "Good Rod", "Super Rod")):
+            o, prev, mons = rom.offset(bank, rom.u16(g + 1 + 2 * r)), 0, {}
+            while True:
+                cum, sp, level = d[o], d[o + 1], d[o + 2]
+                pct = (cum - prev) * 100 / 255
+                if sp == 0:  # a time group: one Pokémon by day, another at night
+                    tg = time_groups + 4 * level
+                    picks = [(d[tg], d[tg + 1], "day"), (d[tg + 2], d[tg + 3], "night")]
+                else:
+                    picks = [(sp, level, "")]
+                for s, lv, when in picks:
+                    m = mons.setdefault((s, when), {"species": s, "name": self.species_names.get(s, f"#{s}")
+                                                    + (f" ({when})" if when else ""), "min": lv, "max": lv,
+                                                    "chance": 0})
+                    m["min"], m["max"] = min(m["min"], lv), max(m["max"], lv)
+                    m["chance"] = round(m["chance"] + pct, 1)  # a time group: one by day, the other at night
+                prev = cum
+                o += 3
+                if cum >= 0xFF:
+                    break
+            out.append({"method": ("old_rod", "good_rod", "super_rod")[r], "label": label, "rate": 0,
+                        "mons": sorted(mons.values(), key=lambda m: -m["chance"])})
+        return out
+
+    def _wild(self) -> dict[str, dict]:
+        label = lambda key: "Cave" if self.maps.get(key) and self.maps[key].environment in (CAVE, DUNGEON, INDOOR) else "Grass"
+        by: dict[str, list] = {}
+        for name in ("JohtoGrassWildMons", "KantoGrassWildMons"):
+            for k, v in self._grass(self.rom.at(name), label).items():
+                by.setdefault(k, []).extend(v)
+        for name in ("JohtoWaterWildMons", "KantoWaterWildMons"):
+            for k, v in self._water(self.rom.at(name)).items():
+                by.setdefault(k, []).extend(v)
+        for k, m in self.maps.items():  # fishing wherever there's water to fish in
+            if m.fish_group and (k in by and any(x["method"] == "water" for x in by[k]) or self._has_water(m)):
+                by.setdefault(k, []).extend(self._fishing(m.fish_group))
+        return {k: {"methods": v} for k, v in by.items()}
+
+    def _has_water(self, m: MapInfo) -> bool:
+        coll, _ = self.grid(m)
+        return bool((coll == COLL_WATER).any())
+
+    def grid(self, m: MapInfo) -> tuple[np.ndarray, np.ndarray]:
+        """Each step's collision type, and whether you can stand on it."""
+        if m.key not in self._grids:
+            rom = self.rom
+            coll_at = rom.far(rom.at("Tilesets") + 15 * m.tileset + 6)
+            blocks = np.frombuffer(m.blocks, dtype=np.uint8).reshape(m.blocks_h, m.blocks_w)
+            table = np.frombuffer(rom.data[coll_at:coll_at + 256 * 4], dtype=np.uint8).reshape(256, 2, 2)
+            coll = table[blocks].transpose(0, 2, 1, 3).reshape(m.height, m.width)
+            walk = ~np.isin(coll, list(BLOCKING)) & (coll < 0x90) & (coll != COLL_WATER)
+            self._grids[m.key] = (coll, walk)
+        return self._grids[m.key]
+
+    def to_json(self) -> dict:
+        species = {}
+        for e in self.by_map.values():
+            for meth in e["methods"]:
+                for mon in meth["mons"]:
+                    species[mon["species"]] = self.species_names.get(mon["species"], "")
+        return {"maps": self.by_map, "species": species}
+
+    def spawns(self, m: MapInfo) -> list[dict]:
+        from gba.data.encounters import Encounters
+        e = self.by_map.get(m.key)
+        if not e:
+            return []
+        coll, walk = self.grid(m)
+        cave = m.environment in (CAVE, DUNGEON, INDOOR)
+        land_mask = walk & (np.ones_like(walk) if cave else np.isin(coll, [COLL_TALL_GRASS, COLL_LONG_GRASS]))
+        water_mask = coll == COLL_WATER
+        land = [(int(x), int(y)) for y, x in zip(*np.nonzero(land_mask))]
+        water = [(int(x), int(y)) for y, x in zip(*np.nonzero(water_mask))]
+        ground = np.pad(walk, 1, constant_values=False)
+        near = ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:]
+        shore = [(int(x), int(y)) for y, x in zip(*np.nonzero(water_mask & near))]
+        return Encounters.place_spawns(m.key, e, land, water, shore)
+
+    def icon_rgba(self, species: int, frames: int = 1) -> np.ndarray | None:
+        rom = self.rom
+        if not 1 <= species <= 251:
+            return None
+        icon = rom.data[rom.at("MonMenuIcons") + species - 1]
+        o = rom.offset(rom.layout["Icons"][0], rom.u16(rom.at("IconPointers") + 2 * icon))
+        tiles = decode_tiles(rom.data[o:o + 8 * 16])
+        img = np.zeros((32, 16), dtype=np.uint8)
+        for i in range(8):
+            img[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = tiles[i]
+        img = img[:16 * frames] if frames == 2 else img[:16]
+        if frames == 2:  # side by side, like the GBA icon sheets
+            img = np.hstack([img[:16], img[16:32]])
+        pal = np.array([[0, 0, 0, 0], [248, 248, 248, 255], [120, 120, 136, 255], [24, 24, 32, 255]], dtype=np.uint8)
+        return pal[img]
+
+    # ----- people, trainers and items -----
+    def _trainer_party(self, group: int, tid: int) -> dict:
+        rom, d = self.rom, self.rom.data
+        bank = rom.layout["TrainerGroups"][0]
+        o = rom.offset(bank, rom.u16(rom.at("TrainerGroups") + 2 * (group - 1)))
+        for _ in range(tid - 1):  # skip the trainers before it
+            o = d.index(0x50, o) + 1
+            kind = d[o]
+            o += 1
+            size = 2 + (1 if kind & 2 else 0) + (4 if kind & 1 else 0)
+            while d[o] != 0xFF:
+                o += size
+            o += 1
+        name = rom.text(o, 12)
+        o = d.index(0x50, o) + 1
+        kind = d[o]
+        o += 1
+        party = []
+        while d[o] != 0xFF:
+            level, sp = d[o], d[o + 1]
+            mon = {"species": sp, "name": self.species_names.get(sp, f"#{sp}"), "level": level}
+            p = o + 2
+            if kind & 2:
+                mon["item"] = self.item_names.get(d[p], "")
+                p += 1
+            if kind & 1:
+                mon["moves"] = [self.move_names[m - 1] for m in d[p:p + 4] if m]
+                p += 4
+            party.append(mon)
+            o = p
+        return {"name": nice_name(name), "party": party}
+
+    def _people(self, m: MapInfo):
+        rom, d = self.rom, self.rom.data
+        ev = self.events[m.key]
+        trainers, items, npcs, signs = [], [], [], []
+        for p in ev["people"]:
+            facing = FACING.get(p["movement"], "down")
+            looks = ["down", "up", "left", "right"] if p["movement"] in SPINNING else [facing]
+            if p["type"] == OBJ_TRAINER:
+                o = p["script"]
+                group, tid = d[o + 2], d[o + 3]
+                try:
+                    info = self._trainer_party(group, tid)
+                except (ValueError, IndexError):
+                    continue
+                cls = self.class_names[group - 1] if 0 < group <= len(self.class_names) else ""
+                seen = rom.offset(m.scripts_bank, rom.u16(o + 4))
+                win = rom.offset(m.scripts_bank, rom.u16(o + 6))
+                trainers.append({"trainerId": group * 256 + tid, "class": cls, "name": info["name"], "pic": group,
+                                 "double": False, "items": [], "party": info["party"],
+                                 "intro": text_at(rom, seen), "defeat": text_at(rom, win),
+                                 "x": p["x"], "y": p["y"], "gfx": p["sprite"], "facing": facing, "looks": looks,
+                                 "sight": p["sight"], "reach": {f: p["sight"] for f in looks}})
+            elif p["type"] == OBJ_ITEMBALL:
+                item, qty = d[p["script"]], d[p["script"] + 1]
+                items.append({"item": item, "name": self.item_names.get(item, f"Item {item}"), "qty": qty or 1,
+                              "hidden": False, "desc": "", "x": p["x"], "y": p["y"], "flag": p["flag"]})
+            else:
+                npcs.append({"x": p["x"], "y": p["y"], "gfx": p["sprite"], "facing": facing,
+                             "texts": self._script_texts(m, p["script"]), "hidden": False})
+        for s in ev["signs"]:
+            if s["kind"] == BG_ITEM:
+                o = s["script"]
+                flag, item = rom.u16(o), d[o + 2]
+                items.append({"item": item, "name": self.item_names.get(item, f"Item {item}"), "qty": 1,
+                              "hidden": True, "desc": "", "x": s["x"], "y": s["y"], "flag": flag})
+            elif s["kind"] <= 4:
+                signs.append({"x": s["x"], "y": s["y"], "texts": self._script_texts(m, s["script"])})
+        if trainers:
+            self.trainers_by_map[m.key] = trainers
+        if items:
+            self.items_by_map[m.key] = items
+        if npcs or signs:
+            self.npcs_by_map[m.key] = {"npcs": npcs, "signs": signs, "obstacles": []}
+
+    def _script_texts(self, m: MapInfo, o: int) -> list[str]:
+        """The text of the simplest scripts: jumptext, jumptextfaceplayer, or opentext + writetext."""
+        d, rom = self.rom.data, self.rom
+        for _ in range(4):
+            op = d[o]
+            if op in (0x51, 0x52):  # jumptextfaceplayer, jumptext
+                return [text_at(rom, rom.offset(m.scripts_bank, rom.u16(o + 1)))]
+            if op == 0x4C:  # writetext
+                return [text_at(rom, rom.offset(m.scripts_bank, rom.u16(o + 1)))]
+            if op in (0x47, 0x6A):  # opentext, faceplayer: one byte, look further
+                o += 1
+                continue
+            break
+        return []
+
+    def pic_rgba(self, group: int) -> np.ndarray | None:
+        """A trainer class's picture, 56×56 in four shades of grey."""
+        rom, d = self.rom, self.rom.data
+        if not 1 <= group <= len(self.class_names):
+            return None
+        e = rom.at("TrainerPicPointers") + 3 * (group - 1)
+        fix = rom.at("FixPicBankTable")
+        banks = {d[fix + 2 * i]: d[fix + 2 * i + 1] for i in range(3)}
+        bank = banks.get(d[e], d[e])
+        tiles = decode_tiles(rom.lz(rom.offset(bank, rom.u16(e + 1)))[:49 * 16])
+        img = np.zeros((56, 56), dtype=np.uint8)
+        for i in range(min(49, len(tiles))):  # tiles go down the columns
+            img[(i % 7) * 8:(i % 7) * 8 + 8, (i // 7) * 8:(i // 7) * 8 + 8] = tiles[i]
+        pal = np.array([[248, 248, 248, 0], [176, 176, 168, 255], [96, 96, 104, 255], [16, 16, 24, 255]], dtype=np.uint8)
+        return pal[img]
+
+    def sprite_sheet(self, sprite: int) -> np.ndarray | None:
+        """Walking sheet like the GBA one: rows down, up, left, right; columns standing, step, step."""
+        frames = self.sprite_frames(sprite)
+        if not frames:
+            return None
+        pal = self._ob_palette(self._sprite_pal.get(sprite, 0))
+        f = lambda i: frames[min(i, len(frames) - 1)]
+        rows = [[f(0), f(3), f(3)[:, ::-1]], [f(1), f(4), f(4)[:, ::-1]], [f(2), f(5), f(2)]]
+        rows.append([x[:, ::-1] for x in rows[2]])
+        return pal[np.vstack([np.hstack(r) for r in rows])]
+
+    # ----- sprites -----
+    def sprite_frames(self, sprite: int) -> list[np.ndarray] | None:
+        rom = self.rom
+        self._sprite_pal = getattr(self, "_sprite_pal", {})
+        if 0x80 <= sprite < 0xE0:  # a Pokémon, drawn with its menu icon
+            species = rom.data[rom.at("SpriteMons") + sprite - 0x80]
+            if not 1 <= species <= 251:
+                return None
+            icon = rom.data[rom.at("MonMenuIcons") + species - 1]
+            o = rom.offset(rom.layout["Icons"][0], rom.u16(rom.at("IconPointers") + 2 * icon))
+            tiles = decode_tiles(rom.data[o:o + 8 * 16])
+            frames = []
+            for f in range(2):
+                img = np.zeros((16, 16), dtype=np.uint8)
+                for i in range(4):
+                    img[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = tiles[f * 4 + i]
+                frames.append(img)
+            self._sprite_pal[sprite] = -1
+            return [frames[0], frames[0], frames[0], frames[1], frames[1], frames[1]]
+        if not 1 <= sprite < 0x66:
+            return None  # the Day Care's two and the ones the story swaps in
+        o = rom.at("OverworldSprites") + 6 * (sprite - 1)
+        ptr, length, bank, kind, pal = rom.u16(o), rom.data[o + 2], rom.data[o + 3], rom.data[o + 4], rom.data[o + 5]
+        gfx = rom.data[rom.offset(bank, ptr):rom.offset(bank, ptr) + length * 16]
+        tiles = decode_tiles(gfx)
+        frames = []
+        for f in range(len(tiles) // 4):
+            img = np.zeros((16, 16), dtype=np.uint8)
+            for i in range(4):
+                img[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = tiles[f * 4 + i]
+            frames.append(img)
+        self._sprite_pal[sprite] = pal
+        return frames
+
+    def sprite_rgba(self, sprite: int, facing: str = "down") -> np.ndarray | None:
+        frames = self.sprite_frames(sprite)
+        if not frames:
+            return None
+        pick = {"down": 0, "up": 1, "left": 2, "right": 2}.get(facing, 0)
+        img = frames[min(pick, len(frames) - 1)]
+        if facing == "right" and len(frames) > 2:
+            img = img[:, ::-1]
+        pal = self._ob_palette(self._sprite_pal.get(sprite, 0))
+        return pal[img]
+
+    def _ob_palette(self, p: int) -> np.ndarray:
+        rom = self.rom
+        if p < 0:  # Pokémon icons
+            return np.array([[0, 0, 0, 0], [248, 248, 248, 255], [120, 120, 136, 255], [24, 24, 32, 255]], dtype=np.uint8)
+        base = rom.at("MapObjectPals") + 8 * 8 * 1  # daytime set
+        out = np.zeros((4, 4), dtype=np.uint8)
+        for c in range(4):
+            v = rom.u16(base + (p & 7) * 8 + c * 2)
+            r, g, b = v & 31, (v >> 5) & 31, (v >> 10) & 31
+            out[c] = ((r << 3) | (r >> 2), (g << 3) | (g >> 2), (b << 3) | (b >> 2), 0 if c == 0 else 255)
+        return out
+
+
+def decode_tiles(gfx: bytes) -> np.ndarray:
+    raw = np.frombuffer(bytes(gfx[:len(gfx) // 16 * 16]), dtype=np.uint8).reshape(-1, 8, 2)
+    bits = np.arange(7, -1, -1)
+    return (((raw[:, :, 0:1] >> bits) & 1) | (((raw[:, :, 1:2] >> bits) & 1) << 1)).astype(np.uint8)
