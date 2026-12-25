@@ -42,6 +42,32 @@ class Encounters:
         self._load_icons()
         self.by_map: dict[str, dict] = {}
         self._load_wild()
+        self._add_feebas()
+
+    def _add_feebas(self):
+        """Ruby, Sapphire and Emerald give Feebas from code, not a table: on 6 of Route 119's water
+        tiles (which ones depends on your game), fishing with any rod, half the time
+        (wild_encounter.c: sWildFeebas, CheckFeebas). The levels are read from sWildFeebas, a
+        {min, max, species} found by Feebas's number."""
+        if self.rom.frlg:
+            return
+        feebas = next((sp for sp, n in self.species_names.items() if n == "Feebas"), None)
+        key = next((m.key for m in self.rom.maps.values() if m.name == "Route 119"), None)
+        if feebas is None or key is None or key not in self.by_map:
+            return
+        d = self.rom.data
+        lo = hi = None
+        # sWildFeebas, then sRoute119WaterTileData: the river's sections by row, starting {0, 45, 0, 46}
+        pat = bytes([feebas & 0xFF, feebas >> 8]) + struct.pack("<4H", 0, 45, 0, 46)
+        i = d.find(pat)
+        if i >= 2 and 1 <= d[i - 2] <= d[i - 1] <= 100:
+            lo, hi = d[i - 2], d[i - 1]
+        if lo is None:
+            return
+        self.by_map[key]["methods"].append({
+            "method": "feebas", "label": "Fishing on the Feebas tiles", "rate": 0,
+            "note": "6 of Route 119's water tiles, different in every game: fish there with any rod and half the bites are Feebas",
+            "mons": [{"species": feebas, "name": "Feebas", "min": lo, "max": hi, "chance": 50}]})
 
     # ---------- species names ----------
     def _load_names(self) -> dict[int, str]:
