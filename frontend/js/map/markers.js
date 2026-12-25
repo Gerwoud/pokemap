@@ -90,6 +90,17 @@ function drawOverlays(w) {
       }
       mk.addTo(warpsLayer);
     }
+    for (const dv of m.dives || []) {
+      // Dive down from deep water, or come up from the seafloor: same spot on the map above or below
+      const up = dv.kind === "emerge";
+      const mk = L.marker(ll(dv.x * MT + MT / 2, dv.y * MT + MT / 2), {
+        icon: L.divIcon({ className: `dive-spot${up ? " up" : ""}`, html: `<div>${up ? "▲ UP" : "▼ DIVE"}</div>`, iconSize: [0, 0] }),
+        riseOnHover: true,
+      });
+      mk.bindTooltip(`${up ? "Surface" : "Dive"} → ${esc(dv.destName)}<br><small>HM08 Dive</small>`, { direction: "top", offset: [0, -10] });
+      mk.on("click", () => openWorld(dv.destWorld, { x: dv.destX, y: dv.destY, zoom: 1, through: { world: w, x: dv.x, y: dv.y } }));
+      mk.addTo(warpsLayer);
+    }
     // On the DS maps `lift` moves markers with the ground: the camera angle draws hills higher up.
     for (const sp of m.spawns || []) {
       // Anchor at the bottom-centre of the tile so the Pokémon stands on it.
@@ -196,6 +207,7 @@ function drawOverlays(w) {
   drawTerrain(w);
   if (typeof drawNuzlocke === "function") drawNuzlocke(w);
   if (typeof drawPins === "function") drawPins(w);
+  drawMirage(w);
   drawPlayer(w);
 }
 

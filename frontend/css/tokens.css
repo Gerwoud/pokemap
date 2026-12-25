@@ -39,6 +39,7 @@
   --sea: #82abc8; --sea-line: #8db4cf; /* around outdoor maps, like the Town Map */
   --cave: #101014;                     /* around caves and buildings, black like in the games */
   --fly: #1f5fc4; --fly-deep: #0e2f63;
+  --dive: #0b6f8c; --dive-deep: #04323f; --surface: #2f9fbf;  /* where to Dive, where to come up */
   --mark-pick: #ffe14a;   /* the selected area */
   --mark-need: #14b8e0;   /* still to catch */
   --pin-1: #f2c94c; --pin-2: #ff5a4f; --pin-3: #4fd06a; --pin-4: #4fa3ff; --pin-5: #c77dff; /* your own pins; saved pins keep these values */

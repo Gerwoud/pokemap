@@ -17,6 +17,7 @@ from gba.data.npcs import Npcs
 from gba.data.trainers import Trainers
 from gba.maps.anim import STEP_MS, TileAnims
 from gba.maps.buildings import name_worlds
+from gba.maps.dive import dive_spots, find_mirage, mirage_parts
 from gba.maps.doors import Doors
 from gba.maps.places import find_fly_spots, find_roamer_routes, roamer_notes
 from gba.maps.render import Renderer, World, build_worlds, read_warps
@@ -38,6 +39,10 @@ class GbaGame(Game):
         self.doors = Doors(self.rom, self.renderer)
         self.worlds = build_worlds(self.rom)
         self.encounters = self._read("Encounter", lambda: Encounters(self.rom))
+        found = find_mirage(self.rom) if self.encounters else None
+        for meth in (self.encounters.by_map.get(found[0].key, {}).get("methods", []) if found else []):
+            if meth["method"] == "land":  # Route 130's grass is only there on Mirage Island
+                meth["label"] = "Mirage Island grass"
         self.items = self._read("Item", lambda: Items(self.rom))
         self.sprites = ObjectSprites(self.rom)
         self.field_effects = FieldEffects(self.rom, self.sprites)
@@ -126,6 +131,14 @@ class GbaGame(Game):
                     # outside, the town the door leads to says more than "Kanto"
                     entry.update(destWorld=dw.id, destName=dm.name if len(dw.placed) > 1 else dw.name, destX=dx + tx, destY=dy + ty)
                 warps.append(entry)
+            dives = []
+            for sp in dive_spots(self.rom, m):  # Dive down to the seafloor, or come up from it
+                dest = self.world_of_map.get(sp["dest"])
+                if dest:
+                    dw, dx, dy = dest
+                    dives.append({"x": p.x + sp["x"], "y": p.y + sp["y"], "kind": sp["kind"], "destWorld": dw.id,
+                                  "destName": self.rom.maps[sp["dest"]].name if len(dw.placed) > 1 else dw.name,
+                                  "destX": dx + sp["x"], "destY": dy + sp["y"]})
             spawns = []
             if self.encounters:
                 for sp in self.encounters.spawns(m):
@@ -137,7 +150,7 @@ class GbaGame(Game):
                 areas = {}
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width,
                          "weatherAreas": areas,
-                         "spawns": spawns,
+                         "spawns": spawns, "dives": dives,
                          "h": m.height, "mapType": m.map_type, "weather": self.rom.data[m.header_offset + 22], "warps": warps,
                          "primaryTileset": f"{m.primary + 0x08000000:#010x}",
                          "secondaryTileset": f"{m.secondary + 0x08000000:#010x}"})
@@ -265,6 +278,25 @@ class GbaGame(Game):
             return png
 
     # ----- overlays -----
+    def mirage(self) -> dict | None:
+        """Mirage Island, for the easter egg: where its overlay goes and its Wynaut."""
+        found = find_mirage(self.rom)
+        if found is None:
+            return None
+        m, ptr = found
+        (x0, y0, x1, y1), _img, grass = mirage_parts(self.rom, self.renderer, m, ptr)
+        out = {"map": m.key, "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "spawns": []}
+        e = self.encounters.by_map.get(m.key) if self.encounters else None
+        if e and grass:
+            from gba.data.encounters import Encounters
+            land = {"methods": [x for x in e["methods"] if x["method"] == "land"]}
+            out["spawns"] = Encounters.place_spawns(m.key, land, grass, [], [])
+        return out
+
+    def mirage_png(self) -> np.ndarray | None:
+        found = find_mirage(self.rom)
+        return mirage_parts(self.rom, self.renderer, *found)[1] if found else None
+
     def map_or_404(self, key: str):
         m = self.rom.maps.get(key)
         if m is None:
