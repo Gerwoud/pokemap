@@ -7,18 +7,21 @@ from web.config import COUNTERPART, ROM_DIR
 from web.ds_game import DsGame
 from web.game import Game
 from web.gba_game import GbaGame
+from web.gbc_game import GbcGame
+
+KINDS = {".gba": GbaGame, ".nds": DsGame, ".gbc": GbcGame, ".gb": GbcGame}
 
 
 class Library:
     def __init__(self):
         self.games: dict[str, Game] = {}
         self.errors: list[dict] = []
-        for path in sorted([*ROM_DIR.glob("*.gba"), *ROM_DIR.glob("*.nds")]):
+        for path in sorted(p for p in ROM_DIR.iterdir() if p.suffix.lower() in KINDS):
             rid = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-")
             if rid in self.games:
                 continue
             try:
-                game = (DsGame if path.suffix.lower() == ".nds" else GbaGame)(rid, path)
+                game = KINDS[path.suffix.lower()](rid, path)
             except Exception as e:  # unsupported or corrupt ROM
                 self.errors.append({"file": path.name, "error": str(e)})
                 print(f"Skipped {path.name}: {e}")
