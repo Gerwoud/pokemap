@@ -180,9 +180,11 @@ roofs. Wild Pokémon by morning, day and night, surfing and the three rods; trai
 parties and what they say; items and hidden items; people and signs. The Pokédex has base
 stats, evolutions, level-up, TM/HM and egg moves, the dex entries and the front pictures, normal
 and shiny, and catch odds use Gold and Silver's own formula. The tables' addresses come from
-pret's pokegold disassembly, per ROM checksum; everything else is read from the ROM. Gold needs
-its own addresses and isn't recognised yet; headbutt trees, Rock Smash, swarms and gift Pokémon
-aren't read yet.
+pret's pokegold disassembly, per ROM checksum; everything else is read from the ROM. Headbutt trees
+(common and rare tables), Rock Smash, one-time battles (Sudowoodo, the Red Gyarados, Lugia,
+Ho-Oh...), gifts, eggs and Game Corner prizes are read from the map scripts, and the legendary
+dogs roam Johto's routes. Gold needs its own addresses and isn't recognised yet; swarms aren't
+read yet.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
 on top. The backend decodes the models and their textures and rasterizes each chunk from

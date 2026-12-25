@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 
 from gbc.dex import GbcDex
+from gbc.events import GbcEvents, read_roamers
 from gbc.maps import Renderer, World, build_worlds, name_maps, read_events, read_maps
 from gbc.rom import GbcRom
 from gbc.things import GbcThings
@@ -14,8 +15,18 @@ from web.config import MAX_ZOOM, MIN_ZOOM, TILE
 from web.game import Game
 
 
-# The GBA games' map types, which the page goes by: town, route, underground, indoor
+# The GBA games' map types, which the page goes by: town, route, underground, indoor. Caves and
+# dungeons (environments 4 and 7) are underground only with a cave's tileset: Sprout Tower and the
+# lighthouse are dungeons too, Ilex Forest is one outdoors.
 GBA_MAP_TYPE = {1: 1, 2: 3, 3: 8, 4: 4, 5: 8, 6: 8, 7: 4}
+CAVE_TILESETS = {0x15, 0x17, 0x19, 0x1A, 0x1B}  # cave, Ruins of Alph, underground, Ice Path, dark cave
+OUTDOOR_TILESETS = {0x01, 0x02, 0x03, 0x16, 0x1C}  # Johto, Johto (modern), Kanto, park, forest
+
+
+def map_type(m) -> int:
+    if m.environment in (4, 7):
+        return 4 if m.tileset in CAVE_TILESETS else 3 if m.tileset in OUTDOOR_TILESETS else 8
+    return GBA_MAP_TYPE.get(m.environment, 0)
 
 
 class GbcGame(Game):
@@ -39,6 +50,13 @@ class GbcGame(Game):
             self.field_effects = self.sprites  # the walking sheets
             self.things = t
             self.dex = GbcDex(self.rom, t.species_names, t.item_names, t.move_names)
+            self.events = GbcEvents(self.rom, self.maps, t.species_names, t.item_names)
+            self.roamers = read_roamers(self.rom, self.maps, t.species_names)
+            for key, found in self.events.by_map.items():  # drawn by the special-Pokémon layer, not twice
+                people = t.npcs_by_map.get(key)
+                if people:
+                    spots = {(e["x"], e["y"]) for e in found if not e.get("trigger")}
+                    people["npcs"] = [n for n in people["npcs"] if (n["x"], n["y"]) not in spots]
         except Exception as e:
             print(f"Map contents unavailable for {path.name}: {e}")
 
@@ -83,7 +101,7 @@ class GbcGame(Game):
                                  destX=dx + tx, destY=dy + ty)
                 warps.append(entry)
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width, "h": m.height,
-                         "weatherAreas": {}, "spawns": self._spawns(m, p), "mapType": GBA_MAP_TYPE.get(m.environment, 0), "weather": 0, "warps": warps})
+                         "weatherAreas": {}, "spawns": self._spawns(m, p), "mapType": map_type(m), "weather": 0, "warps": warps})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                 "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": 0, "maps": maps, "escape": self.escape(w)}
 

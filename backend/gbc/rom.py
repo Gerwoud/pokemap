@@ -27,6 +27,9 @@ LAYOUTS = {
         "Moves": (0x10, 0x5AFE), "TMHMMoves": (0x04, 0x5A66), "TypeNames": (0x14, 0x49AE),
         "PokedexDataPointerTable": (0x11, 0x4360), "DexEntryBank": 0x68, "NewPokedexOrder": (0x10, 0x4D60),
         "PokemonPicPointers": (0x12, 0x4000), "UnownPicPointers": (0x1F, 0x4000), "PokemonPalettes": (0x02, 0x6D3D),
+        "InitRoamMons": (0x0A, 0x67D7), "RoamMaps": (0x0A, 0x695B),
+        "SpecialsPointers": (0x03, 0x4239), "TreeMonMaps": (0x2E, 0x63E6), "RockMonMaps": (0x2E, 0x644D),
+        "TreeMons": (0x2E, 0x6470), "GiveShuckle": (0x01, 0x73A7), "Version": 1,
     },
 }
 

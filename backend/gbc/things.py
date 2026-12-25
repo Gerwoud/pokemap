@@ -3,6 +3,8 @@ their parties, items on the ground and hidden, people and signs, with their spri
 Pokémon menu icons."""
 from __future__ import annotations
 
+import re
+
 import numpy as np
 
 from gbc.maps import CAVE, DUNGEON, INDOOR, MapInfo, read_events
@@ -57,10 +59,16 @@ def _char(b: int) -> str:
 
 
 def nice_name(s: str) -> str:
-    """"BUG CATCHER" -> "Bug Catcher"; "POTION" -> "Potion"."""
+    """"BUG CATCHER" -> "Bug Catcher"; "POTION" -> "Potion"; "HO-OH" -> "Ho-Oh"; "MR.MIME" -> "Mr. Mime"."""
     keep = {"TM", "HM", "PP", "HP", "S.S.", "PC"}
-    return " ".join(w if w in keep or (w[:2] in ("TM", "HM") and w[2:].isdigit()) else w.capitalize()
-                    for w in s.replace("POKé", "Poké").split(" ")).replace("Pokémon", "Pokémon")
+    words = []
+    for w in s.replace("POKé", "Poké").split(" "):
+        if w in keep or (w[:2] in ("TM", "HM") and w[2:].isdigit()):
+            words.append(w)
+            continue
+        w = re.sub(r"\.(?=[A-Za-z])", ". ", w.capitalize())
+        words.append(re.sub(r"(?<=[-.] )[a-z]|(?<=-)[a-z]", lambda c: c.group().upper(), w))
+    return " ".join(words).replace("S. S. ", "S.S. ")
 
 
 class GbcThings:
@@ -167,10 +175,49 @@ class GbcThings:
         for name in ("JohtoWaterWildMons", "KantoWaterWildMons"):
             for k, v in self._water(self.rom.at(name)).items():
                 by.setdefault(k, []).extend(v)
+        for k, v in self._trees().items():
+            by.setdefault(k, []).extend(v)
         for k, m in self.maps.items():  # fishing wherever there's water to fish in
             if m.fish_group and (k in by and any(x["method"] == "water" for x in by[k]) or self._has_water(m)):
                 by.setdefault(k, []).extend(self._fishing(m.fish_group))
         return {k: {"methods": v} for k, v in by.items()}
+
+    def _tree_table(self, o: int) -> tuple[list[dict], int]:
+        """(chance %, species, level) rows up to -1; the mons and where the next table starts."""
+        d, mons = self.rom.data, {}
+        while d[o] != 0xFF:
+            pct, sp, lv = d[o:o + 3]
+            m = mons.setdefault(sp, {"species": sp, "name": self.species_names.get(sp, ""), "chance": 0, "min": lv, "max": lv})
+            m["chance"] += pct
+            m["min"], m["max"] = min(m["min"], lv), max(m["max"], lv)
+            o += 3
+        return sorted(mons.values(), key=lambda m: -m["chance"]), o + 1
+
+    def _trees(self) -> dict[str, list]:
+        """Headbutt trees and Rock Smash rocks (TreeMonMaps, RockMonMaps: map, set; -1 ends). A set
+        has a common table and, for trees, a rare one: which trees give the rare one depends on
+        the tree's place and your trainer ID. Sets 0 and the last two give nothing."""
+        rom, d = self.rom, self.rom.data
+        bank, sets = rom.layout["TreeMons"][0], rom.at("TreeMons")
+        out: dict[str, list] = {}
+        for table, rock in (("TreeMonMaps", False), ("RockMonMaps", True)):
+            o = rom.at(table)
+            while d[o] != 0xFF:
+                key, s = f"{d[o]}.{d[o + 1]}", d[o + 2]
+                o += 3
+                if not 1 <= s <= 3 or key not in self.maps:
+                    continue
+                common, nxt = self._tree_table(rom.ptr(bank, sets + 2 * s))
+                if rock:
+                    out.setdefault(key, []).append({"method": "rock_smash", "label": "Rock Smash", "rate": 40, "mons": common})
+                    continue
+                rare, _ = self._tree_table(nxt)
+                out.setdefault(key, []).extend([
+                    {"method": "headbutt", "label": "Headbutt", "rate": 0, "mons": common,
+                     "note": "Most trees; some give nothing most of the time"},
+                    {"method": "headbutt", "label": "Headbutt (rare trees)", "rate": 0, "mons": rare,
+                     "note": "One tree in ten, which ones depends on your trainer ID"}])
+        return out
 
     def _has_water(self, m: MapInfo) -> bool:
         coll, _ = self.grid(m)
@@ -210,7 +257,29 @@ class GbcThings:
         ground = np.pad(walk, 1, constant_values=False)
         near = ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:]
         shore = [(int(x), int(y)) for y, x in zip(*np.nonzero(water_mask & near))]
-        return Encounters.place_spawns(m.key, e, land, water, shore)
+        return Encounters.place_spawns(m.key, e, land, water, shore) + self._tree_spawns(m, e, coll)
+
+    @staticmethod
+    def _tree_spawns(m: MapInfo, e: dict, coll: np.ndarray) -> list[dict]:
+        """A few of the common headbutt Pokémon on the map's headbutt trees (one spot a tree: the
+        left end of its bottom row)."""
+        import random
+        from gba.data.encounters import Encounters
+        meth = next((x for x in e["methods"] if x["method"] == "headbutt"), None)
+        if meth is None:
+            return []
+        tree = coll == COLL_HEADBUTT_TREE
+        bottom = tree & ~np.vstack([tree[1:], np.zeros((1, tree.shape[1]), bool)])
+        start = bottom & ~np.hstack([np.zeros((tree.shape[0], 1), bool), bottom[:, :-1]])
+        cells = [(int(x), int(y)) for y, x in zip(*np.nonzero(start))]
+        if not cells:
+            return []
+        rng = random.Random(f"{m.key}/headbutt")
+        mons = Encounters._allocate(meth["mons"], max(1, min(12, len(cells) // 3)))
+        rng.shuffle(mons)
+        return [{"x": x, "y": y, "species": mon["species"], "name": mon["name"], "min": mon["min"], "max": mon["max"],
+                 "chance": round(mon["chance"], 1), "method": "headbutt", "label": meth["label"]}
+                for (x, y), mon in zip(Encounters._pick(cells, len(mons), rng), mons)]
 
     def icon_rgba(self, species: int, frames: int = 1) -> np.ndarray | None:
         """The menu icon in the Pokémon's own two colours. One frame: 16×16. Two frames: the GBA

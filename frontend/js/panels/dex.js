@@ -117,7 +117,7 @@ function dexHtml(d) {
         <img src="${iconUrl(e.species)}" alt="" width="32" height="32"><span>${esc(e.name)}</span>
         ${e.how ? `<small>${esc(e.how)}</small>` : ""}</div>`).join("")}</div>`).join("")}</div>` : "";
   const wild = findSpecies(d.species), specials = findSpecials(d.species), roam = roamerInfo(d.species);
-  const roamRows = roam ? `<div class="dex-version">Roams ${esc((state.rom.worlds[0] || {}).name || "the region")}'s routes after you enter the Hall of Fame, ${esc(roam.note)}. It moves to a
+  const roamRows = roam ? `<div class="dex-version">Roams ${esc((state.rom.worlds[0] || {}).name || "the region")}'s routes ${esc(roam.when || "after you enter the Hall of Fame")}${roam.note ? `, ${esc(roam.note)}` : ""}. It moves to a
     neighbouring route each time you change maps and flees from battle.</div>` +
     roam.routes.map((key) => `<div class="item place" data-map="${esc(key)}"><span>${esc(mapName(key))}</span><small>Roaming · Lv ${roam.level}</small></div>`).join("") : "";
   const where = wild.length || specials.length || roam
