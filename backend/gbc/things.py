@@ -213,6 +213,8 @@ class GbcThings:
         return Encounters.place_spawns(m.key, e, land, water, shore)
 
     def icon_rgba(self, species: int, frames: int = 1) -> np.ndarray | None:
+        """The menu icon in the Pokémon's own two colours. One frame: 16×16. Two frames: the GBA
+        games' sheet layout, 32×64, each frame doubled to fill its 32×32 square like theirs."""
         rom = self.rom
         if not 1 <= species <= 251:
             return None
@@ -222,11 +224,20 @@ class GbcThings:
         img = np.zeros((32, 16), dtype=np.uint8)
         for i in range(8):
             img[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = tiles[i]
-        img = img[:16 * frames] if frames == 2 else img[:16]
-        if frames == 2:  # side by side, like the GBA icon sheets
-            img = np.hstack([img[:16], img[16:32]])
-        pal = np.array([[0, 0, 0, 0], [248, 248, 248, 255], [120, 120, 136, 255], [24, 24, 32, 255]], dtype=np.uint8)
-        return pal[img]
+        pal = self.mon_palette(species)[img]
+        if frames == 1:
+            return pal[:16]
+        return pal.repeat(2, axis=0).repeat(2, axis=1)
+
+    def mon_palette(self, species: int) -> np.ndarray:
+        """Clear, the Pokémon's light and dark colour (as on its picture), and black."""
+        rom = self.rom
+        p = rom.at("PokemonPalettes") + species * 8
+        out = [(0, 0, 0, 0)]
+        for v in (rom.u16(p), rom.u16(p + 2)):
+            r, g, b = v & 31, (v >> 5) & 31, (v >> 10) & 31
+            out.append(((r << 3) | (r >> 2), (g << 3) | (g >> 2), (b << 3) | (b >> 2), 255))
+        return np.array(out + [(16, 16, 24, 255)], dtype=np.uint8)
 
     # ----- people, trainers and items -----
     def _trainer_party(self, group: int, tid: int) -> dict:
@@ -363,7 +374,7 @@ class GbcThings:
                 for i in range(4):
                     img[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = tiles[f * 4 + i]
                 frames.append(img)
-            self._sprite_pal[sprite] = -1
+            self._sprite_pal[sprite] = -species
             return [frames[0], frames[0], frames[0], frames[1], frames[1], frames[1]]
         if not 1 <= sprite < 0x66:
             return None  # the Day Care's two and the ones the story swaps in
@@ -393,8 +404,8 @@ class GbcThings:
 
     def _ob_palette(self, p: int) -> np.ndarray:
         rom = self.rom
-        if p < 0:  # Pokémon icons
-            return np.array([[0, 0, 0, 0], [248, 248, 248, 255], [120, 120, 136, 255], [24, 24, 32, 255]], dtype=np.uint8)
+        if p < 0:  # a Pokémon standing in the world, drawn with its icon: -species
+            return self.mon_palette(-p)
         base = rom.at("MapObjectPals") + 8 * 8 * 1  # daytime set
         out = np.zeros((4, 4), dtype=np.uint8)
         for c in range(4):
