@@ -59,6 +59,9 @@ rest of the list below is Gen 3 only for now.
   the door you came in through or else the nearest way out.
 - **Repel calculator**: enter your lead's level above a map's encounter table to see which wild
   Pokémon still appear with a Repel on, how often, and what share of encounters are left.
+- **Catch odds**: pick a ball (Poké, Great, Ultra, Net, Nest, Repeat), the Pokémon's HP and status above
+  an encounter table, and every Pokémon shows its chance to be caught with one ball and how many
+  balls that takes on average, with the Gen 3 formula (four shake checks) over its levels there.
 - **Prizes and vending machines**: the Game Corner prize counters list their TMs and items with
   coin prices, the rooftop vending machines show what they sell, and item search finds them.
 - **Poster export**: "Poster with names" saves the whole world as one PNG with the map names, Fly
