@@ -38,7 +38,8 @@ def names_list(rom: GbcRom, at: int, count: int) -> list[str]:
 
 
 def text_at(rom: GbcRom, o: int, limit: int = 600) -> str:
-    """A text script as plain text: its first text command, up to its end."""
+    """A text script as plain text: its first text command, up to its end. A word broken over
+    two lines ("ex-" / "pecting") is joined again."""
     d = rom.data
     if d[o] == 0x00:  # text_start
         o += 1
@@ -46,11 +47,10 @@ def text_at(rom: GbcRom, o: int, limit: int = 600) -> str:
     for b in d[o:o + limit]:
         if b in (0x50, 0x57, 0x58):  # end, done, prompt
             break
-        if b in TEXT:
-            out.append(TEXT[b])
-        else:
-            out.append(_char(b))
-        o += 1
+        if b in (0x4F, 0x55) and out and out[-1] == "-" and len(out) > 1 and out[-2].isalpha():
+            out.pop()  # a hyphenated line break
+            continue
+        out.append(TEXT[b] if b in TEXT else _char(b))
     return " ".join("".join(out).replace("\n\n", "\x00").replace("\n", " ").split()).replace("\x00", "\n")
 
 
@@ -384,6 +384,37 @@ class GbcThings:
             self.items_by_map[m.key] = items
         if npcs or signs:
             self.npcs_by_map[m.key] = {"npcs": npcs, "signs": signs, "obstacles": []}
+
+    def add_script_trainers(self, script_trainers: dict[str, list]):
+        """People who battle from their script (gym leaders, the Elite Four, Red): their first
+        trainer, what they say first and when they lose. They stop being plain people."""
+        rom = self.rom
+        for key, found in script_trainers.items():
+            m = self.maps[key]
+            spots = set()
+            for p, walked in found:
+                tr = next(f for f in walked if f["kind"] == "trainer")
+                try:
+                    info = self._trainer_party(tr["group"], tr["id"])
+                except (ValueError, IndexError):
+                    continue
+                ok = lambda mon: 1 <= mon.get("species", 0) <= 251 and 1 <= mon.get("level", 0) <= 100
+                if not 0 < tr["group"] <= len(self.class_names) or not info["party"] or not all(map(ok, info["party"])):
+                    continue  # a trainer chosen while the game runs (loaded from a variable)
+                text = next((f["at"] for f in walked if f["kind"] == "text"), None)
+                win = next((f["at"] for f in walked if f["kind"] == "win"), None)
+                cls = self.class_names[tr["group"] - 1] if 0 < tr["group"] <= len(self.class_names) else ""
+                facing = FACING.get(p["movement"], "down")
+                self.trainers_by_map.setdefault(key, []).append({
+                    "trainerId": tr["group"] * 256 + tr["id"], "class": cls, "name": info["name"], "pic": tr["group"],
+                    "double": False, "items": [], "party": info["party"],
+                    "intro": text_at(rom, text) if text is not None else "", "defeat": text_at(rom, win) if win is not None else "",
+                    "x": p["x"], "y": p["y"], "gfx": p["sprite"], "facing": facing, "looks": [facing],
+                    "sight": 0, "reach": {}})
+                spots.add((p["x"], p["y"]))
+            people = self.npcs_by_map.get(key)
+            if people and spots:
+                people["npcs"] = [n for n in people["npcs"] if (n["x"], n["y"]) not in spots]
 
     def _script_texts(self, m: MapInfo, o: int) -> list[str]:
         """The text of the simplest scripts: jumptext, jumptextfaceplayer, or opentext + writetext."""
