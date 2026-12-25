@@ -27,7 +27,15 @@ GIVEPOKE, GIVEEGG, LOADWILDMON, LOADTRAINER, LOADVAR = 0x2D, 0x2E, 0x5C, 0x5D, 0
 SPECIAL, CHECKVER, CHECKCOINS, TAKECOINS, CATCHTUTORIAL = 0x0F, 0x18, 0x27, 0x26, 0x60
 IFFALSE, IFTRUE = 0x08, 0x09
 WRITETEXT, WINLOSSTEXT = 0x4C, 0x63
-APPLYMOVEMENT, APPEAR, SETLASTTALKED = 0x68, 0x6E, 0x67
+APPLYMOVEMENT, APPEAR, SETLASTTALKED, DISAPPEAR, READVAR = 0x68, 0x6E, 0x67, 0x6D, 0x1C
+VAR_WEEKDAY = 0x0B
+DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
+
+def days_text(days) -> str:
+    """{2, 4, 6} -> "Tuesdays, Thursdays and Saturdays only"."""
+    names = [DAYS[i] + "s" for i in sorted(days)]
+    return (", ".join(names[:-1]) + " and " + names[-1] if len(names) > 1 else names[0]) + " only"
 READ_SIGNS = range(5)  # bg events that run a script when read (7 is a hidden item)
 STOPANDSJUMP, SDEFER = 0x8E, 0x8C
 ENDS = {0x05, 0x0C, 0x51, 0x52, 0x8F, 0x90, 0x91, 0x92}  # memjump, jumpstd, jumptext..., end...
@@ -167,8 +175,54 @@ class GbcEvents:
         unique = list({(f["species"], f["level"]): f for f in picked}.values())
         return {"kind": kind, "mons": [self._mon(f) for f in unique]}
 
+    def weekdays(self, m: MapInfo) -> dict[int, set[int]]:
+        """{object number: the days it's there} for people a map's callbacks only let appear on
+        some days of the week (Lapras in Union Cave on Fridays). Every path through each callback
+        is followed with what it knows about the day: `readvar VAR_WEEKDAY` then `ifequal`."""
+        rom, d = self.rom, self.rom.data
+        if not m.scripts or d[m.scripts] > 15:
+            return {}
+        o = m.scripts + 1 + 4 * d[m.scripts]
+        callbacks = [rom.offset(m.scripts_bank, rom.u16(o + 2 + 3 * i)) for i in range(min(d[o], 8))]
+        shows: dict[int, set[int]] = {}  # object -> days some path makes it appear
+        hides: dict[int, set[int]] = {}
+        for start in callbacks:
+            todo = [(start, frozenset(range(7)), False)]  # (where, days still possible, read the day)
+            steps = 0
+            while todo and steps < 400:
+                o, days, day_var = todo.pop()
+                while steps < 400 and 0 <= o < len(d):
+                    steps += 1
+                    op = d[o]
+                    if op >= len(ARGS):
+                        break
+                    nxt = o + 1 + ARGS[op]
+                    if op == READVAR:
+                        day_var = d[o + 1] == VAR_WEEKDAY
+                    elif op in (0x06, 0x07) and day_var:  # ifequal / ifnotequal on the day
+                        v, target = d[o + 1], rom.offset(m.scripts_bank, rom.u16(o + 2))
+                        same, other = days & {v}, days - {v}
+                        todo.append((target, same if op == 0x06 else other, day_var))
+                        days = other if op == 0x06 else same
+                    elif op in IF_BYTE or op in IF_FLAG:  # anything else: both ways
+                        todo.append((rom.offset(m.scripts_bank, rom.u16(o + (2 if op in IF_BYTE else 1))), days, day_var))
+                    elif op in (APPEAR, DISAPPEAR):
+                        (shows if op == APPEAR else hides).setdefault(d[o + 1], set()).update(days)
+                    elif op == SJUMP:
+                        o = rom.offset(m.scripts_bank, rom.u16(o + 1))
+                        continue
+                    elif op in ENDS:
+                        break
+                    o = nxt
+        out = {}
+        for obj, days in shows.items():
+            if obj in hides and days and days != set(range(7)):
+                out[obj] = days
+        return out
+
     def _map_events(self, m: MapInfo) -> list[dict]:
         ev = read_events(self.rom, m)
+        days = self.weekdays(m)
         bank = m.scripts_bank
         out = []
         for ob in ev["people"]:
@@ -180,6 +234,10 @@ class GbcEvents:
             entry = self._entry(walked)
             if entry:
                 shiny = any(mon.get("shiny") for mon in entry["mons"])
+                obj = ev["people"].index(ob) + 2  # scripts number people from 2
+                if obj in days:
+                    entry["days"] = sorted(days[obj])
+                    entry["when"] = days_text(entry["days"])
                 entry.update(x=ob["x"], y=ob["y"], gfx=ob["sprite"] + (SHINY_SPRITE if shiny else 0), facing="down")
                 out.append(entry)
         for sg in ev["signs"]:
