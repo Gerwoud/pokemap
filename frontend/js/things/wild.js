@@ -46,7 +46,7 @@ function encounterHtml(key) {
   if (!e) return "";
   const caught = caughtSet();
   const lead = repelLevel();
-  return `<div class="enc">${repelHtml(e)}${e.methods.map((meth) => {
+  return `<div class="enc">${repelHtml(e)}${catchControlHtml()}${e.methods.map((meth) => {
     const repel = lead && repelApplies(meth);
     const pass = repel ? meth.mons.map((m) => repelPass(m, lead)) : null;
     const left = repel ? pass.reduce((a, b) => a + b, 0) : 100;
@@ -59,7 +59,7 @@ function encounterHtml(key) {
       ${meth.mons.map((m, i) => `
         <div class="mon${caught.has(m.species) ? " caught" : ""}${repel && !pass[i] ? " blocked" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
           <img src="${iconUrl(m.species)}" alt="" width="32" height="32">
-          <span class="mon-name">${esc(m.name)}${exclusiveTag(m.species)}${heldLine(m.species, true)}</span>
+          <span class="mon-name">${esc(m.name)}${exclusiveTag(m.species)}${heldLine(m.species, true)}${catchLine(m, caught.has(m.species))}</span>
           <span class="mon-lv">${repel && pass[i] && m.min < lead ? lv({ min: lead, max: m.max }) : lv(m)}</span>
           <span class="mon-pct"><i style="width:${pct(m, i)}%"></i><b>${repel && !pass[i] ? "—" : `${pct(m, i)}%`}</b></span>
         </div>`).join("")}

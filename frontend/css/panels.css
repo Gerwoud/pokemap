@@ -16,6 +16,8 @@
 .mon.blocked :is(img, .mon-pct i) { opacity: .35; }
 .mon.blocked .mon-name { color: var(--ink-2); text-decoration: line-through; }
 .mon-name .held { display: block; line-height: 1.2; }
+.mon-name .catch-odds { display: block; line-height: 1.2; color: var(--ink); white-space: nowrap; }
+.catch-ctl select { min-height: 28px; max-width: 100%; }
 .repel { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 4px; font-size: var(--text-m); }
 .repel label { display: flex; align-items: center; gap: 6px; }
 .repel input { width: 60px !important; }

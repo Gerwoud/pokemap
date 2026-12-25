@@ -1,0 +1,84 @@
+// Catch odds: the chance to catch a wild Pokémon with one ball, the way the Gen 3 games work it out
+// (pokeemerald's Cmd_handleballthrow; FireRed and LeafGreen are the same). Off until you pick a
+// ball above the encounter table; then each Pokémon shows its odds and the balls you'd need on
+// average.
+"use strict";
+
+const CATCH_KEY = "pokemap:catch";
+// Ball multiplier ×10, as the game has it. Net, Nest and Repeat depend on the target.
+const BALLS = {
+  poke: { name: "Poké Ball", x: () => 10 },
+  great: { name: "Great Ball", x: () => 15 },
+  ultra: { name: "Ultra Ball", x: () => 20 },
+  net: { name: "Net Ball", x: (d) => (d.types.includes("Water") || d.types.includes("Bug") ? 30 : 10) },
+  nest: { name: "Nest Ball", x: (d, level) => (level < 40 ? Math.max(10, 40 - level) : 10) },
+  repeat: { name: "Repeat Ball", x: (d, level, caught) => (caught ? 30 : 10) },
+};
+const CATCH_HP = { full: "full HP", half: "half HP", one: "1 HP" };
+const CATCH_STATUS = { none: "no status", sleep: "asleep or frozen", par: "paralyzed, poisoned or burned" };
+
+function catchSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(CATCH_KEY) || "{}");
+    return { ball: BALLS[s.ball] ? s.ball : "", hp: CATCH_HP[s.hp] ? s.hp : "full", status: CATCH_STATUS[s.status] ? s.status : "none" };
+  } catch {
+    return { ball: "", hp: "full", status: "none" };
+  }
+}
+
+// One ball at one level: 0..1.
+function catchChance(d, level, { ball, hp, status }, caught) {
+  const maxHp = Math.floor(((2 * (d.hp ?? d.stats.HP) + 15) * level) / 100) + level + 10; // average IVs, no EVs
+  const now = hp === "full" ? maxHp : hp === "half" ? Math.max(1, Math.floor(maxHp / 2)) : 1;
+  let odds = Math.floor((Math.floor((d.catchRate * BALLS[ball].x(d, level, caught)) / 10) * (maxHp * 3 - now * 2)) / (3 * maxHp));
+  if (status === "sleep") odds *= 2;
+  else if (status === "par") odds = Math.floor((odds * 15) / 10);
+  if (odds > 254) return 1;
+  if (odds <= 0) return 0;
+  // Four shake checks, each a 16-bit random number below this
+  const shake = Math.floor(1048560 / Math.floor(Math.sqrt(Math.floor(Math.sqrt(Math.floor(16711680 / odds))))));
+  return Math.min(1, shake / 65536) ** 4;
+}
+
+// Averaged over the levels it can have here (each equally likely within a slot).
+function catchFor(m, settings, caught) {
+  const d = state.dex.find((x) => x.species === m.species);
+  if (!d || d.catchRate === undefined) return null;
+  const slots = m.slots || [[m.min, m.max, m.chance]];
+  let sum = 0, weight = 0;
+  for (const [lo, hi, pct] of slots) {
+    for (let level = lo; level <= hi; level++) { sum += (pct / (hi - lo + 1)) * catchChance(d, level, settings, caught); weight += pct / (hi - lo + 1); }
+  }
+  return weight ? sum / weight : null;
+}
+
+function catchControlHtml() {
+  if (!state.dex.length) return ""; // the DS games have no Pokédex data here
+  const s = catchSettings();
+  const options = (all, now) => Object.entries(all).map(([k, v]) => `<option value="${k}"${k === now ? " selected" : ""}>${esc(typeof v === "string" ? v : v.name)}</option>`).join("");
+  return `<div class="repel catch-ctl"><label title="The chance to catch each Pokémon with one ball">Catch odds
+    <select id="catch-ball"><option value="">off</option>${options(BALLS, s.ball)}</select></label>
+    ${s.ball ? `<select id="catch-hp" aria-label="Its HP">${options(CATCH_HP, s.hp)}</select>
+    <select id="catch-status" aria-label="Its status">${options(CATCH_STATUS, s.status)}</select>` : ""}</div>`;
+}
+
+// The small line under a Pokémon's name, or "" when catch odds are off.
+function catchLine(m, caught) {
+  const s = catchSettings();
+  if (!s.ball) return "";
+  const p = catchFor(m, s, caught);
+  if (p === null) return "";
+  const pct = p >= 0.995 ? "100" : p < 0.001 ? "<0.1" : (100 * p).toFixed(p < 0.1 ? 1 : 0);
+  const balls = p >= 0.995 ? "1 ball" : p > 0 ? `~${Math.ceil(1 / p)} balls` : "";
+  return `<small class="catch-odds" title="Catch odds with one ${esc(BALLS[s.ball].name)} at ${esc(CATCH_HP[s.hp])}, ${esc(CATCH_STATUS[s.status])}; balls needed on average">${pct}% · ${balls}</small>`;
+}
+
+function setCatch(change) {
+  try { localStorage.setItem(CATCH_KEY, JSON.stringify({ ...catchSettings(), ...change })); } catch {}
+  if (state.selected) selectMap(state.selected);
+}
+document.addEventListener("change", (e) => {
+  if (e.target.id === "catch-ball") setCatch({ ball: e.target.value });
+  if (e.target.id === "catch-hp") setCatch({ hp: e.target.value });
+  if (e.target.id === "catch-status") setCatch({ status: e.target.value });
+});
