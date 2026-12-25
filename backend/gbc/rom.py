@@ -1,0 +1,123 @@
+"""A Game Boy Color Pokémon ROM (Gold and Silver): banked addresses, the games' LZ compression,
+their text encoding, and where the tables are.
+
+Tables are looked up by the ROM's checksum. The addresses come from pret's disassembly
+(github.com/pret/pokegold), which rebuilds these exact ROMs; only the addresses are used here, all
+data is read from your own ROM."""
+from __future__ import annotations
+
+import hashlib
+from pathlib import Path
+
+# bank:address of each table, per ROM (sha1)
+LAYOUTS = {
+    "49b163f7e57702bc939d642a18f591de55d92dae": {  # Silver (USA, Europe)
+        "game": "Silver", "code": "AAXE",
+        "MapGroupPointers": (0x25, 0x40ED), "Tilesets": (0x05, 0x56BE),
+        "TilesetBGPalette": (0x02, 0x775E), "EnvironmentColorsPointers": (0x02, 0x76CE),
+        "RoofPals": (0x02, 0x79AE), "MapGroupPalettes": (0x02, 0x45D7),
+        "MapGroupRoofs": (0x07, 0x4021), "PalMapBank": 0x02, "Roofs": (0x07, 0x403C), "Landmarks": (0x24, 0x6382),
+    },
+}
+
+# The games' character set, as far as names use it
+CHARS = {0x7F: " ", 0x1F: " ", 0xE0: "'", 0xE1: "Pk", 0xE2: "Mn", 0xE3: "-", 0xE6: "?", 0xE7: "!", 0xE8: ".",
+         0xE9: "&", 0xEA: "é", 0xEF: "♂", 0xF2: ".", 0xF3: "/", 0xF4: ",", 0xF5: "♀", 0x9C: ":",
+         0xD0: "'d", 0xD1: "'l", 0xD2: "'m", 0xD3: "'r", 0xD4: "'s", 0xD5: "'t", 0xD6: "'v", 0x54: "POKé"}
+CHARS.update({0x80 + i: chr(65 + i) for i in range(26)})
+CHARS.update({0xA0 + i: chr(97 + i) for i in range(26)})
+CHARS.update({0xF6 + i: str(i) for i in range(10)})
+
+
+class GbcRom:
+    def __init__(self, path: str):
+        self.path = Path(path)
+        self.data = self.path.read_bytes()
+        self.sha1 = hashlib.sha1(self.data).hexdigest()
+        self.layout = LAYOUTS.get(self.sha1)
+        if self.layout is None:
+            raise ValueError(f"unknown Game Boy Color ROM (sha1 {self.sha1}); only Pokémon Silver (USA, Europe) for now")
+        self.title = self.data[0x134:0x143].split(b"\0")[0].decode("ascii", "replace").strip()
+        self.code = self.layout["code"]
+        self.version = self.data[0x14C]
+        self.game = self.layout["game"]
+
+    # ----- addresses -----
+    @staticmethod
+    def offset(bank: int, addr: int) -> int:
+        """File offset of a bank:address pointer."""
+        return addr if addr < 0x4000 else bank * 0x4000 + (addr - 0x4000)
+
+    def at(self, name: str) -> int:
+        return self.offset(*self.layout[name])
+
+    def u8(self, o: int) -> int:
+        return self.data[o]
+
+    def u16(self, o: int) -> int:
+        return self.data[o] | self.data[o + 1] << 8
+
+    def s8(self, o: int) -> int:
+        v = self.data[o]
+        return v - 256 if v > 127 else v
+
+    def ptr(self, bank: int, o: int) -> int:
+        """The file offset of a 2-byte pointer at o into `bank`."""
+        return self.offset(bank, self.u16(o))
+
+    def far(self, o: int) -> int:
+        """A 3-byte bank + pointer ("dba") at o."""
+        return self.offset(self.data[o], self.u16(o + 1))
+
+    # ----- text -----
+    def text(self, o: int, limit: int = 64) -> str:
+        out = []
+        for b in self.data[o:o + limit]:
+            if b == 0x50:
+                break
+            out.append(CHARS.get(b, ""))
+        return "".join(out)
+
+    # ----- compression -----
+    def lz(self, o: int) -> bytes:
+        """The Gold/Silver/Crystal LZ variant ("lz3")."""
+        d, out = self.data, bytearray()
+        while d[o] != 0xFF:
+            b = d[o]
+            cmd = b >> 5
+            if cmd == 7:  # long: a new command in bits 2-4, a 10-bit length
+                cmd = (b >> 2) & 7
+                n = (((b & 3) << 8) | d[o + 1]) + 1
+                o += 2
+            else:
+                n = (b & 31) + 1
+                o += 1
+            if cmd == 0:
+                out += d[o:o + n]
+                o += n
+            elif cmd == 1:
+                out += bytes([d[o]]) * n
+                o += 1
+            elif cmd == 2:
+                pair = (d[o], d[o + 1])
+                out += bytes(pair[i & 1] for i in range(n))
+                o += 2
+            elif cmd == 3:
+                out += bytes(n)
+            else:
+                if d[o] & 0x80:  # back from here
+                    start = len(out) - (d[o] & 0x7F) - 1
+                    o += 1
+                else:            # from the start of the output
+                    start = (d[o] << 8) | d[o + 1]
+                    o += 2
+                if cmd == 4:
+                    for i in range(n):
+                        out.append(out[start + i])
+                elif cmd == 5:
+                    for i in range(n):
+                        out.append(int(f"{out[start + i]:08b}"[::-1], 2))
+                else:
+                    for i in range(n):
+                        out.append(out[start - i])
+        return bytes(out)
