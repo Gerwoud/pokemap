@@ -24,6 +24,7 @@ class Game:
 
     renderer = doors = field_effects = None
     encounters = items = trainers = events = dex = battle = battle_art = summary_art = npcs = sprites = None
+    secret_bases = None  # Emerald
 
     def __init__(self, rid: str, path: Path):
         self.id = rid
