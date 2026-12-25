@@ -28,7 +28,14 @@
 
 /* items */
 .item-ball .ball { position: absolute; left: 0; top: 0; width: 16px; height: 16px; background-size: 16px 16px; image-rendering: pixelated; transform: translate(-50%, -50%) scale(var(--tile-scale, 1)); cursor: pointer; }
-.item-ball.hidden .ball { opacity: .6; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+.item-ball.hidden .ball { opacity: .75; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
+/* hidden items: a dashed ring around the ball, so they stand out from the ones on the ground */
+.item-ball.hidden::before { content: ""; position: absolute; left: 0; top: 0; width: 18px; height: 18px; box-sizing: border-box; border: 2px dashed #fff; border-radius: 50%;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / .55), inset 0 0 0 1px rgb(0 0 0 / .55); transform: translate(-50%, -50%) scale(calc(var(--tile-scale, 1) * 1.3)); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .item-ball.hidden::before { animation: hidden-spin 6s linear infinite; }
+}
+@keyframes hidden-spin { to { transform: translate(-50%, -50%) scale(calc(var(--tile-scale, 1) * 1.3)) rotate(360deg); } }
 
 /* doors and stairs: only visible when you point at them */
 .warp { position: absolute; left: 0; top: 0; width: 16px; height: 16px; cursor: pointer; image-rendering: pixelated; transform-origin: 50% 0; transform: translateX(-50%) scale(var(--tile-scale, 1)); }
