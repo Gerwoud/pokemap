@@ -16,6 +16,7 @@ BLOCKING = {COLL_WALL, COLL_CUT_TREE, COLL_HEADBUTT_TREE, COLL_BUOY, COLL_WATERF
 GRASS_ODDS = [30, 30, 20, 10, 5, 4, 1]
 WATER_ODDS = [60, 30, 10]
 TIMES = ["morning", "day", "night"]
+SHINY_SPRITE = 0x100  # a sprite number + this: the same Pokémon in its shiny colours (the Red Gyarados)
 OBJ_SCRIPT, OBJ_ITEMBALL, OBJ_TRAINER = 0, 1, 2
 BG_READ, BG_ITEM = 0, 7
 FACING = {6: "down", 7: "up", 8: "left", 9: "right", 5: "left"}  # movement -> the way it faces
@@ -298,10 +299,10 @@ class GbcThings:
             return pal[:16]
         return pal.repeat(2, axis=0).repeat(2, axis=1)
 
-    def mon_palette(self, species: int) -> np.ndarray:
+    def mon_palette(self, species: int, shiny: bool = False) -> np.ndarray:
         """Clear, the Pokémon's light and dark colour (as on its picture), and black."""
         rom = self.rom
-        p = rom.at("PokemonPalettes") + species * 8
+        p = rom.at("PokemonPalettes") + species * 8 + (4 if shiny else 0)
         out = [(0, 0, 0, 0)]
         for v in (rom.u16(p), rom.u16(p + 2)):
             r, g, b = v & 31, (v >> 5) & 31, (v >> 10) & 31
@@ -400,7 +401,7 @@ class GbcThings:
         return []
 
     def pic_rgba(self, group: int) -> np.ndarray | None:
-        """A trainer class's picture, 56×56 in four shades of grey."""
+        """A trainer class's picture, 56×56, in its colours."""
         rom, d = self.rom, self.rom.data
         if not 1 <= group <= len(self.class_names):
             return None
@@ -412,8 +413,14 @@ class GbcThings:
         img = np.zeros((56, 56), dtype=np.uint8)
         for i in range(min(49, len(tiles))):  # tiles go down the columns
             img[(i % 7) * 8:(i % 7) * 8 + 8, (i // 7) * 8:(i // 7) * 8 + 8] = tiles[i]
-        pal = np.array([[248, 248, 248, 0], [176, 176, 168, 255], [96, 96, 104, 255], [16, 16, 24, 255]], dtype=np.uint8)
-        return pal[img]
+        p = rom.at("TrainerPalettes") + 4 * group  # the player's comes first
+        out = [(248, 248, 248, 255)]
+        for v in (rom.u16(p), rom.u16(p + 2)):
+            r, g, b = v & 31, (v >> 5) & 31, (v >> 10) & 31
+            out.append(((r << 3) | (r >> 2), (g << 3) | (g >> 2), (b << 3) | (b >> 2), 255))
+        rgba = np.array(out + [(16, 16, 24, 255)], dtype=np.uint8)[img]
+        rgba[outside(img == 0), 3] = 0  # white is the background only where it reaches the edge
+        return rgba
 
     def sprite_sheet(self, sprite: int) -> np.ndarray | None:
         """Walking sheet like the GBA one: rows down, up, left, right; columns standing, step, step."""
@@ -430,6 +437,7 @@ class GbcThings:
     def sprite_frames(self, sprite: int) -> list[np.ndarray] | None:
         rom = self.rom
         self._sprite_pal = getattr(self, "_sprite_pal", {})
+        shiny, sprite = sprite >= SHINY_SPRITE, sprite % SHINY_SPRITE
         if 0x80 <= sprite < 0xE0:  # a Pokémon, drawn with its menu icon
             species = rom.data[rom.at("SpriteMons") + sprite - 0x80]
             if not 1 <= species <= 251:
@@ -443,7 +451,7 @@ class GbcThings:
                 for i in range(4):
                     img[(i // 2) * 8:(i // 2) * 8 + 8, (i % 2) * 8:(i % 2) * 8 + 8] = tiles[f * 4 + i]
                 frames.append(img)
-            self._sprite_pal[sprite] = -species
+            self._sprite_pal[sprite + (SHINY_SPRITE if shiny else 0)] = -(species + (SHINY_SPRITE if shiny else 0))
             return [frames[0], frames[0], frames[0], frames[1], frames[1], frames[1]]
         if not 1 <= sprite < 0x66:
             return None  # the Day Care's two and the ones the story swaps in
@@ -473,8 +481,8 @@ class GbcThings:
 
     def _ob_palette(self, p: int) -> np.ndarray:
         rom = self.rom
-        if p < 0:  # a Pokémon standing in the world, drawn with its icon: -species
-            return self.mon_palette(-p)
+        if p < 0:  # a Pokémon standing in the world, drawn with its icon: -species (+ SHINY_SPRITE)
+            return self.mon_palette(-p % SHINY_SPRITE, -p >= SHINY_SPRITE)
         base = rom.at("MapObjectPals") + 8 * 8 * 1  # daytime set
         out = np.zeros((4, 4), dtype=np.uint8)
         for c in range(4):
@@ -488,3 +496,19 @@ def decode_tiles(gfx: bytes) -> np.ndarray:
     raw = np.frombuffer(bytes(gfx[:len(gfx) // 16 * 16]), dtype=np.uint8).reshape(-1, 8, 2)
     bits = np.arange(7, -1, -1)
     return (((raw[:, :, 0:1] >> bits) & 1) | (((raw[:, :, 1:2] >> bits) & 1) << 1)).astype(np.uint8)
+
+
+def outside(blank: np.ndarray) -> np.ndarray:
+    """The blank pixels joined to the picture's edge."""
+    seen = np.zeros_like(blank)
+    seen[0], seen[-1], seen[:, 0], seen[:, -1] = blank[0], blank[-1], blank[:, 0], blank[:, -1]
+    while True:
+        grow = seen.copy()
+        grow[1:] |= seen[:-1]
+        grow[:-1] |= seen[1:]
+        grow[:, 1:] |= seen[:, :-1]
+        grow[:, :-1] |= seen[:, 1:]
+        grow &= blank
+        if (grow == seen).all():
+            return seen
+        seen = grow

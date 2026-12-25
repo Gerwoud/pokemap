@@ -159,7 +159,8 @@ def read_events(rom: GbcRom, m: MapInfo) -> dict:
 def name_maps(rom: GbcRom, maps: dict[str, MapInfo]):
     """Outdoor maps keep their place's name; indoor ones get the kind of building after it
     ("Violet City Poké Mart", "Violet City building"), caves keep the cave's name. A number tells
-    apart several with one name ("Union Cave (2)"); a town's own outdoor map keeps the plain name."""
+    apart several with one name ("Union Cave (2)"); a town's own outdoor map keeps the plain name.
+    Where the map list is known (Gold and Silver), each map gets its own name instead."""
     for m in maps.values():
         if m.outdoor and m.tileset == 8:  # the harbours of Olivine and Vermilion
             m.name = f"{m.name} port"
@@ -180,6 +181,10 @@ def name_maps(rom: GbcRom, maps: dict[str, MapInfo]):
         owned = len(outside) == 1
         for i, m in enumerate(rest):
             m.name = name if len(rest) == 1 and not owned else f"{name} ({i + 1 + owned})"
+    if rom.layout.get("MapNames") == "pokegold":  # Gold and Silver's maps have names: floors, gates, houses
+        from gbc.map_names import MAP_NAMES
+        for key, m in maps.items():
+            m.name = MAP_NAMES.get(key, m.name)
 
 
 def build_worlds(maps: dict[str, MapInfo]) -> list[World]:
