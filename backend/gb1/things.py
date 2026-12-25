@@ -27,6 +27,7 @@ STAY, WALK = 0xFF, 0xFE
 FACINGS = {0xD0: "down", 0xD1: "up", 0xD2: "left", 0xD3: "right"}
 WALK_LOOKS = {0: ["down", "up", "left", "right"], 1: ["down", "up"], 2: ["left", "right"]}
 SPRITE_BLUE = 2  # the rival
+SPRITE_OAK = 3
 # How sprites are coloured: rOBP0 = %11010000, colour 1 white, 2 light, 3 black (0 is clear)
 OBP0 = [0, 0, 1, 3]
 # Internal species numbers that decide which bank a Pokémon's picture is in (UncompressMonSprite)
@@ -35,6 +36,8 @@ MEW, FOSSIL_KABUTOPS, TANGELA, MOLTRES, BEEDRILL, STARMIE = 0x15, 0xB6, 0x1E, 0x
 STARTER_COUNTERS = {(7, 8, 9): 4, (1, 2, 3): 7, (4, 5, 6): 1}
 EEVEELUTIONS = (134, 135, 136)  # Yellow's rival: which one depends on your first battles
 TM01, HM01 = 0xC9, 0xC4
+TRADE_SIZE = 3 + 11  # give, get, dialogue set, nickname
+TX_SCRIPT_PRIZE_VENDOR = 0xF7
 
 CHARS = {0x7F: " ", 0x9A: "(", 0x9B: ")", 0x9C: ":", 0x9D: ";", 0x9E: "[", 0x9F: "]", 0xBA: "é", 0xBB: "'d",
          0xBC: "'l", 0xBD: "'s", 0xBE: "'t", 0xBF: "'v", 0xE0: "'", 0xE1: "Pk", 0xE2: "Mn", 0xE3: "-", 0xE4: "'r",
@@ -59,8 +62,9 @@ def chars(rom: Gb1Rom, o: int, limit: int = 20) -> str:
     return "".join(out)
 
 
-def text_at(rom: Gb1Rom, o: int, depth: int = 0) -> str:
-    """A text script as plain text, following text_far, up to its end or the first bit of code."""
+def text_at(rom: Gb1Rom, o: int, depth: int = 0, ram: dict[int, str] | None = None) -> str:
+    """A text script as plain text, following text_far, up to its end or the first bit of code.
+    ram: what the game would have put at the addresses text_ram prints (names)."""
     d, out = rom.data, []
     for _ in range(64):
         if not 0 <= o < len(d) - 8:
@@ -80,10 +84,12 @@ def text_at(rom: Gb1Rom, o: int, depth: int = 0) -> str:
                 o += 1
             o += 1
         elif c == 0x17 and depth < 4:  # text_far
-            out.append(text_at(rom, rom.offset(d[o + 3], rom.u16(o + 1)), depth + 1))
+            out.append(text_at(rom, rom.offset(d[o + 3], rom.u16(o + 1)), depth + 1, ram))
             o += 4
         elif c in TX_ARGS:
-            if c in (0x01, 0x02, 0x09):
+            if c == 0x01 and ram and rom.u16(o + 1) in ram:
+                out.append(ram[rom.u16(o + 1)])
+            elif c in (0x01, 0x02, 0x09):
                 out.append("…")  # a number or name the game fills in
             o += 1 + TX_ARGS[c]
         else:  # end, or code
@@ -116,8 +122,12 @@ class Gb1Things:
             if dex and dex not in self.species_names:
                 self.species_names[dex] = nice_name(chars(rom, rom.at("MonsterNames") + 10 * (i - 1), 10))
         self.item_names = {i + 1: nice_name(n) for i, n in enumerate(names(rom, rom.at("ItemNames"), 97))}
-        self.item_names.update({HM01 + i: f"HM{i + 1:02d}" for i in range(5)})
-        self.item_names.update({TM01 + i: f"TM{i + 1:02d}" for i in range(50)})
+        # "TM23 Dragon Rage": TechnicalMachines has the move of TM01-TM50, then HM01-HM05
+        moves = [nice_name(n) for n in names(rom, rom.at("MoveNames"), 165)]
+        tms = d[rom.at("TechnicalMachines"):rom.at("TechnicalMachines") + 55]
+        move = lambda k: f" {moves[tms[k] - 1]}" if 1 <= tms[k] <= len(moves) else ""
+        self.item_names.update({HM01 + i: f"HM{i + 1:02d}{move(50 + i)}" for i in range(5)})
+        self.item_names.update({TM01 + i: f"TM{i + 1:02d}{move(i)}" for i in range(50)})
         # "RIVAL1".."RIVAL3" are one person at three points in the story
         self.class_names = [nice_name(n).rstrip("123") for n in names(rom, rom.at("TrainerNames"), 47)]
         self._grids: dict[str, tuple] = {}
@@ -140,6 +150,8 @@ class Gb1Things:
         for m in maps.values():
             self._scripts(m)
         self.far_gifts()
+        for m in maps.values():
+            self._extras(m)
         self._label_by_evolution()
         balls = [p["sprite"] for m in maps.values() for p in m.people if p["kind"] == "item"]
         self.ball_sprite = max(set(balls), key=balls.count) if balls else None
@@ -528,6 +540,213 @@ class Gb1Things:
                 self._attach(m, k, {"kind": "gift", "mons": [{"species": sp, "name": self.species_names.get(sp, ""),
                                                                "level": level}]})
 
+    # ----- trades, Game Corner prizes, fossils, Pokémon you pick from a ball -----
+    def _person_at(self, m: MapInfo, at: int) -> int | None:
+        """The person whose text a bit of code at file offset at is in."""
+        texts = self._all_texts(m)
+        before = [o for o in texts if o <= at]
+        if not before or at - max(before) > 0x200:
+            return None
+        ids = {k + 1 for k, o in enumerate(texts) if o == max(before)}  # texts can share their code
+        return next((i for i, p in enumerate(m.people) if p["text"] in ids and p["kind"] == "person"), None)
+
+    def _all_texts(self, m: MapInfo) -> list[int]:
+        """All the map's texts, also those only its script prints: pointers up to the first that
+        isn't into the map's own code."""
+        lo, hi = self._regions[m.key]
+        out = self._texts(m)
+        for k in range(len(out), 64):
+            o = self.rom.ptr(m.bank, m.texts + 2 * k)
+            if not lo <= o < hi:
+                break
+            out.append(o)
+        return out
+
+    def _npc(self, m: MapInfo, i: int) -> dict | None:
+        return next((n for n in self.npcs_by_map.get(m.key, {}).get("npcs", []) if n.get("obj") == i), None)
+
+    def _mon(self, internal: int, level: int, **more) -> dict | None:
+        sp = self.dex_of.get(internal, 0)
+        if not sp or not 1 <= level <= 100:
+            return None
+        return {"species": sp, "name": self.species_names.get(sp, ""), "level": level, **more}
+
+    def _extras(self, m: MapInfo):
+        rom, d = self.rom, self.rom.data
+        lo, hi = self._regions[m.key]
+        a = rom.addr
+        w16 = lambda i, addr: rom.u16(i) == addr
+        gives_at = lambda i: d[i] == 0xCD and w16(i + 1, a("GivePokemon"))
+        balls = []  # Pokémon in a ball you pick one of: (person, mon)
+        for i in range(lo, hi - 8):
+            # ld a, TRADE_FOR_X (xor a for the first) / ld [wWhichTrade], a / predef DoInGameTradeDialogue
+            # (or jr to a shared one); wRivalStarterTemp is at the same address, so the call matters
+            if d[i] == 0x3E and d[i + 2] == 0xEA and w16(i + 3, a("wWhichTrade")) and self._predef_next(i + 5):
+                self._trade(m, i, d[i + 1])
+            elif d[i] == 0xAF and d[i + 1] == 0xEA and w16(i + 2, a("wWhichTrade")) and self._predef_next(i + 4):
+                self._trade(m, i, 0)
+            # the fossil you gave the lab: ld a, [wFossilMon] / ld b, a / ld c, level / call GivePokemon
+            elif d[i] == 0xFA and w16(i + 1, a("wFossilMon")) and d[i + 3] == 0x47 and d[i + 4] == 0x0E and gives_at(i + 6):
+                self._fossils(m, i, d[i + 5])
+            # Hitmonlee or Hitmonchan: ld a, species / call DisplayPokedex, then ld a, [wCurPartySpecies]
+            # / ld b, a / ld c, level / call GivePokemon
+            elif d[i] == 0x3E and d[i + 2] == 0xCD and w16(i + 3, a("DisplayPokedex")):
+                for k in range(i + 5, min(hi - 8, i + 48)):
+                    if d[k] == 0xFA and w16(k + 1, a("wCurPartySpecies")) and d[k + 3] == 0x47 and d[k + 4] == 0x0E and gives_at(k + 6):
+                        who, mon = self._person_at(m, i), self._mon(d[i + 1], d[k + 5])
+                        if who is not None and mon:
+                            balls.append((who, mon))
+                        break
+            # the starters: ld a, species / ld b, its ball (the object), then the choice code adds it
+            # to the party at the level it sets (ld a, 5 / ld [wCurEnemyLevel], a ... call AddPartyMon)
+            elif d[i] == 0x3E and d[i + 2] == 0x06 and 1 <= d[i + 3] <= len(m.people):
+                who = self._person_at(m, i)
+                if who == d[i + 3] - 1 and (level := self._party_level(lo, hi)):
+                    if mon := self._mon(d[i + 1], level):
+                        balls.append((who, mon))
+        self._party_gifts(m, lo, hi)
+        n = len(balls)
+        for who, mon in balls:
+            pick = {"when": f"Pick one of the {['two', 'three'][n - 2] if n <= 3 else n}"} if n > 1 else {}
+            self._put_event(m, who, {"kind": "gift", "mons": [mon], **pick})
+        self._prizes(m)
+
+    def _party_gifts(self, m: MapInfo, lo: int, hi: int):
+        """A Pokémon a script adds to your party itself (Yellow's Pikachu from Oak):
+        ld a, level / ld [wCurEnemyLevel], a / ld a, species / ... ld [wCurPartySpecies], a / call
+        AddPartyMon. A text that's no one's (the lab's script prints it) goes on Oak."""
+        rom, d = self.rom, self.rom.data
+        a = rom.addr
+        for i in range(lo, hi - 3):
+            if not (d[i] == 0xCD and rom.u16(i + 1) == a("AddPartyMon")):
+                continue
+            back = range(max(lo, i - 16), i)
+            level = next((d[k + 1] for k in back if d[k] == 0x3E and d[k + 2] == 0xEA and rom.u16(k + 3) == a("wCurEnemyLevel")), None)
+            sets = [k for k in back if d[k] == 0xEA and rom.u16(k + 1) == a("wCurPartySpecies")]
+            species = next((d[k + 1] for k in reversed(back) if sets and k < sets[0] and d[k] == 0x3E and d[k + 2] == 0xEA
+                            and rom.u16(k + 3) != a("wCurEnemyLevel")), None)
+            mon = self._mon(species, level) if level and species else None
+            if not mon:
+                continue
+            who = self._person_at(m, i)
+            if who is None:
+                who = next((k for k, p in enumerate(m.people) if p["sprite"] == SPRITE_OAK and p["kind"] == "person"), None)
+            if who is not None:
+                self._put_event(m, who, {"kind": "gift", "mons": [mon]})
+
+    def _predef_next(self, o: int) -> bool:
+        """`predef X` (ld a, X / call Predef) at o, or a jr straight to one."""
+        d = self.rom.data
+        if d[o] == 0x18:
+            o += 2 + self.rom.s8(o + 1)
+        return d[o] == 0x3E and d[o + 2] == 0xCD
+
+    def _party_level(self, lo: int, hi: int) -> int | None:
+        rom, d = self.rom, self.rom.data
+        for i in range(lo, hi - 5):
+            if d[i] == 0x3E and d[i + 2] == 0xEA and rom.u16(i + 3) == rom.addr("wCurEnemyLevel"):
+                if any(d[k] == 0xCD and rom.u16(k + 1) == rom.addr("AddPartyMon") for k in range(i + 5, i + 24)):
+                    return d[i + 1]
+        return None
+
+    def _trade(self, m: MapInfo, at: int, n: int):
+        """TradeMons[n]: the species you give, the one you get, the dialogue set and its nickname.
+        The game makes its OT "TRAINER" and gives it a random ID and DVs."""
+        rom, d = self.rom, self.rom.data
+        who = self._person_at(m, at)
+        npc = self._npc(m, who) if who is not None else None
+        if npc is None or n > 16:
+            return
+        o = rom.at("TradeMons") + TRADE_SIZE * n
+        give, get, dialog = self.dex_of.get(d[o], 0), self.dex_of.get(d[o + 1], 0), d[o + 2]
+        if not give or not get or dialog > 2:
+            return
+        nick = chars(rom, o + 3, 11)
+        npc["trade"] = {"species": get, "name": self.species_names.get(get, ""), "request": give,
+                        "requestName": self.species_names.get(give, ""), "nickname": nick, "ot": "TRAINER",
+                        "otId": None, "ivs": None, "itemName": ""}
+        # what they say: the dialogue set's "want to trade" and "thanks" texts, with the names in
+        ram = {rom.addr("wInGameTradeGiveMonName"): chars(rom, rom.at("MonsterNames") + 10 * (d[o] - 1), 10),
+               rom.addr("wInGameTradeReceiveMonName"): chars(rom, rom.at("MonsterNames") + 10 * (d[o + 1] - 1), 10)}
+        bank = rom.layout["InGameTradeTextPointers"][0]
+        texts = rom.ptr(bank, rom.at("InGameTradeTextPointers") + 2 * dialog)
+        said = [text_at(rom, rom.ptr(bank, texts + 2 * k), ram=ram) for k in (0, 3)]
+        npc["texts"] = [t for t in said if t]
+
+    def _fossils(self, m: MapInfo, at: int, level: int):
+        """GiveFossilToCinnabarLab: `cp FOSSIL / jr z, .chose` for each but the last, which falls
+        through; each branch sets `ld b, species`. The last fossil is the one left of the lab's
+        list (FossilsList: three items, 0)."""
+        rom, d = self.rom, self.rom.data
+        o = rom.at("GiveFossilToCinnabarLab")
+        first = next((i for i in range(o, o + 0x80) if d[i] == 0xFE and d[i + 2] == 0x28), None)
+        if first is None:
+            return
+        chose, i = {}, first
+        while d[i] == 0xFE and d[i + 2] == 0x28:
+            chose[d[i + 1]] = i + 4 + rom.s8(i + 3)  # cp item / jr z, target
+            i += 4
+        fall = i
+        found = []
+        for item, t in chose.items():
+            if d[t] == 0x06:
+                found.append((item, d[t + 1]))
+        lo, hi = self._regions[m.key]
+        rest = None
+        for k in range(lo, hi - 4):
+            three = set(d[k:k + 3])
+            if d[k + 3] == 0 and set(chose) < three and len(three) == 3:
+                rest = (three - set(chose)).pop()
+                break
+        if d[fall] == 0x06 and rest is not None:
+            found.insert(0, (rest, d[fall + 1]))
+        mons = [mon for item, sp in found
+                if (mon := self._mon(sp, level, needs=self.item_names.get(item, f"Item {item}")))]
+        who = self._person_at(m, at)
+        if mons and who is not None:
+            mons.sort(key=lambda x: x["species"])
+            self._put_event(m, who, {"kind": "gift", "mons": mons, "when": "Revives a fossil you bring"})
+
+    def _prizes(self, m: MapInfo):
+        """The Game Corner's prize vendors: their text is script_prize_vendor, and which of the three
+        menus they show goes by their text id (PrizeDifferentMenuPtrs: names, then prices in BCD).
+        Pokémon come at the levels in PrizeMonLevelDictionary; the TM counter's prizes are items."""
+        rom, d = self.rom, self.rom.data
+        texts = self._texts(m)
+        vendor_ids = [k + 1 for k, o in enumerate(texts) if d[o] == TX_SCRIPT_PRIZE_VENDOR]
+        if not vendor_ids:
+            return
+        bank = rom.layout["PrizeDifferentMenuPtrs"][0]
+        lv_at = rom.at("PrizeMonLevelDictionary")
+        levels = {}
+        for k in range(12):
+            sp, lv = d[lv_at + 2 * k], d[lv_at + 2 * k + 1]
+            if not self.dex_of.get(sp) or not 1 <= lv <= 100:
+                break
+            levels[sp] = lv
+        bcd = lambda o: int(f"{d[o]:02x}{d[o + 1]:02x}")
+        for menu, text_id in enumerate(vendor_ids[:3]):
+            names_at = rom.ptr(bank, rom.at("PrizeDifferentMenuPtrs") + 4 * menu)
+            cost_at = rom.ptr(bank, rom.at("PrizeDifferentMenuPtrs") + 4 * menu + 2)
+            prizes = []
+            for k in range(3):
+                if d[names_at + k] == 0x50:
+                    break
+                prizes.append((d[names_at + k], bcd(cost_at + 2 * k)))
+            # the clerks are drawn into the counter: what you talk to is a sign in front of them
+            k = next((k for k, sg in enumerate(m.signs) if sg["text"] == text_id), None)
+            sign = self.npcs_by_map.get(m.key, {}).get("signs", [])[k] if k is not None else None
+            if sign is None:
+                continue
+            if all(x in levels for x, _ in prizes):
+                mons = [mon for x, coins in prizes if (mon := self._mon(x, levels[x], coins=coins))]
+                if mons:
+                    self.events_by_map.setdefault(m.key, []).append(
+                        {"kind": "prize", "mons": mons, "x": sign["x"], "y": sign["y"], "gfx": None, "facing": "down"})
+            else:
+                sign["gives"] = [{"item": x, "name": self.item_names.get(x, f"Item {x}"), "qty": 1, "coins": coins}
+                                 for x, coins in prizes]
+
     def _party_numbers(self, m: MapInfo, o: int, cls: int) -> list[int]:
         """Which parties a script loads after setting the trainer class: `ld a, n` into wTrainerNo;
         the rival's by starter (a cp chain of `ld a, n`, a table of starter and number, or
@@ -577,15 +796,9 @@ class Gb1Things:
 
     def _attach(self, m: MapInfo, at: int, entry: dict):
         """Put what a bit of code does on the person or sign whose text it's in."""
-        texts = self._texts(m)
-        starts = sorted((o, k + 1) for k, o in enumerate(texts) if o <= at)
-        if not starts or at - starts[-1][0] > 0x200:
-            return
-        text_id = starts[-1][1]
-        for i, p in enumerate(m.people):
-            if p["text"] == text_id and p["kind"] == "person":
-                self._put_event(m, i, entry)
-                return
+        who = self._person_at(m, at)
+        if who is not None:
+            self._put_event(m, who, entry)
 
     def _put_event(self, m: MapInfo, i: int, entry: dict):
         p = m.people[i]

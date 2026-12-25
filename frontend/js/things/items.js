@@ -58,7 +58,7 @@ function itemSearchHtml(q) {
   };
   for (const [key, ppl] of Object.entries(state.npcs.maps)) {
     for (const n of ppl.npcs) for (const g of n.gives || []) gift(key, n.x, n.y, g, g.coins ? `Prize · ${givePrice(g)}` : g.price ? `Sold · ${givePrice(g)}` : "Gift");
-    for (const sg of ppl.signs) for (const g of sg.gives || []) gift(key, sg.x, sg.y, g, `Vending machine · ${givePrice(g)}`);
+    for (const sg of ppl.signs) for (const g of sg.gives || []) gift(key, sg.x, sg.y, g, `${g.coins ? "Prize" : "Vending machine"} · ${givePrice(g)}`);
   }
   for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) for (const g of t.gives || []) gift(key, t.x, t.y, g, `From ${t.name}`);

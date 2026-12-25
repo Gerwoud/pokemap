@@ -22,6 +22,14 @@ CEMETERY, CAVERN = 15, 17  # tilesets with their own colours
 PAL_ROUTE, PAL_GRAYMON, PAL_CAVE = 0x00, 0x19, 0x23
 TILESET_SIZE = 12
 GFX_TILES = 128
+# UpdateMovingBgTiles: every 20 frames (21 with flowers) the water tile turns one pixel, 8 steps a
+# round (right while the counter's bit 2 is clear, left while set); the flower tile follows the
+# counter's low bits. Frame k of the cycle is the state after k steps.
+WATER_TILE, FLOWER_TILE = 0x14, 0x03
+ANIM_NONE, ANIM_WATER, ANIM_WATER_FLOWER = 0, 1, 2
+ANIM_FRAMES = 8
+WATER_SHIFT = [0, 1, 2, 3, 2, 1, 0, -1]
+FLOWER_OF_FRAME = [0, 0, 1, 2, 0, 0, 1, 2]  # counter & 3: below 2 -> FlowerTile1, 2 -> 2, 3 -> 3
 
 
 @dataclass
@@ -266,30 +274,84 @@ class Renderer:
         o = self.rom.at(table) + 8 * p
         return np.array([_rgb(self.rom.u16(o + 2 * k)) for k in range(4)], dtype=np.uint8)
 
-    def blocks(self, m: MapInfo) -> np.ndarray:
-        """Every block of the map's tileset in its colours: (n, 32, 32, 3)."""
+    def anim(self, t: int) -> int:
+        """The tileset's animation: none, water, or water and flowers."""
+        return self.rom.data[self.rom.at("Tilesets") + TILESET_SIZE * t + 11]
+
+    def _frame(self, m: MapInfo, step: int) -> int:
+        return step % ANIM_FRAMES if self.anim(m.tileset) else 0
+
+    def _block_tiles(self, t: int, n: int) -> np.ndarray:
+        blk = self.tileset(t)[0]
+        return np.frombuffer(self.rom.data[blk:blk + 16 * n], dtype=np.uint8).reshape(n, 4, 4)
+
+    def _block_count(self, m: MapInfo) -> int:
+        n = max(max(mm.blocks, default=0) for mm in self.maps.values() if mm.tileset == m.tileset) + 1
+        return max(n, m.border + 1)
+
+    def blocks(self, m: MapInfo, step: int = 0) -> np.ndarray:
+        """Every block of the map's tileset in its colours: (n, 32, 32, 3); at a step of the water
+        and flower animation."""
         pal = self.palette(m)
-        key = (m.tileset, pal.tobytes())
+        frame = self._frame(m, step)
+        key = (m.tileset, pal.tobytes(), frame)
         if key not in self._blocks:
             d = self.rom.data
-            blk, gfx, _coll, _grass = self.tileset(m.tileset)
+            _blk, gfx, _coll, _grass = self.tileset(m.tileset)
             tiles = decode_tiles(d[gfx:gfx + GFX_TILES * 16])
-            n = max(max(mm.blocks, default=0) for mm in self.maps.values() if mm.tileset == m.tileset) + 1
-            n = max(n, m.border + 1)
-            ids = np.frombuffer(d[blk:blk + 16 * n], dtype=np.uint8).reshape(n, 4, 4)
-            ids = np.minimum(ids, len(tiles) - 1)
+            if frame:
+                tiles = tiles.copy()
+                tiles[WATER_TILE] = np.roll(tiles[WATER_TILE], WATER_SHIFT[frame], axis=1)
+            if self.anim(m.tileset) == ANIM_WATER_FLOWER:
+                o = self.rom.at("FlowerTile1") + 16 * FLOWER_OF_FRAME[frame]
+                tiles = tiles.copy()
+                tiles[FLOWER_TILE] = decode_tiles(d[o:o + 16])[0]
+            n = self._block_count(m)
+            ids = np.minimum(self._block_tiles(m.tileset, n), len(tiles) - 1)
             img = tiles[ids].transpose(0, 1, 3, 2, 4).reshape(n, 32, 32)
             self._blocks[key] = pal[img]
         return self._blocks[key]
 
-    def map_image(self, m: MapInfo) -> np.ndarray:
-        if m.key not in self._maps:
-            b = self.blocks(m)
-            ids = np.frombuffer(m.blocks, dtype=np.uint8).reshape(m.blocks_h, m.blocks_w)
-            self._maps[m.key] = b[ids].transpose(0, 2, 1, 3, 4).reshape(m.blocks_h * 32, m.blocks_w * 32, 3)
-        return self._maps[m.key]
+    def animated_blocks(self, m: MapInfo) -> np.ndarray:
+        """Which of the tileset's blocks change as it animates (bool by block id)."""
+        kind = self.anim(m.tileset)
+        n = self._block_count(m)
+        if not kind:
+            return np.zeros(n, dtype=bool)
+        ids = self._block_tiles(m.tileset, n).reshape(n, 16)
+        out = (ids == WATER_TILE).any(axis=1)
+        if kind == ANIM_WATER_FLOWER:
+            out |= (ids == FLOWER_TILE).any(axis=1)
+        return out
 
-    def world_tile(self, w: World, tx: int, ty: int, size: int) -> np.ndarray | None:
+    def map_image(self, m: MapInfo, step: int = 0) -> np.ndarray:
+        key = (m.key, self._frame(m, step))
+        if key not in self._maps:
+            b = self.blocks(m, step)
+            ids = np.frombuffer(m.blocks, dtype=np.uint8).reshape(m.blocks_h, m.blocks_w)
+            self._maps[key] = b[ids].transpose(0, 2, 1, 3, 4).reshape(m.blocks_h * 32, m.blocks_w * 32, 3)
+        return self._maps[key]
+
+    def animates(self, w: World, tx: int, ty: int, size: int) -> bool:
+        """Whether anything in this piece of the world moves."""
+        x0, y0 = tx * size, ty * size
+        for p in w.placed:
+            m = p.map
+            if not self.anim(m.tileset):
+                continue
+            px, py = p.x * 16, p.y * 16
+            ax, ay = max(x0, px), max(y0, py)
+            bx, by = min(x0 + size, px + m.width * 16), min(y0 + size, py + m.height * 16)
+            if ax >= bx or ay >= by:
+                continue
+            ids = np.frombuffer(m.blocks, dtype=np.uint8).reshape(m.blocks_h, m.blocks_w)
+            cells = ids[(ay - py) // 32:(by - py + 31) // 32, (ax - px) // 32:(bx - px + 31) // 32]
+            moving = self.animated_blocks(m)
+            if moving[np.minimum(cells, len(moving) - 1)].any():
+                return True
+        return False
+
+    def world_tile(self, w: World, tx: int, ty: int, size: int, step: int = 0) -> np.ndarray | None:
         """A size×size px piece of the world at tile (tx, ty) of that size; None where it's empty."""
         x0, y0 = tx * size, ty * size
         out, hit = None, False
@@ -302,7 +364,7 @@ class Renderer:
                 continue
             if out is None:
                 out = np.zeros((size, size, 4), dtype=np.uint8)
-            img = self.map_image(p.map)
+            img = self.map_image(p.map, step)
             out[ay - y0:by - y0, ax - x0:bx - x0, :3] = img[ay - py:by - py, ax - px:bx - px]
             out[ay - y0:by - y0, ax - x0:bx - x0, 3] = 255
             hit = True

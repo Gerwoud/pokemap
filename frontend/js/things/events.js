@@ -6,7 +6,8 @@ const money = (n) => `₽${n.toLocaleString("en-US")}`;
 const pokePicUrl = (sp) => `/api/${state.rom.id}/pokepic/${sp}.png`;
 
 function eventMonLine(p) {
-  return [p.level ? `Lv ${p.level}` : "Egg", p.item ? `@ ${p.item}` : "", p.coins ? `${p.coins.toLocaleString("en-US")} coins` : ""]
+  return [p.level ? `Lv ${p.level}` : "Egg", p.item ? `@ ${p.item}` : "", p.needs ? `from ${p.needs}` : "",
+    p.coins ? `${p.coins.toLocaleString("en-US")} coins` : ""]
     .filter(Boolean).join(" · ");
 }
 
@@ -17,7 +18,7 @@ function eventTooltip(ev) {
     return `<div class="tr-tip"><div class="tr-head"><img src="${pokePicUrl(p.species)}" alt="" width="64" height="64">
       <div><small>${label}</small><b>${esc(p.name)}</b><small>${esc(eventMonLine(p))}</small>${ev.when ? `<small class="ev-when">${esc(ev.when)}</small>` : ""}</div></div></div>`;
   }
-  const choose = ev.kind === "prize" ? "Buy one with coins" : "Choose one";
+  const choose = ev.kind === "prize" ? "Buy one with coins" : ev.when || "Choose one";
   return `<div class="tr-tip"><div class="tr-head ev-head"><div><small>${label}</small><b>${choose}</b></div></div>
     <div class="tr-party">${ev.mons.map((p) => `
       <div class="tr-mon"><img src="${iconUrl(p.species)}" alt="" width="32" height="32"><span><b>${esc(p.name)}</b></span>

@@ -192,6 +192,13 @@ by what his Eevee becomes in Yellow; Yellow's Jessie and James are there too. Pi
 decompressed from the games' own format. Wild slots, all trainer parties, trainers and items on
 every map and the hidden items were compared with pret's sources and match.
 
+Also there: the three starters in Oak's Lab (Yellow's Pikachu from Oak), Hitmonlee and Hitmonchan
+at the Dojo, the fossils the Cinnabar lab revives, the Game Corner's prize Pokémon and TMs with
+their coin prices and levels, and every in-game trade (what they want, the nickname, what they
+say; the game makes the OT "TRAINER" with a random ID and DVs). TMs carry their move's name. Water
+and flowers move as in the games: the water tile turns a pixel every 20 frames (21 with flowers),
+eight steps a round.
+
 The Pokédex has all 151: base stats (one Special), types, catch rate, entries, evolutions,
 level-up and TM/HM moves, checked against pret for all three games (Yellow's differ: Pikachu's
 moves, the entries). Catch odds follow pokered's ItemUseBall, with its byte quirks.
