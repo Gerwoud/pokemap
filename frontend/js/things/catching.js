@@ -1,7 +1,7 @@
-// Catch odds: the chance to catch a wild Pokémon with one ball, the way the Gen 3 games work it out
-// (pokeemerald's Cmd_handleballthrow; FireRed and LeafGreen are the same). Off until you pick a
-// ball above the encounter table; then each Pokémon shows its odds and the balls you'd need on
-// average.
+// Catch odds: the chance to catch a wild Pokémon with one ball, the way the games work it out:
+// Gen 3 as in pokeemerald's Cmd_handleballthrow (FireRed and LeafGreen are the same), Gold and
+// Silver as in pokegold's PokeBallEffect. Off until you pick a ball above the encounter table;
+// then each Pokémon shows its odds and the balls you'd need on average.
 "use strict";
 
 const CATCH_KEY = "pokemap:catch";
@@ -14,20 +14,43 @@ const BALLS = {
   nest: { name: "Nest Ball", x: (d, level) => (level < 40 ? Math.max(10, 40 - level) : 10) },
   repeat: { name: "Repeat Ball", x: (d, level, caught) => (caught ? 30 : 10) },
 };
+const GEN2_BALLS = ["poke", "great", "ultra"]; // the Apricorn balls depend on too much to show here
+const gen2 = () => !!state.rom?.gbc;
 const CATCH_HP = { full: "full HP", half: "half HP", one: "1 HP" };
 const CATCH_STATUS = { none: "no status", sleep: "asleep or frozen", par: "paralyzed, poisoned or burned" };
 
 function catchSettings() {
   try {
     const s = JSON.parse(localStorage.getItem(CATCH_KEY) || "{}");
-    return { ball: BALLS[s.ball] ? s.ball : "", hp: CATCH_HP[s.hp] ? s.hp : "full", status: CATCH_STATUS[s.status] ? s.status : "none" };
+    const ok = BALLS[s.ball] && (!gen2() || GEN2_BALLS.includes(s.ball));
+    return { ball: ok ? s.ball : "", hp: CATCH_HP[s.hp] ? s.hp : "full", status: CATCH_STATUS[s.status] ? s.status : "none" };
   } catch {
     return { ball: "", hp: "full", status: "none" };
   }
 }
 
 // One ball at one level: 0..1.
-function catchChance(d, level, { ball, hp, status }, caught) {
+function catchChance(d, level, settings, caught) {
+  return gen2() ? catchChance2(d, level, settings) : catchChance3(d, level, settings, caught);
+}
+
+// Gold and Silver, bugs included: burn, poison and paralysis add nothing (the game meant +5), and
+// big HP is worked out in quarters, in bytes.
+function catchChance2(d, level, { ball, hp, status }) {
+  const maxHp = Math.floor(((d.hp + 8) * 2 * level) / 100) + level + 10; // average DVs, no stat experience
+  const now = hp === "full" ? maxHp : hp === "half" ? Math.max(1, Math.floor(maxHp / 2)) : 1;
+  let rate = d.catchRate;
+  if (ball === "great") rate = Math.min(255, rate + (rate >> 1));
+  if (ball === "ultra") rate = Math.min(255, rate * 2);
+  let three = 3 * maxHp, two = 2 * now;
+  if (three > 255) { three = (three >> 2) & 255; two = Math.max(1, (two >> 2) & 255); }
+  if (!three) return 0;
+  let x = Math.max(1, Math.floor((rate * ((three - two) & 255)) / three));
+  if (status === "sleep") x = Math.min(255, x + 10);
+  return (x + 1) / 256; // caught when a random byte is at most x
+}
+
+function catchChance3(d, level, { ball, hp, status }, caught) {
   const maxHp = Math.floor(((2 * (d.hp ?? d.stats.HP) + 15) * level) / 100) + level + 10; // average IVs, no EVs
   const now = hp === "full" ? maxHp : hp === "half" ? Math.max(1, Math.floor(maxHp / 2)) : 1;
   let odds = Math.floor((Math.floor((d.catchRate * BALLS[ball].x(d, level, caught)) / 10) * (maxHp * 3 - now * 2)) / (3 * maxHp));
@@ -55,9 +78,10 @@ function catchFor(m, settings, caught) {
 function catchControlHtml() {
   if (!state.dex.length) return ""; // the DS games have no Pokédex data here
   const s = catchSettings();
+  const balls = gen2() ? Object.fromEntries(GEN2_BALLS.map((k) => [k, BALLS[k]])) : BALLS;
   const options = (all, now) => Object.entries(all).map(([k, v]) => `<option value="${k}"${k === now ? " selected" : ""}>${esc(typeof v === "string" ? v : v.name)}</option>`).join("");
   return `<div class="repel catch-ctl"><label title="The chance to catch each Pokémon with one ball">Catch odds
-    <select id="catch-ball"><option value="">pick a ball…</option>${options(BALLS, s.ball)}</select></label>
+    <select id="catch-ball"><option value="">pick a ball…</option>${options(balls, s.ball)}</select></label>
     ${s.ball ? `<select id="catch-hp" aria-label="Its HP">${options(CATCH_HP, s.hp)}</select>
     <select id="catch-status" aria-label="Its status">${options(CATCH_STATUS, s.status)}</select>` : ""}</div>`;
 }

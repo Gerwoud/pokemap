@@ -1,11 +1,12 @@
-"""A loaded Game Boy Color game (Gold and Silver): its maps as worlds, with their doors. Wild
-Pokémon, trainers and the rest come later; the map works without them."""
+"""A loaded Game Boy Color game (Gold and Silver): its maps as worlds, with their doors, what's on
+them (wild Pokémon, trainers, items, people) and the Pokédex. The map works without the rest."""
 from __future__ import annotations
 
 from pathlib import Path
 
 import numpy as np
 
+from gbc.dex import GbcDex
 from gbc.maps import Renderer, World, build_worlds, name_maps, read_events, read_maps
 from gbc.rom import GbcRom
 from gbc.things import GbcThings
@@ -37,6 +38,7 @@ class GbcGame(Game):
             self.npcs, self.sprites = _Npcs(t), _Sprites(t)
             self.field_effects = self.sprites  # the walking sheets
             self.things = t
+            self.dex = GbcDex(self.rom, t.species_names, t.item_names, t.move_names)
         except Exception as e:
             print(f"Map contents unavailable for {path.name}: {e}")
 

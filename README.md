@@ -4,8 +4,9 @@ A "Google Maps" for Pokémon games. A small Python backend reads a `.gba` ROM, d
 its maps, tilesets and game data, and serves a zoomable map with a Leaflet frontend.
 DS games (`.nds`: Platinum, HeartGold, SoulSilver, Black, White) get their map too, drawn
 from the games' 3D models seen from above at the games' camera angle, with their doors, exits
-and wild Pokémon. Platinum, HeartGold and SoulSilver also have their trainers and items; the
-rest of the list below is Gen 3 only for now.
+and wild Pokémon. Platinum, HeartGold and SoulSilver also have their trainers and items.
+Pokémon Silver (`.gbc`) has its maps, what's on them and its Pokédex. The rest of the list below
+is Gen 3 only for now.
 
 - **Seamless world map**: connected maps are stitched together (all of Kanto or Hoenn in one
   view), with interiors, caves and islands as separate areas.
@@ -172,6 +173,16 @@ fight, how far they see, rematch teams and the TM a gym leader gives, and their 
 hidden items. People, signs, shops and the Pokédex aren't read from DS games yet, and
 Black/White have no trainers or items yet. Diamond and Pearl
 (same engine as Platinum, other file paths) and Black 2/White 2 aren't recognised yet.
+
+Game Boy Color: Pokémon Silver (USA, Europe). Johto and Kanto are laid out from the maps'
+connections, with every interior and the doors between them, in the day colours and each town's
+roofs. Wild Pokémon by morning, day and night, surfing and the three rods; trainers with their
+parties and what they say; items and hidden items; people and signs. The Pokédex has base
+stats, evolutions, level-up, TM/HM and egg moves, the dex entries and the front pictures, normal
+and shiny, and catch odds use Gold and Silver's own formula. The tables' addresses come from
+pret's pokegold disassembly, per ROM checksum; everything else is read from the ROM. Gold needs
+its own addresses and isn't recognised yet; headbutt trees, Rock Smash, swarms and gift Pokémon
+aren't read yet.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
 on top. The backend decodes the models and their textures and rasterizes each chunk from

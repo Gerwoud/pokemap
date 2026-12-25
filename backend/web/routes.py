@@ -135,7 +135,7 @@ def iconsheet(game, query, name):
 
 @route("dex", needs="dex")
 def dex(game, query):
-    moves = [game.dex.move_name(mv) for mv in range(355)] if game.dex.move_names_base is not None else []
+    moves = [game.dex.move_name(mv) for mv in range(getattr(game.dex, "move_count", 355))] if game.dex.move_names_base is not None else []
     names = {i: v["name"] for i, v in game.items.items.items()} if game.items else {}
     return {"species": game.dex.index(), "moves": moves, "items": names}
 
