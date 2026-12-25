@@ -52,6 +52,8 @@ class GbcGame(Game):
             self.dex = GbcDex(self.rom, t.species_names, t.item_names, t.move_names)
             self.events = GbcEvents(self.rom, self.maps, t.species_names, t.item_names)
             self.roamers = read_roamers(self.rom, self.maps, t.species_names)
+            t.add_script_trainers(self.events.script_trainers)
+            self.trainers = _Trainers(t)  # again, with them
             for key, found in self.events.by_map.items():  # drawn by the special-Pokémon layer, not twice
                 people = t.npcs_by_map.get(key)
                 if people:

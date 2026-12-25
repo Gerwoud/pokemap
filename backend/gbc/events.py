@@ -1,4 +1,5 @@
-"""Special Pokémon on Gold and Silver's maps, read from the map scripts: one-time battles
+"""Special Pokémon on Gold and Silver's maps (and the people whose script starts a trainer battle:
+gym leaders, the Elite Four, Red), read from the map scripts: one-time battles
 (Sudowoodo, Snorlax, the Red Gyarados, Lugia, Ho-Oh, the Electrode in the Rocket hideout),
 Pokémon you're given (the starters, Eevee, Dratini, Tyrogue...) and eggs (Togepi), and the three
 legendary dogs that roam Johto.
@@ -25,6 +26,7 @@ IF_FLAG = {0x08, 0x09}  # a pointer
 GIVEPOKE, GIVEEGG, LOADWILDMON, LOADTRAINER, LOADVAR = 0x2D, 0x2E, 0x5C, 0x5D, 0x1E
 SPECIAL, CHECKVER, CHECKCOINS, TAKECOINS, CATCHTUTORIAL = 0x0F, 0x18, 0x27, 0x26, 0x60
 IFFALSE, IFTRUE = 0x08, 0x09
+WRITETEXT, WINLOSSTEXT = 0x4C, 0x63
 READ_SIGNS = range(5)  # bg events that run a script when read (7 is a hidden item)
 STOPANDSJUMP = 0x8E
 ENDS = {0x05, 0x0C, 0x51, 0x52, 0x8F, 0x90, 0x91, 0x92}  # memjump, jumpstd, jumptext..., end...
@@ -39,6 +41,7 @@ class GbcEvents:
         self.version = rom.layout["Version"]  # what `checkver` gives: Gold 0, Silver 1
         self.specials = self._gift_specials()
         self.by_map: dict[str, list[dict]] = {}
+        self.script_trainers: dict[str, list[tuple[dict, list[dict]]]] = {}  # people whose script battles
         for key, m in maps.items():
             found = self._map_events(m)
             if found:
@@ -100,7 +103,11 @@ class GbcEvents:
                 elif op == LOADWILDMON:
                     out.append({"kind": "wild", "species": d[o + 1], "level": d[o + 2]})
                 elif op == LOADTRAINER:
-                    out.append({"kind": "trainer"})
+                    out.append({"kind": "trainer", "group": d[o + 1], "id": d[o + 2]})
+                elif op == WRITETEXT:
+                    out.append({"kind": "text", "at": rom.offset(b, rom.u16(o + 1))})
+                elif op == WINLOSSTEXT:
+                    out.append({"kind": "win", "at": rom.offset(b, rom.u16(o + 1))})
                 elif op == LOADVAR and d[o + 1] == VAR_BATTLETYPE and d[o + 2] == BATTLETYPE_SHINY:
                     out.append({"kind": "shiny"})
                 nxt = o + 1 + size
@@ -160,7 +167,10 @@ class GbcEvents:
         for ob in ev["people"]:
             if ob["type"] != OBJECT_SCRIPT:
                 continue
-            entry = self._entry(self.walk(bank, ob["script"]))
+            walked = self.walk(bank, ob["script"])
+            if any(f["kind"] == "trainer" for f in walked):
+                self.script_trainers.setdefault(m.key, []).append((ob, walked))
+            entry = self._entry(walked)
             if entry:
                 shiny = any(mon.get("shiny") for mon in entry["mons"])
                 entry.update(x=ob["x"], y=ob["y"], gfx=ob["sprite"] + (SHINY_SPRITE if shiny else 0), facing="down")
