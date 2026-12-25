@@ -60,6 +60,7 @@ class MapInfo:
     events: int  # file offset of the events
     connections: list[Connection] = field(default_factory=list)
     name: str = ""
+    scripts: int = 0  # file offset of the map's scripts: scene scripts, then callbacks
 
     @property
     def width(self) -> int:  # in steps
@@ -121,6 +122,7 @@ def read_maps(rom: GbcRom) -> dict[str, MapInfo]:
             m = MapInfo(f"{g + 1}.{n + 1}", g + 1, n + 1, d[h + 1], d[h + 2], location, d[h + 7] & 0x0F, d[h + 8],
                         d[attr], blocks_w, blocks_h, bytes(d[blocks:blocks + blocks_w * blocks_h]), scripts_bank, events, conns)
             m.name = nice(rom.text(rom.offset(lm_bank, rom.u16(lm + 4 * location + 2)))) if location else ""
+            m.scripts = rom.offset(scripts_bank, rom.u16(attr + 7))
             maps[m.key] = m
     return maps
 
@@ -280,7 +282,8 @@ class Renderer:
     def palettes(self, environment: int, palette: int, group: int) -> np.ndarray:
         """The 8 background palettes (8, 4, 3) as the game sets them for this map in the daytime."""
         rom = self.rom
-        time = {PALETTE_AUTO: 1, PALETTE_DAY: 1, PALETTE_NITE: 2, PALETTE_MORN: 0, PALETTE_DARK: 3}.get(palette, 1)
+        # Caves that need Flash are black until you use it; drawn as with Flash, in the night colours
+        time = {PALETTE_AUTO: 1, PALETTE_DAY: 1, PALETTE_NITE: 2, PALETTE_MORN: 0, PALETTE_DARK: 2}.get(palette, 1)
         ptrs = rom.at("EnvironmentColorsPointers")
         bank = rom.layout["EnvironmentColorsPointers"][0]
         row = rom.offset(bank, rom.u16(ptrs + 2 * environment)) + 8 * time
