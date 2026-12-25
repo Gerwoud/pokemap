@@ -54,6 +54,14 @@ class GbcGame(Game):
             self.events = GbcEvents(self.rom, self.maps, t.species_names, t.item_names)
             self.roamers = read_roamers(self.rom, self.maps, t.species_names)
             t.add_script_trainers(self.events.script_trainers)
+            self._weekday_people(t)
+            from gbc.things import COLL_WATER
+            for key, found in self.events.by_map.items():  # standing on water: you have to Surf there
+                coll, _ = t.grid(self.maps[key])
+                for e in found:
+                    if not e.get("trigger") and 0 <= e["y"] < coll.shape[0] and 0 <= e["x"] < coll.shape[1] \
+                            and coll[e["y"], e["x"]] == COLL_WATER:
+                        e["when"] = "Needs Surf" + (f" · {e['when']}" if e.get("when") else "")
             self.trainers = _Trainers(t)  # again, with them
             for key, found in self.events.by_map.items():  # drawn by the special-Pokémon layer, not twice
                 people = t.npcs_by_map.get(key)
@@ -62,6 +70,23 @@ class GbcGame(Game):
                     people["npcs"] = [n for n in people["npcs"] if (n["x"], n["y"]) not in spots]
         except Exception as e:
             print(f"Map contents unavailable for {path.name}: {e}")
+
+    def _weekday_people(self, t):
+        """People only there on some days (the weekday siblings, the Bug-Catching Contest): say when."""
+        from gbc.events import days_text
+        for key, m in self.maps.items():
+            days = self.events.weekdays(m)
+            people = t.npcs_by_map.get(key)
+            if not days or not people:
+                continue
+            spots = {}
+            for obj, ds in days.items():
+                if 2 <= obj < len(self.events_of(key)["people"]) + 2:
+                    p = self.events_of(key)["people"][obj - 2]
+                    spots[(p["x"], p["y"])] = days_text(ds)
+            for n in people["npcs"]:
+                if (n["x"], n["y"]) in spots:
+                    n["when"] = spots[(n["x"], n["y"])]
 
     @property
     def name(self) -> str:

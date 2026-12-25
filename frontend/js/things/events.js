@@ -15,7 +15,7 @@ function eventTooltip(ev) {
   if (ev.mons.length === 1) {
     const p = ev.mons[0];
     return `<div class="tr-tip"><div class="tr-head"><img src="${pokePicUrl(p.species)}" alt="" width="64" height="64">
-      <div><small>${label}</small><b>${esc(p.name)}</b><small>${esc(eventMonLine(p))}</small></div></div></div>`;
+      <div><small>${label}</small><b>${esc(p.name)}</b><small>${esc(eventMonLine(p))}</small>${ev.when ? `<small class="ev-when">${esc(ev.when)}</small>` : ""}</div></div></div>`;
   }
   const choose = ev.kind === "prize" ? "Buy one with coins" : "Choose one";
   return `<div class="tr-tip"><div class="tr-head ev-head"><div><small>${label}</small><b>${choose}</b></div></div>
@@ -49,7 +49,7 @@ function specialRow({ key, ev, mon }) {
   if (ev.kind === "trade") {
     return `<div class="item place" data-item-map="${esc(key)}" data-x="${ev.x}" data-y="${ev.y}"><span>${esc(mapName(key))}</span><small>Trade for ${esc(mon.requestName)} · “${esc(mon.nickname)}”</small></div>`;
   }
-  return `<div class="item place" data-item-map="${esc(key)}" data-x="${ev.x}" data-y="${ev.y}"><span>${esc(mapName(key))}</span><small>${EVENT_LABEL[ev.kind]} · ${esc(eventMonLine(mon))}</small></div>`;
+  return `<div class="item place" data-item-map="${esc(key)}" data-x="${ev.x}" data-y="${ev.y}"><span>${esc(mapName(key))}</span><small>${EVENT_LABEL[ev.kind]} · ${esc(eventMonLine(mon))}${ev.when ? ` · ${esc(ev.when)}` : ""}</small></div>`;
 }
 
 function eventsHtml(m) {
@@ -59,7 +59,7 @@ function eventsHtml(m) {
     ${list.flatMap((ev) => ev.mons.map((p) => `
       <div class="mon ev" data-species="${p.species}" title="Open ${esc(p.name)} in the Pokédex">
         <img src="${iconUrl(p.species)}" alt="" width="32" height="32">
-        <span class="mon-name">${esc(p.name)}<small>${EVENT_LABEL[ev.kind]}</small></span>
+        <span class="mon-name">${esc(p.name)}<small>${EVENT_LABEL[ev.kind]}${ev.when ? ` · ${esc(ev.when)}` : ""}</small></span>
         <span class="mon-lv">${esc(eventMonLine(p))}</span>
       </div>`)).join("")}</div></div>`;
 }
