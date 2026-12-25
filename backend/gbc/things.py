@@ -19,7 +19,15 @@ TIMES = ["morning", "day", "night"]
 # The rival's starter family -> the starter you picked (his is strong against yours)
 STARTER_COUNTERS = {(152, 153, 154): 155, (155, 156, 157): 158, (158, 159, 160): 152}
 SHINY_SPRITE = 0x100
-SMASHABLE_ROCK = 0x18  # a person's movement: a rock Rock Smash breaks  # a sprite number + this: the same Pokémon in its shiny colours (the Red Gyarados)
+SMASHABLE_ROCK = 0x18
+# Big 32×32 sprites (pokegold's data/sprites/facings.asm): (y, x, flip, tile) for each 8×8 piece.
+# Snorlax and the Lapras doll are a left half and its mirror; the Onix doll has its own layout.
+_SYM = [(y, x, False, (y // 8) * 2 + x // 8) for y in (0, 8, 16, 24) for x in (0, 8)]
+BIG_SYMMETRIC = _SYM + [(y, 24 - x, True, t) for y, x, _f, t in _SYM]
+BIG_ASYMMETRIC = [(0, 0, False, 0), (0, 8, False, 1), (8, 0, False, 4), (8, 8, False, 5), (16, 8, False, 7),
+                  (24, 8, False, 0xA), (0, 24, False, 3), (0, 16, False, 2), (8, 24, True, 2), (8, 16, False, 6),
+                  (16, 24, False, 9), (16, 16, False, 8), (24, 24, True, 4), (24, 16, False, 0xB)]
+BIG_SPRITES = {0x33: BIG_SYMMETRIC, 0x47: BIG_SYMMETRIC, 0x50: BIG_ASYMMETRIC}  # Snorlax, Lapras doll, Onix doll  # a person's movement: a rock Rock Smash breaks  # a sprite number + this: the same Pokémon in its shiny colours (the Red Gyarados)
 OBJ_SCRIPT, OBJ_ITEMBALL, OBJ_TRAINER = 0, 1, 2
 BG_READ, BG_ITEM = 0, 7
 FACING = {6: "down", 7: "up", 8: "left", 9: "right", 5: "left"}  # movement -> the way it faces
@@ -571,6 +579,13 @@ class GbcThings:
         ptr, length, bank, kind, pal = rom.u16(o), rom.data[o + 2], rom.data[o + 3], rom.data[o + 4], rom.data[o + 5]
         gfx = rom.data[rom.offset(bank, ptr):rom.offset(bank, ptr) + length * 16]
         tiles = decode_tiles(gfx)
+        self._sprite_pal[sprite] = pal
+        if sprite in BIG_SPRITES:  # one 32×32 picture, whichever way it faces
+            img = np.zeros((32, 32), dtype=np.uint8)
+            for y, x, flip, t in BIG_SPRITES[sprite]:
+                if t < len(tiles):
+                    img[y:y + 8, x:x + 8] = tiles[t][:, ::-1] if flip else tiles[t]
+            return [img] * 6
         frames = []
         for f in range(len(tiles) // 4):
             img = np.zeros((16, 16), dtype=np.uint8)
