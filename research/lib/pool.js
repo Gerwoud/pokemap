@@ -5,6 +5,9 @@
 //   const results = await pool(__filename, tasks)   // in the study; the study exports work()
 
 const os = require("os");
+const fs = require("fs");
+const path = require("path");
+const PROGRESS = path.join(__dirname, "../.progress.json");
 const { Worker, isMainThread, parentPort, workerData } = require("worker_threads");
 
 function pool(study, tasks, { threads = os.cpus().length, rom, label = "tasks" } = {}) {
@@ -15,6 +18,8 @@ function pool(study, tasks, { threads = os.cpus().length, rom, label = "tasks" }
     const report = () => {
       const s = (Date.now() - started) / 1000, eta = finished ? (s / finished) * (tasks.length - finished) : 0;
       process.stderr.write(`\r${label}: ${finished} of ${tasks.length} done, ${s.toFixed(0)} s${finished < tasks.length ? `, about ${eta.toFixed(0)} s to go` : ""}   `);
+      // the same, for research/progress.js (watch -n 2 node research/progress.js)
+      try { fs.writeFileSync(PROGRESS, JSON.stringify({ label, game: process.env.GAME || "firered", finished, total: tasks.length, seconds: s, eta, at: Date.now() })); } catch {}
     };
     if (!tasks.length) return done(results);
     for (let t = 0; t < Math.min(threads, tasks.length); t++) {
