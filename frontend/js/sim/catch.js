@@ -29,9 +29,12 @@ const STORY = {
     6: "Route 124|Route 125|Route 126|Route 127|Mossdeep City|Shoal Cave|Magma Hideout|Aqua Hideout",
     7: "Underwater|Route 128|Route 129|Route 130|Route 131|Route 132|Route 133|Route 134|Pacifidlog Town|Seafloor Cavern|Sootopolis City|Cave Of Origin",
     8: "Ever Grande City|Victory Road|Meteor Falls (2)|Meteor Falls (3)|Meteor Falls (4)",
-    never: "Littleroot Town Pokémon Lab|Route 101 gift|Mossdeep City house (4)",
+    never: "Littleroot Town Pokémon Lab|Route 101 gift|Mossdeep City house (4)|Safari Zone extension",
   },
 };
+// Maps whose name doesn't tell them apart: Emerald's Safari Zone extension (Johto Pokémon) only opens
+// after the Hall of Fame, but is called "Safari Zone" like the rest.
+const RENAMED = { BPEE: { "26.12": "Safari Zone extension", "26.13": "Safari Zone extension" } };
 // What a way of finding Pokémon needs besides getting there: Surf's badge, and Rock Smash or a rod.
 const MEANS = {
   kanto: { water: 5, rock_smash: 7, old_rod: 1, good_rod: 4, super_rod: 4 }, // both rods are behind Snorlax
@@ -66,6 +69,7 @@ function placeNames() {
   const names = new Map();
   // A building or floor on its own has its full name on the world: "Pallet Town Oak's Lab".
   for (const w of state.rom.worlds) for (const m of w.maps) names.set(m.key, w.maps.length > 1 ? m.name : w.name);
+  for (const [key, name] of Object.entries(RENAMED[state.rom.code] || {})) if (names.has(key)) names.set(key, name);
   return names;
 }
 
