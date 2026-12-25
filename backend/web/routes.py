@@ -230,6 +230,20 @@ def events(game, query):
     return {"maps": game.events.by_map if game.events else {}}
 
 
+# ---------- Mirage Island (Ruby, Sapphire, Emerald) ----------
+@route("mirage")
+def mirage(game, query):
+    info = game.mirage() if hasattr(game, "mirage") else None
+    if info is None:
+        raise NotFound("no Mirage Island")
+    return info
+
+
+@route("mirage.png")
+def mirage_png(game, query):
+    return game.png(("mirage",), lambda: game.mirage_png() if hasattr(game, "mirage_png") else None, "no Mirage Island")
+
+
 # ---------- secret bases (Emerald) ----------
 @route("secretbases", needs="secret_bases")
 def secretbases(game, query):

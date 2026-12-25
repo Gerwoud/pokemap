@@ -84,3 +84,14 @@ path.wx-ash { fill: #8d8f94; opacity: .26; }
 path.wx-sand { fill: #d9b36a; opacity: .26; }
 .dex-find { color: var(--link); cursor: pointer; text-decoration: underline; }
 .terrain-mask { image-rendering: pixelated; pointer-events: none; }
+
+/* Dive: where to go down to the seafloor, and where to come back up */
+.dive-spot div { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); cursor: pointer; padding: 1px 6px; white-space: nowrap;
+  font: 700 var(--text-s)/1.3 var(--font-body); color: #fff; background: var(--dive);
+  box-shadow: calc(var(--p) * -1) 0 var(--dive-deep), var(--p) 0 var(--dive-deep), 0 calc(var(--p) * -1) var(--dive-deep), 0 var(--p) var(--dive-deep); }
+.dive-spot.up div { background: var(--surface); }
+.dive-spot div:hover { filter: brightness(1.2); }
+.zoomed-out .dive-spot { display: none; }
+/* Mirage Island, when it's switched on */
+.mirage-overlay { image-rendering: pixelated; }
+body:not(.has-mirage) .mirage-only { display: none; }

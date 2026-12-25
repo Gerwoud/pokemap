@@ -23,7 +23,7 @@ async function selectRom(id, view = {}) {
   ]);
   if (state.rom.id !== rom) return; // another game was picked while this one loaded
   Object.assign(state, { enc, items, trainers, events, npcs, otherEnc });
-  await loadBases(); // Emerald's secret bases
+  await Promise.all([loadBases(), loadMirage()]); // Emerald's secret bases, Mirage Island
   if (state.rom.id !== rom) return;
   document.body.classList.toggle("no-enc", !Object.keys(state.enc.maps).length);
   computeExclusives();
