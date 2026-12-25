@@ -33,7 +33,7 @@ function closeDex() {
 }
 
 // The game's own Pokédex (Kanto or Hoenn) first, as in the game; the National one on request.
-const dexRegion = () => (/FireRed|LeafGreen/.test(state.rom.game || "") ? "Kanto" : "Hoenn");
+const dexRegion = () => (/FireRed|LeafGreen/.test(state.rom.game || "") ? "Kanto" : /Gold|Silver|Crystal/.test(state.rom.game || "") ? "Johto" : "Hoenn");
 const hasRegional = () => state.dex.some((d) => d.reg);
 const dexNational = () => !hasRegional() || localStorage.getItem("pokemap-dex") === "national";
 function dexShown() {
@@ -137,11 +137,11 @@ function dexHtml(d) {
   const find = (prefix, n) => `<a class="dex-find" data-search="${esc(prefix)}:${esc(n.toLowerCase())}" title="Pokémon that share this">${esc(n)}</a>`;
   const facts = [
     ["Height", `${d.height ?? "?"} m`], ["Weight", `${d.weight ?? "?"} kg`],
-    ["Abilities", d.abilities.map((a) => find("ability", a)).join(" / ") || "—"], ["Gender", d.gender],
+    ...(d.gen === 2 ? [] : [["Abilities", d.abilities.map((a) => find("ability", a)).join(" / ") || "—"]]), ["Gender", d.gender],
     ["Catch rate", d.catchRate], ["Base EXP", d.expYield], ["Growth", d.growth],
     ["Egg groups", d.eggGroups.map((g) => find("egg", g)).join(", ") || "—"], ["Hatch", `${d.eggCycles} cycles`],
-    ["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"],
   ];
+  if (d.gen !== 2) facts.push(["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"]); // Gen 2 has stat experience
   if (d.items.length) facts.push(["Held items", d.items.map((i) => `${esc(i.name)} (${i.chance}%)`).join(", ")]);
   const moveRow = (first, m, note = "") => `<tr>${first === null ? "" : `<td>${first}</td>`}<td>${esc(m.name)}${note}</td><td>${typeTag(m.type)}</td>
     <td>${m.power > 1 ? m.power : "—"}</td><td>${m.accuracy ? m.accuracy : "—"}</td><td>${m.pp}</td></tr>`;
