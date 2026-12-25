@@ -19,6 +19,8 @@ _RED_BLUE = {
     "BaseStats": (0x0E, 0x43DE), "MewBaseStats": (0x01, 0x425B), "MonsterPalettes": (0x1C, 0x65C8),
     "TrainerNames": (0x0E, 0x59FF), "TrainerDataPointers": (0x0E, 0x5D3B), "TrainerPicAndMoneyPointers": (0x0E, 0x5914),
     "TrainerPics": (0x13, 0x4000), "SpriteSheetPointerTable": (0x05, 0x7B27),
+    "Moves": (0x0E, 0x4000), "MoveNames": (0x2C, 0x4000), "TypeNames": (0x09, 0x7DAE), "TechnicalMachines": (0x04, 0x7773),
+    "EvosMovesPointerTable": (0x0E, 0x705C), "PokedexEntryPointers": (0x10, 0x447E),
     "HiddenEventMaps": (0x11, 0x6A40), "HiddenItems": (0x1D, 0x6688), "HiddenCoins": (0x1D, 0x6799),
     # code and RAM the map scripts use, to find who they battle or give you
     "GivePokemon": (0x00, 0x3E48), "TalkToTrainer": (0x00, 0x31CC),
@@ -39,6 +41,8 @@ LAYOUTS = {
         "BaseStats": (0x0E, 0x43DE), "MonsterPalettes": (0x1C, 0x6921),
         "TrainerNames": (0x0E, 0x597E), "TrainerDataPointers": (0x0E, 0x5DD1), "TrainerPicAndMoneyPointers": (0x0E, 0x5893),
         "TrainerPics": (0x13, 0x4000), "SpriteSheetPointerTable": (0x05, 0x42A9),
+        "Moves": (0x0E, 0x4000), "MoveNames": (0x2F, 0x4000), "TypeNames": (0x09, 0x7D63), "TechnicalMachines": (0x04, 0x632D),
+        "EvosMovesPointerTable": (0x0E, 0x71E5), "PokedexEntryPointers": (0x10, 0x450B),
         "HiddenEventMaps": (0x3C, 0x668D), "HiddenEventMapsWithPointers": True, "HiddenItems": (0x1D, 0x5F74), "HiddenCoins": (0x1D, 0x608E),
         "GivePokemon": (0x00, 0x3E59), "TalkToTrainer": (0x00, 0x3168),
         "wCurOpponent": (0x00, 0xD058), "wBattleType": (0x00, 0xD059), "wTrainerNo": (0x00, 0xD05C),

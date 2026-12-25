@@ -33,7 +33,7 @@ function closeDex() {
 }
 
 // The game's own Pokédex (Kanto or Hoenn) first, as in the game; the National one on request.
-const dexRegion = () => (/FireRed|LeafGreen/.test(state.rom.game || "") ? "Kanto" : /Gold|Silver|Crystal/.test(state.rom.game || "") ? "Johto" : "Hoenn");
+const dexRegion = () => (/FireRed|LeafGreen|^Red$|^Blue$|^Yellow$/.test(state.rom.game || "") ? "Kanto" : /Gold|Silver|Crystal/.test(state.rom.game || "") ? "Johto" : "Hoenn");
 const hasRegional = () => state.dex.some((d) => d.reg);
 const dexNational = () => !hasRegional() || localStorage.getItem("pokemap-dex") === "national";
 function dexShown() {
@@ -135,13 +135,15 @@ function dexHtml(d) {
       there.sort((a, b) => b.chance - a.chance).map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("");
   }
   const find = (prefix, n) => `<a class="dex-find" data-search="${esc(prefix)}:${esc(n.toLowerCase())}" title="Pokémon that share this">${esc(n)}</a>`;
+  const gb = d.gen === 1 || d.gen === 2; // no abilities or EV yields yet; Gen 1 has no genders or eggs either
   const facts = [
     ["Height", `${d.height ?? "?"} m`], ["Weight", `${d.weight ?? "?"} kg`],
-    ...(d.gen === 2 ? [] : [["Abilities", d.abilities.map((a) => find("ability", a)).join(" / ") || "—"]]), ["Gender", d.gender],
+    ...(gb ? [] : [["Abilities", d.abilities.map((a) => find("ability", a)).join(" / ") || "—"]]),
+    ...(d.gen === 1 ? [] : [["Gender", d.gender]]),
     ["Catch rate", d.catchRate], ["Base EXP", d.expYield], ["Growth", d.growth],
-    ["Egg groups", d.eggGroups.map((g) => find("egg", g)).join(", ") || "—"], ["Hatch", `${d.eggCycles} cycles`],
+    ...(d.gen === 1 ? [] : [["Egg groups", d.eggGroups.map((g) => find("egg", g)).join(", ") || "—"], ["Hatch", `${d.eggCycles} cycles`]]),
   ];
-  if (d.gen !== 2) facts.push(["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"]); // Gen 2 has stat experience
+  if (!gb) facts.push(["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"]); // Gen 2 has stat experience
   if (d.items.length) facts.push(["Held items", d.items.map((i) => `${esc(i.name)} (${i.chance}%)`).join(", ")]);
   const moveRow = (first, m, note = "") => `<tr>${first === null ? "" : `<td>${first}</td>`}<td>${esc(m.name)}${note}</td><td>${typeTag(m.type)}</td>
     <td>${m.power > 1 ? m.power : "—"}</td><td>${m.accuracy ? m.accuracy : "—"}</td><td>${m.pp}</td></tr>`;
@@ -156,7 +158,7 @@ function dexHtml(d) {
   return `<div class="dex-top"><button type="button" class="dex-back" title="All Pokémon">☰ All</button>
       <b>#${String(d.no).padStart(3, "0")}</b><button type="button" class="dex-close" title="Close">×</button></div>
     <div class="dex-head"><div class="dex-pic"><img src="${pokePicUrl(d.species)}" alt="" width="96" height="96" data-species="${d.species}">
-      <button type="button" class="shiny-btn" title="Show the shiny colours">✦</button></div>
+      ${d.gen === 1 ? "" : `<button type="button" class="shiny-btn" title="Show the shiny colours">✦</button>`}</div>
       <div><h3>${esc(d.name)}</h3><small>${esc(d.category || "")} Pokémon</small><div>${d.types.map(typeTag).join("")}</div></div>
       ${catchButton(d.species, caughtSet())}</div>
     ${d.description ? `<p class="dex-desc">${esc(d.description)}</p>` : ""}

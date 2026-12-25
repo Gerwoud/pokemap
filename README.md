@@ -190,7 +190,11 @@ and Electrode, Eevee, Lapras, the Magikarp salesman, and Yellow's Bulbasaur, Cha
 Squirtle. The rival's battles come with each team he can have: by your starter in Red and Blue,
 by what his Eevee becomes in Yellow; Yellow's Jessie and James are there too. Pictures are
 decompressed from the games' own format. Wild slots, all trainer parties, trainers and items on
-every map and the hidden items were compared with pret's sources and match. No Pokédex yet.
+every map and the hidden items were compared with pret's sources and match.
+
+The Pokédex has all 151: base stats (one Special), types, catch rate, entries, evolutions,
+level-up and TM/HM moves, checked against pret for all three games (Yellow's differ: Pikachu's
+moves, the entries). Catch odds follow pokered's ItemUseBall, with its byte quirks.
 
 Every game has its own colours on the page: the cartridge's colour for the Game Boy games.
 

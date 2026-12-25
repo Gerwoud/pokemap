@@ -1,6 +1,6 @@
 // Catch odds: the chance to catch a wild Pokémon with one ball, the way the games work it out:
 // Gen 3 as in pokeemerald's Cmd_handleballthrow (FireRed and LeafGreen are the same), Gold and
-// Silver as in pokegold's PokeBallEffect. Off until you pick a ball above the encounter table;
+// Silver as in pokegold's PokeBallEffect, Red, Blue and Yellow as in pokered's ItemUseBall. Off until you pick a ball above the encounter table;
 // then each Pokémon shows its odds and the balls you'd need on average.
 "use strict";
 
@@ -15,7 +15,7 @@ const BALLS = {
   repeat: { name: "Repeat Ball", x: (d, level, caught) => (caught ? 30 : 10) },
 };
 const GEN2_BALLS = ["poke", "great", "ultra"]; // the Apricorn balls depend on too much to show here
-const gen2 = () => !!state.rom?.gbc;
+const gen2 = () => !!state.rom?.gbc || !!state.rom?.gb; // the Game Boy games: Poké, Great and Ultra Ball
 const CATCH_HP = { full: "full HP", half: "half HP", one: "1 HP" };
 const CATCH_STATUS = { none: "no status", sleep: "asleep or frozen", par: "paralyzed, poisoned or burned" };
 
@@ -31,7 +31,28 @@ function catchSettings() {
 
 // One ball at one level: 0..1.
 function catchChance(d, level, settings, caught) {
+  if (state.rom?.gb) return catchChance1(d, level, settings);
   return gen2() ? catchChance2(d, level, settings) : catchChance3(d, level, settings, caught);
+}
+
+// Red, Blue and Yellow: a first random byte (0-255, at most 200 for a Great Ball, 150 for an Ultra
+// Ball) catches it outright below the status bonus (25 asleep or frozen, 12 for the others); above
+// the catch rate it fails; else a second byte must not exceed W = maxHP·255/(8 or 12) / (HP/4),
+// worked out in bytes as the game does.
+function catchChance1(d, level, { ball, hp, status }) {
+  const maxHp = Math.floor(((d.hp + 8) * 2 * level) / 100) + level + 10; // average DVs, no stat experience
+  const now = hp === "full" ? maxHp : hp === "half" ? Math.max(1, Math.floor(maxHp / 2)) : 1;
+  const top = ball === "poke" ? 255 : ball === "great" ? 200 : 150;
+  const bonus = status === "sleep" ? 25 : status === "par" ? 12 : 0;
+  const quarter = (now >> 2) & 255 || 1;
+  const w = Math.floor(Math.floor((maxHp * 255) / (ball === "great" ? 8 : 12)) / quarter);
+  let caught = 0;
+  for (let r1 = 0; r1 <= top; r1++) {
+    if (r1 < bonus) { caught += 1; continue; }
+    if (r1 - bonus > d.catchRate) continue;
+    caught += w > 255 ? 1 : (w + 1) / 256;
+  }
+  return caught / (top + 1);
 }
 
 // Gold and Silver, bugs included: burn, poison and paralysis add nothing (the game meant +5), and
