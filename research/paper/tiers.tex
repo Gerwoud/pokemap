@@ -45,7 +45,7 @@ We study the question with a simulator instead. Our contributions are:
 (i) a measure, \emph{levels saved}, of how much a \poke{} lowers the level a team needs to win each major
 battle, together with a control partner that separates what any second \poke{} does from what a
 particular one does;
-(ii) a ranking of every family that can be caught in FireRed, with uncertainty that covers the choice of
+(ii) a ranking of every family that can be caught in FireRed, with sensitivity bands that cover the choice of
 battles, the starter and the simulation's own randomness, and with the scoring choices varied;
 (iii) an analysis of \emph{why} some \poke{} score well, relating the score to the opposition's types,
 to matchups, stats and availability;
@@ -56,13 +56,20 @@ game's own trainer-AI scripts, so the measure reflects this game rather than a c
 \section{Related work}
 Simulation is a standard tool for evaluating game balance: Jaffe et al.~\cite{jaffe2012} measure the
 balance of a competitive game by how much restricted agents lose, and automated playtesting uses
-simulated players to estimate how hard content is~\cite{holmgard2018}. For \poke{} specifically, work
+simulated players to estimate how hard content is~\cite{holmgard2018}. Closest in spirit is the
+evaluation of game pieces by simulation, such as Hearthstone decks explored with MAP-Elites and scored by
+simulated play~\cite{fontaine2019}; the value of one member to a team is a marginal contribution in the
+sense of the Shapley value~\cite{shapley1953}, of which our pair measure is the simplest case. For \poke{} specifically, work
 has concentrated on competitive play between players: reinforcement-learning agents trained on the
 Pok\'emon Showdown simulator~\cite{huang2019,showdown}, a meta-game balance competition built on a
-battle simulator~\cite{reis2021}, and agents built on large language models~\cite{hu2024}. These target
-player-versus-player battles with the full competitive rules. We are not aware of quantitative work on
-single-player playthroughs; the existing assessments are expert lists such as Smogon's~\cite{smogonfrlg},
-to which we compare in Section~\ref{sec:smogon}.
+battle simulator~\cite{reis2021}, and agents built on large language models~\cite{hu2024,karten2025}, up to human-level play from
+offline reinforcement learning on human battles~\cite{grigsby2025}. These target player-versus-player
+battles with the full competitive rules. Single-player playthroughs have been approached as a control
+problem: a deep reinforcement-learning agent that plays Pok\'emon Red up to Cerulean
+City~\cite{pleines2025}, and the speedrunning track of the Pok\'eAgent Challenge, which asks agents to
+finish Pok\'emon Emerald~\cite{pokeagent2026}. These ask how an agent can play the game; we ask which
+\poke{} make it easier, for which the existing assessments are expert lists such as
+Smogon's~\cite{smogonfrlg}, to which we compare in Section~\ref{sec:smogon}.
 
 \section{Method}
 
@@ -139,13 +146,13 @@ or 0 when the pair does not win even at $L_\text{solo}$. The \emph{control partn
 starter, scored the same way; $\text{net}(f,s,b)=\text{saved}(f,s,b)-\text{saved}(\text{control},s,b)$ is
 what $f$ adds beyond having a second \poke{}.
 
-\subsection{Scores and uncertainty}
+\subsection{Scores and sensitivity}
 The \emph{whole-game score} of $f$ is $\frac{1}{21}\sum_b\text{saved}(f,s,b)$ over the 21 main battles after
 the first (which is fought with the starter alone), with 0 before $f$ is available, averaged over the three
 starters and over \nseeds{} independent seed streams. The \emph{score once caught} averages only over the
 battles where $f$ is available.
 
-Uncertainty comes from three sources, which we resample together: which battles matter (battles drawn with
+The intervals reflect three sources of variation, which we resample together: which battles matter (battles drawn with
 replacement), which starter (starters drawn with replacement) and the simulation itself (for every
 starter--battle cell, one of the \nseeds{} seed streams drawn at random), in \nboot{} replicates. A family is
 in the \emph{leading group} if it ranks in the top five in at least half the replicates and in the
@@ -170,7 +177,7 @@ error on the levels saved has a fixed sign.
 \centering
 \includegraphics[width=\columnwidth]{generated/fig_ranking.pdf}
 \caption{Rank of the 30 highest-scoring families, named by the form they reach and the badges before they
-can be caught, with 90\% intervals from resampling battles, starters and seed streams together.}
+can be caught, with 90\% sensitivity bands from resampling battles, starters and seed streams together.}
 \label{fig:ranking}
 \end{figure}
 
@@ -256,15 +263,18 @@ moves, counted over all three starters' playthroughs (the rival's team follows t
 
 \begin{table}[t]
 \centering
-\caption{Linear model of the whole-game score on standardised features of each family (the form it reaches
-by the middle of the game): coefficient in levels saved per battle per standard deviation, 90\% bootstrap
-interval over families, the drop in $R^2$ when the feature is left out, and Spearman's $\rho$ with the score
-on its own. Matchups are measured with the moves the family actually used.}
+\caption{Linear models of the score once caught and of the whole-game score on standardised features of
+each family (the form it reaches by the middle of the game): coefficient in levels saved per battle per
+standard deviation, 90\% bootstrap interval over families, and the drop in $R^2$ when the feature is left
+out. The whole-game score is the score once caught times the share of battles available, so availability
+is partly built into it. Matchups are measured with the moves the family actually used.}
 \label{tab:explain}
 \resizebox{\columnwidth}{!}{%
-\begin{tabular}{@{}lrcrr@{}}
+\begin{tabular}{@{}lrcrrr@{}}
 \toprule
-Feature & Coef. & 90\% interval & $\Delta R^2$ & $\rho$ \\
+& \multicolumn{3}{c}{Once caught} & \multicolumn{2}{c}{Whole game} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-6}
+Feature & Coef. & 90\% interval & $\Delta R^2$ & Coef. & $\Delta R^2$ \\
 \midrule
 \rows{generated/tab_explain.tex}
 \bottomrule
@@ -274,7 +284,7 @@ Feature & Coef. & 90\% interval & $\Delta R^2$ & $\rho$ \\
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{generated/fig_explain.pdf}
-\caption{Coefficients of Table~\ref{tab:explain} with their 90\% intervals.}
+\caption{Coefficients of Table~\ref{tab:explain} with their 90\% intervals, for the score once caught (circles) and the whole-game score (squares).}
 \label{fig:explain}
 \end{figure}
 
@@ -353,11 +363,24 @@ published with the code, so the analysis can be checked without the ROM; no game
 \poke{} and \poke{} FireRed are trademarks of Nintendo, Creatures and Game Freak. This is an independent
 analysis and is not affiliated with or endorsed by them.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 \bibitem{smogonfrlg} Smogon University, \emph{Pok\'emon FireRed and LeafGreen In-Game Tier List},
 \url{https://www.smogon.com/ingame/guides/adv_frlg_ingametiers}, retrieved December 2026.
 \bibitem{smogonrse} Smogon University, \emph{Pok\'emon Ruby, Sapphire and Emerald In-Game Tier List},
 \url{https://www.smogon.com/ingame/guides/adv_rse_ingametiers}, retrieved December 2026.
+\bibitem{karten2025} S.~Karten, A.~L.~Nguyen and C.~Jin, ``Pok\'eChamp: an expert-level minimax language
+agent,'' in \emph{Proc. ICML}, PMLR 267, 2025.
+\bibitem{grigsby2025} J.~Grigsby, Y.~Xie, J.~Sasek, S.~Zheng and Y.~Zhu, ``Human-level competitive
+Pok\'emon via scalable offline reinforcement learning with transformers,'' \emph{Reinforcement Learning
+Journal}, vol.~6, pp.~2685--2719, 2025.
+\bibitem{pleines2025} M.~Pleines et al., ``Pok\'emon Red via reinforcement learning,'' arXiv:2502.19920, 2025.
+\bibitem{pokeagent2026} S.~Karten, J.~Grigsby et al., ``The Pok\'eAgent Challenge: competitive and
+long-context learning at scale,'' arXiv:2603.15563, 2026.
+\bibitem{fontaine2019} M.~C.~Fontaine, S.~Lee, L.~B.~Soros, F.~de~Mesentier~Silva, J.~Togelius and
+A.~K.~Hoover, ``Mapping Hearthstone deck spaces through MAP-Elites with sliding boundaries,'' in \emph{Proc.
+GECCO}, pp.~161--169, 2019.
+\bibitem{shapley1953} L.~S.~Shapley, ``A value for $n$-person games,'' in \emph{Contributions to the Theory
+of Games II}, Princeton University Press, pp.~307--317, 1953.
 \bibitem{calc} Smogon, \emph{Pok\'emon Damage Calculator} and the \texttt{@smogon/calc} package,
 \url{https://calc.pokemonshowdown.com/}, \url{https://github.com/smogon/damage-calc}.
 \bibitem{pret} pret, \emph{pokefirered}: a decompilation of \poke{} FireRed and LeafGreen,
