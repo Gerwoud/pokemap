@@ -1,0 +1,70 @@
+starter,battle,title,badges,boss_level,need_level,over_boss,win_at_boss_level,species_at_need,moves_at_need
+Treecko,1,Trainer Brendan,0,5,5,0,0.9,Treecko,Pound / Leer
+Treecko,2,Trainer Brendan,0,15,16,1,0.383,Grovyle,Bullet Seed / Pound / Quick Attack / Pursuit
+Treecko,3,Leader Roxanne,0,15,14,-1,0.863,Treecko,Bullet Seed / Absorb / Quick Attack / Pound
+Treecko,4,Trainer Wally,1,16,9,-7,1,Treecko,Hidden Power / Bullet Seed / Secret Power / Cut
+Treecko,5,Leader Brawly,1,19,25,6,0.133,Grovyle,Secret Power / Hidden Power / Bullet Seed / Cut
+Treecko,6,Trainer Brendan,2,20,26,6,0.16,Grovyle,Secret Power / Rock Tomb / Hidden Power / Cut
+Treecko,7,Leader Wattson,2,24,36,12,0,Sceptile,Leaf Blade / Hidden Power / Secret Power / Bullet Seed
+Treecko,8,Magma Leader Maxie,3,25,34,9,0,Grovyle,Strength / Leaf Blade / Secret Power / Iron Tail
+Treecko,9,Leader Flannery,3,29,44,15,0,Sceptile,Leaf Blade / Hidden Power / Strength / Secret Power
+Treecko,10,Leader Norman,4,31,40,9,0,Sceptile,Leaf Blade / Hidden Power / Strength / Iron Tail
+Treecko,11,Trainer Brendan,5,31,36,5,0.113,Sceptile,Leaf Blade / Strength / Solarbeam / Giga Drain
+Treecko,12,Leader Winona,5,33,65,32,0,Sceptile,Hidden Power / Rock Tomb / Strength / Hyper Beam
+Treecko,13,Trainer Brendan,6,34,36,2,0.103,Sceptile,Aerial Ace / Leaf Blade / Strength / Hyper Beam
+Treecko,14,Magma Leader Maxie,6,39,58,19,0.017,Sceptile,Leaf Blade / Rock Tomb / Solarbeam / Giga Drain
+Treecko,15,Leader Tate&Liza,6,42,45,3,0.33,Sceptile,Leaf Blade / Hidden Power / Solarbeam / Giga Drain
+Treecko,16,Aqua Leader Archie,7,43,57,14,0.017,Sceptile,Leaf Blade / Hidden Power / Solarbeam / Giga Drain
+Treecko,17,Leader Juan,7,46,53,7,0.263,Sceptile,Leaf Blade / Solarbeam / Giga Drain / Bullet Seed
+Treecko,18,Trainer Wally,8,45,55,10,0.21,Sceptile,Earthquake / Dragon Claw / Brick Break / Hidden Power
+Treecko,19,Elite Four Sidney,8,49,63,14,0.027,Sceptile,Brick Break / Leaf Blade / Solarbeam / Giga Drain
+Treecko,20,Elite Four Phoebe,8,51,68,17,0.003,Sceptile,Hidden Power / Leaf Blade / Solarbeam / Giga Drain
+Treecko,21,Elite Four Glacia,8,53,70,17,0.01,Sceptile,Leaf Blade / Brick Break / Solarbeam / Giga Drain
+Treecko,22,Elite Four Drake,8,55,71,16,0,Sceptile,Dragon Claw / Hidden Power / Leaf Blade / Solarbeam
+Treecko,23,Champion Wallace,8,58,91,33,0,Sceptile,Leaf Blade / Earthquake / Aerial Ace / Solarbeam
+Torchic,1,Trainer Brendan,0,5,5,0,0.88,Torchic,Scratch / Growl
+Torchic,2,Trainer Brendan,0,15,16,1,0.02,Combusken,Double Kick / Scratch / Peck / Ember
+Torchic,3,Leader Roxanne,0,15,16,1,0,Combusken,Double Kick / Ember / Peck / Scratch
+Torchic,4,Trainer Wally,1,16,10,-6,1,Torchic,Hidden Power / Flamethrower / Secret Power / Ember
+Torchic,5,Leader Brawly,1,19,19,0,0.71,Combusken,Flamethrower / Double Kick / Peck / Secret Power
+Torchic,6,Trainer Brendan,2,20,26,6,0.053,Combusken,Double Kick / Flamethrower / Secret Power / Hidden Power
+Torchic,7,Leader Wattson,2,24,29,5,0.103,Combusken,Flamethrower / Double Kick / Ember / Secret Power
+Torchic,8,Magma Leader Maxie,3,25,35,10,0.113,Combusken,Flamethrower / Double Kick / Strength / Secret Power
+Torchic,9,Leader Flannery,3,29,36,7,0.013,Blaziken,Double Kick / Flamethrower / Strength / Secret Power
+Torchic,10,Leader Norman,4,31,36,5,0,Blaziken,Overheat / Double Kick / Flamethrower / Blaze Kick
+Torchic,11,Trainer Brendan,5,31,36,5,0.07,Blaziken,Double Kick / Overheat / Strength / Hyper Beam
+Torchic,12,Leader Winona,5,33,43,10,0,Blaziken,Overheat / Rock Tomb / Fire Blast / Flamethrower
+Torchic,13,Trainer Brendan,6,34,36,2,0.477,Blaziken,Overheat / Double Kick / Aerial Ace / Fire Blast
+Torchic,14,Magma Leader Maxie,6,39,55,16,0,Blaziken,Overheat / Double Kick / Fire Blast / Flamethrower
+Torchic,15,Leader Tate&Liza,6,42,68,26,0,Blaziken,Hidden Power / Overheat / Fire Blast / Flamethrower
+Torchic,16,Aqua Leader Archie,7,43,50,7,0.057,Blaziken,Overheat / Double Kick / Brick Break / Fire Blast
+Torchic,17,Leader Juan,7,46,59,13,0,Blaziken,Sky Uppercut / Brick Break / Double Kick / Earthquake
+Torchic,18,Trainer Wally,8,45,58,13,0.017,Blaziken,Overheat / Rock Tomb / Fire Blast / Flamethrower
+Torchic,19,Elite Four Sidney,8,49,53,4,0.39,Blaziken,Double Kick / Overheat / Brick Break / Fire Blast
+Torchic,20,Elite Four Phoebe,8,51,73,22,0.003,Blaziken,Overheat / Fire Blast / Flamethrower / Hidden Power
+Torchic,21,Elite Four Glacia,8,53,57,4,0.17,Blaziken,Brick Break / Overheat / Double Kick / Fire Blast
+Torchic,22,Elite Four Drake,8,55,84,29,0,Blaziken,Sky Uppercut / Overheat / Rock Tomb / Brick Break
+Torchic,23,Champion Wallace,8,58,93,35,0,Blaziken,Sky Uppercut / Strength / Earthquake / Brick Break
+Mudkip,1,Trainer Brendan,0,5,5,0,0.883,Mudkip,Tackle / Growl
+Mudkip,2,Trainer Brendan,0,15,17,2,0.203,Marshtomp,Tackle / Mud Shot / Water Gun / Mud-slap
+Mudkip,3,Leader Roxanne,0,15,13,-2,0.987,Mudkip,Water Gun / Mud-slap / Tackle / Growl
+Mudkip,4,Trainer Wally,1,16,10,-6,1,Mudkip,Hidden Power / Secret Power / Ice Beam / Water Gun
+Mudkip,5,Leader Brawly,1,19,23,4,0.353,Marshtomp,Mud Shot / Secret Power / Ice Beam / Water Gun
+Mudkip,6,Trainer Brendan,2,20,25,5,0.103,Marshtomp,Secret Power / Ice Beam / Rock Tomb / Mud Shot
+Mudkip,7,Leader Wattson,2,24,22,-2,0.81,Marshtomp,Mud Shot / Mud-slap / Secret Power / Ice Beam
+Mudkip,8,Magma Leader Maxie,3,25,30,5,0.25,Marshtomp,Strength / Water Gun / Ice Beam / Secret Power
+Mudkip,9,Leader Flannery,3,29,33,4,0.367,Marshtomp,Mud Shot / Water Gun / Dig / Strength
+Mudkip,10,Leader Norman,4,31,59,28,0,Swampert,Earthquake / Muddy Water / Strength / Mud Shot
+Mudkip,11,Trainer Brendan,5,31,38,7,0,Swampert,Strength / Ice Beam / Surf / Mud Shot
+Mudkip,12,Leader Winona,5,33,36,3,0.02,Swampert,Ice Beam / Surf / Blizzard / Rock Tomb
+Mudkip,13,Trainer Brendan,6,34,40,6,0,Swampert,Ice Beam / Water Gun / Surf / Muddy Water
+Mudkip,14,Magma Leader Maxie,6,39,42,3,0.51,Swampert,Surf / Ice Beam / Muddy Water / Water Gun
+Mudkip,15,Leader Tate&Liza,6,42,50,8,0,Swampert,Surf / Ice Beam / Muddy Water / Iron Tail
+Mudkip,16,Aqua Leader Archie,7,43,46,3,0.447,Swampert,Brick Break / Ice Beam / Earthquake / Surf
+Mudkip,17,Leader Juan,7,46,54,8,0.123,Swampert,Earthquake / Brick Break / Strength / Mud Shot
+Mudkip,18,Trainer Wally,8,45,45,0,0.733,Swampert,Earthquake / Ice Beam / Mud Shot / Blizzard
+Mudkip,19,Elite Four Sidney,8,49,60,11,0.003,Swampert,Brick Break / Earthquake / Ice Beam / Blizzard
+Mudkip,20,Elite Four Phoebe,8,51,64,13,0.037,Swampert,Earthquake / Surf / Hidden Power / Muddy Water
+Mudkip,21,Elite Four Glacia,8,53,90,37,0,Swampert,Earthquake / Brick Break / Iron Tail / Focus Punch
+Mudkip,22,Elite Four Drake,8,55,69,14,0.03,Swampert,Ice Beam / Earthquake / Blizzard / Strength
+Mudkip,23,Champion Wallace,8,58,88,30,0,Swampert,Earthquake / Strength / Rock Tomb / Take Down
