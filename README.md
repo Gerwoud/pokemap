@@ -180,7 +180,19 @@ games give each place (the Super Game Boy palettes in Red and Blue, the Game Boy
 Yellow). Doors that go back "to the last map" are followed to the right door on the right side,
 elevators lead to their floors, and the three warps the games can never reach are left out.
 Every map's size, connections, warps, signs and people were checked against pret's pokered and
-pokeyellow. Wild Pokémon, trainers, items and the rest of Gen 1 come next.
+pokeyellow.
+
+What's on them: wild Pokémon in grass, caves and water and on the three rods (Yellow's Super Rod
+has its own table and odds), every trainer with their party, sight and what they say, items on
+the ground and hidden (and the Game Corner's coins), people and signs in the colours of where
+they stand, and the special Pokémon: the birds, Mewtwo, both Snorlax, the Power Plant's Voltorb
+and Electrode, Eevee, Lapras, the Magikarp salesman, and Yellow's Bulbasaur, Charmander and
+Squirtle. The rival's battles come with each team he can have: by your starter in Red and Blue,
+by what his Eevee becomes in Yellow; Yellow's Jessie and James are there too. Pictures are
+decompressed from the games' own format. Wild slots, all trainer parties, trainers and items on
+every map and the hidden items were compared with pret's sources and match. No Pokédex yet.
+
+Every game has its own colours on the page: the cartridge's colour for the Game Boy games.
 
 Game Boy Color: Pokémon Silver (USA, Europe). Johto and Kanto are laid out from the maps'
 connections, with every interior and the doors between them, in the day colours and each town's

@@ -46,6 +46,9 @@ class MapInfo:
     people: list[dict] = field(default_factory=list)
     texts: int = 0  # file offset of the text pointers
     bank: int = 0
+    script: int = 0  # file offsets of its script, header and object data
+    header: int = 0
+    objects: int = 0
 
     @property
     def key(self) -> str:
@@ -109,8 +112,9 @@ def read_maps(rom: Gb1Rom) -> dict[str, MapInfo]:
                 # stored as the window position: -2 × the offset in blocks, i.e. -offset in steps
                 conns.append(Connection(bit, d[o], -x if bit in (NORTH, SOUTH) else -y))
                 o += 11
-        m = MapInfo(i, names[i], tileset, bw, bh, bytes(d[blocks:blocks + bw * bh]), 0, conns, texts=texts, bank=bank)
-        _read_objects(rom, m, rom.offset(bank, rom.u16(o)))
+        m = MapInfo(i, names[i], tileset, bw, bh, bytes(d[blocks:blocks + bw * bh]), 0, conns, texts=texts, bank=bank,
+                    script=rom.offset(bank, rom.u16(h + 7)), header=h, objects=rom.offset(bank, rom.u16(o)))
+        _read_objects(rom, m, m.objects)
         maps[m.key] = m
     return maps
 
@@ -137,7 +141,8 @@ def _read_objects(rom: Gb1Rom, m: MapInfo, o: int):
             p.update(kind="trainer", trainerClass=d[o], trainerId=d[o + 1])
             o += 2
         elif text & ITEM:
-            p.update(kind="item", item=d[o])
+            # item 0 isn't one: Blue's House has two people left like that
+            p.update(kind="item" if d[o] else "person", item=d[o])
             o += 1
         else:
             p["kind"] = "person"
