@@ -8,7 +8,7 @@ The scripts are walked command by command from each person's script and each ste
 down every branch, so a Pokémon is only found where a script really gives or battles it."""
 from __future__ import annotations
 
-from gbc.maps import MapInfo, read_events
+from gbc.maps import SPRITE_VARS, VARIABLESPRITE, MapInfo, read_events
 from gbc.rom import GbcRom
 from gbc.things import SHINY_SPRITE
 
@@ -40,7 +40,7 @@ READ_SIGNS = range(5)  # bg events that run a script when read (7 is a hidden it
 STOPANDSJUMP, SDEFER = 0x8E, 0x8C
 ENDS = {0x05, 0x0C, 0x51, 0x52, 0x8F, 0x90, 0x91, 0x92}  # memjump, jumpstd, jumptext..., end...
 VAR_BATTLETYPE, BATTLETYPE_SHINY = 3, 7
-OBJECT_SCRIPT = 0
+OBJECT_SCRIPT, OBJECT_TRAINER = 0, 2
 MAX_STEPS = 2000
 
 
@@ -55,6 +55,31 @@ class GbcEvents:
             found = self._map_events(m)
             if found:
                 self.by_map[key] = found
+        self.sprite_sets = self._sprite_sets(maps)
+
+    def _sprite_sets(self, maps: dict[str, MapInfo]) -> dict[int, list[tuple[str, int]]]:
+        """{variable sprite: [(map, sprite)]} for every variablesprite in the maps' scripts: their
+        scene scripts and callbacks, people, signs and the tiles that start a script."""
+        rom, d = self.rom, self.rom.data
+        out: dict[int, list] = {}
+        for key, m in maps.items():
+            bank, starts = m.scripts_bank, []
+            if m.scripts and d[m.scripts] <= 15:
+                n = d[m.scripts]
+                starts += [rom.offset(bank, rom.u16(m.scripts + 1 + 4 * i)) for i in range(n)]
+                o = m.scripts + 1 + 4 * n
+                starts += [rom.offset(bank, rom.u16(o + 2 + 3 * i)) for i in range(min(d[o], 8))]
+            ev = read_events(rom, m)
+            starts += [p["script"] for p in ev["people"] if p["type"] == OBJECT_SCRIPT]
+            # a trainer's header: flag, class, number, three texts, then the script after the battle
+            starts += [rom.offset(bank, rom.u16(p["script"] + 10)) for p in ev["people"] if p["type"] == OBJECT_TRAINER]
+            starts += [s["script"] for s in ev["signs"] if s["kind"] in READ_SIGNS]
+            starts += [rom.offset(bank, c["script"]) for c in ev["coords"]]
+            for start in starts:
+                for f in self.walk(bank, start):
+                    if f["kind"] == "varsprite" and (key, f["sprite"]) not in out.get(f["var"], []):
+                        out.setdefault(f["var"], []).append((key, f["sprite"]))
+        return out
 
     def _gift_specials(self) -> dict[int, dict]:
         """Specials that give a Pokémon in code (Kirk's Shuckle): {special number: the gift}, the
@@ -123,6 +148,8 @@ class GbcEvents:
                     out.append({"kind": "win", "at": rom.offset(b, rom.u16(o + 1))})
                 elif op == LOADVAR and d[o + 1] == VAR_BATTLETYPE and d[o + 2] == BATTLETYPE_SHINY:
                     out.append({"kind": "shiny"})
+                elif op == VARIABLESPRITE:
+                    out.append({"kind": "varsprite", "var": SPRITE_VARS + d[o + 1], "sprite": d[o + 2]})
                 nxt = o + 1 + size
                 if op == SDEFER:  # runs the script once the map is drawn
                     todo.append((b, rom.offset(b, rom.u16(o + 1))))

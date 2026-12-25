@@ -3,11 +3,13 @@ their parties, items on the ground and hidden, people and signs, with their spri
 Pokémon menu icons."""
 from __future__ import annotations
 
+from collections import Counter
+
 import re
 
 import numpy as np
 
-from gbc.maps import CAVE, DUNGEON, INDOOR, MapInfo, read_events
+from gbc.maps import CAVE, DUNGEON, FIRST_UNSET_SPRITE, INDOOR, MapInfo, hidden_at_start, read_events, variable_sprites
 from gbc.rom import GbcRom
 
 COLL_WALL, COLL_CUT_TREE, COLL_LONG_GRASS, COLL_HEADBUTT_TREE, COLL_TALL_GRASS = 0x07, 0x12, 0x14, 0x15, 0x18
@@ -402,7 +404,7 @@ class GbcThings:
                 item, qty = d[p["script"]], d[p["script"] + 1]
                 items.append({"item": item, "name": self.item_names.get(item, f"Item {item}"), "qty": qty or 1,
                               "hidden": False, "desc": "", "x": p["x"], "y": p["y"], "flag": p["flag"]})
-            else:
+            elif p["sprite"] < FIRST_UNSET_SPRITE:  # the Day Care's Pokémon and your decorations aren't there yet
                 npcs.append({"x": p["x"], "y": p["y"], "gfx": p["sprite"], "facing": facing,
                              "texts": self._script_texts(m, p["script"]), "hidden": False})
         for s in ev["signs"]:
@@ -456,16 +458,43 @@ class GbcThings:
             people = self.npcs_by_map.get(key)
             if people and spots:
                 people["npcs"] = [n for n in people["npcs"] if (n["x"], n["y"]) not in spots]
-        # A sprite the game picks while it runs (0xF0 on): look like the same class elsewhere
-        looks = {}
-        for lst in self.trainers_by_map.values():
-            for t in lst:
-                if t["gfx"] is not None and t["gfx"] < 0xE0:
-                    looks.setdefault(t["class"], t["gfx"])
-        for lst in self.trainers_by_map.values():
-            for t in lst:
-                if t["gfx"] is not None and t["gfx"] >= 0xF0 and t["class"] in looks:
-                    t["gfx"] = looks[t["class"]]
+
+    def pick_variable_sprites(self, sets: dict[int, list[tuple[str, int]]], events_by_map: dict[str, list]):
+        """People whose sprite is a variable look as they do when you first meet them. A new game
+        starts each variable at one sprite, and scripts change it later (Route 36 makes the Weird
+        Tree a Twin once Sudowoodo is gone, Olivine its rival a Swimmer, the Slowpoke Well the Azalea
+        Rocket the rival). A trainer looks like their class does elsewhere, if a script can make
+        the variable that; someone hidden at first takes what another map's script sets; everyone
+        else keeps the start."""
+        d = self.rom.data
+        start, hidden = variable_sprites(self.rom), hidden_at_start(self.rom)
+        usual: dict[int, Counter] = {}  # trainer class -> the sprites it has where they're fixed
+        for ev in self.events.values():
+            for p in ev["people"]:
+                if p["type"] == OBJ_TRAINER and "var" not in p:
+                    usual.setdefault(d[p["script"] + 2], Counter())[p["sprite"]] += 1
+        for key, ev in self.events.items():
+            for p in ev["people"]:
+                if "var" not in p:
+                    continue
+                v, now = p["var"], p["sprite"]
+                options = {s for _, s in sets.get(v, [])} | {start.get(v)}
+                elsewhere = [s for k, s in sets.get(v, []) if k != key]
+                pick = now
+                if p["type"] == OBJ_TRAINER:
+                    pick = next((s for s, _ in usual.get(d[p["script"] + 2], Counter()).most_common() if s in options), now)
+                elif p["flag"] in hidden and elsewhere:
+                    pick = elsewhere[0]
+                if pick == now:
+                    continue
+                p["sprite"] = pick
+                spot = (p["x"], p["y"])
+                lists = [self.trainers_by_map.get(key, []), self.npcs_by_map.get(key, {}).get("npcs", []),
+                         events_by_map.get(key, [])]
+                for lst in lists:
+                    for e in lst:
+                        if (e.get("x"), e.get("y")) == spot and e.get("gfx") == now:
+                            e["gfx"] = pick
 
     def _script_teams(self, walked: list[dict]) -> list[dict]:
         rom = self.rom
