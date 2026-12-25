@@ -70,8 +70,21 @@
 [data-game="heartgold"]  { --desk: #946012; --desk-2: #8a5910; --deep: #4a2d05; --frame: #f0c24a; --tint: #fbeabb; --link: #7a4e0b; --link-night: #f3c95c; --tint-night: #54401f; }
 [data-game="soulsilver"] { --desk: #52708f; --desk-2: #4c6987; --deep: #22364c; --frame: #b9cfe4; --tint: #dde9f4; --link: #3f5a76; --link-night: #b3d0ec; --tint-night: #354a60; }
 [data-game="platinum"]   { --desk: #5f5a80; --desk-2: #585378; --deep: #2a2640; --frame: #b9b3d6; --tint: #e6e2f3; --link: #544e78; --link-night: #c9c1ee; --tint-night: #474068; }
+[data-game="ruby"]       { --desk: #a3242c; --desk-2: #992129; --deep: #520f14; --frame: #ef7b7f; --tint: #fcd9da; --link: #8f1e25; --link-night: #ff9a9e; --tint-night: #55262a; }
+[data-game="sapphire"]   { --desk: #1f4fa3; --desk-2: #1c4999; --deep: #0b2552; --frame: #73a4f0; --tint: #d6e5fc; --link: #1b4590; --link-night: #94bcff; --tint-night: #263b5e; }
+[data-game="diamond"]    { --desk: #3a6ea8; --desk-2: #35669c; --deep: #173352; --frame: #a7cdf2; --tint: #dfeefb; --link: #2f5d8f; --link-night: #a9d0f7; --tint-night: #2c4560; }
+[data-game="pearl"]      { --desk: #a35d7e; --desk-2: #985675; --deep: #4f2539; --frame: #efbcd3; --tint: #fbe6ef; --link: #8a4c69; --link-night: #f5bcd6; --tint-night: #56344a; }
+/* the Game Boy games: the colour of the cartridge */
+[data-game="red"]        { --desk: #c0281f; --desk-2: #b5251d; --deep: #5c0f0b; --frame: #f28a6e; --tint: #fddcd2; --link: #a3211a; --link-night: #ff9c86; --tint-night: #5a2a26; }
+[data-game="blue"]       { --desk: #2554b8; --desk-2: #224fae; --deep: #0e2558; --frame: #7fa6f2; --tint: #dbe6fd; --link: #1f489f; --link-night: #9bbcff; --tint-night: #283b62; }
+[data-game="yellow"]     { --desk: #966c00; --desk-2: #8c6500; --deep: #5a3f02; --frame: #ffe066; --tint: #fff3c4; --link: #8a6200; --link-night: #ffd84d; --tint-night: #574719; }
+[data-game="gold"]       { --desk: #876515; --desk-2: #7e5e13; --deep: #4d3a07; --frame: #f0cf5c; --tint: #fbefc4; --link: #7f5f10; --link-night: #f5d26a; --tint-night: #54451f; }
+[data-game="silver"]     { --desk: #6d7480; --desk-2: #666d78; --deep: #2c3038; --frame: #d2d7df; --tint: #e9ecf1; --link: #4f5662; --link-night: #d0d6e0; --tint-night: #40444d; }
+[data-game="crystal"]    { --desk: #28758c; --desk-2: #256e84; --deep: #154352; --frame: #a8e3f0; --tint: #dcf4f9; --link: #2a7186; --link-night: #9fe2f2; --tint-night: #2b4a54; }
 [data-game="black"]      { --desk: #3d3d45; --desk-2: #37373e; --deep: #141418; --frame: #8f8f9c; --tint: #e3e3e8; --link: #3d3d45; --link-night: #cfcfda; --tint-night: #42424c; }
 [data-game="white"]      { --desk: #5f6b76; --desk-2: #586470; --deep: #2c343c; --frame: #dfe6ec; --tint: #e8edf1; --link: #4d5863; --link-night: #d3dde6; --tint-night: #3b454e; }
+[data-game="black2"]     { --desk: #2f3a4a; --desk-2: #2a3443; --deep: #10151d; --frame: #6f8fb5; --tint: #dfe6ef; --link: #2f4a6e; --link-night: #a9c4e8; --tint-night: #34404f; }
+[data-game="white2"]     { --desk: #7a5f5a; --desk-2: #705752; --deep: #3a2a27; --frame: #e8c9bf; --tint: #f4e8e4; --link: #6b4f49; --link-night: #ecc7bc; --tint-night: #4c3c39; }
 
 /* ---------- night: warm and dark, for long evenings ---------- */
 [data-time="night"] {

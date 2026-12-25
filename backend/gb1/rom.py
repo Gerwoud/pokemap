@@ -12,14 +12,37 @@ from pathlib import Path
 _RED_BLUE = {
     "MapHeaderPointers": (0x00, 0x01AE), "MapHeaderBanks": (0x03, 0x423D), "Tilesets": (0x03, 0x47BE),
     "SuperPalettes": (0x1C, 0x6660), "maps": 248,
+    # what's on the maps
+    "WildDataPointers": (0x03, 0x4EEB), "ItemUseOldRod": (0x03, 0x624C), "GoodRodMons": (0x03, 0x627F),
+    "SuperRodData": (0x03, 0x6919), "WaterTilesets": (0x03, 0x68E0), "ToggleableObjectStates": (0x03, 0x4AEA),
+    "PokedexOrder": (0x10, 0x5024), "MonsterNames": (0x07, 0x421E), "ItemNames": (0x01, 0x472B),
+    "BaseStats": (0x0E, 0x43DE), "MewBaseStats": (0x01, 0x425B), "MonsterPalettes": (0x1C, 0x65C8),
+    "TrainerNames": (0x0E, 0x59FF), "TrainerDataPointers": (0x0E, 0x5D3B), "TrainerPicAndMoneyPointers": (0x0E, 0x5914),
+    "TrainerPics": (0x13, 0x4000), "SpriteSheetPointerTable": (0x05, 0x7B27),
+    "HiddenEventMaps": (0x11, 0x6A40), "HiddenItems": (0x1D, 0x6688), "HiddenCoins": (0x1D, 0x6799),
+    # code and RAM the map scripts use, to find who they battle or give you
+    "GivePokemon": (0x00, 0x3E48), "TalkToTrainer": (0x00, 0x31CC),
+    "wCurOpponent": (0x00, 0xD059), "wBattleType": (0x00, 0xD05A), "wTrainerNo": (0x00, 0xD05D),
+    "wCurEnemyLevel": (0x00, 0xD127), "wRivalStarter": (0x00, 0xD715), "wToggleableObjectIndex": (0x00, 0xCC4D),
 }
 LAYOUTS = {
     "ea9bcae617fdf159b045185467ae58b2e4a48b9a": {"game": "Red", "code": "RED", **_RED_BLUE},   # Red (USA, Europe)
-    "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2": {"game": "Blue", "code": "BLUE", **_RED_BLUE},  # Blue (USA, Europe)
+    "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2": {"game": "Blue", "code": "BLUE", **_RED_BLUE,  # Blue (USA, Europe)
+                                                 "HiddenItems": (0x1D, 0x6689), "HiddenCoins": (0x1D, 0x679A)},
     "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1": {  # Yellow (USA, Europe)
         "game": "Yellow", "code": "YELLOW",
         "MapHeaderPointers": (0x3F, 0x41F2), "MapHeaderBanks": (0x3F, 0x43E4), "Tilesets": (0x03, 0x4558),
         "SuperPalettes": (0x1C, 0x69B9), "CGBBasePalettes": (0x1C, 0x6AF9), "maps": 249,
+        "WildDataPointers": (0x03, 0x4B95), "ItemUseOldRod": (0x03, 0x60F9), "GoodRodMons": (0x03, 0x612C),
+        "SuperRodFishingSlots": (0x3D, 0x5EDA), "WaterTilesets": (0x03, 0x6834), "ToggleableObjectStates": (0x03, 0x4892),
+        "PokedexOrder": (0x10, 0x50B1), "MonsterNames": (0x3A, 0x4000), "ItemNames": (0x01, 0x45B7),
+        "BaseStats": (0x0E, 0x43DE), "MonsterPalettes": (0x1C, 0x6921),
+        "TrainerNames": (0x0E, 0x597E), "TrainerDataPointers": (0x0E, 0x5DD1), "TrainerPicAndMoneyPointers": (0x0E, 0x5893),
+        "TrainerPics": (0x13, 0x4000), "SpriteSheetPointerTable": (0x05, 0x42A9),
+        "HiddenEventMaps": (0x3C, 0x668D), "HiddenEventMapsWithPointers": True, "HiddenItems": (0x1D, 0x5F74), "HiddenCoins": (0x1D, 0x608E),
+        "GivePokemon": (0x00, 0x3E59), "TalkToTrainer": (0x00, 0x3168),
+        "wCurOpponent": (0x00, 0xD058), "wBattleType": (0x00, 0xD059), "wTrainerNo": (0x00, 0xD05C),
+        "wCurEnemyLevel": (0x00, 0xD126), "wRivalStarter": (0x00, 0xD714), "wToggleableObjectIndex": (0x00, 0xCC4D),
     },
 }
 
@@ -57,3 +80,11 @@ class Gb1Rom:
     def s8(self, o: int) -> int:
         v = self.data[o]
         return v - 256 if v > 127 else v
+
+    def ptr(self, bank: int, o: int) -> int:
+        """The file offset a 2-byte pointer at o points to, in that bank."""
+        return self.offset(bank, self.u16(o))
+
+    def addr(self, name: str) -> int:
+        """A RAM or code address as the game's code writes it."""
+        return self.layout[name][1]
