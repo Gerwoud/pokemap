@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 from gb1.maps import LAST_MAP, Renderer, World, build_worlds, read_maps
+from gb1.dex import Gb1Dex
 from gb1.rom import Gb1Rom
 from gb1.things import Gb1Things
 from web.config import MAX_ZOOM, MIN_ZOOM, TILE
@@ -38,6 +39,7 @@ class Gb1Game(Game):
             self.npcs, self.sprites, self.events = _Npcs(t), _Sprites(t), _Events(t)
             self.field_effects = self.sprites  # the walking sheets
             self.things = t
+            self.dex = Gb1Dex(self.rom, t)
         except Exception as e:
             print(f"Map contents unavailable for {path.name}: {e}")
 

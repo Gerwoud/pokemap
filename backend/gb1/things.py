@@ -71,7 +71,9 @@ def text_at(rom: Gb1Rom, o: int, depth: int = 0) -> str:
             while o < len(d) and d[o] != 0x50:
                 if d[o] in (0x57, 0x58):  # done, prompt: the end
                     return _tidy(out)
-                if d[o] in (0x4F, 0x55) and len(out) > 1 and out[-1] == "-" and out[-2].isalpha():
+                if d[o] == 0x5F:  # the end of a Pokédex entry, shown as a full stop
+                    return _tidy(out + ["."])
+                if d[o] in (0x4E, 0x4F, 0x55, 0x49) and len(out) > 1 and out[-1] == "-" and out[-2].isalpha():
                     out.pop()  # a word broken over two lines
                 else:
                     out.append(CHARS.get(d[o], ""))
