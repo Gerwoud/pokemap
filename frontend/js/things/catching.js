@@ -57,7 +57,7 @@ function catchControlHtml() {
   const s = catchSettings();
   const options = (all, now) => Object.entries(all).map(([k, v]) => `<option value="${k}"${k === now ? " selected" : ""}>${esc(typeof v === "string" ? v : v.name)}</option>`).join("");
   return `<div class="repel catch-ctl"><label title="The chance to catch each Pokémon with one ball">Catch odds
-    <select id="catch-ball"><option value="">off</option>${options(BALLS, s.ball)}</select></label>
+    <select id="catch-ball"><option value="">pick a ball…</option>${options(BALLS, s.ball)}</select></label>
     ${s.ball ? `<select id="catch-hp" aria-label="Its HP">${options(CATCH_HP, s.hp)}</select>
     <select id="catch-status" aria-label="Its status">${options(CATCH_STATUS, s.status)}</select>` : ""}</div>`;
 }
