@@ -6,7 +6,9 @@
 //! Everything goes through the C functions below, the same for WebAssembly and the native library.
 
 pub mod api;
+pub mod escape;
 pub mod gb1;
+pub mod gbc;
 pub mod png;
 pub mod pyrandom;
 pub mod spawns;

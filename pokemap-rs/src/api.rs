@@ -5,6 +5,34 @@
 use serde_json::{json, Value};
 
 use crate::gb1::game::Gb1Game;
+use crate::gbc::game::GbcGame;
+
+/// A game the Rust engine reads.
+pub enum Engine {
+    Gb1(Gb1Game),
+    Gbc(GbcGame),
+}
+
+impl Engine {
+    fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
+        match self {
+            Engine::Gb1(g) => g.summary(id, file, counterpart),
+            Engine::Gbc(g) => g.summary(id, file, counterpart),
+        }
+    }
+    fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
+        match self {
+            Engine::Gb1(g) => g.answer(parts, query),
+            Engine::Gbc(g) => g.answer(parts, query),
+        }
+    }
+    fn code(&self) -> &str {
+        match self {
+            Engine::Gb1(g) => g.rom.code,
+            Engine::Gbc(g) => g.rom.code,
+        }
+    }
+}
 
 pub enum Reply {
     Json(Value),
@@ -16,7 +44,7 @@ pub enum Reply {
 pub struct Game {
     pub id: String,
     pub file: String,
-    pub inner: Gb1Game,
+    pub inner: Engine,
 }
 
 #[derive(Default)]
@@ -44,14 +72,18 @@ pub fn rom_id(file: &str) -> String {
 impl Library {
     /// Read a game file; false if it isn't one the Rust engine reads (or the id is taken).
     pub fn add(&mut self, file: &str, data: Vec<u8>) -> bool {
-        if !crate::gb1::rom::known(&data) {
-            return false;
-        }
         let id = rom_id(file);
         if self.games.iter().any(|g| g.id == id) {
             return false;
         }
-        match Gb1Game::new(data) {
+        let read = if crate::gb1::rom::known(&data) {
+            Gb1Game::new(data).map(Engine::Gb1)
+        } else if crate::gbc::rom::known(&data) {
+            GbcGame::new(data).map(Engine::Gbc)
+        } else {
+            return false;
+        };
+        match read {
             Ok(inner) => {
                 self.games.push(Game { id, file: file.to_string(), inner });
                 true
@@ -60,14 +92,21 @@ impl Library {
         }
     }
 
-    /// The other version of the same game, if loaded (Red <-> Blue).
+    /// The other version of the same game, if loaded (Red <-> Blue, Gold <-> Silver): web/library.py.
     fn counterpart(&self, g: &Game) -> Option<&str> {
-        let other = match g.inner.rom.code {
+        let code = g.inner.code();
+        let (head, tail) = code.split_at(code.len().min(3));
+        let other = match head {
             "RED" => "BLU",
             "BLU" => "RED",
+            "AAU" => "AAX",
+            "AAX" => "AAU",
             _ => return None,
         };
-        self.games.iter().find(|o| o.inner.rom.code == other).map(|o| o.id.as_str())
+        self.games.iter().find(|o| {
+            let c = o.inner.code();
+            c.len() >= 3 && &c[..3] == other && &c[3..] == tail
+        }).map(|o| o.id.as_str())
     }
 
     pub fn roms(&self) -> Value {
