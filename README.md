@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo.png" width="96" height="96" alt="PokéMap logo: a brass pixel compass"></p>
+
 # PokéMap
 
 [![CI](https://github.com/Gerwoud/pokemap/actions/workflows/ci.yml/badge.svg)](https://github.com/Gerwoud/pokemap/actions/workflows/ci.yml)
