@@ -35,6 +35,10 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
 - **`frontend/js/byo/pyworker.js`** loads Pyodide, unpacks `py/pokemap.zip` (the backend's Python,
   packed by the build) and writes the files to `/roms`.
 - **`backend/web/browser.py`** is the HTTP server's `api()` without HTTP.
+- **`frontend/js/byo/rsworker.js`** runs PokéMap's Rust engine (`pokemap-rs/`, built to
+  `wasm/pokemap.wasm`). It reads Red, Blue and Yellow itself; the page asks it first for those
+  games and Python only for what it doesn't answer yet. The Python worker also writes its PNGs
+  with it. See [pokemap-rs/README.md](../../pokemap-rs/README.md).
 
 Because the page asks for relative addresses (`api/...`, never `/api/...`), the site works in a
 subfolder, such as GitHub Pages' `user.github.io/pokemap/`.

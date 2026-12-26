@@ -7,7 +7,7 @@
 importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
 
 const CODE = new URL("../../py/pokemap.zip", self.location.href).href; // packed by tools/build_site.py
-const WASM = new URL("../../wasm/tiles.wasm", self.location.href).href; // tiles-rs: the PNG writer
+const WASM = new URL("../../wasm/pokemap.wasm", self.location.href).href; // pokemap-rs: its PNG writer
 
 // The Rust PNG writer, if the site has it (the build skips it without Rust): Python hands each
 // picture's RGBA pixels here instead of to Pillow.

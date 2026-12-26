@@ -53,3 +53,19 @@ jobs:
           workspaces: engine-rs
       - run: cargo check --release
         working-directory: engine-rs
+
+  pokemap-rs:
+    name: PokéMap engine (Rust) tests, and builds for WebAssembly
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: pokemap-rs
+      - run: cargo test --release
+        working-directory: pokemap-rs
+      - run: cargo build --release --target wasm32-unknown-unknown
+        working-directory: pokemap-rs

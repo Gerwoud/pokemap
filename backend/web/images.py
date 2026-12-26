@@ -18,7 +18,7 @@ def _pillow_png(arr: np.ndarray) -> bytes:
     return buf.getvalue()
 
 
-# PokéMap's picture writer in Rust (tiles-rs/): indexed PNGs with fast compression, several times
+# PokéMap's picture writer in Rust (pokemap-rs/): indexed PNGs with fast compression, several times
 # faster than Pillow and smaller. The server loads the native library when it's been built (or
 # POKEMAP_TILES_LIB names it); the static site's worker hands in the WebAssembly one
 # (use_encoder). Without either, Pillow writes them.
@@ -33,7 +33,7 @@ def use_encoder(fn) -> None:
 
 def _load_native() -> None:
     lib_path = os.environ.get("POKEMAP_TILES_LIB") or str(
-        Path(__file__).resolve().parents[2] / "tiles-rs" / "target" / "release" / "libpokemap_tiles.so")
+        Path(__file__).resolve().parents[2] / "pokemap-rs" / "target" / "release" / "libpokemap.so")
     if not os.path.exists(lib_path):
         return
     try:

@@ -6,8 +6,8 @@
 //! data to squeeze. Pictures with more colours (zoomed-out tiles) are written as RGBA. Either way
 //! the pixels come back exactly.
 //!
-//! The same library serves the server (a native library loaded with ctypes) and the static site
-//! (WebAssembly, called from the Python worker), through the C functions at the bottom.
+//! The same writer serves the server (a native library loaded with ctypes) and the static site
+//! (WebAssembly), through the C functions in lib.rs.
 
 use std::collections::HashMap;
 
@@ -80,11 +80,11 @@ fn palette(rgba: &[u8]) -> Option<(Vec<[u8; 4]>, Vec<u8>)> {
     let mut colours: Vec<[u8; 4]> = Vec::new();
     let mut index: HashMap<u32, u8> = HashMap::new();
     let mut indices = Vec::with_capacity(rgba.len() / 4);
-    let (mut last, mut last_i) = (u32::MAX, 0u8); // neighbours are mostly the same colour
+    let (mut last, mut last_i) = (None, 0u8); // neighbours are mostly the same colour
     for px in rgba.chunks_exact(4) {
         let c = if px[3] == 0 { [0, 0, 0, 0] } else { [px[0], px[1], px[2], px[3]] };
         let key = u32::from_le_bytes(c);
-        if key != last {
+        if last != Some(key) {
             last_i = match index.get(&key) {
                 Some(&i) => i,
                 None => {
@@ -97,47 +97,16 @@ fn palette(rgba: &[u8]) -> Option<(Vec<[u8; 4]>, Vec<u8>)> {
                     i
                 }
             };
-            last = key;
+            last = Some(key);
         }
         indices.push(last_i);
     }
     Some((colours, indices))
 }
 
-// ----- the C interface: the same for the native library and WebAssembly -----
-
-/// Room for `len` bytes, for the caller to fill (WebAssembly: the page writes into it).
-#[no_mangle]
-pub extern "C" fn tiles_alloc(len: usize) -> *mut u8 {
-    let mut v = Vec::<u8>::with_capacity(len);
-    let p = v.as_mut_ptr();
-    std::mem::forget(v);
-    p
-}
-
-/// Give back what tiles_alloc or tiles_encode_png handed out.
-///
-/// # Safety
-/// `ptr` and `len` must be exactly what one of them returned, given back once.
-#[no_mangle]
-pub unsafe extern "C" fn tiles_free(ptr: *mut u8, len: usize) {
-    drop(Vec::from_raw_parts(ptr, 0, len));
-}
-
-/// A PNG of the RGBA pixels at `rgba` (width × height × 4 bytes). Returns the PNG's bytes and
-/// writes their number to `out_len`; free them with tiles_free(ptr, out_len).
-///
-/// # Safety
-/// `rgba` must point to width × height × 4 readable bytes, `out_len` to a writable usize.
-#[no_mangle]
-pub unsafe extern "C" fn tiles_encode_png(rgba: *const u8, width: u32, height: u32, out_len: *mut usize) -> *mut u8 {
-    let pixels = std::slice::from_raw_parts(rgba, width as usize * height as usize * 4);
-    let mut png = encode_png(pixels, width, height);
-    png.shrink_to_fit();
-    *out_len = png.len();
-    let p = png.as_mut_ptr();
-    std::mem::forget(png);
-    p
+/// The picture an empty tile answers with: one transparent pixel.
+pub fn empty_png() -> Vec<u8> {
+    encode_png(&[0, 0, 0, 0], 1, 1)
 }
 
 #[cfg(test)]
@@ -161,6 +130,13 @@ mod tests {
                 if c == 0 { [0, 0, 0, 0] } else { [(c * 37) as u8, (c * 11) as u8, (c * 5) as u8, if c % 5 == 0 { 128 } else { 255 }] }
             })
             .collect()
+    }
+
+    #[test]
+    fn a_white_first_pixel() {
+        // opaque white is 0xFFFFFFFF: it once collided with the "no colour yet" marker
+        let rgba = [255, 255, 255, 255, 24, 24, 24, 255, 255, 255, 255, 255, 0, 0, 0, 0];
+        assert_eq!(decode(&encode_png(&rgba, 2, 2)).2, rgba);
     }
 
     #[test]
