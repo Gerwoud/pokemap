@@ -5,9 +5,9 @@ your file while it runs, and includes none of it.
 
 | Game | Map | Wild Pokémon | Trainers | Items | People & signs | Special Pokémon | Pokédex | Save file | Team simulator |
 |---|---|---|---|---|---|---|---|---|---|
-| Red, Blue, Yellow (USA, Europe) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
-| Gold, Silver (USA, Europe) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
-| Crystal (USA, Europe, Rev 1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
+| Red, Blue, Yellow (USA, Europe) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Gold, Silver (USA, Europe) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
+| Crystal (USA, Europe, Rev 1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | FireRed, LeafGreen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Emerald | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ruby, Sapphire | recognised, not tested | | | | | | | | |
@@ -31,7 +31,9 @@ in-game trade. The rival comes with every team he can have. The Pokédex has all
 stats, moves and entries. Water and flowers move as in the games.
 
 All of this was checked against pret's disassemblies of the games: the wild slots, every trainer
-team, the trainers and items on every map, and the hidden items match.
+team, the trainers and items on every map, and the hidden items match. Cut trees and Strength
+boulders say the HM and badge they need, the Walls & ledges layer shows every ledge, and your save
+file greys out what you've picked up and who you've beaten.
 
 ## Game Boy Color: Gold, Silver, Crystal
 
@@ -43,6 +45,9 @@ for: an item, a battle, the day, Surf, or the point in the story when they appea
 legendary dogs are on their routes. People the story changes look as they do when you first meet
 them. The Pokédex has all 251. Water, flowers, whirlpools, waterfalls, tower pillars and lava move
 like in the game.
+
+Cut trees, boulders, cracked rocks, whirlpools and waterfalls say what they need, the Walls & ledges
+layer shows every ledge, and your save file greys out what you've picked up and who you've beaten.
 
 Crystal adds its own: the Battle Tower, Suicune in Tin Tower, Celebi, the Dragon Shrine's Dratini,
 and the Odd Egg with each Pokémon's chance.

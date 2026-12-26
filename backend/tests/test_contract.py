@@ -85,6 +85,15 @@ def test_dex_entries(library, gid):
 
 
 @pytest.mark.parametrize("gid", _games())
+def test_save_layout(library, gid):
+    game = library.games.get(gid) or pytest.skip("not loaded")
+    value = _call(game, "savelayout")
+    if value is None:
+        pytest.skip("its save layout is in the page")
+    _check(value, "savelayout")
+
+
+@pytest.mark.parametrize("gid", _games())
 def test_terrain(library, gid):
     """The tile inspector's data, and the terrain overlay, for the first maps of the main world."""
     game = library.games.get(gid) or pytest.skip("not loaded")

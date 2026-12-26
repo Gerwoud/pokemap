@@ -68,8 +68,8 @@ game is in [Supported games](supported-games.md).
   signs, bookshelves and the like to read them.
 - **Gifts and trades.** What people and gym leaders hand you (TMs, HMs, key items), and in-game
   trades with the nickname, OT and what the Pokémon holds.
-- **HM obstacles** (FireRed, LeafGreen, Emerald): Cut trees, Strength boulders, Rock Smash rocks and
-  waterfalls, with the HM and the badge (and gym leader) each one needs.
+- **HM obstacles**: Cut trees, Strength boulders, Rock Smash rocks, whirlpools and waterfalls, with
+  the HM and the badge (and gym leader) each one needs.
 
 ## Special Pokémon and items
 
@@ -92,13 +92,14 @@ and every place to find it. Switch between the regional and national order.
 - **Nuzlocke mode.** Record the first encounter of every area (caught, fainted or missed); the map
   colours each area by how it went and shows which are still open.
 
-## Your own game (FireRed, LeafGreen, Emerald)
+## Your own game
 
-- **Your save file.** Load your `.sav` to see where you saved, grey out the items you've picked up,
-  the trainers you've beaten and the Pokémon that are gone, and fill the Pokédex checklist. It
-  shows your party (hover for IVs and moves), money, PC boxes and bag, and the Repel calculator can
-  use your lead's level. The file is read in your browser and never uploaded.
-- **Can my team win?** Enter your team or take it from your save, pick any trainer, and see your win
+- **Your save file** (Red to Crystal, FireRed, LeafGreen, Emerald). Load your `.sav` to see where you
+  saved, grey out the items you've picked up, the trainers you've beaten and the Pokémon that are
+  gone, and fill the Pokédex checklist. It shows your party (hover for IVs, or DVs on the Game Boy,
+  and moves), money, badges, PC boxes (on the Game Boy: the current box) and bag, and the Repel
+  calculator can use your lead's level. The file is read in your browser and never uploaded.
+- **Can my team win?** (FireRed, LeafGreen, Emerald) Enter your team or take it from your save, pick any trainer, and see your win
   rate over 1000 simulated battles, who beats whom, and the level you'd need. "What should I
   catch?" and "Which TM should I teach?" find what would help most; "Watch a battle" plays one out on
   the game's own battle screen. More in [SIMULATOR.md](../../SIMULATOR.md).
@@ -109,8 +110,8 @@ and every place to find it. Switch between the regional and national order.
   in the game.
 - **Weather** (Emerald): weather that covers only part of a route, such as ash on Route 113 or the
   Route 111 sandstorm.
-- **Walls & ledges** (GBA games): tints walls, water and tall grass and shows each ledge's jump
-  direction; hovering a tile shows what it is.
+- **Walls & ledges**: tints walls, water and tall grass and shows each ledge's jump direction;
+  hovering a tile shows what it is.
 - **Each game in its own colours**: the page takes the colour of the cartridge.
 - **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
   anything shows its tooltip.

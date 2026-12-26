@@ -14,6 +14,7 @@ of data answers **404** with a message ("not available for this game").
 |---|---|
 | `GET /api/roms` | Every loaded game: its id, name, worlds and their maps, the flags the page uses (`gb`, `gbc`, `ds`, `region`, `secretBases`, `mirage`, the other version's id), and the files that couldn't be read |
 | `GET /api/writer` | Whether the story's writer (a language model) is set up |
+| `GET /api/{rom}/savelayout` | Game Boy games: where the save file keeps each thing, and the flags' numbering, so the page reads a save without sending it anywhere |
 | `POST /api/write` | The story's writer: `{facts}` in, a chapter out |
 
 ## Maps
@@ -26,8 +27,8 @@ of data answers **404** with a message ("not available for this game").
 | `GET /api/{rom}/atiles/{world}/{z}/{x}/{y}.png` | The same, with moving tiles as a vertical strip of frames |
 | `GET /api/{rom}/door/{map}/{x}/{y}.png` | A door's closed frame and its 3 opening frames (GBA) |
 | `GET /api/{rom}/arrow.png` | The 8 warp-arrow frames, 2 per direction (GBA) |
-| `GET /api/{rom}/terrain/{map}.png` | Walls, water, grass and ledges, a pixel a step (GBA) |
-| `GET /api/{rom}/tileinfo/{map}` | Each step's metatile, behaviour, collision and elevation (GBA) |
+| `GET /api/{rom}/terrain/{map}.png` | Walls, water, grass and ledges, a pixel a step |
+| `GET /api/{rom}/tileinfo/{map}` | Each step's metatile (or block), behaviour, collision and elevation |
 | `GET /api/{rom}/mirage`, `/mirage.png` | Mirage Island's overlay and its Pokémon (Ruby, Sapphire, Emerald) |
 
 ## Pokémon

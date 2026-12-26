@@ -35,6 +35,17 @@ LAYOUTS = {
         "TreeMons": (0x2E, 0x6470), "TrainerPalettes": (0x02, 0x753D), "GiveShuckle": (0x01, 0x73A7), "Version": 1,
         "SnorlaxAwake": (0x03, 0x45D4), "SpecialPhoneCallList": (0x24, 0x45F6), "SpecialPhoneCalls": 8,
         "PhoneContacts": (0x24, 0x443A), "PhoneContactCount": 37, "ActivateFishingSwarm": (0x03, 0x4554),
+        # where the save file keeps things (ram/sram.asm: what the game copies from memory, and where)
+        "Save": {
+            "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DB, "JohtoBadges": 0x23E4,
+            "KantoBadges": 0x23E5, "PokedexCaught": 0x2A4C, "PokedexSeen": 0x2A6C, "NumItems": 0x241F,
+            "Items": 0x2420, "NumKeyItems": 0x2449, "KeyItems": 0x244A, "NumBalls": 0x2464, "Balls": 0x2465,
+            "TMsHMs": 0x23E6, "NumPCItems": 0x247E, "PCItems": 0x247F, "GameTimeHours": 0x2053,
+            "GameTimeMinutes": 0x2055, "EventFlags": 0x261F, "MapGroup": 0x2868, "MapNumber": 0x2869,
+            "YCoord": 0x286A, "XCoord": 0x286B, "PartyCount": 0x288A, "PartySpecies": 0x288B,
+            "PartyMons": 0x2892, "PartyMonOTs": 0x29B2, "PartyMonNicknames": 0x29F4, "BoxCount": 0x2D6C,
+            "BoxSpecies": 0x2D6D, "BoxMons": 0x2D82, "BoxMonOTs": 0x3002, "BoxMonNicknames": 0x30DE,
+            "Checksum": 0x2D69, "GameData": 0x2009, "GameDataEnd": 0x2D69, "EventFlagsSize": 0x100},
         # The tileset animation routines (engine/tilesets/tileset_anims.asm), all in this bank
         "TileAnimBank": 0x3F, "TileAnims": {
             0x42A2: "done", 0x42A5: "wait", 0x42A6: "tick8", 0x448E: "tick", 0x42B0: "scroll_right_left",
@@ -93,6 +104,16 @@ LAYOUTS["f2f52230b536214ef7c9924f483392993e226cfb"] = {  # Crystal (USA, Europe)
                     0x1B: (0x12, 0x563D), 0x0D: (0x12, 0x567D)},
     "IcePathTileset": 0x1D, "MansionTileset": 0x0D,
     "PhoneContacts": (0x24, 0x445F), "PhoneContactCount": 38, "ActivateFishingSwarm": (0x03, 0x43FC),
+    "Save": {
+        "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DC, "JohtoBadges": 0x23E5,
+        "KantoBadges": 0x23E6, "PokedexCaught": 0x2A27, "PokedexSeen": 0x2A47, "NumItems": 0x2420,
+        "Items": 0x2421, "NumKeyItems": 0x244A, "KeyItems": 0x244B, "NumBalls": 0x2465, "Balls": 0x2466,
+        "TMsHMs": 0x23E7, "NumPCItems": 0x247F, "PCItems": 0x2480, "GameTimeHours": 0x2052,
+        "GameTimeMinutes": 0x2054, "EventFlags": 0x2600, "MapGroup": 0x2843, "MapNumber": 0x2844,
+        "YCoord": 0x2845, "XCoord": 0x2846, "PartyCount": 0x2865, "PartySpecies": 0x2866,
+        "PartyMons": 0x286D, "PartyMonOTs": 0x298D, "PartyMonNicknames": 0x29CF, "BoxCount": 0x2D10,
+        "BoxSpecies": 0x2D11, "BoxMons": 0x2D26, "BoxMonOTs": 0x2FA6, "BoxMonNicknames": 0x3082,
+        "Checksum": 0x2D0D, "GameData": 0x2009, "GameDataEnd": 0x2B83, "EventFlagsSize": 0x100},
     "GiveOddEgg": (0x45, 0x7656), "OddEggProbabilities": (0x7E, 0x7552), "OddEggs": (0x7E, 0x756E), "OddEggCount": 14,
     "MansionPals": {4: (0x12, 0x56FE), 3: (0x12, 0x567D + 6 * 8), 6: (0x12, 0x567D + 8 * 8)},
     "TileAnimBank": 0x3F, "TileAnims": {

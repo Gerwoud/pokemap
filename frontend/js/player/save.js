@@ -197,7 +197,11 @@ function loadStoredSave() {
   try { state.save = JSON.parse(localStorage.getItem(saveKey()) || "null"); } catch { state.save = null; }
 }
 const saveFlag = (f) => !!(state.save && f !== undefined && f !== null && (state.save.flags[f >> 3] >> (f & 7)) & 1);
-const trainerBeaten = (t) => !!state.save && [t, ...(t.variants || [])].some((v) => saveFlag(SAVE.trainerFlagsStart + v.trainerId));
+// A trainer with its own flag (the Game Boy games) is beaten when it's set; a GBA trainer's flag
+// follows from its number.
+const trainerBeaten = (t) => !!state.save && (t.flag !== undefined
+  ? saveFlag(t.flag)
+  : [t, ...(t.variants || [])].some((v) => saveFlag(SAVE.trainerFlagsStart + v.trainerId)));
 
 async function useSave(save) {
   state.save = save;
@@ -230,7 +234,7 @@ function renderSaveCard() {
   const card = $("#save-card");
   const s = state.save;
   if (!s) { card.hidden = true; card.innerHTML = ""; return; }
-  const badges = ((state.npcs && state.npcs.badges) || []).filter((b) => saveFlag(b.flag));
+  const badges = s.badges !== undefined ? { length: s.badges } : ((state.npcs && state.npcs.badges) || []).filter((b) => saveFlag(b.flag));
   card.innerHTML = `<div class="save-head"><b>${esc(s.name)}</b><small>ID ${String(s.trainerId).padStart(5, "0")} · ${s.hours}:${String(s.minutes).padStart(2, "0")} played</small></div>
     <div class="save-facts"><span>${badges.length} badge${badges.length === 1 ? "" : "s"}</span><span>${s.owned.length} caught · ${s.seen.length} seen</span>
       ${s.money !== null && s.money !== undefined ? `<span>₽${s.money.toLocaleString("en")}</span>` : ""}<span>at ${esc(mapName(s.map))}</span></div>
@@ -265,7 +269,9 @@ $("#save-file").addEventListener("change", async (e) => {
   e.target.value = "";
   if (!file) return;
   try {
-    await useSave(parseSave(await file.arrayBuffer()));
+    const buf = await file.arrayBuffer();
+    const gb = state.rom.gb || state.rom.gbc; // the Game Boy games: their layout comes from the backend
+    await useSave(gb ? parseSaveGb(buf, await api(`/api/${state.rom.id}/savelayout`)) : parseSave(buf));
   } catch (err) {
     alert(err.message);
   }
@@ -288,7 +294,9 @@ function monTip(p) {
   const moves = p.moves.map((mv) => (state.moveNames && state.moveNames[mv]) || "").filter(Boolean);
   const item = p.item && state.itemNames ? state.itemNames[p.item] : "";
   return `${nick}${p.shiny ? " ✦ shiny" : ""}, Lv ${levelOf(p) ?? "?"}${p.maxHp ? `, ${p.hp}/${p.maxHp} HP` : ""}${item ? `, holds ${item}` : ""}` +
-    `\nIVs ${p.ivs[0]}/${p.ivs[1]}/${p.ivs[2]}/${p.ivs[4]}/${p.ivs[5]}/${p.ivs[3]} (HP/Atk/Def/SpA/SpD/Spe)` +
+    (state.rom.gb || state.rom.gbc
+      ? `\nDVs ${p.ivs[0]}/${p.ivs[1]}/${p.ivs[2]}/${p.ivs[4]}/${p.ivs[3]} (HP/Atk/Def/Spc/Spe)`
+      : `\nIVs ${p.ivs[0]}/${p.ivs[1]}/${p.ivs[2]}/${p.ivs[4]}/${p.ivs[5]}/${p.ivs[3]} (HP/Atk/Def/SpA/SpD/Spe)`) +
     (moves.length ? `\n${moves.join(", ")}` : "");
 }
 

@@ -451,6 +451,8 @@ class GbcEvents:
                     entry["days"] = sorted(days[obj])
                     entry["when"] = days_text(entry["days"])
                 entry.update(x=ob["x"], y=ob["y"], gfx=ob["sprite"] + (SHINY_SPRITE if shiny else 0), facing="down")
+                if ob["flag"] != NO_FLAG:  # set once it's gone: caught, beaten or given
+                    entry["flag"] = ob["flag"]
                 self._scripts[id(entry)] = (bank, ob["script"], ob)
                 out.append(entry)
         for sg in ev["signs"]:

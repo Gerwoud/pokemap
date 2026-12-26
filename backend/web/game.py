@@ -118,6 +118,11 @@ class Game:
         return None if gfx is None else self.sprites.render(gfx)
 
     # ----- what only some games have: NotFound unless the subclass draws it -----
+    def save_layout(self) -> dict:
+        """Where a save file keeps things, for reading one in the browser (the GBA games' layouts
+        are in the page itself)."""
+        raise NotFound("not available for this game")
+
     def world_png(self, w) -> np.ndarray:
         """The whole world as one picture."""
         raise NotFound("no picture of the whole world for this game")

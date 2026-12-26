@@ -81,7 +81,8 @@ class People:
                                  "double": False, "items": [], "party": info["party"],
                                  "intro": text_at(rom, seen), "defeat": text_at(rom, win),
                                  "x": p["x"], "y": p["y"], "gfx": p["sprite"], "facing": facing, "looks": looks,
-                                 "sight": p["sight"], "reach": {f: p["sight"] for f in looks}})
+                                 "sight": p["sight"], "reach": {f: p["sight"] for f in looks},
+                                 "flag": rom.u16(o)})  # the trainer header starts with the flag set once you've won
             elif p["type"] == OBJ_ITEMBALL:
                 item, qty = d[p["script"]], d[p["script"] + 1]
                 items.append({"item": item, "name": self.item_names.get(item, f"Item {item}"), "qty": qty or 1,

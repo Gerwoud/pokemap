@@ -30,8 +30,9 @@ Pikachu's Pokédex page. [Watch the video](demos/firered.mp4), or see every gene
 - **Everything else on the maps**: items (hidden ones too), people and signs, shops, gifts, trades,
   legendaries and what they wait for.
 - **A Pokédex** from the game itself: stats, moves, evolutions, entries, pictures, where to find each.
-- **Your own run**: keep a Nuzlocke or a checklist and drop pins; in FireRed, LeafGreen and Emerald,
-  load your save file and see whether your team can beat any trainer.
+- **Your own run**: load your save file (Red to Emerald) to see what you've done, keep a Nuzlocke or
+  a checklist and drop pins; in FireRed, LeafGreen and Emerald, see whether your team can beat any
+  trainer.
 
 Everything is read from your ROM while it runs. More in [Using PokéMap](docs/user/using-pokemap.md).
 
@@ -46,7 +47,7 @@ Click a generation to see it in action.
 [![PokéMap in Red: Kanto in Super Game Boy colours, Route 1 and Oak's Lab](demos/red.gif)](demos/red.mp4)
 
 Kanto in each game's own colours, every trainer and their teams, items, people, the starters, the
-Game Corner, fossils and trades, and the Pokédex. [Video](demos/red.mp4)
+Game Corner, fossils and trades, the Pokédex, HM obstacles, ledges and your save file. [Video](demos/red.mp4)
 </details>
 
 <details>
