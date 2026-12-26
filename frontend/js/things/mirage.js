@@ -8,7 +8,7 @@ const MIRAGE_KEY = "pokemap-mirage";
 
 async function loadMirage() {
   mirage = null;
-  if (!/Emerald|Ruby|Sapphire/.test(state.rom.game || "")) { document.body.classList.remove("has-mirage"); return; }
+  if (!state.rom.mirage) { document.body.classList.remove("has-mirage"); return; }
   try { mirage = await api(`/api/${state.rom.id}/mirage`); } catch { mirage = null; }
   document.body.classList.toggle("has-mirage", !!mirage);
   try { $("#opt-mirage").checked = !!mirage && localStorage.getItem(MIRAGE_KEY) === "1"; } catch {}

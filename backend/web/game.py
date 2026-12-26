@@ -10,8 +10,11 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from web.config import GAMES, MIN_ZOOM, TILE
+from web.config import GAMES, MIN_ZOOM, REGIONS, TILE
 from web.images import LRU, png_bytes
+
+
+UNAVAILABLE = "not available for this game"
 
 
 class NotFound(Exception):
@@ -49,6 +52,84 @@ class Game:
         """The tiles of a map where a kind of encounter happens, as an image in one color."""
         raise NotImplementedError
 
+    # ----- what the routes ask for -----
+    # The defaults serve the GBA and DS games, whose readers are objects with one shared design
+    # (`encounters.to_json()`, `trainers.by_map`, `sprites.render()`...). The Game Boy games
+    # override these and answer from their own readers.
+    def _need(self, part):
+        if part is None:
+            raise NotFound(UNAVAILABLE)
+        return part
+
+    def encounters_json(self) -> dict:
+        return self.encounters.to_json() if self.encounters else {"maps": {}, "species": {}}
+
+    def mon_icon(self, species: int, frames: int) -> np.ndarray | None:
+        """A Pokémon's menu icon; with frames=2, both frames side by side."""
+        return self._need(self.encounters).icon_rgba(species, frames)
+
+    def trainers_json(self) -> dict:
+        return {"maps": self.trainers.by_map if self.trainers else {}}
+
+    def trainer_pic(self, pic: int) -> np.ndarray | None:
+        return self._need(self.trainers).pic_rgba(pic)
+
+    def npcs_json(self) -> dict:
+        badges = []
+        if self.npcs and self.npcs.badges:
+            for flag, b in sorted(self.npcs.badges.by_flag.items()):
+                leader = self.trainers.trainer(b["leader"])["name"] if self.trainers else ""
+                badges.append({"flag": flag, "badge": b["badge"], "leader": leader})
+        return {"maps": self.npcs.by_map if self.npcs else {}, "badges": badges, "fly": self.fly, "roamers": self.roamers}
+
+    def npc_sprite(self, gfx: int, facing: str) -> np.ndarray | None:
+        return self._need(self.sprites).render(gfx, facing)
+
+    def npc_sheet(self, gfx: int) -> np.ndarray | None:
+        """A walking sheet: rows down, up, left, right; columns standing and two steps."""
+        self._need(self.field_effects)
+        return self.sprites.sheet(gfx)
+
+    def arrow_sheet(self) -> np.ndarray | None:
+        """The exit arrow's frames."""
+        return self._need(self.field_effects).arrow_sheet()
+
+    def door_sheet(self, key: str, x: int, y: int) -> np.ndarray | None:
+        """A door's closed and three opening frames, side by side."""
+        doors = self._need(self.doors)
+        return doors.sheet(self.map_or_404(key), x, y)
+
+    def events_json(self) -> dict:
+        return {"maps": self.events.by_map if self.events else {}}
+
+    def item_names(self) -> dict[int, str]:
+        return {i: v["name"] for i, v in self.items.items.items()} if self.items else {}
+
+    def items_json(self) -> dict:
+        rope = next((i for i, name in self.item_names().items() if name == "Escape Rope"), None)
+        return {"maps": self.items.by_map if self.items else {}, "rope": rope}
+
+    def item_icon(self, item: int) -> np.ndarray | None:
+        return self._need(self.items).icon_rgba(item)
+
+    def item_ball(self) -> np.ndarray | None:
+        """The sprite of an item lying on the ground."""
+        gfx = self._need(self.items).ball_gfx_id
+        return None if gfx is None else self.sprites.render(gfx)
+
+    # ----- what only some games have: NotFound unless the subclass draws it -----
+    def world_png(self, w) -> np.ndarray:
+        """The whole world as one picture."""
+        raise NotFound("no picture of the whole world for this game")
+
+    def terrain_rgba(self, key: str) -> np.ndarray | None:
+        """A map's terrain overlay: walls, water, grass and ledges, a pixel a step."""
+        raise NotFound("no terrain for this game")
+
+    def tile_info(self, key: str) -> dict:
+        """What each step of a map is like to walk on, for the tile inspector."""
+        raise NotFound("no terrain for this game")
+
     def _native_tile(self, w, tx: int, ty: int) -> np.ndarray | None:
         """256×256 pixels of a world at full size."""
         raise NotImplementedError
@@ -74,6 +155,18 @@ class Game:
     @property
     def name(self) -> str:
         return GAMES.get(self.rom.code[:3], self.rom.title)
+
+    @property
+    def region(self) -> str:
+        return REGIONS.get(self.rom.code[:3], "")
+
+    def has_mirage(self) -> bool:
+        return False
+
+    def features(self) -> dict:
+        """What the page turns on for this game, sent with its summary: the region its Pokédex is
+        named after, and the parts only some games have."""
+        return {"region": self.region, "secretBases": self.secret_bases is not None, "mirage": self.has_mirage()}
 
     def png(self, key: tuple, make, missing: str) -> bytes:
         """An image made once and kept: make() returns its pixels, or None if there is none."""

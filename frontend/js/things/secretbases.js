@@ -11,7 +11,7 @@ const bases = { data: null, room: null, roomImg: null, atlas: null, placed: [], 
 
 async function loadBases() {
   bases.data = null;
-  if (!/Emerald/.test(state.rom.game || "")) return;
+  if (!state.rom.secretBases) return;
   try { bases.data = await api(`/api/${state.rom.id}/secretbases`); } catch { bases.data = null; }
 }
 

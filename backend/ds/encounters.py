@@ -10,7 +10,8 @@ import struct
 
 import numpy as np
 
-from gba.data.encounters import Encounters, _pretty
+from common.names import title_name as _pretty
+from common.spawns import place_spawns
 from ds.maps import CHUNK, Gen4, decode_msgs
 from ds.text5 import decode_msgs5
 
@@ -400,7 +401,7 @@ class DsEncounters:
             return []
         mk = self.masks(world, placed)
         cells = lambda mask: [(int(x), int(y)) for y, x in zip(*np.nonzero(mask))]
-        return Encounters.place_spawns(placed.map.key, e, cells(mk["land"]), cells(mk["water"]),
+        return place_spawns(placed.map.key, e, cells(mk["land"]), cells(mk["water"]),
                                        cells(mk["fishing"]), cells(mk["dark"]) if "dark" in mk else [])
 
 

@@ -7,8 +7,11 @@ from __future__ import annotations
 
 import numpy as np
 
+from common.gameboy import decode_tiles
+from common.images import outside as _outside
+from common.names import nice_name
 from gbc.rom import CHARS, GbcRom
-from gbc.things import decode_tiles, nice_name, outside as _outside
+
 
 COUNT = 251
 BASE_SIZE = 32

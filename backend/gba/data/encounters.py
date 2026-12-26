@@ -4,12 +4,13 @@ Like the map tables, everything is located by scanning for its structure.
 """
 from __future__ import annotations
 
-import random
 import re
 import struct
 
 import numpy as np
 
+from common.names import title_name as _pretty
+from common.spawns import place_spawns
 from gba.rom import ROM_BASE, MapInfo, Rom, decode_text, encode_text, runs
 
 ENC_NONE, ENC_LAND, ENC_WATER = 0, 1, 2
@@ -29,10 +30,6 @@ FISH_RODS = [  # (method, first slot, rates)
 LAND_LABELS = {4: "Cave", 5: "Seaweed", 8: "Inside"}  # by map type; anywhere else it's grass
 METHOD_LABELS = {"land": "Grass", "water": "Surfing", "rock_smash": "Rock Smash",
                  "old_rod": "Old Rod", "good_rod": "Good Rod", "super_rod": "Super Rod"}
-
-
-def _pretty(name: str) -> str:
-    return name.title().replace("'D", "'d").replace("'S", "'s")
 
 
 class Encounters:
@@ -247,36 +244,6 @@ class Encounters:
             return shore if shore.any() else water
         return None
 
-    @staticmethod
-    def _allocate(mons: list[dict], n: int) -> list[dict]:
-        """Split n spawns across species by chance (largest remainder), at least one each."""
-        n = max(n, len(mons))
-        counts = [1] * len(mons)
-        rest = n - len(mons)
-        shares = [m["chance"] / 100 * rest for m in mons]
-        for i, sh in enumerate(shares):
-            counts[i] += int(sh)
-        left = n - sum(counts)
-        for i in sorted(range(len(mons)), key=lambda i: -(shares[i] % 1))[:left]:
-            counts[i] += 1
-        return [m for m, c in zip(mons, counts) for _ in range(c)]
-
-    @staticmethod
-    def _pick(cells: list[tuple[int, int]], n: int, rng: random.Random) -> list[tuple[int, int]]:
-        """Pick up to n cells, spread out: prefer cells at least `gap` tiles from each other."""
-        cells = cells[:]
-        rng.shuffle(cells)
-        for gap in (4, 3, 2, 1):
-            chosen: list[tuple[int, int]] = []
-            for x, y in cells:
-                if all(max(abs(x - cx), abs(y - cy)) >= gap for cx, cy in chosen):
-                    chosen.append((x, y))
-                    if len(chosen) == n:
-                        return chosen
-            if len(chosen) >= min(n, len(cells)) or gap == 1:
-                return chosen
-        return []
-
     def spawns(self, m: MapInfo) -> list[dict]:
         """Pokémon to draw on a map: land species on grass/cave tiles, water species on water."""
         e = self.by_map.get(m.key)
@@ -292,53 +259,4 @@ class Encounters:
         ground = np.pad(walkable & (grid != ENC_WATER), 1, constant_values=False)
         near_ground = ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:]
         shore = [(int(x), int(y)) for y, x in zip(*np.nonzero(water_mask & near_ground))]
-        return self.place_spawns(m.key, e, land, water, shore)
-
-    @classmethod
-    def place_spawns(cls, key: str, e: dict, land: list, water: list, shore: list, dark: list = ()) -> list[dict]:
-        """Spread an area's species over its grass, dark grass (Black/White), water and shore cells,
-        by encounter odds."""
-        methods: dict[str, dict] = {}
-        for meth in e["methods"]:
-            methods.setdefault(meth["method"], meth)  # the first table of a kind (daytime grass)
-        fishing = [meth for k in ("old_rod", "good_rod", "super_rod") if (meth := methods.get(k))]
-        plan = []  # (group, cells, mons, density)
-        if "land" in methods:
-            plan.append(("land", land, methods["land"], 18))
-        if "dark" in methods:
-            plan.append(("dark", dark, methods["dark"], 18))
-        if "water" in methods:
-            plan.append(("water", water, methods["water"], 45))
-        if fishing:
-            # Merge rods into one list to decide how many of each to draw (each rod counts
-            # equally), but keep every rod's real odds for display.
-            merged: dict[int, dict] = {}
-            for meth in fishing:
-                for mon in meth["mons"]:
-                    x = merged.setdefault(mon["species"], {**mon, "chance": 0, "rods": []})
-                    x["chance"] += mon["chance"] / len(fishing)
-                    x["min"], x["max"] = min(x["min"], mon["min"]), max(x["max"], mon["max"])
-                    x["rods"].append({"label": meth["label"], "chance": mon["chance"],
-                                      "min": mon["min"], "max": mon["max"]})
-            mons = sorted(merged.values(), key=lambda x: -x["chance"])
-            plan.append(("fishing", shore or water, {"label": "Fishing", "mons": mons}, 120))
-
-        out, taken = [], set()
-        for group, cells, meth, density in plan:
-            cells = [c for c in cells if c not in taken]
-            if not cells:
-                continue
-            rng = random.Random(f"{key}/{group}")
-            n = max(1, min(24, len(cells) // density))
-            mons = cls._allocate(meth["mons"], n)
-            rng.shuffle(mons)
-            for (x, y), mon in zip(cls._pick(cells, len(mons), rng), mons):
-                taken.add((x, y))
-                spawn = {"x": x, "y": y, "species": mon["species"], "name": mon["name"],
-                         "min": mon["min"], "max": mon["max"],
-                         "chance": round(mon["chance"], 1), "method": group,
-                         "label": meth["label"]}
-                if "rods" in mon:
-                    spawn["rods"] = mon["rods"]
-                out.append(spawn)
-        return out
+        return place_spawns(m.key, e, land, water, shore)

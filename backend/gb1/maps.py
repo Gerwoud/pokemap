@@ -11,8 +11,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from common.gameboy import decode_tiles
 from gb1.map_names import CONSTANTS, MAP_NAMES, YELLOW_EXTRA
 from gb1.rom import Gb1Rom
+
 
 NORTH, SOUTH, WEST, EAST = 8, 4, 2, 1  # connection bits, in the order the connections follow
 LAST_MAP = 0xFF  # a warp back to the map you came from (always the outdoor one here)
@@ -242,11 +244,6 @@ def _rgb(c: int) -> tuple[int, int, int]:
     r, g, b = c & 31, (c >> 5) & 31, (c >> 10) & 31
     return ((r << 3) | (r >> 2), (g << 3) | (g >> 2), (b << 3) | (b >> 2))
 
-
-def decode_tiles(gfx: bytes) -> np.ndarray:
-    raw = np.frombuffer(bytes(gfx[:len(gfx) // 16 * 16]), dtype=np.uint8).reshape(-1, 8, 2)
-    bits = np.arange(7, -1, -1)
-    return (((raw[:, :, 0:1] >> bits) & 1) | (((raw[:, :, 1:2] >> bits) & 1) << 1)).astype(np.uint8)
 
 
 class Renderer:

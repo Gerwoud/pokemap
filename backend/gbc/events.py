@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from gbc.maps import SPRITE_VARS, VARIABLESPRITE, MapInfo, hidden_at_start, read_events
 from gbc.rom import SCRIPT_ARGS, GbcRom
-from gbc.things import SHINY_SPRITE
+from gbc.sprites import SHINY_SPRITE
 
 # Script commands by Gold and Silver's numbers; Crystal's are translated to these (GbcRom.op)
 ARGS = SCRIPT_ARGS

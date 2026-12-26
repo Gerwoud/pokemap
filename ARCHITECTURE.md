@@ -2,8 +2,8 @@
 
 PokéMap reads Pokémon ROMs and shows what's in them on a map in the browser. This file says how
 the code is laid out, the rules that keep it that way, and where it doesn't follow them yet. The
-rules are meant to be checked: by a person, by `backend/tests`, and by the architect agent
-(`.claude/agents/architect.md`).
+rules are meant to be checked: by a person, by `backend/tests` (`test_architecture.py` reads the
+code for the rules a machine can check), and by the architect agent (`.claude/agents/architect.md`).
 
 ## The layers
 
@@ -12,9 +12,10 @@ your ROM file
    │  bytes
    ▼
 backend/<generation>/   gb1 (Red, Blue, Yellow) · gbc (Gold, Silver, Crystal) · gba (Gen 3) · ds (Gen 4, 5)
-   │  Python objects: maps, worlds, tables, pictures as numpy arrays
+   │  Python objects: maps, worlds, tables, pictures as numpy arrays      (backend/common/: what they share)
    ▼
-backend/web/<generation>_game.py   one Game subclass per generation (gb1_game, gbc_game, gba_game, ds_game)
+backend/web/<generation>_game.py   one Game subclass per generation (gb1_game, gbc_game, gba_game, ds_game;
+   │                               the two Game Boy ones share gameboy_game.py)
    │  the Game interface (web/game.py)
    ▼
 backend/web/routes.py   /api/{rom}/{name}/...  →  JSON or PNG
@@ -36,21 +37,34 @@ Reads one family of ROMs into plain Python data. No HTTP, no JSON encoding, no c
 |---|---|
 | `rom.py` | Recognises the ROM (by checksum or game code), holds its **layout**: the bank and address of every table, per ROM. Banked addresses, decompression, the text encoding. |
 | `maps.py` | Map headers, connections, warps, events; laying maps out into worlds; drawing them (`Renderer`). |
-| `things.py`, or `data/` for the GBA | What's on the maps: wild Pokémon, trainers, items, people, signs, sprites. |
-| `events.py` | Special Pokémon, gifts and the story, read by walking the map scripts. |
+| `anim.py` | Moving tiles (Gen 2: the tileset animation scripts, run as the game runs them). |
+| `text.py` | Names and dialogue in the game's own encoding. |
+| `things.py` | What's on the maps, read once: combines the subject readers below into one object. |
+| `wild.py` | Wild Pokémon and what each step of a map is (grass, water), which says where they're drawn. |
+| `people.py` | Trainers and their parties, people, signs, items. |
+| `scripts.py` (Gen 1), `events.py` (Gen 2) | What the map scripts do: special Pokémon, gifts, trades, battles a script starts, the story. |
+| `sprites.py` | Overworld sprites, menu icons, trainer and Pokémon pictures, in their colours. |
 | `dex.py` | The Pokédex: stats, evolutions, moves, entries, pictures. |
 | `map_names.py` | Readable names for maps, from the disassembly's map labels. |
 
-The GBA package is the oldest and largest, and is split further: `gba/maps/` (drawing, doors,
-animation, dive, weather) and `gba/data/` (encounters, trainers, items, battle data for the
-simulator).
+The subject readers are mixins of the `things` class: they share its state (the ROM, the maps, the
+names) and keep one subject each. The GBA package is the oldest and largest and is laid out its own
+way: `gba/maps/` (drawing, doors, animation, dive, weather) and `gba/data/` (encounters, trainers,
+items, battle data for the simulator).
+
+### `backend/common/`
+
+What more than one generation uses, knowing no game: spawn placement (`spawns.py`), names
+(`names.py`), picture helpers (`images.py`) and Game Boy tile decoding (`gameboy.py`). It imports no
+generation and nothing from `web/`.
 
 ### `backend/web/`
 
 | File | What it does |
 |---|---|
-| `game.py` | `Game`: what every loaded game offers (tiles at every zoom, the Escape Rope search) and the attributes routes look for (`encounters`, `trainers`, `dex`… or `None`). |
+| `game.py` | `Game`: what every loaded game offers (tiles at every zoom, the Escape Rope search) and one method per thing a route asks for (`encounters_json()`, `trainer_pic()`, `npc_sprite()`, `world_png()`…). Its defaults serve the GBA and DS readers, which share one object design; a game without a kind of data answers 404. |
 | `<generation>_game.py` | Builds a generation's readers and presents them as a `Game`. The only place a generation's objects are adapted to what the routes expect. |
+| `gameboy_game.py` | What the Gen 1 and Gen 2 games share: the route methods from their `things`, animated tiles, the way out. |
 | `routes.py` | The API: one function per `/api/{rom}/{name}`, which asks the `Game` and returns a dict (JSON) or bytes (PNG). |
 | `contract.py` | The shape of every JSON answer, field by field, with what each means. |
 | `library.py` | Finds the ROMs in `roms/`, picks the `Game` class by file type, pairs versions (Gold ↔ Silver). |
@@ -89,18 +103,23 @@ analysis notebooks and the paper) sit outside the app and use it, not the other 
 3. **Generation packages don't import each other or `web/`.** What two generations share goes into
    a shared module (see *Known drift*), not into one generation that the others then import.
 4. **Only `web/<generation>_game.py` adapts a generation to the `Game` interface**, and
-   `routes.py` only talks to `Game`. Routes don't import generation packages.
+   `routes.py` only talks to `Game`'s methods. Routes don't import generation packages, and no
+   generation has to dress up as another one for them. The feature objects with one design across
+   games (`dex`, `battle`, `battle_art`, `summary_art`, `secret_bases`) may be used directly.
 5. **Every JSON answer matches `web/contract.py`.** A new field goes into the contract first, with
    a comment saying what it means; a field that means one thing has one name and one type
    everywhere. `python3 -m pytest backend/tests` checks every loaded ROM against it.
 6. **The frontend decides by data, not by game name.** It checks what a field or flag says (`gb`,
-   `gbc`, `ds`, a route answering 404) rather than matching `state.rom.game`.
+   `gbc`, `ds`, `region`, `secretBases`, `mirage`, a route answering 404) rather than matching
+   `state.rom.game`. Tables that are about the game itself, keyed by its name, are fine: its colour
+   theme, its save file layout, its name in a sentence.
 7. **One subject per file.** A file that grows past roughly 600 lines, or mixes unrelated
    subjects, is split along a subject line.
 8. **Comments say what the game does and why**, in plain words, naming the game's own routine or
    table where it helps (`InitRoamMons`, `MetatileBehavior_IsDiveable`). Module docstrings say
    what the file reads and from where.
-9. **Before committing:** `python3 -m pytest backend/tests` passes.
+9. **Before committing:** `python3 -m pytest backend/tests` and `python3 -m pyflakes backend` pass
+   (CI runs both, and checks the frontend's scripts parse).
 
 ## Adding a game
 
@@ -117,10 +136,5 @@ as known: it flags new cases, not these.
 
 | Rule | Where | The fix |
 |---|---|---|
-| 3 | `gb1/dex.py`, `gb1/things.py` import `nice_name`, `outside` from `gbc.things`; `gb1`, `gbc` and `ds` import `Encounters.place_spawns` from `gba.data.encounters` | A shared module (`backend/common/`) for the helpers more than one generation uses |
-| 4 | `routes.py` imports `gba.maps.render` and `gba.maps.terrain`; `ds_game.py` imports `gba.maps.anim` | Move those calls behind `Game` methods |
-| 4 | `gbc_game.py` and `gb1_game.py` wrap their readers in small classes that copy GBA names (`_Encounters`, `_Trainers`…, `field_effects = sprites`) | Name what routes need on `Game` itself, so no generation has to look like the GBA one |
-| 7 | `gb1/things.py` (≈1000 lines), `gbc/things.py` (≈700): wild Pokémon, trainers, people, sprites, pictures and swarms in one file | Split by subject: `wild.py`, `trainers.py`, `people.py`, `sprites.py` |
-| 7 | `anim_tile_png`, `world_tile` and `animates` are nearly the same in `gb1` and `gbc` | One Game Boy base for both |
-| 6 | `panels/dex.js` (the region by game name), `things/mirage.js` and `things/secretbases.js` (Emerald, Ruby, Sapphire by name) | Flags in `/api/roms` (`region`, `mirage`, `secretBases`) |
 | 5 | The DS games aren't checked: no DS ROM was in `roms/` when the contract was written, so their fields come from reading `ds_game.py` | Run the tests with a DS ROM and fix what they find |
+| 7 | `ds/maps.py` (≈730 lines): map matrices, chunks, models and the world layout in one file | Split the model loading from the world layout; `test_architecture.py` caps it until then |

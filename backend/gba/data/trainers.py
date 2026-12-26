@@ -201,7 +201,7 @@ class Trainers:
     def trainer(self, tid: int) -> dict:
         rom, d = self.rom, self.rom.data
         o = self.table + tid * TRAINER_SIZE
-        flags, cls, _music, pic = d[o], d[o + 1], d[o + 2], d[o + 3]
+        flags, cls, pic = d[o], d[o + 1], d[o + 3]  # o + 2: the music
         name = (decode_text(d, o + 4, 12, lenient=True) or "").strip()
         size, party_ptr = d[o + 32], rom.ptr(o + 36)
         custom_moves, held_item = bool(flags & 1), bool(flags & 2)

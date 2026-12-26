@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
+from common.spawns import place_spawns
 from gba.data.battle import BattleData
 from gba.data.battle_art import BattleArt
 from gba.data.summary_art import SummaryArt
@@ -17,10 +18,11 @@ from gba.data.npcs import Npcs
 from gba.data.trainers import Trainers
 from gba.maps.anim import STEP_MS, TileAnims
 from gba.maps.buildings import name_worlds
+from gba.maps.terrain import terrain_rgba, tile_info
 from gba.maps.dive import dive_spots, find_mirage, mirage_parts
 from gba.maps.doors import Doors
 from gba.maps.places import find_fly_spots, find_roamer_routes, roamer_notes
-from gba.maps.render import Renderer, World, build_worlds, read_warps
+from gba.maps.render import Renderer, World, build_worlds, read_warps, render_world
 from gba.maps.sprites import FieldEffects, ObjectSprites
 from gba.maps.weather import weather_areas
 from gba.rom import Rom
@@ -96,7 +98,7 @@ class GbaGame(Game):
     def summary(self, counterpart: str | None) -> dict:
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
                 "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.rom.maps),
-                "game": self.name, "counterpart": counterpart,
+                "game": self.name, "counterpart": counterpart, **self.features(),
                 "worlds": [{"id": w.id, "name": w.name, "base": getattr(w, "base", None), "kind": w.kind,
                             "width": w.width, "height": w.height,
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
@@ -278,6 +280,11 @@ class GbaGame(Game):
             return png
 
     # ----- overlays -----
+    def has_mirage(self) -> bool:
+        if not hasattr(self, "_has_mirage"):
+            self._has_mirage = find_mirage(self.rom) is not None
+        return self._has_mirage
+
     def mirage(self) -> dict | None:
         """Mirage Island, for the easter egg: where its overlay goes and its Wynaut."""
         found = find_mirage(self.rom)
@@ -288,14 +295,28 @@ class GbaGame(Game):
         out = {"map": m.key, "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "spawns": []}
         e = self.encounters.by_map.get(m.key) if self.encounters else None
         if e and grass:
-            from gba.data.encounters import Encounters
             land = {"methods": [x for x in e["methods"] if x["method"] == "land"]}
-            out["spawns"] = Encounters.place_spawns(m.key, land, grass, [], [])
+            out["spawns"] = place_spawns(m.key, land, grass, [], [])
         return out
 
     def mirage_png(self) -> np.ndarray | None:
         found = find_mirage(self.rom)
         return mirage_parts(self.rom, self.renderer, *found)[1] if found else None
+
+    def world_png(self, w) -> np.ndarray:
+        return render_world(self.renderer, w)
+
+    def _terrain_of(self, key: str):
+        m = self.map_or_404(key)
+        enc = self.encounters.map_grids(m)[0] if self.encounters else np.zeros((m.height, m.width), dtype=np.uint8)
+        return m, enc
+
+    def terrain_rgba(self, key: str) -> np.ndarray | None:
+        m, enc = self._terrain_of(key)
+        return terrain_rgba(self.rom, m, enc)
+
+    def tile_info(self, key: str) -> dict:
+        return tile_info(self.rom, *self._terrain_of(key))
 
     def map_or_404(self, key: str):
         m = self.rom.maps.get(key)

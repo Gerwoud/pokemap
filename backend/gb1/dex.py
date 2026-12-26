@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import numpy as np
 
-from gb1.things import Gb1Things, chars, text_at
-from gbc.things import nice_name
+from common.names import nice_name
+from gb1.text import chars, text_at
+from gb1.things import Gb1Things
+
 
 COUNT = 151
 BASE_SIZE = 28
