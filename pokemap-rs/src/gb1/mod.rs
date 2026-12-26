@@ -6,4 +6,5 @@ pub mod render;
 pub mod rom;
 pub mod tables;
 pub mod text;
+pub mod things;
 pub mod wild;
