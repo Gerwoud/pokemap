@@ -105,7 +105,7 @@ def first_diff(a, b, path=""):
                 return first_diff(x, y, f"{path}[{i}]")
     return f"{path}: {json.dumps(a)[:200]} | {json.dumps(b)[:200]}"
 
-JSON_ROUTES = ["trainers", "items"]
+JSON_ROUTES = ["trainers", "items", "events"]
 PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400))]
 for gid, g in games.items() if part("routes") else []:
     for r in JSON_ROUTES:
@@ -115,6 +115,10 @@ for gid, g in games.items() if part("routes") else []:
         a = json.loads(a) if s1 == 200 else None
         print(f"{gid[:10]} {r}: {'same' if (s1, a) == (s2, b) else 'DIFFER ' + str((s1, s2)) + ' ' + (first_diff(a, b) if s1 == s2 == 200 else '')}"
               f" (Rust {t1 * 1000:.0f} ms, Python {t2 * 1000:.0f} ms)")
+    # npcs without fly spots and roamers, and before a copied town's people move onto the joined map
+    a = json.loads(ask_rs(f"{gid}/debug/npcs")[1])
+    b = json.loads(json.dumps({"maps": g.npcs.by_map, "badges": super(GbaGame, g).npcs_json()["badges"]}))
+    print(f"{gid[:10]} npcs (debug): {'same' if a == b else 'DIFFER ' + first_diff(a, b)}")
     for r, ids in PNG_ROUTES:
         bad = []
         for i in ids:

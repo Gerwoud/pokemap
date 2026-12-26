@@ -7,7 +7,9 @@ use std::collections::{HashMap, VecDeque};
 use serde_json::json;
 
 use super::encounters::{self, Encounters};
+use super::events::MapEvents;
 use super::items::Items;
+use super::npcs::Npcs;
 use super::trainers::Trainers;
 use super::render::{cycle, Renderer};
 use super::rom::{MapInfo, Rom};
@@ -91,6 +93,8 @@ pub struct GbaGame {
     pub enc: Encounters,
     pub items: Items,
     pub trainers: Option<Trainers>,
+    pub npcs: Npcs,
+    pub events: MapEvents,
 }
 
 impl GbaGame {
@@ -108,9 +112,12 @@ impl GbaGame {
             }
         }
         let items = Items::new(&rom);
-        let item_names = items.items.iter().map(|(&k, v)| (k, v.name.clone())).collect();
-        let trainers = Trainers::new(&rom, enc.species_names.clone(), item_names, items.move_names_base);
-        Ok(GbaGame { rom, worlds, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers })
+        let item_names: std::collections::BTreeMap<i64, String> = items.items.iter().map(|(&k, v)| (k, v.name.clone())).collect();
+        let trainers = Trainers::new(&rom, enc.species_names.clone(), item_names.clone(), items.move_names_base);
+        let species = |s: i64| enc.name(s);
+        let events = MapEvents::new(&rom, &species, &items.items);
+        let npcs = Npcs::new(&rom, items.ball_gfx_id, items.move_names_base, trainers.as_ref(), &item_names, &species);
+        Ok(GbaGame { rom, worlds, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events })
     }
 
     fn world(&self, id: &str) -> Option<usize> {
@@ -263,6 +270,8 @@ impl GbaGame {
                 let pic = name.trim_end_matches(".png").parse::<i64>().ok();
                 Some(png64(pic.and_then(|p| self.trainers.as_ref()?.pic_rgba(&self.rom, p)).map(|px| (64, 64, px))))
             }
+            ["events"] => Some(Reply::Json(json!({"maps": self.events.by_map}))),
+            ["debug", "npcs"] => Some(Reply::Json(json!({"maps": self.npcs.by_map, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref())}))),
             ["items"] => {
                 let rope = self.items.items.iter().find(|(_, v)| v.name == "Escape Rope").map(|(&k, _)| k);
                 Some(Reply::Json(json!({"maps": self.items.by_map, "rope": rope})))
