@@ -1,0 +1,652 @@
+starter,battle,title,badges,boss_level,variant,attack_stat,need_level
+Bulbasaur,1,Rival Terry,0,5,base,Sp. Atk,6
+Bulbasaur,1,Rival Terry,0,5,iv0,Sp. Atk,6
+Bulbasaur,1,Rival Terry,0,5,iv31,Sp. Atk,5
+Bulbasaur,1,Rival Terry,0,5,best_nature,Sp. Atk,7
+Bulbasaur,1,Rival Terry,0,5,worst_nature,Sp. Atk,6
+Bulbasaur,1,Rival Terry,0,5,evs_trained,Sp. Atk,5
+Bulbasaur,1,Rival Terry,0,5,evs_max,Sp. Atk,6
+Bulbasaur,2,Rival Terry,0,9,base,Sp. Atk,12
+Bulbasaur,2,Rival Terry,0,9,iv0,Sp. Atk,13
+Bulbasaur,2,Rival Terry,0,9,iv31,Sp. Atk,11
+Bulbasaur,2,Rival Terry,0,9,best_nature,Sp. Atk,10
+Bulbasaur,2,Rival Terry,0,9,worst_nature,Sp. Atk,12
+Bulbasaur,2,Rival Terry,0,9,evs_trained,Sp. Atk,9
+Bulbasaur,2,Rival Terry,0,9,evs_max,Sp. Atk,11
+Bulbasaur,3,Leader Brock,0,14,base,Sp. Atk,10
+Bulbasaur,3,Leader Brock,0,14,iv0,Sp. Atk,10
+Bulbasaur,3,Leader Brock,0,14,iv31,Sp. Atk,10
+Bulbasaur,3,Leader Brock,0,14,best_nature,Sp. Atk,10
+Bulbasaur,3,Leader Brock,0,14,worst_nature,Sp. Atk,10
+Bulbasaur,3,Leader Brock,0,14,evs_trained,Sp. Atk,10
+Bulbasaur,3,Leader Brock,0,14,evs_max,Sp. Atk,10
+Bulbasaur,4,Rival Terry,1,18,base,Sp. Atk,27
+Bulbasaur,4,Rival Terry,1,18,iv0,Sp. Atk,30
+Bulbasaur,4,Rival Terry,1,18,iv31,Sp. Atk,25
+Bulbasaur,4,Rival Terry,1,18,best_nature,Sp. Atk,26
+Bulbasaur,4,Rival Terry,1,18,worst_nature,Sp. Atk,26
+Bulbasaur,4,Rival Terry,1,18,evs_trained,Sp. Atk,24
+Bulbasaur,4,Rival Terry,1,18,evs_max,Sp. Atk,25
+Bulbasaur,4,Rival Terry,1,18,no_badges,Sp. Atk,28
+Bulbasaur,5,Rival Terry,1,20,base,Sp. Atk,32
+Bulbasaur,5,Rival Terry,1,20,iv0,Sp. Atk,32
+Bulbasaur,5,Rival Terry,1,20,iv31,Sp. Atk,31
+Bulbasaur,5,Rival Terry,1,20,best_nature,Sp. Atk,32
+Bulbasaur,5,Rival Terry,1,20,worst_nature,Sp. Atk,32
+Bulbasaur,5,Rival Terry,1,20,evs_trained,Sp. Atk,30
+Bulbasaur,5,Rival Terry,1,20,evs_max,Sp. Atk,30
+Bulbasaur,5,Rival Terry,1,20,no_badges,Sp. Atk,32
+Bulbasaur,6,Leader Misty,1,21,base,Sp. Atk,20
+Bulbasaur,6,Leader Misty,1,21,iv0,Sp. Atk,21
+Bulbasaur,6,Leader Misty,1,21,iv31,Sp. Atk,18
+Bulbasaur,6,Leader Misty,1,21,best_nature,Sp. Atk,19
+Bulbasaur,6,Leader Misty,1,21,worst_nature,Sp. Atk,20
+Bulbasaur,6,Leader Misty,1,21,evs_trained,Sp. Atk,18
+Bulbasaur,6,Leader Misty,1,21,evs_max,Sp. Atk,18
+Bulbasaur,6,Leader Misty,1,21,no_badges,Sp. Atk,20
+Bulbasaur,7,Leader Lt. Surge,2,24,base,Sp. Atk,26
+Bulbasaur,7,Leader Lt. Surge,2,24,iv0,Sp. Atk,28
+Bulbasaur,7,Leader Lt. Surge,2,24,iv31,Sp. Atk,24
+Bulbasaur,7,Leader Lt. Surge,2,24,best_nature,Sp. Atk,25
+Bulbasaur,7,Leader Lt. Surge,2,24,worst_nature,Sp. Atk,27
+Bulbasaur,7,Leader Lt. Surge,2,24,evs_trained,Sp. Atk,23
+Bulbasaur,7,Leader Lt. Surge,2,24,evs_max,Sp. Atk,22
+Bulbasaur,7,Leader Lt. Surge,2,24,no_badges,Sp. Atk,26
+Bulbasaur,8,Rival Terry,3,25,base,Sp. Atk,40
+Bulbasaur,8,Rival Terry,3,25,iv0,Sp. Atk,42
+Bulbasaur,8,Rival Terry,3,25,iv31,Sp. Atk,38
+Bulbasaur,8,Rival Terry,3,25,best_nature,Sp. Atk,39
+Bulbasaur,8,Rival Terry,3,25,worst_nature,Sp. Atk,39
+Bulbasaur,8,Rival Terry,3,25,evs_trained,Sp. Atk,38
+Bulbasaur,8,Rival Terry,3,25,evs_max,Sp. Atk,36
+Bulbasaur,8,Rival Terry,3,25,no_badges,Sp. Atk,40
+Bulbasaur,9,Boss Giovanni,3,29,base,Sp. Atk,32
+Bulbasaur,9,Boss Giovanni,3,29,iv0,Sp. Atk,33
+Bulbasaur,9,Boss Giovanni,3,29,iv31,Sp. Atk,32
+Bulbasaur,9,Boss Giovanni,3,29,best_nature,Sp. Atk,32
+Bulbasaur,9,Boss Giovanni,3,29,worst_nature,Sp. Atk,32
+Bulbasaur,9,Boss Giovanni,3,29,evs_trained,Sp. Atk,32
+Bulbasaur,9,Boss Giovanni,3,29,evs_max,Sp. Atk,30
+Bulbasaur,9,Boss Giovanni,3,29,no_badges,Sp. Atk,32
+Bulbasaur,10,Leader Erika,3,29,base,Sp. Atk,42
+Bulbasaur,10,Leader Erika,3,29,iv0,Sp. Atk,44
+Bulbasaur,10,Leader Erika,3,29,iv31,Sp. Atk,40
+Bulbasaur,10,Leader Erika,3,29,best_nature,Sp. Atk,43
+Bulbasaur,10,Leader Erika,3,29,worst_nature,Sp. Atk,40
+Bulbasaur,10,Leader Erika,3,29,evs_trained,Sp. Atk,39
+Bulbasaur,10,Leader Erika,3,29,evs_max,Sp. Atk,41
+Bulbasaur,10,Leader Erika,3,29,no_badges,Sp. Atk,43
+Bulbasaur,11,Rival Terry,4,40,base,Sp. Atk,73
+Bulbasaur,11,Rival Terry,4,40,iv0,Sp. Atk,80
+Bulbasaur,11,Rival Terry,4,40,iv31,Sp. Atk,70
+Bulbasaur,11,Rival Terry,4,40,best_nature,Sp. Atk,80
+Bulbasaur,11,Rival Terry,4,40,worst_nature,Sp. Atk,72
+Bulbasaur,11,Rival Terry,4,40,evs_trained,Sp. Atk,69
+Bulbasaur,11,Rival Terry,4,40,evs_max,Sp. Atk,75
+Bulbasaur,11,Rival Terry,4,40,no_badges,Sp. Atk,80
+Bulbasaur,12,Boss Giovanni,4,41,base,Sp. Atk,46
+Bulbasaur,12,Boss Giovanni,4,41,iv0,Sp. Atk,48
+Bulbasaur,12,Boss Giovanni,4,41,iv31,Sp. Atk,44
+Bulbasaur,12,Boss Giovanni,4,41,best_nature,Sp. Atk,47
+Bulbasaur,12,Boss Giovanni,4,41,worst_nature,Sp. Atk,47
+Bulbasaur,12,Boss Giovanni,4,41,evs_trained,Sp. Atk,43
+Bulbasaur,12,Boss Giovanni,4,41,evs_max,Sp. Atk,45
+Bulbasaur,12,Boss Giovanni,4,41,no_badges,Sp. Atk,48
+Bulbasaur,13,Leader Koga,4,43,base,Sp. Atk,60
+Bulbasaur,13,Leader Koga,4,43,iv0,Sp. Atk,63
+Bulbasaur,13,Leader Koga,4,43,iv31,Sp. Atk,58
+Bulbasaur,13,Leader Koga,4,43,best_nature,Sp. Atk,60
+Bulbasaur,13,Leader Koga,4,43,worst_nature,Sp. Atk,60
+Bulbasaur,13,Leader Koga,4,43,evs_trained,Sp. Atk,57
+Bulbasaur,13,Leader Koga,4,43,evs_max,Sp. Atk,55
+Bulbasaur,13,Leader Koga,4,43,no_badges,Sp. Atk,60
+Bulbasaur,14,Leader Sabrina,5,43,base,Sp. Atk,54
+Bulbasaur,14,Leader Sabrina,5,43,iv0,Sp. Atk,58
+Bulbasaur,14,Leader Sabrina,5,43,iv31,Sp. Atk,50
+Bulbasaur,14,Leader Sabrina,5,43,best_nature,Sp. Atk,54
+Bulbasaur,14,Leader Sabrina,5,43,worst_nature,Sp. Atk,54
+Bulbasaur,14,Leader Sabrina,5,43,evs_trained,Sp. Atk,49
+Bulbasaur,14,Leader Sabrina,5,43,evs_max,Sp. Atk,45
+Bulbasaur,14,Leader Sabrina,5,43,no_badges,Sp. Atk,58
+Bulbasaur,15,Leader Blaine,6,47,base,Sp. Atk,80
+Bulbasaur,15,Leader Blaine,6,47,iv0,Sp. Atk,85
+Bulbasaur,15,Leader Blaine,6,47,iv31,Sp. Atk,76
+Bulbasaur,15,Leader Blaine,6,47,best_nature,Sp. Atk,80
+Bulbasaur,15,Leader Blaine,6,47,worst_nature,Sp. Atk,79
+Bulbasaur,15,Leader Blaine,6,47,evs_trained,Sp. Atk,75
+Bulbasaur,15,Leader Blaine,6,47,evs_max,Sp. Atk,77
+Bulbasaur,15,Leader Blaine,6,47,no_badges,Sp. Atk,84
+Bulbasaur,16,Leader Giovanni,7,50,base,Sp. Atk,55
+Bulbasaur,16,Leader Giovanni,7,50,iv0,Sp. Atk,58
+Bulbasaur,16,Leader Giovanni,7,50,iv31,Sp. Atk,51
+Bulbasaur,16,Leader Giovanni,7,50,best_nature,Sp. Atk,54
+Bulbasaur,16,Leader Giovanni,7,50,worst_nature,Sp. Atk,60
+Bulbasaur,16,Leader Giovanni,7,50,evs_trained,Sp. Atk,50
+Bulbasaur,16,Leader Giovanni,7,50,evs_max,Sp. Atk,50
+Bulbasaur,16,Leader Giovanni,7,50,no_badges,Sp. Atk,58
+Bulbasaur,17,Rival Terry,8,53,base,Sp. Atk,82
+Bulbasaur,17,Rival Terry,8,53,iv0,Sp. Atk,85
+Bulbasaur,17,Rival Terry,8,53,iv31,Sp. Atk,78
+Bulbasaur,17,Rival Terry,8,53,best_nature,Sp. Atk,86
+Bulbasaur,17,Rival Terry,8,53,worst_nature,Sp. Atk,79
+Bulbasaur,17,Rival Terry,8,53,evs_trained,Sp. Atk,78
+Bulbasaur,17,Rival Terry,8,53,evs_max,Sp. Atk,82
+Bulbasaur,17,Rival Terry,8,53,no_badges,Sp. Atk,86
+Bulbasaur,18,Elite Four Lorelei,8,54,base,Sp. Atk,85
+Bulbasaur,18,Elite Four Lorelei,8,54,iv0,Sp. Atk,88
+Bulbasaur,18,Elite Four Lorelei,8,54,iv31,Sp. Atk,80
+Bulbasaur,18,Elite Four Lorelei,8,54,best_nature,Sp. Atk,90
+Bulbasaur,18,Elite Four Lorelei,8,54,worst_nature,Sp. Atk,84
+Bulbasaur,18,Elite Four Lorelei,8,54,evs_trained,Sp. Atk,80
+Bulbasaur,18,Elite Four Lorelei,8,54,evs_max,Sp. Atk,85
+Bulbasaur,18,Elite Four Lorelei,8,54,no_badges,Sp. Atk,89
+Bulbasaur,19,Elite Four Bruno,8,56,base,Sp. Atk,73
+Bulbasaur,19,Elite Four Bruno,8,56,iv0,Sp. Atk,78
+Bulbasaur,19,Elite Four Bruno,8,56,iv31,Sp. Atk,68
+Bulbasaur,19,Elite Four Bruno,8,56,best_nature,Sp. Atk,72
+Bulbasaur,19,Elite Four Bruno,8,56,worst_nature,Sp. Atk,71
+Bulbasaur,19,Elite Four Bruno,8,56,evs_trained,Sp. Atk,67
+Bulbasaur,19,Elite Four Bruno,8,56,evs_max,Sp. Atk,65
+Bulbasaur,19,Elite Four Bruno,8,56,no_badges,Sp. Atk,77
+Bulbasaur,20,Elite Four Agatha,8,58,base,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,iv0,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,iv31,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,best_nature,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,worst_nature,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,evs_trained,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,evs_max,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,no_badges,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,base,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,iv0,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,iv31,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,best_nature,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,worst_nature,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,evs_trained,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,evs_max,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,no_badges,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,base,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,iv0,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,iv31,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,best_nature,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,worst_nature,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,evs_trained,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,evs_max,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,no_badges,Sp. Atk,
+Charmander,1,Rival Terry,0,5,base,Sp. Atk,5
+Charmander,1,Rival Terry,0,5,iv0,Sp. Atk,5
+Charmander,1,Rival Terry,0,5,iv31,Sp. Atk,5
+Charmander,1,Rival Terry,0,5,best_nature,Sp. Atk,5
+Charmander,1,Rival Terry,0,5,worst_nature,Sp. Atk,5
+Charmander,1,Rival Terry,0,5,evs_trained,Sp. Atk,5
+Charmander,1,Rival Terry,0,5,evs_max,Sp. Atk,5
+Charmander,2,Rival Terry,0,9,base,Sp. Atk,11
+Charmander,2,Rival Terry,0,9,iv0,Sp. Atk,12
+Charmander,2,Rival Terry,0,9,iv31,Sp. Atk,10
+Charmander,2,Rival Terry,0,9,best_nature,Sp. Atk,11
+Charmander,2,Rival Terry,0,9,worst_nature,Sp. Atk,11
+Charmander,2,Rival Terry,0,9,evs_trained,Sp. Atk,10
+Charmander,2,Rival Terry,0,9,evs_max,Sp. Atk,10
+Charmander,3,Leader Brock,0,14,base,Sp. Atk,16
+Charmander,3,Leader Brock,0,14,iv0,Sp. Atk,17
+Charmander,3,Leader Brock,0,14,iv31,Sp. Atk,16
+Charmander,3,Leader Brock,0,14,best_nature,Sp. Atk,16
+Charmander,3,Leader Brock,0,14,worst_nature,Sp. Atk,16
+Charmander,3,Leader Brock,0,14,evs_trained,Sp. Atk,16
+Charmander,3,Leader Brock,0,14,evs_max,Sp. Atk,17
+Charmander,4,Rival Terry,1,18,base,Sp. Atk,24
+Charmander,4,Rival Terry,1,18,iv0,Sp. Atk,25
+Charmander,4,Rival Terry,1,18,iv31,Sp. Atk,23
+Charmander,4,Rival Terry,1,18,best_nature,Sp. Atk,24
+Charmander,4,Rival Terry,1,18,worst_nature,Sp. Atk,24
+Charmander,4,Rival Terry,1,18,evs_trained,Sp. Atk,22
+Charmander,4,Rival Terry,1,18,evs_max,Sp. Atk,23
+Charmander,4,Rival Terry,1,18,no_badges,Sp. Atk,25
+Charmander,5,Rival Terry,1,20,base,Sp. Atk,30
+Charmander,5,Rival Terry,1,20,iv0,Sp. Atk,32
+Charmander,5,Rival Terry,1,20,iv31,Sp. Atk,28
+Charmander,5,Rival Terry,1,20,best_nature,Sp. Atk,32
+Charmander,5,Rival Terry,1,20,worst_nature,Sp. Atk,30
+Charmander,5,Rival Terry,1,20,evs_trained,Sp. Atk,28
+Charmander,5,Rival Terry,1,20,evs_max,Sp. Atk,29
+Charmander,5,Rival Terry,1,20,no_badges,Sp. Atk,31
+Charmander,6,Leader Misty,1,21,base,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,iv0,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,iv31,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,best_nature,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,worst_nature,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,evs_trained,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,evs_max,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,no_badges,Sp. Atk,34
+Charmander,7,Leader Lt. Surge,2,24,base,Sp. Atk,30
+Charmander,7,Leader Lt. Surge,2,24,iv0,Sp. Atk,31
+Charmander,7,Leader Lt. Surge,2,24,iv31,Sp. Atk,28
+Charmander,7,Leader Lt. Surge,2,24,best_nature,Sp. Atk,28
+Charmander,7,Leader Lt. Surge,2,24,worst_nature,Sp. Atk,33
+Charmander,7,Leader Lt. Surge,2,24,evs_trained,Sp. Atk,28
+Charmander,7,Leader Lt. Surge,2,24,evs_max,Sp. Atk,27
+Charmander,7,Leader Lt. Surge,2,24,no_badges,Sp. Atk,30
+Charmander,8,Rival Terry,3,25,base,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,iv0,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,iv31,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,best_nature,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,worst_nature,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,evs_trained,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,evs_max,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,no_badges,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,base,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,iv0,Sp. Atk,35
+Charmander,9,Boss Giovanni,3,29,iv31,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,best_nature,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,worst_nature,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,evs_trained,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,evs_max,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,no_badges,Sp. Atk,35
+Charmander,10,Leader Erika,3,29,base,Sp. Atk,33
+Charmander,10,Leader Erika,3,29,iv0,Sp. Atk,34
+Charmander,10,Leader Erika,3,29,iv31,Sp. Atk,30
+Charmander,10,Leader Erika,3,29,best_nature,Sp. Atk,31
+Charmander,10,Leader Erika,3,29,worst_nature,Sp. Atk,34
+Charmander,10,Leader Erika,3,29,evs_trained,Sp. Atk,30
+Charmander,10,Leader Erika,3,29,evs_max,Sp. Atk,32
+Charmander,10,Leader Erika,3,29,no_badges,Sp. Atk,33
+Charmander,11,Rival Terry,4,40,base,Sp. Atk,47
+Charmander,11,Rival Terry,4,40,iv0,Sp. Atk,49
+Charmander,11,Rival Terry,4,40,iv31,Sp. Atk,44
+Charmander,11,Rival Terry,4,40,best_nature,Sp. Atk,46
+Charmander,11,Rival Terry,4,40,worst_nature,Sp. Atk,47
+Charmander,11,Rival Terry,4,40,evs_trained,Sp. Atk,43
+Charmander,11,Rival Terry,4,40,evs_max,Sp. Atk,46
+Charmander,11,Rival Terry,4,40,no_badges,Sp. Atk,47
+Charmander,12,Boss Giovanni,4,41,base,Sp. Atk,43
+Charmander,12,Boss Giovanni,4,41,iv0,Sp. Atk,45
+Charmander,12,Boss Giovanni,4,41,iv31,Sp. Atk,40
+Charmander,12,Boss Giovanni,4,41,best_nature,Sp. Atk,41
+Charmander,12,Boss Giovanni,4,41,worst_nature,Sp. Atk,43
+Charmander,12,Boss Giovanni,4,41,evs_trained,Sp. Atk,40
+Charmander,12,Boss Giovanni,4,41,evs_max,Sp. Atk,40
+Charmander,12,Boss Giovanni,4,41,no_badges,Sp. Atk,43
+Charmander,13,Leader Koga,4,43,base,Sp. Atk,43
+Charmander,13,Leader Koga,4,43,iv0,Sp. Atk,45
+Charmander,13,Leader Koga,4,43,iv31,Sp. Atk,41
+Charmander,13,Leader Koga,4,43,best_nature,Sp. Atk,40
+Charmander,13,Leader Koga,4,43,worst_nature,Sp. Atk,45
+Charmander,13,Leader Koga,4,43,evs_trained,Sp. Atk,41
+Charmander,13,Leader Koga,4,43,evs_max,Sp. Atk,38
+Charmander,13,Leader Koga,4,43,no_badges,Sp. Atk,43
+Charmander,14,Leader Sabrina,5,43,base,Sp. Atk,40
+Charmander,14,Leader Sabrina,5,43,iv0,Sp. Atk,43
+Charmander,14,Leader Sabrina,5,43,iv31,Sp. Atk,38
+Charmander,14,Leader Sabrina,5,43,best_nature,Sp. Atk,41
+Charmander,14,Leader Sabrina,5,43,worst_nature,Sp. Atk,39
+Charmander,14,Leader Sabrina,5,43,evs_trained,Sp. Atk,37
+Charmander,14,Leader Sabrina,5,43,evs_max,Sp. Atk,36
+Charmander,14,Leader Sabrina,5,43,no_badges,Sp. Atk,43
+Charmander,15,Leader Blaine,6,47,base,Sp. Atk,54
+Charmander,15,Leader Blaine,6,47,iv0,Sp. Atk,57
+Charmander,15,Leader Blaine,6,47,iv31,Sp. Atk,52
+Charmander,15,Leader Blaine,6,47,best_nature,Sp. Atk,53
+Charmander,15,Leader Blaine,6,47,worst_nature,Sp. Atk,55
+Charmander,15,Leader Blaine,6,47,evs_trained,Sp. Atk,51
+Charmander,15,Leader Blaine,6,47,evs_max,Sp. Atk,50
+Charmander,15,Leader Blaine,6,47,no_badges,Sp. Atk,55
+Charmander,16,Leader Giovanni,7,50,base,Sp. Atk,47
+Charmander,16,Leader Giovanni,7,50,iv0,Sp. Atk,50
+Charmander,16,Leader Giovanni,7,50,iv31,Sp. Atk,45
+Charmander,16,Leader Giovanni,7,50,best_nature,Sp. Atk,46
+Charmander,16,Leader Giovanni,7,50,worst_nature,Sp. Atk,49
+Charmander,16,Leader Giovanni,7,50,evs_trained,Sp. Atk,45
+Charmander,16,Leader Giovanni,7,50,evs_max,Sp. Atk,46
+Charmander,16,Leader Giovanni,7,50,no_badges,Sp. Atk,49
+Charmander,17,Rival Terry,8,53,base,Sp. Atk,68
+Charmander,17,Rival Terry,8,53,iv0,Sp. Atk,70
+Charmander,17,Rival Terry,8,53,iv31,Sp. Atk,65
+Charmander,17,Rival Terry,8,53,best_nature,Sp. Atk,65
+Charmander,17,Rival Terry,8,53,worst_nature,Sp. Atk,68
+Charmander,17,Rival Terry,8,53,evs_trained,Sp. Atk,65
+Charmander,17,Rival Terry,8,53,evs_max,Sp. Atk,61
+Charmander,17,Rival Terry,8,53,no_badges,Sp. Atk,70
+Charmander,18,Elite Four Lorelei,8,54,base,Sp. Atk,88
+Charmander,18,Elite Four Lorelei,8,54,iv0,Sp. Atk,93
+Charmander,18,Elite Four Lorelei,8,54,iv31,Sp. Atk,83
+Charmander,18,Elite Four Lorelei,8,54,best_nature,Sp. Atk,85
+Charmander,18,Elite Four Lorelei,8,54,worst_nature,Sp. Atk,88
+Charmander,18,Elite Four Lorelei,8,54,evs_trained,Sp. Atk,82
+Charmander,18,Elite Four Lorelei,8,54,evs_max,Sp. Atk,82
+Charmander,18,Elite Four Lorelei,8,54,no_badges,Sp. Atk,92
+Charmander,19,Elite Four Bruno,8,56,base,Sp. Atk,70
+Charmander,19,Elite Four Bruno,8,56,iv0,Sp. Atk,74
+Charmander,19,Elite Four Bruno,8,56,iv31,Sp. Atk,68
+Charmander,19,Elite Four Bruno,8,56,best_nature,Sp. Atk,72
+Charmander,19,Elite Four Bruno,8,56,worst_nature,Sp. Atk,69
+Charmander,19,Elite Four Bruno,8,56,evs_trained,Sp. Atk,66
+Charmander,19,Elite Four Bruno,8,56,evs_max,Sp. Atk,68
+Charmander,19,Elite Four Bruno,8,56,no_badges,Sp. Atk,74
+Charmander,20,Elite Four Agatha,8,58,base,Sp. Atk,73
+Charmander,20,Elite Four Agatha,8,58,iv0,Sp. Atk,74
+Charmander,20,Elite Four Agatha,8,58,iv31,Sp. Atk,69
+Charmander,20,Elite Four Agatha,8,58,best_nature,Sp. Atk,68
+Charmander,20,Elite Four Agatha,8,58,worst_nature,Sp. Atk,75
+Charmander,20,Elite Four Agatha,8,58,evs_trained,Sp. Atk,68
+Charmander,20,Elite Four Agatha,8,58,evs_max,Sp. Atk,64
+Charmander,20,Elite Four Agatha,8,58,no_badges,Sp. Atk,75
+Charmander,21,Elite Four Lance,8,60,base,Sp. Atk,98
+Charmander,21,Elite Four Lance,8,60,iv0,Sp. Atk,
+Charmander,21,Elite Four Lance,8,60,iv31,Sp. Atk,94
+Charmander,21,Elite Four Lance,8,60,best_nature,Sp. Atk,95
+Charmander,21,Elite Four Lance,8,60,worst_nature,Sp. Atk,
+Charmander,21,Elite Four Lance,8,60,evs_trained,Sp. Atk,93
+Charmander,21,Elite Four Lance,8,60,evs_max,Sp. Atk,89
+Charmander,21,Elite Four Lance,8,60,no_badges,Sp. Atk,
+Charmander,22,Champion Terry,8,63,base,Sp. Atk,
+Charmander,22,Champion Terry,8,63,iv0,Sp. Atk,
+Charmander,22,Champion Terry,8,63,iv31,Sp. Atk,100
+Charmander,22,Champion Terry,8,63,best_nature,Sp. Atk,
+Charmander,22,Champion Terry,8,63,worst_nature,Sp. Atk,
+Charmander,22,Champion Terry,8,63,evs_trained,Sp. Atk,100
+Charmander,22,Champion Terry,8,63,evs_max,Sp. Atk,98
+Charmander,22,Champion Terry,8,63,no_badges,Sp. Atk,
+Squirtle,1,Rival Terry,0,5,base,Sp. Atk,5
+Squirtle,1,Rival Terry,0,5,iv0,Sp. Atk,6
+Squirtle,1,Rival Terry,0,5,iv31,Sp. Atk,5
+Squirtle,1,Rival Terry,0,5,best_nature,Sp. Atk,5
+Squirtle,1,Rival Terry,0,5,worst_nature,Sp. Atk,5
+Squirtle,1,Rival Terry,0,5,evs_trained,Sp. Atk,5
+Squirtle,1,Rival Terry,0,5,evs_max,Sp. Atk,5
+Squirtle,2,Rival Terry,0,9,base,Sp. Atk,12
+Squirtle,2,Rival Terry,0,9,iv0,Sp. Atk,13
+Squirtle,2,Rival Terry,0,9,iv31,Sp. Atk,11
+Squirtle,2,Rival Terry,0,9,best_nature,Sp. Atk,12
+Squirtle,2,Rival Terry,0,9,worst_nature,Sp. Atk,12
+Squirtle,2,Rival Terry,0,9,evs_trained,Sp. Atk,11
+Squirtle,2,Rival Terry,0,9,evs_max,Sp. Atk,11
+Squirtle,3,Leader Brock,0,14,base,Sp. Atk,8
+Squirtle,3,Leader Brock,0,14,iv0,Sp. Atk,8
+Squirtle,3,Leader Brock,0,14,iv31,Sp. Atk,8
+Squirtle,3,Leader Brock,0,14,best_nature,Sp. Atk,8
+Squirtle,3,Leader Brock,0,14,worst_nature,Sp. Atk,8
+Squirtle,3,Leader Brock,0,14,evs_trained,Sp. Atk,8
+Squirtle,3,Leader Brock,0,14,evs_max,Sp. Atk,7
+Squirtle,4,Rival Terry,1,18,base,Sp. Atk,27
+Squirtle,4,Rival Terry,1,18,iv0,Sp. Atk,28
+Squirtle,4,Rival Terry,1,18,iv31,Sp. Atk,26
+Squirtle,4,Rival Terry,1,18,best_nature,Sp. Atk,26
+Squirtle,4,Rival Terry,1,18,worst_nature,Sp. Atk,28
+Squirtle,4,Rival Terry,1,18,evs_trained,Sp. Atk,25
+Squirtle,4,Rival Terry,1,18,evs_max,Sp. Atk,24
+Squirtle,4,Rival Terry,1,18,no_badges,Sp. Atk,27
+Squirtle,5,Rival Terry,1,20,base,Sp. Atk,35
+Squirtle,5,Rival Terry,1,20,iv0,Sp. Atk,36
+Squirtle,5,Rival Terry,1,20,iv31,Sp. Atk,33
+Squirtle,5,Rival Terry,1,20,best_nature,Sp. Atk,34
+Squirtle,5,Rival Terry,1,20,worst_nature,Sp. Atk,36
+Squirtle,5,Rival Terry,1,20,evs_trained,Sp. Atk,33
+Squirtle,5,Rival Terry,1,20,evs_max,Sp. Atk,30
+Squirtle,5,Rival Terry,1,20,no_badges,Sp. Atk,35
+Squirtle,6,Leader Misty,1,21,base,Sp. Atk,23
+Squirtle,6,Leader Misty,1,21,iv0,Sp. Atk,24
+Squirtle,6,Leader Misty,1,21,iv31,Sp. Atk,21
+Squirtle,6,Leader Misty,1,21,best_nature,Sp. Atk,22
+Squirtle,6,Leader Misty,1,21,worst_nature,Sp. Atk,23
+Squirtle,6,Leader Misty,1,21,evs_trained,Sp. Atk,20
+Squirtle,6,Leader Misty,1,21,evs_max,Sp. Atk,19
+Squirtle,6,Leader Misty,1,21,no_badges,Sp. Atk,23
+Squirtle,7,Leader Lt. Surge,2,24,base,Sp. Atk,36
+Squirtle,7,Leader Lt. Surge,2,24,iv0,Sp. Atk,36
+Squirtle,7,Leader Lt. Surge,2,24,iv31,Sp. Atk,34
+Squirtle,7,Leader Lt. Surge,2,24,best_nature,Sp. Atk,36
+Squirtle,7,Leader Lt. Surge,2,24,worst_nature,Sp. Atk,36
+Squirtle,7,Leader Lt. Surge,2,24,evs_trained,Sp. Atk,33
+Squirtle,7,Leader Lt. Surge,2,24,evs_max,Sp. Atk,33
+Squirtle,7,Leader Lt. Surge,2,24,no_badges,Sp. Atk,36
+Squirtle,8,Rival Terry,3,25,base,Sp. Atk,40
+Squirtle,8,Rival Terry,3,25,iv0,Sp. Atk,42
+Squirtle,8,Rival Terry,3,25,iv31,Sp. Atk,38
+Squirtle,8,Rival Terry,3,25,best_nature,Sp. Atk,38
+Squirtle,8,Rival Terry,3,25,worst_nature,Sp. Atk,41
+Squirtle,8,Rival Terry,3,25,evs_trained,Sp. Atk,37
+Squirtle,8,Rival Terry,3,25,evs_max,Sp. Atk,36
+Squirtle,8,Rival Terry,3,25,no_badges,Sp. Atk,40
+Squirtle,9,Boss Giovanni,3,29,base,Sp. Atk,36
+Squirtle,9,Boss Giovanni,3,29,iv0,Sp. Atk,36
+Squirtle,9,Boss Giovanni,3,29,iv31,Sp. Atk,36
+Squirtle,9,Boss Giovanni,3,29,best_nature,Sp. Atk,36
+Squirtle,9,Boss Giovanni,3,29,worst_nature,Sp. Atk,36
+Squirtle,9,Boss Giovanni,3,29,evs_trained,Sp. Atk,36
+Squirtle,9,Boss Giovanni,3,29,evs_max,Sp. Atk,33
+Squirtle,9,Boss Giovanni,3,29,no_badges,Sp. Atk,36
+Squirtle,10,Leader Erika,3,29,base,Sp. Atk,53
+Squirtle,10,Leader Erika,3,29,iv0,Sp. Atk,55
+Squirtle,10,Leader Erika,3,29,iv31,Sp. Atk,50
+Squirtle,10,Leader Erika,3,29,best_nature,Sp. Atk,51
+Squirtle,10,Leader Erika,3,29,worst_nature,Sp. Atk,55
+Squirtle,10,Leader Erika,3,29,evs_trained,Sp. Atk,49
+Squirtle,10,Leader Erika,3,29,evs_max,Sp. Atk,48
+Squirtle,10,Leader Erika,3,29,no_badges,Sp. Atk,53
+Squirtle,11,Rival Terry,4,40,base,Sp. Atk,57
+Squirtle,11,Rival Terry,4,40,iv0,Sp. Atk,59
+Squirtle,11,Rival Terry,4,40,iv31,Sp. Atk,54
+Squirtle,11,Rival Terry,4,40,best_nature,Sp. Atk,59
+Squirtle,11,Rival Terry,4,40,worst_nature,Sp. Atk,55
+Squirtle,11,Rival Terry,4,40,evs_trained,Sp. Atk,53
+Squirtle,11,Rival Terry,4,40,evs_max,Sp. Atk,56
+Squirtle,11,Rival Terry,4,40,no_badges,Sp. Atk,59
+Squirtle,12,Boss Giovanni,4,41,base,Sp. Atk,40
+Squirtle,12,Boss Giovanni,4,41,iv0,Sp. Atk,43
+Squirtle,12,Boss Giovanni,4,41,iv31,Sp. Atk,37
+Squirtle,12,Boss Giovanni,4,41,best_nature,Sp. Atk,40
+Squirtle,12,Boss Giovanni,4,41,worst_nature,Sp. Atk,40
+Squirtle,12,Boss Giovanni,4,41,evs_trained,Sp. Atk,36
+Squirtle,12,Boss Giovanni,4,41,evs_max,Sp. Atk,36
+Squirtle,12,Boss Giovanni,4,41,no_badges,Sp. Atk,41
+Squirtle,13,Leader Koga,4,43,base,Sp. Atk,49
+Squirtle,13,Leader Koga,4,43,iv0,Sp. Atk,50
+Squirtle,13,Leader Koga,4,43,iv31,Sp. Atk,47
+Squirtle,13,Leader Koga,4,43,best_nature,Sp. Atk,46
+Squirtle,13,Leader Koga,4,43,worst_nature,Sp. Atk,52
+Squirtle,13,Leader Koga,4,43,evs_trained,Sp. Atk,46
+Squirtle,13,Leader Koga,4,43,evs_max,Sp. Atk,43
+Squirtle,13,Leader Koga,4,43,no_badges,Sp. Atk,49
+Squirtle,14,Leader Sabrina,5,43,base,Sp. Atk,43
+Squirtle,14,Leader Sabrina,5,43,iv0,Sp. Atk,46
+Squirtle,14,Leader Sabrina,5,43,iv31,Sp. Atk,40
+Squirtle,14,Leader Sabrina,5,43,best_nature,Sp. Atk,45
+Squirtle,14,Leader Sabrina,5,43,worst_nature,Sp. Atk,43
+Squirtle,14,Leader Sabrina,5,43,evs_trained,Sp. Atk,39
+Squirtle,14,Leader Sabrina,5,43,evs_max,Sp. Atk,41
+Squirtle,14,Leader Sabrina,5,43,no_badges,Sp. Atk,45
+Squirtle,15,Leader Blaine,6,47,base,Sp. Atk,40
+Squirtle,15,Leader Blaine,6,47,iv0,Sp. Atk,42
+Squirtle,15,Leader Blaine,6,47,iv31,Sp. Atk,38
+Squirtle,15,Leader Blaine,6,47,best_nature,Sp. Atk,39
+Squirtle,15,Leader Blaine,6,47,worst_nature,Sp. Atk,41
+Squirtle,15,Leader Blaine,6,47,evs_trained,Sp. Atk,38
+Squirtle,15,Leader Blaine,6,47,evs_max,Sp. Atk,36
+Squirtle,15,Leader Blaine,6,47,no_badges,Sp. Atk,40
+Squirtle,16,Leader Giovanni,7,50,base,Sp. Atk,43
+Squirtle,16,Leader Giovanni,7,50,iv0,Sp. Atk,45
+Squirtle,16,Leader Giovanni,7,50,iv31,Sp. Atk,40
+Squirtle,16,Leader Giovanni,7,50,best_nature,Sp. Atk,41
+Squirtle,16,Leader Giovanni,7,50,worst_nature,Sp. Atk,43
+Squirtle,16,Leader Giovanni,7,50,evs_trained,Sp. Atk,39
+Squirtle,16,Leader Giovanni,7,50,evs_max,Sp. Atk,36
+Squirtle,16,Leader Giovanni,7,50,no_badges,Sp. Atk,45
+Squirtle,17,Rival Terry,8,53,base,Sp. Atk,70
+Squirtle,17,Rival Terry,8,53,iv0,Sp. Atk,73
+Squirtle,17,Rival Terry,8,53,iv31,Sp. Atk,66
+Squirtle,17,Rival Terry,8,53,best_nature,Sp. Atk,70
+Squirtle,17,Rival Terry,8,53,worst_nature,Sp. Atk,68
+Squirtle,17,Rival Terry,8,53,evs_trained,Sp. Atk,65
+Squirtle,17,Rival Terry,8,53,evs_max,Sp. Atk,68
+Squirtle,17,Rival Terry,8,53,no_badges,Sp. Atk,73
+Squirtle,18,Elite Four Lorelei,8,54,base,Sp. Atk,83
+Squirtle,18,Elite Four Lorelei,8,54,iv0,Sp. Atk,86
+Squirtle,18,Elite Four Lorelei,8,54,iv31,Sp. Atk,78
+Squirtle,18,Elite Four Lorelei,8,54,best_nature,Sp. Atk,85
+Squirtle,18,Elite Four Lorelei,8,54,worst_nature,Sp. Atk,82
+Squirtle,18,Elite Four Lorelei,8,54,evs_trained,Sp. Atk,78
+Squirtle,18,Elite Four Lorelei,8,54,evs_max,Sp. Atk,82
+Squirtle,18,Elite Four Lorelei,8,54,no_badges,Sp. Atk,86
+Squirtle,19,Elite Four Bruno,8,56,base,Sp. Atk,71
+Squirtle,19,Elite Four Bruno,8,56,iv0,Sp. Atk,75
+Squirtle,19,Elite Four Bruno,8,56,iv31,Sp. Atk,68
+Squirtle,19,Elite Four Bruno,8,56,best_nature,Sp. Atk,68
+Squirtle,19,Elite Four Bruno,8,56,worst_nature,Sp. Atk,73
+Squirtle,19,Elite Four Bruno,8,56,evs_trained,Sp. Atk,67
+Squirtle,19,Elite Four Bruno,8,56,evs_max,Sp. Atk,64
+Squirtle,19,Elite Four Bruno,8,56,no_badges,Sp. Atk,74
+Squirtle,20,Elite Four Agatha,8,58,base,Sp. Atk,76
+Squirtle,20,Elite Four Agatha,8,58,iv0,Sp. Atk,80
+Squirtle,20,Elite Four Agatha,8,58,iv31,Sp. Atk,71
+Squirtle,20,Elite Four Agatha,8,58,best_nature,Sp. Atk,73
+Squirtle,20,Elite Four Agatha,8,58,worst_nature,Sp. Atk,78
+Squirtle,20,Elite Four Agatha,8,58,evs_trained,Sp. Atk,70
+Squirtle,20,Elite Four Agatha,8,58,evs_max,Sp. Atk,68
+Squirtle,20,Elite Four Agatha,8,58,no_badges,Sp. Atk,80
+Squirtle,21,Elite Four Lance,8,60,base,Sp. Atk,99
+Squirtle,21,Elite Four Lance,8,60,iv0,Sp. Atk,
+Squirtle,21,Elite Four Lance,8,60,iv31,Sp. Atk,95
+Squirtle,21,Elite Four Lance,8,60,best_nature,Sp. Atk,95
+Squirtle,21,Elite Four Lance,8,60,worst_nature,Sp. Atk,
+Squirtle,21,Elite Four Lance,8,60,evs_trained,Sp. Atk,94
+Squirtle,21,Elite Four Lance,8,60,evs_max,Sp. Atk,88
+Squirtle,21,Elite Four Lance,8,60,no_badges,Sp. Atk,
+Squirtle,22,Champion Terry,8,63,base,Sp. Atk,88
+Squirtle,22,Champion Terry,8,63,iv0,Sp. Atk,92
+Squirtle,22,Champion Terry,8,63,iv31,Sp. Atk,84
+Squirtle,22,Champion Terry,8,63,best_nature,Sp. Atk,91
+Squirtle,22,Champion Terry,8,63,worst_nature,Sp. Atk,88
+Squirtle,22,Champion Terry,8,63,evs_trained,Sp. Atk,83
+Squirtle,22,Champion Terry,8,63,evs_max,Sp. Atk,84
+Squirtle,22,Champion Terry,8,63,no_badges,Sp. Atk,93
+Bulbasaur,1,Rival Terry,0,5,mixed_nature,Sp. Atk,6
+Bulbasaur,1,Rival Terry,0,5,all_out,Sp. Atk,5
+Bulbasaur,2,Rival Terry,0,9,mixed_nature,Sp. Atk,12
+Bulbasaur,2,Rival Terry,0,9,all_out,Sp. Atk,11
+Bulbasaur,3,Leader Brock,0,14,mixed_nature,Sp. Atk,10
+Bulbasaur,3,Leader Brock,0,14,all_out,Sp. Atk,10
+Bulbasaur,4,Rival Terry,1,18,mixed_nature,Sp. Atk,28
+Bulbasaur,4,Rival Terry,1,18,all_out,Sp. Atk,23
+Bulbasaur,5,Rival Terry,1,20,mixed_nature,Sp. Atk,32
+Bulbasaur,5,Rival Terry,1,20,all_out,Sp. Atk,28
+Bulbasaur,6,Leader Misty,1,21,mixed_nature,Sp. Atk,20
+Bulbasaur,6,Leader Misty,1,21,all_out,Sp. Atk,17
+Bulbasaur,7,Leader Lt. Surge,2,24,mixed_nature,Sp. Atk,25
+Bulbasaur,7,Leader Lt. Surge,2,24,all_out,Sp. Atk,22
+Bulbasaur,8,Rival Terry,3,25,mixed_nature,Sp. Atk,39
+Bulbasaur,8,Rival Terry,3,25,all_out,Sp. Atk,33
+Bulbasaur,9,Boss Giovanni,3,29,mixed_nature,Sp. Atk,32
+Bulbasaur,9,Boss Giovanni,3,29,all_out,Sp. Atk,28
+Bulbasaur,10,Leader Erika,3,29,mixed_nature,Sp. Atk,45
+Bulbasaur,10,Leader Erika,3,29,all_out,Sp. Atk,41
+Bulbasaur,11,Rival Terry,4,40,mixed_nature,Sp. Atk,77
+Bulbasaur,11,Rival Terry,4,40,all_out,Sp. Atk,69
+Bulbasaur,12,Boss Giovanni,4,41,mixed_nature,Sp. Atk,47
+Bulbasaur,12,Boss Giovanni,4,41,all_out,Sp. Atk,43
+Bulbasaur,13,Leader Koga,4,43,mixed_nature,Sp. Atk,60
+Bulbasaur,13,Leader Koga,4,43,all_out,Sp. Atk,53
+Bulbasaur,14,Leader Sabrina,5,43,mixed_nature,Sp. Atk,54
+Bulbasaur,14,Leader Sabrina,5,43,all_out,Sp. Atk,44
+Bulbasaur,15,Leader Blaine,6,47,mixed_nature,Sp. Atk,80
+Bulbasaur,15,Leader Blaine,6,47,all_out,Sp. Atk,71
+Bulbasaur,16,Leader Giovanni,7,50,mixed_nature,Sp. Atk,55
+Bulbasaur,16,Leader Giovanni,7,50,all_out,Sp. Atk,48
+Bulbasaur,17,Rival Terry,8,53,mixed_nature,Sp. Atk,82
+Bulbasaur,17,Rival Terry,8,53,all_out,Sp. Atk,78
+Bulbasaur,18,Elite Four Lorelei,8,54,mixed_nature,Sp. Atk,87
+Bulbasaur,18,Elite Four Lorelei,8,54,all_out,Sp. Atk,80
+Bulbasaur,19,Elite Four Bruno,8,56,mixed_nature,Sp. Atk,72
+Bulbasaur,19,Elite Four Bruno,8,56,all_out,Sp. Atk,61
+Bulbasaur,20,Elite Four Agatha,8,58,mixed_nature,Sp. Atk,
+Bulbasaur,20,Elite Four Agatha,8,58,all_out,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,mixed_nature,Sp. Atk,
+Bulbasaur,21,Elite Four Lance,8,60,all_out,Sp. Atk,100
+Bulbasaur,22,Champion Terry,8,63,mixed_nature,Sp. Atk,
+Bulbasaur,22,Champion Terry,8,63,all_out,Sp. Atk,
+Charmander,1,Rival Terry,0,5,mixed_nature,Sp. Atk,5
+Charmander,1,Rival Terry,0,5,all_out,Sp. Atk,5
+Charmander,2,Rival Terry,0,9,mixed_nature,Sp. Atk,11
+Charmander,2,Rival Terry,0,9,all_out,Sp. Atk,9
+Charmander,3,Leader Brock,0,14,mixed_nature,Sp. Atk,17
+Charmander,3,Leader Brock,0,14,all_out,Sp. Atk,16
+Charmander,4,Rival Terry,1,18,mixed_nature,Sp. Atk,25
+Charmander,4,Rival Terry,1,18,all_out,Sp. Atk,22
+Charmander,5,Rival Terry,1,20,mixed_nature,Sp. Atk,31
+Charmander,5,Rival Terry,1,20,all_out,Sp. Atk,28
+Charmander,6,Leader Misty,1,21,mixed_nature,Sp. Atk,34
+Charmander,6,Leader Misty,1,21,all_out,Sp. Atk,33
+Charmander,7,Leader Lt. Surge,2,24,mixed_nature,Sp. Atk,28
+Charmander,7,Leader Lt. Surge,2,24,all_out,Sp. Atk,25
+Charmander,8,Rival Terry,3,25,mixed_nature,Sp. Atk,34
+Charmander,8,Rival Terry,3,25,all_out,Sp. Atk,33
+Charmander,9,Boss Giovanni,3,29,mixed_nature,Sp. Atk,34
+Charmander,9,Boss Giovanni,3,29,all_out,Sp. Atk,34
+Charmander,10,Leader Erika,3,29,mixed_nature,Sp. Atk,33
+Charmander,10,Leader Erika,3,29,all_out,Sp. Atk,30
+Charmander,11,Rival Terry,4,40,mixed_nature,Sp. Atk,46
+Charmander,11,Rival Terry,4,40,all_out,Sp. Atk,43
+Charmander,12,Boss Giovanni,4,41,mixed_nature,Sp. Atk,43
+Charmander,12,Boss Giovanni,4,41,all_out,Sp. Atk,38
+Charmander,13,Leader Koga,4,43,mixed_nature,Sp. Atk,41
+Charmander,13,Leader Koga,4,43,all_out,Sp. Atk,36
+Charmander,14,Leader Sabrina,5,43,mixed_nature,Sp. Atk,40
+Charmander,14,Leader Sabrina,5,43,all_out,Sp. Atk,36
+Charmander,15,Leader Blaine,6,47,mixed_nature,Sp. Atk,53
+Charmander,15,Leader Blaine,6,47,all_out,Sp. Atk,48
+Charmander,16,Leader Giovanni,7,50,mixed_nature,Sp. Atk,49
+Charmander,16,Leader Giovanni,7,50,all_out,Sp. Atk,44
+Charmander,17,Rival Terry,8,53,mixed_nature,Sp. Atk,65
+Charmander,17,Rival Terry,8,53,all_out,Sp. Atk,58
+Charmander,18,Elite Four Lorelei,8,54,mixed_nature,Sp. Atk,85
+Charmander,18,Elite Four Lorelei,8,54,all_out,Sp. Atk,77
+Charmander,19,Elite Four Bruno,8,56,mixed_nature,Sp. Atk,70
+Charmander,19,Elite Four Bruno,8,56,all_out,Sp. Atk,64
+Charmander,20,Elite Four Agatha,8,58,mixed_nature,Sp. Atk,69
+Charmander,20,Elite Four Agatha,8,58,all_out,Sp. Atk,60
+Charmander,21,Elite Four Lance,8,60,mixed_nature,Sp. Atk,95
+Charmander,21,Elite Four Lance,8,60,all_out,Sp. Atk,83
+Charmander,22,Champion Terry,8,63,mixed_nature,Sp. Atk,
+Charmander,22,Champion Terry,8,63,all_out,Sp. Atk,92
+Squirtle,1,Rival Terry,0,5,mixed_nature,Sp. Atk,5
+Squirtle,1,Rival Terry,0,5,all_out,Sp. Atk,5
+Squirtle,2,Rival Terry,0,9,mixed_nature,Sp. Atk,12
+Squirtle,2,Rival Terry,0,9,all_out,Sp. Atk,10
+Squirtle,3,Leader Brock,0,14,mixed_nature,Sp. Atk,9
+Squirtle,3,Leader Brock,0,14,all_out,Sp. Atk,8
+Squirtle,4,Rival Terry,1,18,mixed_nature,Sp. Atk,26
+Squirtle,4,Rival Terry,1,18,all_out,Sp. Atk,22
+Squirtle,5,Rival Terry,1,20,mixed_nature,Sp. Atk,34
+Squirtle,5,Rival Terry,1,20,all_out,Sp. Atk,28
+Squirtle,6,Leader Misty,1,21,mixed_nature,Sp. Atk,22
+Squirtle,6,Leader Misty,1,21,all_out,Sp. Atk,19
+Squirtle,7,Leader Lt. Surge,2,24,mixed_nature,Sp. Atk,36
+Squirtle,7,Leader Lt. Surge,2,24,all_out,Sp. Atk,30
+Squirtle,8,Rival Terry,3,25,mixed_nature,Sp. Atk,39
+Squirtle,8,Rival Terry,3,25,all_out,Sp. Atk,35
+Squirtle,9,Boss Giovanni,3,29,mixed_nature,Sp. Atk,36
+Squirtle,9,Boss Giovanni,3,29,all_out,Sp. Atk,31
+Squirtle,10,Leader Erika,3,29,mixed_nature,Sp. Atk,51
+Squirtle,10,Leader Erika,3,29,all_out,Sp. Atk,44
+Squirtle,11,Rival Terry,4,40,mixed_nature,Sp. Atk,57
+Squirtle,11,Rival Terry,4,40,all_out,Sp. Atk,53
+Squirtle,12,Boss Giovanni,4,41,mixed_nature,Sp. Atk,40
+Squirtle,12,Boss Giovanni,4,41,all_out,Sp. Atk,36
+Squirtle,13,Leader Koga,4,43,mixed_nature,Sp. Atk,46
+Squirtle,13,Leader Koga,4,43,all_out,Sp. Atk,40
+Squirtle,14,Leader Sabrina,5,43,mixed_nature,Sp. Atk,44
+Squirtle,14,Leader Sabrina,5,43,all_out,Sp. Atk,38
+Squirtle,15,Leader Blaine,6,47,mixed_nature,Sp. Atk,39
+Squirtle,15,Leader Blaine,6,47,all_out,Sp. Atk,35
+Squirtle,16,Leader Giovanni,7,50,mixed_nature,Sp. Atk,41
+Squirtle,16,Leader Giovanni,7,50,all_out,Sp. Atk,36
+Squirtle,17,Rival Terry,8,53,mixed_nature,Sp. Atk,70
+Squirtle,17,Rival Terry,8,53,all_out,Sp. Atk,65
+Squirtle,18,Elite Four Lorelei,8,54,mixed_nature,Sp. Atk,83
+Squirtle,18,Elite Four Lorelei,8,54,all_out,Sp. Atk,78
+Squirtle,19,Elite Four Bruno,8,56,mixed_nature,Sp. Atk,71
+Squirtle,19,Elite Four Bruno,8,56,all_out,Sp. Atk,60
+Squirtle,20,Elite Four Agatha,8,58,mixed_nature,Sp. Atk,73
+Squirtle,20,Elite Four Agatha,8,58,all_out,Sp. Atk,65
+Squirtle,21,Elite Four Lance,8,60,mixed_nature,Sp. Atk,95
+Squirtle,21,Elite Four Lance,8,60,all_out,Sp. Atk,80
+Squirtle,22,Champion Terry,8,63,mixed_nature,Sp. Atk,88
+Squirtle,22,Champion Terry,8,63,all_out,Sp. Atk,78

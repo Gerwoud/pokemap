@@ -1,0 +1,966 @@
+family,caught,starter_pick,from_badges,battle,title,badges,boss_level,need_level,over_boss,became,moves
+Abra,Abra,Bulbasaur,1,4,Rival Terry,1,18,21,3,Kadabra,Psybeam / Confusion / Disable / Teleport
+Abra,Abra,Bulbasaur,1,5,Rival Terry,1,20,23,3,Kadabra,Psybeam / Confusion / Reflect / Disable
+Abra,Abra,Bulbasaur,1,6,Leader Misty,1,21,25,4,Kadabra,Psybeam / Confusion / Recover / Reflect
+Abra,Abra,Bulbasaur,1,7,Leader Lt. Surge,2,24,23,-1,Kadabra,Psybeam / Confusion / Reflect / Disable
+Abra,Abra,Bulbasaur,1,8,Rival Terry,3,25,33,8,Kadabra,Psybeam / Confusion / Future Sight / Role Play
+Abra,Abra,Bulbasaur,1,9,Boss Giovanni,3,29,36,7,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,10,Leader Erika,3,29,28,-1,Kadabra,Psybeam / Confusion / Recover / Reflect
+Abra,Abra,Bulbasaur,1,11,Rival Terry,4,40,56,16,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,12,Boss Giovanni,4,41,46,5,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,13,Leader Koga,4,43,36,-7,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,14,Leader Sabrina,5,43,53,10,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,15,Leader Blaine,6,47,55,8,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,16,Leader Giovanni,7,50,42,-8,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,17,Rival Terry,8,53,68,15,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,18,Elite Four Lorelei,8,54,95,41,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,19,Elite Four Bruno,8,56,55,-1,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,20,Elite Four Agatha,8,58,60,2,Kadabra,Psybeam / Psychic / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,21,Elite Four Lance,8,60,88,28,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Abra,Abra,Bulbasaur,1,22,Champion Terry,8,63,100,37,Kadabra,Psychic / Psybeam / Confusion / Future Sight
+Aerodactyl,Aerodactyl,Bulbasaur,5,14,Leader Sabrina,5,43,37,-6,Aerodactyl,Wing Attack / Ancientpower / Strength / Fly
+Aerodactyl,Aerodactyl,Bulbasaur,5,15,Leader Blaine,6,47,55,8,Aerodactyl,Ancientpower / Wing Attack / Strength / Take Down
+Aerodactyl,Aerodactyl,Bulbasaur,5,16,Leader Giovanni,7,50,55,5,Aerodactyl,Wing Attack / Bite / Strength / Take Down
+Aerodactyl,Aerodactyl,Bulbasaur,5,17,Rival Terry,8,53,68,15,Aerodactyl,Ancientpower / Bite / Wing Attack / Strength
+Aerodactyl,Aerodactyl,Bulbasaur,5,18,Elite Four Lorelei,8,54,84,30,Aerodactyl,Ancientpower / Bite / Wing Attack / Strength
+Aerodactyl,Aerodactyl,Bulbasaur,5,19,Elite Four Bruno,8,56,74,18,Aerodactyl,Wing Attack / Bite / Fly / Strength
+Aerodactyl,Aerodactyl,Bulbasaur,5,20,Elite Four Agatha,8,58,85,27,Aerodactyl,Ancientpower / Wing Attack / Fly / Bite
+Aerodactyl,Aerodactyl,Bulbasaur,5,21,Elite Four Lance,8,60,,,Aerodactyl,Ancientpower / Wing Attack / Strength / Take Down
+Aerodactyl,Aerodactyl,Bulbasaur,5,22,Champion Terry,8,63,,,Aerodactyl,Ancientpower / Wing Attack / Bite / Strength
+Articuno,Articuno,Bulbasaur,5,14,Leader Sabrina,5,43,50,7,Articuno,Mist / Agility / Mind Reader / Ice Beam
+Articuno,Articuno,Bulbasaur,5,15,Leader Blaine,6,47,70,23,Articuno,Ice Beam / Fly / Reflect / Mind Reader
+Articuno,Articuno,Bulbasaur,5,16,Leader Giovanni,7,50,50,0,Articuno,Mist / Agility / Mind Reader / Ice Beam
+Articuno,Articuno,Bulbasaur,5,17,Rival Terry,8,53,60,7,Articuno,Ice Beam / Fly / Rock Smash / Mind Reader
+Articuno,Articuno,Bulbasaur,5,18,Elite Four Lorelei,8,54,73,19,Articuno,Fly / Ice Beam / Blizzard / Rock Smash
+Articuno,Articuno,Bulbasaur,5,19,Elite Four Bruno,8,56,72,16,Articuno,Ice Beam / Fly / Rock Smash / Reflect
+Articuno,Articuno,Bulbasaur,5,20,Elite Four Agatha,8,58,73,15,Articuno,Ice Beam / Blizzard / Fly / Rock Smash
+Articuno,Articuno,Bulbasaur,5,21,Elite Four Lance,8,60,66,6,Articuno,Ice Beam / Fly / Rock Smash / Reflect
+Articuno,Articuno,Bulbasaur,5,22,Champion Terry,8,63,78,15,Articuno,Ice Beam / Blizzard / Fly / Rock Smash
+Bulbasaur,Bulbasaur,Bulbasaur,0,1,Rival Terry,0,5,6,1,Bulbasaur,Tackle / Growl
+Bulbasaur,Bulbasaur,Bulbasaur,0,2,Rival Terry,0,9,12,3,Bulbasaur,Tackle / Vine Whip / Leech Seed / Growl
+Bulbasaur,Bulbasaur,Bulbasaur,0,3,Leader Brock,0,14,10,-4,Bulbasaur,Vine Whip / Tackle / Leech Seed / Growl
+Bulbasaur,Bulbasaur,Bulbasaur,0,4,Rival Terry,1,18,27,9,Ivysaur,Cut / Vine Whip / Razor Leaf / Tackle
+Bulbasaur,Bulbasaur,Bulbasaur,0,5,Rival Terry,1,20,32,12,Venusaur,Razor Leaf / Cut / Vine Whip / Tackle
+Bulbasaur,Bulbasaur,Bulbasaur,0,6,Leader Misty,1,21,20,-1,Ivysaur,Vine Whip / Cut / Tackle / Sleep Powder
+Bulbasaur,Bulbasaur,Bulbasaur,0,7,Leader Lt. Surge,2,24,26,2,Ivysaur,Razor Leaf / Vine Whip / Cut / Tackle
+Bulbasaur,Bulbasaur,Bulbasaur,0,8,Rival Terry,3,25,40,15,Venusaur,Razor Leaf / Cut / Vine Whip / Tackle
+Bulbasaur,Bulbasaur,Bulbasaur,0,9,Boss Giovanni,3,29,32,3,Venusaur,Razor Leaf / Vine Whip / Cut / Tackle
+Bulbasaur,Bulbasaur,Bulbasaur,0,10,Leader Erika,3,29,42,13,Venusaur,Cut / Razor Leaf / Tackle / Vine Whip
+Bulbasaur,Bulbasaur,Bulbasaur,0,11,Rival Terry,4,40,73,33,Venusaur,Strength / Solarbeam / Razor Leaf / Cut
+Bulbasaur,Bulbasaur,Bulbasaur,0,12,Boss Giovanni,4,41,46,5,Venusaur,Razor Leaf / Strength / Vine Whip / Cut
+Bulbasaur,Bulbasaur,Bulbasaur,0,13,Leader Koga,4,43,60,17,Venusaur,Strength / Razor Leaf / Cut / Vine Whip
+Bulbasaur,Bulbasaur,Bulbasaur,0,14,Leader Sabrina,5,43,54,11,Venusaur,Strength / Cut / Razor Leaf / Tackle
+Bulbasaur,Bulbasaur,Bulbasaur,0,15,Leader Blaine,6,47,80,33,Venusaur,Strength / Cut / Solarbeam / Razor Leaf
+Bulbasaur,Bulbasaur,Bulbasaur,0,16,Leader Giovanni,7,50,55,5,Venusaur,Razor Leaf / Vine Whip / Strength / Cut
+Bulbasaur,Bulbasaur,Bulbasaur,0,17,Rival Terry,8,53,82,29,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Bulbasaur,Bulbasaur,Bulbasaur,0,18,Elite Four Lorelei,8,54,85,31,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Bulbasaur,Bulbasaur,Bulbasaur,0,19,Elite Four Bruno,8,56,73,17,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Bulbasaur,Bulbasaur,Bulbasaur,0,20,Elite Four Agatha,8,58,,,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Bulbasaur,Bulbasaur,Bulbasaur,0,21,Elite Four Lance,8,60,,,Venusaur,Strength / Solarbeam / Razor Leaf / Cut
+Bulbasaur,Bulbasaur,Bulbasaur,0,22,Champion Terry,8,63,,,Venusaur,Solarbeam / Strength / Razor Leaf / Vine Whip
+Caterpie,Caterpie,Bulbasaur,0,2,Rival Terry,0,9,10,1,Butterfree,Confusion / Tackle / Harden / String Shot
+Caterpie,Caterpie,Bulbasaur,0,3,Leader Brock,0,14,20,6,Butterfree,Confusion / Tackle / Supersonic / Sleep Powder
+Caterpie,Caterpie,Bulbasaur,0,4,Rival Terry,1,18,25,7,Butterfree,Confusion / Tackle / Whirlwind / Supersonic
+Caterpie,Caterpie,Bulbasaur,0,5,Rival Terry,1,20,30,10,Butterfree,Gust / Confusion / Tackle / Whirlwind
+Caterpie,Caterpie,Bulbasaur,0,6,Leader Misty,1,21,34,13,Butterfree,Gust / Psybeam / Confusion / Tackle
+Caterpie,Caterpie,Bulbasaur,0,7,Leader Lt. Surge,2,24,35,11,Butterfree,Psybeam / Confusion / Tackle / Gust
+Caterpie,Caterpie,Bulbasaur,0,8,Rival Terry,3,25,41,16,Butterfree,Gust / Psybeam / Confusion / Tackle
+Caterpie,Caterpie,Bulbasaur,0,9,Boss Giovanni,3,29,40,11,Butterfree,Psybeam / Confusion / Gust / Tackle
+Caterpie,Caterpie,Bulbasaur,0,10,Leader Erika,3,29,35,6,Butterfree,Psybeam / Confusion / Gust / Tackle
+Caterpie,Caterpie,Bulbasaur,0,11,Rival Terry,4,40,73,33,Butterfree,Gust / Psybeam / Silver Wind / Confusion
+Caterpie,Caterpie,Bulbasaur,0,12,Boss Giovanni,4,41,58,17,Butterfree,Psybeam / Confusion / Silver Wind / Gust
+Caterpie,Caterpie,Bulbasaur,0,13,Leader Koga,4,43,52,9,Butterfree,Psybeam / Confusion / Gust / Silver Wind
+Caterpie,Caterpie,Bulbasaur,0,14,Leader Sabrina,5,43,48,5,Butterfree,Silver Wind / Psybeam / Gust / Confusion
+Caterpie,Caterpie,Bulbasaur,0,15,Leader Blaine,6,47,79,32,Butterfree,Psybeam / Confusion / Gust / Silver Wind
+Caterpie,Caterpie,Bulbasaur,0,16,Leader Giovanni,7,50,67,17,Butterfree,Psybeam / Silver Wind / Confusion / Gust
+Caterpie,Caterpie,Bulbasaur,0,17,Rival Terry,8,53,95,42,Butterfree,Psybeam / Silver Wind / Confusion / Gust
+Caterpie,Caterpie,Bulbasaur,0,18,Elite Four Lorelei,8,54,,,Butterfree,Silver Wind / Psybeam / Confusion / Gust
+Caterpie,Caterpie,Bulbasaur,0,19,Elite Four Bruno,8,56,94,38,Butterfree,Psybeam / Confusion / Gust / Silver Wind
+Caterpie,Caterpie,Bulbasaur,0,20,Elite Four Agatha,8,58,88,30,Butterfree,Psybeam / Confusion / Gust / Silver Wind
+Caterpie,Caterpie,Bulbasaur,0,21,Elite Four Lance,8,60,,,Butterfree,Psybeam / Confusion / Silver Wind / Gust
+Caterpie,Caterpie,Bulbasaur,0,22,Champion Terry,8,63,,,Butterfree,Silver Wind / Psybeam / Gust / Confusion
+Chansey,Chansey,Bulbasaur,4,11,Rival Terry,4,40,100,60,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,12,Boss Giovanni,4,41,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,13,Leader Koga,4,43,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,14,Leader Sabrina,5,43,68,25,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,15,Leader Blaine,6,47,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,16,Leader Giovanni,7,50,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,17,Rival Terry,8,53,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,18,Elite Four Lorelei,8,54,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,19,Elite Four Bruno,8,56,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,20,Elite Four Agatha,8,58,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,21,Elite Four Lance,8,60,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Chansey,Chansey,Bulbasaur,4,22,Champion Terry,8,63,,,Chansey,Double-edge / Strength / Egg Bomb / Doubleslap
+Charmander,Charmander,Charmander,0,1,Rival Terry,0,5,5,0,Charmander,Scratch / Growl
+Charmander,Charmander,Charmander,0,2,Rival Terry,0,9,11,2,Charmander,Ember / Scratch / Growl
+Charmander,Charmander,Charmander,0,3,Leader Brock,0,14,16,2,Charmeleon,Metal Claw / Ember / Scratch / Growl
+Charmander,Charmander,Charmander,0,4,Rival Terry,1,18,25,7,Charmeleon,Ember / Cut / Metal Claw / Scratch
+Charmander,Charmander,Charmander,0,5,Rival Terry,1,20,30,10,Charmeleon,Ember / Cut / Metal Claw / Scratch
+Charmander,Charmander,Charmander,0,6,Leader Misty,1,21,34,13,Charmeleon,Flamethrower / Cut / Scratch / Ember
+Charmander,Charmander,Charmander,0,7,Leader Lt. Surge,2,24,30,6,Charmeleon,Ember / Cut / Scratch / Metal Claw
+Charmander,Charmander,Charmander,0,8,Rival Terry,3,25,34,9,Charmeleon,Flamethrower / Ember / Cut / Scratch
+Charmander,Charmander,Charmander,0,9,Boss Giovanni,3,29,34,5,Charmeleon,Flamethrower / Metal Claw / Ember / Cut
+Charmander,Charmander,Charmander,0,10,Leader Erika,3,29,33,4,Charmeleon,Ember / Cut / Metal Claw / Scratch
+Charmander,Charmander,Charmander,0,11,Rival Terry,4,40,46,6,Charizard,Flamethrower / Wing Attack / Ember / Strength
+Charmander,Charmander,Charmander,0,12,Boss Giovanni,4,41,43,2,Charizard,Flamethrower / Wing Attack / Strength / Ember
+Charmander,Charmander,Charmander,0,13,Leader Koga,4,43,43,0,Charizard,Flamethrower / Ember / Wing Attack / Strength
+Charmander,Charmander,Charmander,0,14,Leader Sabrina,5,43,40,-3,Charizard,Flamethrower / Wing Attack / Strength / Fly
+Charmander,Charmander,Charmander,0,15,Leader Blaine,6,47,54,7,Charizard,Wing Attack / Strength / Slash / Flamethrower
+Charmander,Charmander,Charmander,0,16,Leader Giovanni,7,50,47,-3,Charizard,Flamethrower / Wing Attack / Ember / Strength
+Charmander,Charmander,Charmander,0,17,Rival Terry,8,53,68,15,Charizard,Flamethrower / Wing Attack / Ember / Strength
+Charmander,Charmander,Charmander,0,18,Elite Four Lorelei,8,54,87,33,Charizard,Flamethrower / Wing Attack / Strength / Ember
+Charmander,Charmander,Charmander,0,19,Elite Four Bruno,8,56,70,14,Charizard,Flamethrower / Wing Attack / Fly / Strength
+Charmander,Charmander,Charmander,0,20,Elite Four Agatha,8,58,73,15,Charizard,Flamethrower / Wing Attack / Ember / Fly
+Charmander,Charmander,Charmander,0,21,Elite Four Lance,8,60,98,38,Charizard,Flamethrower / Wing Attack / Metal Claw / Strength
+Charmander,Charmander,Charmander,0,22,Champion Terry,8,63,,,Charizard,Flamethrower / Wing Attack / Strength / Ember
+Clefairy,Clefairy,Bulbasaur,1,4,Rival Terry,1,18,26,8,Clefairy,Doubleslap / Pound / Defense Curl / Minimize
+Clefairy,Clefairy,Bulbasaur,1,5,Rival Terry,1,20,33,13,Clefairy,Doubleslap / Pound / Cosmic Power / Metronome
+Clefairy,Clefairy,Bulbasaur,1,6,Leader Misty,1,21,35,14,Clefairy,Doubleslap / Pound / Cosmic Power / Metronome
+Clefairy,Clefairy,Bulbasaur,1,7,Leader Lt. Surge,2,24,35,11,Clefairy,Doubleslap / Pound / Cosmic Power / Metronome
+Clefairy,Clefairy,Bulbasaur,1,8,Rival Terry,3,25,45,20,Clefable,Doubleslap / Meteor Mash / Pound / Light Screen
+Clefairy,Clefairy,Bulbasaur,1,9,Boss Giovanni,3,29,45,16,Clefable,Meteor Mash / Doubleslap / Pound / Light Screen
+Clefairy,Clefairy,Bulbasaur,1,10,Leader Erika,3,29,45,16,Clefable,Meteor Mash / Doubleslap / Pound / Light Screen
+Clefairy,Clefairy,Bulbasaur,1,11,Rival Terry,4,40,63,23,Clefable,Strength / Meteor Mash / Doubleslap / Pound
+Clefairy,Clefairy,Bulbasaur,1,12,Boss Giovanni,4,41,59,18,Clefable,Meteor Mash / Strength / Doubleslap / Pound
+Clefairy,Clefairy,Bulbasaur,1,13,Leader Koga,4,43,59,16,Clefable,Strength / Meteor Mash / Doubleslap / Pound
+Clefairy,Clefairy,Bulbasaur,1,14,Leader Sabrina,5,43,47,4,Clefable,Strength / Meteor Mash / Doubleslap / Pound
+Clefairy,Clefairy,Bulbasaur,1,15,Leader Blaine,6,47,68,21,Clefable,Strength / Pound / Doubleslap / Meteor Mash
+Clefairy,Clefairy,Bulbasaur,1,16,Leader Giovanni,7,50,75,25,Clefable,Meteor Mash / Strength / Pound / Doubleslap
+Clefairy,Clefairy,Bulbasaur,1,17,Rival Terry,8,53,82,29,Clefable,Strength / Meteor Mash / Pound / Doubleslap
+Clefairy,Clefairy,Bulbasaur,1,18,Elite Four Lorelei,8,54,85,31,Clefable,Strength / Meteor Mash / Pound / Doubleslap
+Clefairy,Clefairy,Bulbasaur,1,19,Elite Four Bruno,8,56,93,37,Clefable,Meteor Mash / Strength / Doubleslap / Pound
+Clefairy,Clefairy,Bulbasaur,1,20,Elite Four Agatha,8,58,100,42,Clefable,Meteor Mash / Strength / Doubleslap / Pound
+Clefairy,Clefairy,Bulbasaur,1,21,Elite Four Lance,8,60,98,38,Clefable,Strength / Meteor Mash / Doubleslap / Pound
+Clefairy,Clefairy,Bulbasaur,1,22,Champion Terry,8,63,,,Clefable,Strength / Meteor Mash / Pound / Doubleslap
+Cubone,Cubone,Bulbasaur,4,11,Rival Terry,4,40,65,25,Marowak,Double-edge / Thrash / Strength / Headbutt
+Cubone,Cubone,Bulbasaur,4,12,Boss Giovanni,4,41,45,4,Marowak,Bonemerang / Bone Club / Strength / Headbutt
+Cubone,Cubone,Bulbasaur,4,13,Leader Koga,4,43,61,18,Marowak,Double-edge / Bone Club / Thrash / Strength
+Cubone,Cubone,Bulbasaur,4,14,Leader Sabrina,5,43,58,15,Marowak,Bonemerang / Bone Rush / Thrash / Bone Club
+Cubone,Cubone,Bulbasaur,4,15,Leader Blaine,6,47,68,21,Marowak,Bone Club / Bonemerang / Bone Rush / Double-edge
+Cubone,Cubone,Bulbasaur,4,16,Leader Giovanni,7,50,61,11,Marowak,Bonemerang / Bone Rush / Bone Club / Double-edge
+Cubone,Cubone,Bulbasaur,4,17,Rival Terry,8,53,83,30,Marowak,Double-edge / Bone Club / Bonemerang / Thrash
+Cubone,Cubone,Bulbasaur,4,18,Elite Four Lorelei,8,54,92,38,Marowak,Bonemerang / Double-edge / Bone Rush / Thrash
+Cubone,Cubone,Bulbasaur,4,19,Elite Four Bruno,8,56,78,22,Marowak,Bonemerang / Bone Rush / Bone Club / Double-edge
+Cubone,Cubone,Bulbasaur,4,20,Elite Four Agatha,8,58,,,Marowak,Double-edge / Bonemerang / Bone Rush / Thrash
+Cubone,Cubone,Bulbasaur,4,21,Elite Four Lance,8,60,99,39,Marowak,Double-edge / Thrash / Strength / Bonemerang
+Cubone,Cubone,Bulbasaur,4,22,Champion Terry,8,63,,,Marowak,Double-edge / Bonemerang / Thrash / Strength
+Diglett,Diglett,Bulbasaur,1,4,Rival Terry,1,18,26,8,Dugtrio,Cut / Magnitude / Dig / Fury Swipes
+Diglett,Diglett,Bulbasaur,1,5,Rival Terry,1,20,26,6,Dugtrio,Magnitude / Cut / Dig / Fury Swipes
+Diglett,Diglett,Bulbasaur,1,6,Leader Misty,1,21,30,9,Dugtrio,Magnitude / Dig / Cut / Fury Swipes
+Diglett,Diglett,Bulbasaur,1,7,Leader Lt. Surge,2,24,23,-1,Diglett,Magnitude / Dig / Fury Swipes / Cut
+Diglett,Diglett,Bulbasaur,1,8,Rival Terry,3,25,44,19,Dugtrio,Slash / Magnitude / Cut / Fury Swipes
+Diglett,Diglett,Bulbasaur,1,9,Boss Giovanni,3,29,36,7,Dugtrio,Magnitude / Dig / Mud-slap / Sand Tomb
+Diglett,Diglett,Bulbasaur,1,10,Leader Erika,3,29,49,20,Dugtrio,Magnitude / Slash / Cut / Fury Swipes
+Diglett,Diglett,Bulbasaur,1,11,Rival Terry,4,40,79,39,Dugtrio,Slash / Earthquake / Cut / Magnitude
+Diglett,Diglett,Bulbasaur,1,12,Boss Giovanni,4,41,51,10,Dugtrio,Earthquake / Magnitude / Dig / Slash
+Diglett,Diglett,Bulbasaur,1,13,Leader Koga,4,43,73,30,Dugtrio,Slash / Magnitude / Earthquake / Cut
+Diglett,Diglett,Bulbasaur,1,14,Leader Sabrina,5,43,46,3,Dugtrio,Magnitude / Slash / Dig / Cut
+Diglett,Diglett,Bulbasaur,1,15,Leader Blaine,6,47,51,4,Dugtrio,Earthquake / Magnitude / Dig / Slash
+Diglett,Diglett,Bulbasaur,1,16,Leader Giovanni,7,50,51,1,Dugtrio,Earthquake / Magnitude / Dig / Slash
+Diglett,Diglett,Bulbasaur,1,17,Rival Terry,8,53,,,Dugtrio,Slash / Magnitude / Earthquake / Cut
+Diglett,Diglett,Bulbasaur,1,18,Elite Four Lorelei,8,54,100,46,Dugtrio,Earthquake / Magnitude / Slash / Dig
+Diglett,Diglett,Bulbasaur,1,19,Elite Four Bruno,8,56,78,22,Dugtrio,Earthquake / Magnitude / Dig / Slash
+Diglett,Diglett,Bulbasaur,1,20,Elite Four Agatha,8,58,,,Dugtrio,Slash / Magnitude / Earthquake / Dig
+Diglett,Diglett,Bulbasaur,1,21,Elite Four Lance,8,60,,,Dugtrio,Slash / Magnitude / Earthquake / Cut
+Diglett,Diglett,Bulbasaur,1,22,Champion Terry,8,63,,,Dugtrio,Slash / Earthquake / Magnitude / Cut
+Ditto,Ditto,Bulbasaur,4,11,Rival Terry,4,40,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,12,Boss Giovanni,4,41,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,13,Leader Koga,4,43,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,14,Leader Sabrina,5,43,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,15,Leader Blaine,6,47,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,16,Leader Giovanni,7,50,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,17,Rival Terry,8,53,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,18,Elite Four Lorelei,8,54,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,19,Elite Four Bruno,8,56,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,20,Elite Four Agatha,8,58,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,21,Elite Four Lance,8,60,,,Ditto,Transform
+Ditto,Ditto,Bulbasaur,4,22,Champion Terry,8,63,,,Ditto,Transform
+Doduo,Doduo,Bulbasaur,4,11,Rival Terry,4,40,53,13,Dodrio,Tri Attack / Drill Peck / Uproar / Fly
+Doduo,Doduo,Bulbasaur,4,12,Boss Giovanni,4,41,50,9,Dodrio,Tri Attack / Drill Peck / Uproar / Fury Attack
+Doduo,Doduo,Bulbasaur,4,13,Leader Koga,4,43,48,5,Dodrio,Tri Attack / Drill Peck / Uproar / Fury Attack
+Doduo,Doduo,Bulbasaur,4,14,Leader Sabrina,5,43,43,0,Dodrio,Tri Attack / Fly / Peck / Fury Attack
+Doduo,Doduo,Bulbasaur,4,15,Leader Blaine,6,47,66,19,Dodrio,Tri Attack / Drill Peck / Uproar / Fury Attack
+Doduo,Doduo,Bulbasaur,4,16,Leader Giovanni,7,50,63,13,Dodrio,Tri Attack / Pursuit / Drill Peck / Uproar
+Doduo,Doduo,Bulbasaur,4,17,Rival Terry,8,53,71,18,Dodrio,Tri Attack / Pursuit / Drill Peck / Uproar
+Doduo,Doduo,Bulbasaur,4,18,Elite Four Lorelei,8,54,88,34,Dodrio,Tri Attack / Drill Peck / Uproar / Fury Attack
+Doduo,Doduo,Bulbasaur,4,19,Elite Four Bruno,8,56,88,32,Dodrio,Tri Attack / Drill Peck / Fly / Peck
+Doduo,Doduo,Bulbasaur,4,20,Elite Four Agatha,8,58,78,20,Dodrio,Drill Peck / Fly / Peck / Tri Attack
+Doduo,Doduo,Bulbasaur,4,21,Elite Four Lance,8,60,,,Dodrio,Tri Attack / Drill Peck / Uproar / Fury Attack
+Doduo,Doduo,Bulbasaur,4,22,Champion Terry,8,63,,,Dodrio,Tri Attack / Drill Peck / Uproar / Fly
+Dratini,Dratini,Bulbasaur,3,8,Rival Terry,3,25,33,8,Dragonair,Dragon Rage / Slam / Twister / Wrap
+Dratini,Dratini,Bulbasaur,3,9,Boss Giovanni,3,29,35,6,Dragonair,Dragon Rage / Twister / Slam / Wrap
+Dratini,Dratini,Bulbasaur,3,10,Leader Erika,3,29,34,5,Dragonair,Dragon Rage / Twister / Slam / Wrap
+Dratini,Dratini,Bulbasaur,3,11,Rival Terry,4,40,55,15,Dragonite,Wing Attack / Surf / Strength / Fly
+Dratini,Dratini,Bulbasaur,3,12,Boss Giovanni,4,41,50,9,Dragonair,Surf / Twister / Dragon Rage / Slam
+Dratini,Dratini,Bulbasaur,3,13,Leader Koga,4,43,55,12,Dragonite,Wing Attack / Surf / Strength / Twister
+Dratini,Dratini,Bulbasaur,3,14,Leader Sabrina,5,43,55,12,Dragonite,Wing Attack / Strength / Fly / Slam
+Dratini,Dratini,Bulbasaur,3,15,Leader Blaine,6,47,48,1,Dragonair,Surf / Slam / Dragon Rage / Twister
+Dratini,Dratini,Bulbasaur,3,16,Leader Giovanni,7,50,55,5,Dragonite,Surf / Wing Attack / Strength / Twister
+Dratini,Dratini,Bulbasaur,3,17,Rival Terry,8,53,55,2,Dragonite,Wing Attack / Surf / Strength / Fly
+Dratini,Dratini,Bulbasaur,3,18,Elite Four Lorelei,8,54,,,Dragonite,Outrage / Wing Attack / Strength / Hyper Beam
+Dratini,Dratini,Bulbasaur,3,19,Elite Four Bruno,8,56,82,26,Dragonite,Outrage / Wing Attack / Surf / Fly
+Dratini,Dratini,Bulbasaur,3,20,Elite Four Agatha,8,58,83,25,Dragonite,Wing Attack / Outrage / Surf / Fly
+Dratini,Dratini,Bulbasaur,3,21,Elite Four Lance,8,60,90,30,Dragonite,Outrage / Wing Attack / Strength / Twister
+Dratini,Dratini,Bulbasaur,3,22,Champion Terry,8,63,93,30,Dragonite,Outrage / Surf / Wing Attack / Strength
+Drowzee,Drowzee,Bulbasaur,1,4,Rival Terry,1,18,24,6,Drowzee,Headbutt / Confusion / Pound / Poison Gas
+Drowzee,Drowzee,Bulbasaur,1,5,Rival Terry,1,20,26,6,Hypno,Headbutt / Confusion / Pound / Poison Gas
+Drowzee,Drowzee,Bulbasaur,1,6,Leader Misty,1,21,26,5,Hypno,Headbutt / Confusion / Pound / Poison Gas
+Drowzee,Drowzee,Bulbasaur,1,7,Leader Lt. Surge,2,24,28,4,Hypno,Headbutt / Confusion / Pound / Poison Gas
+Drowzee,Drowzee,Bulbasaur,1,8,Rival Terry,3,25,33,8,Hypno,Headbutt / Confusion / Pound / Meditate
+Drowzee,Drowzee,Bulbasaur,1,9,Boss Giovanni,3,29,35,6,Hypno,Psychic / Confusion / Headbutt / Pound
+Drowzee,Drowzee,Bulbasaur,1,10,Leader Erika,3,29,35,6,Hypno,Psychic / Confusion / Headbutt / Pound
+Drowzee,Drowzee,Bulbasaur,1,11,Rival Terry,4,40,53,13,Hypno,Psychic / Headbutt / Confusion / Pound
+Drowzee,Drowzee,Bulbasaur,1,12,Boss Giovanni,4,41,46,5,Hypno,Psychic / Confusion / Headbutt / Pound
+Drowzee,Drowzee,Bulbasaur,1,13,Leader Koga,4,43,37,-6,Hypno,Psychic / Confusion / Headbutt / Pound
+Drowzee,Drowzee,Bulbasaur,1,14,Leader Sabrina,5,43,45,2,Hypno,Headbutt / Psychic / Pound / Confusion
+Drowzee,Drowzee,Bulbasaur,1,15,Leader Blaine,6,47,55,8,Hypno,Psychic / Headbutt / Confusion / Pound
+Drowzee,Drowzee,Bulbasaur,1,16,Leader Giovanni,7,50,50,0,Hypno,Psychic / Confusion / Headbutt / Pound
+Drowzee,Drowzee,Bulbasaur,1,17,Rival Terry,8,53,73,20,Hypno,Psychic / Headbutt / Confusion / Future Sight
+Drowzee,Drowzee,Bulbasaur,1,18,Elite Four Lorelei,8,54,88,34,Hypno,Psychic / Headbutt / Confusion / Future Sight
+Drowzee,Drowzee,Bulbasaur,1,19,Elite Four Bruno,8,56,67,11,Hypno,Psychic / Confusion / Future Sight / Headbutt
+Drowzee,Drowzee,Bulbasaur,1,20,Elite Four Agatha,8,58,71,13,Hypno,Psychic / Confusion / Future Sight / Headbutt
+Drowzee,Drowzee,Bulbasaur,1,21,Elite Four Lance,8,60,88,28,Hypno,Psychic / Confusion / Headbutt / Future Sight
+Drowzee,Drowzee,Bulbasaur,1,22,Champion Terry,8,63,100,37,Hypno,Psychic / Headbutt / Confusion / Future Sight
+Dunsparce,Dunsparce,Bulbasaur,7,16,Leader Giovanni,7,50,80,30,Dunsparce,Strength / Pursuit / Take Down / Flail
+Dunsparce,Dunsparce,Bulbasaur,7,17,Rival Terry,8,53,85,32,Dunsparce,Strength / Pursuit / Take Down / Rollout
+Dunsparce,Dunsparce,Bulbasaur,7,18,Elite Four Lorelei,8,54,92,38,Dunsparce,Strength / Take Down / Pursuit / Rollout
+Dunsparce,Dunsparce,Bulbasaur,7,19,Elite Four Bruno,8,56,,,Dunsparce,Strength / Pursuit / Take Down / Rock Smash
+Dunsparce,Dunsparce,Bulbasaur,7,20,Elite Four Agatha,8,58,,,Dunsparce,Pursuit / Take Down / Strength / Rollout
+Dunsparce,Dunsparce,Bulbasaur,7,21,Elite Four Lance,8,60,,,Dunsparce,Strength / Take Down / Rollout / Pursuit
+Dunsparce,Dunsparce,Bulbasaur,7,22,Champion Terry,8,63,,,Dunsparce,Strength / Pursuit / Take Down / Rollout
+Eevee,Eevee,Bulbasaur,3,8,Rival Terry,3,25,42,17,Vaporeon,Bite / Take Down / Quick Attack / Haze
+Eevee,Eevee,Bulbasaur,3,9,Boss Giovanni,3,29,42,13,Vaporeon,Bite / Take Down / Quick Attack / Haze
+Eevee,Eevee,Bulbasaur,3,10,Leader Erika,3,29,46,17,Vaporeon,Bite / Take Down / Quick Attack / Haze
+Eevee,Eevee,Bulbasaur,3,11,Rival Terry,4,40,46,6,Vaporeon,Surf / Bite / Take Down / Quick Attack
+Eevee,Eevee,Bulbasaur,3,12,Boss Giovanni,4,41,42,1,Vaporeon,Surf / Bite / Take Down / Quick Attack
+Eevee,Eevee,Bulbasaur,3,13,Leader Koga,4,43,43,0,Vaporeon,Surf / Bite / Take Down / Quick Attack
+Eevee,Eevee,Bulbasaur,3,14,Leader Sabrina,5,43,44,1,Vaporeon,Surf / Bite / Take Down / Quick Attack
+Eevee,Eevee,Bulbasaur,3,15,Leader Blaine,6,47,42,-5,Vaporeon,Surf / Take Down / Bite / Quick Attack
+Eevee,Eevee,Bulbasaur,3,16,Leader Giovanni,7,50,43,-7,Vaporeon,Surf / Bite / Take Down / Quick Attack
+Eevee,Eevee,Bulbasaur,3,17,Rival Terry,8,53,49,-4,Vaporeon,Surf / Bite / Take Down / Quick Attack
+Eevee,Eevee,Bulbasaur,3,18,Elite Four Lorelei,8,54,85,31,Vaporeon,Bite / Hydro Pump / Surf / Take Down
+Eevee,Eevee,Bulbasaur,3,19,Elite Four Bruno,8,56,70,14,Vaporeon,Hydro Pump / Surf / Bite / Take Down
+Eevee,Eevee,Bulbasaur,3,20,Elite Four Agatha,8,58,77,19,Vaporeon,Hydro Pump / Surf / Bite / Take Down
+Eevee,Eevee,Bulbasaur,3,21,Elite Four Lance,8,60,90,30,Vaporeon,Hydro Pump / Surf / Bite / Take Down
+Eevee,Eevee,Bulbasaur,3,22,Champion Terry,8,63,88,25,Vaporeon,Hydro Pump / Bite / Surf / Take Down
+Ekans,Ekans,Bulbasaur,1,4,Rival Terry,1,18,22,4,Arbok,Bite / Poison Sting / Wrap / Glare
+Ekans,Ekans,Bulbasaur,1,5,Rival Terry,1,20,26,6,Arbok,Bite / Poison Sting / Wrap / Glare
+Ekans,Ekans,Bulbasaur,1,6,Leader Misty,1,21,24,3,Arbok,Bite / Poison Sting / Wrap / Glare
+Ekans,Ekans,Bulbasaur,1,7,Leader Lt. Surge,2,24,34,10,Arbok,Bite / Poison Sting / Wrap / Screech
+Ekans,Ekans,Bulbasaur,1,8,Rival Terry,3,25,38,13,Arbok,Acid / Bite / Poison Sting / Wrap
+Ekans,Ekans,Bulbasaur,1,9,Boss Giovanni,3,29,38,9,Arbok,Bite / Acid / Poison Sting / Wrap
+Ekans,Ekans,Bulbasaur,1,10,Leader Erika,3,29,38,9,Arbok,Acid / Bite / Poison Sting / Wrap
+Ekans,Ekans,Bulbasaur,1,11,Rival Terry,4,40,63,23,Arbok,Strength / Bite / Acid / Poison Sting
+Ekans,Ekans,Bulbasaur,1,12,Boss Giovanni,4,41,53,12,Arbok,Strength / Bite / Acid / Wrap
+Ekans,Ekans,Bulbasaur,1,13,Leader Koga,4,43,55,12,Arbok,Strength / Bite / Acid / Wrap
+Ekans,Ekans,Bulbasaur,1,14,Leader Sabrina,5,43,55,12,Arbok,Strength / Acid / Bite / Poison Sting
+Ekans,Ekans,Bulbasaur,1,15,Leader Blaine,6,47,73,26,Arbok,Strength / Acid / Bite / Poison Sting
+Ekans,Ekans,Bulbasaur,1,16,Leader Giovanni,7,50,83,33,Arbok,Bite / Strength / Acid / Wrap
+Ekans,Ekans,Bulbasaur,1,17,Rival Terry,8,53,80,27,Arbok,Strength / Bite / Acid / Poison Sting
+Ekans,Ekans,Bulbasaur,1,18,Elite Four Lorelei,8,54,95,41,Arbok,Strength / Bite / Acid / Poison Sting
+Ekans,Ekans,Bulbasaur,1,19,Elite Four Bruno,8,56,87,31,Arbok,Strength / Bite / Acid / Poison Sting
+Ekans,Ekans,Bulbasaur,1,20,Elite Four Agatha,8,58,95,37,Arbok,Bite / Strength / Acid / Poison Sting
+Ekans,Ekans,Bulbasaur,1,21,Elite Four Lance,8,60,,,Arbok,Strength / Bite / Acid / Poison Sting
+Ekans,Ekans,Bulbasaur,1,22,Champion Terry,8,63,,,Arbok,Strength / Bite / Acid / Poison Sting
+Electabuzz,Electabuzz,Bulbasaur,5,14,Leader Sabrina,5,43,42,-1,Electabuzz,Strength / Thunderpunch / Swift / Screech
+Electabuzz,Electabuzz,Bulbasaur,5,15,Leader Blaine,6,47,49,2,Electabuzz,Thunderbolt / Thunderpunch / Strength / Swift
+Electabuzz,Electabuzz,Bulbasaur,5,16,Leader Giovanni,7,50,97,47,Electabuzz,Strength / Rock Smash / Swift / Thunder
+Electabuzz,Electabuzz,Bulbasaur,5,17,Rival Terry,8,53,65,12,Electabuzz,Thunderbolt / Rock Smash / Thunder / Thunderpunch
+Electabuzz,Electabuzz,Bulbasaur,5,18,Elite Four Lorelei,8,54,74,20,Electabuzz,Thunderbolt / Strength / Thunder / Thunderpunch
+Electabuzz,Electabuzz,Bulbasaur,5,19,Elite Four Bruno,8,56,,,Electabuzz,Strength / Thunderpunch / Rock Smash / Thunderbolt
+Electabuzz,Electabuzz,Bulbasaur,5,20,Elite Four Agatha,8,58,75,17,Electabuzz,Thunderbolt / Thunder / Thunderpunch / Strength
+Electabuzz,Electabuzz,Bulbasaur,5,21,Elite Four Lance,8,60,98,38,Electabuzz,Thunderbolt / Strength / Thunder / Thunderpunch
+Electabuzz,Electabuzz,Bulbasaur,5,22,Champion Terry,8,63,,,Electabuzz,Thunderbolt / Rock Smash / Thunder / Thunderpunch
+Exeggcute,Exeggcute,Bulbasaur,4,11,Rival Terry,4,40,65,25,Exeggutor,Strength / Confusion / Solarbeam / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,12,Boss Giovanni,4,41,48,7,Exeggutor,Confusion / Solarbeam / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,13,Leader Koga,4,43,43,0,Exeggutor,Confusion / Solarbeam / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,14,Leader Sabrina,5,43,45,2,Exeggutor,Strength / Confusion / Solarbeam / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,15,Leader Blaine,6,47,70,23,Exeggutor,Confusion / Strength / Solarbeam / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,16,Leader Giovanni,7,50,51,1,Exeggutor,Confusion / Solarbeam / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,17,Rival Terry,8,53,89,36,Exeggutor,Confusion / Solarbeam / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,18,Elite Four Lorelei,8,54,,,Exeggutor,Solarbeam / Confusion / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,19,Elite Four Bruno,8,56,70,14,Exeggutor,Confusion / Solarbeam / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,20,Elite Four Agatha,8,58,88,30,Exeggutor,Confusion / Solarbeam / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,21,Elite Four Lance,8,60,98,38,Exeggutor,Confusion / Solarbeam / Strength / Sleep Powder
+Exeggcute,Exeggcute,Bulbasaur,4,22,Champion Terry,8,63,,,Exeggutor,Solarbeam / Confusion / Strength / Sleep Powder
+Gastly,Gastly,Bulbasaur,4,11,Rival Terry,4,40,,,Haunter,Shadow Punch / Shadow Ball / Night Shade / Lick
+Gastly,Gastly,Bulbasaur,4,12,Boss Giovanni,4,41,49,8,Haunter,Shadow Ball / Night Shade / Shadow Punch / Lick
+Gastly,Gastly,Bulbasaur,4,13,Leader Koga,4,43,48,5,Haunter,Night Shade / Shadow Ball / Shadow Punch / Lick
+Gastly,Gastly,Bulbasaur,4,14,Leader Sabrina,5,43,47,4,Haunter,Shadow Ball / Shadow Punch / Night Shade / Lick
+Gastly,Gastly,Bulbasaur,4,15,Leader Blaine,6,47,76,29,Haunter,Shadow Ball / Shadow Punch / Night Shade / Lick
+Gastly,Gastly,Bulbasaur,4,16,Leader Giovanni,7,50,58,8,Haunter,Shadow Ball / Night Shade / Shadow Punch / Lick
+Gastly,Gastly,Bulbasaur,4,17,Rival Terry,8,53,,,Haunter,Shadow Ball / Shadow Punch / Night Shade / Lick
+Gastly,Gastly,Bulbasaur,4,18,Elite Four Lorelei,8,54,100,46,Haunter,Shadow Ball / Night Shade / Shadow Punch / Lick
+Gastly,Gastly,Bulbasaur,4,19,Elite Four Bruno,8,56,88,32,Haunter,Night Shade / Shadow Ball / Shadow Punch / Lick
+Gastly,Gastly,Bulbasaur,4,20,Elite Four Agatha,8,58,94,36,Haunter,Shadow Ball / Shadow Punch / Night Shade / Lick
+Gastly,Gastly,Bulbasaur,4,21,Elite Four Lance,8,60,,,Haunter,Shadow Ball / Night Shade / Shadow Punch / Lick
+Gastly,Gastly,Bulbasaur,4,22,Champion Terry,8,63,,,Haunter,Shadow Ball / Night Shade / Shadow Punch / Lick
+Geodude,Geodude,Bulbasaur,1,4,Rival Terry,1,18,16,-2,Geodude,Rock Throw / Magnitude / Tackle / Mud Sport
+Geodude,Geodude,Bulbasaur,1,5,Rival Terry,1,20,23,3,Geodude,Rock Throw / Magnitude / Tackle / Mud Sport
+Geodude,Geodude,Bulbasaur,1,6,Leader Misty,1,21,43,22,Graveler,Rock Throw / Magnitude / Rock Blast / Rollout
+Geodude,Geodude,Bulbasaur,1,7,Leader Lt. Surge,2,24,16,-8,Geodude,Magnitude / Rock Throw / Tackle / Mud Sport
+Geodude,Geodude,Bulbasaur,1,8,Rival Terry,3,25,37,12,Graveler,Rock Blast / Rock Throw / Magnitude / Rollout
+Geodude,Geodude,Bulbasaur,1,9,Boss Giovanni,3,29,28,-1,Graveler,Magnitude / Rock Throw / Tackle / Mud Sport
+Geodude,Geodude,Bulbasaur,1,10,Leader Erika,3,29,45,16,Graveler,Earthquake / Rock Blast / Magnitude / Rock Throw
+Geodude,Geodude,Bulbasaur,1,11,Rival Terry,4,40,62,22,Graveler,Rock Blast / Double-edge / Rock Throw / Strength
+Geodude,Geodude,Bulbasaur,1,12,Boss Giovanni,4,41,45,4,Graveler,Earthquake / Magnitude / Rock Blast / Strength
+Geodude,Geodude,Bulbasaur,1,13,Leader Koga,4,43,60,17,Graveler,Rock Blast / Magnitude / Strength / Rock Throw
+Geodude,Geodude,Bulbasaur,1,14,Leader Sabrina,5,43,57,14,Graveler,Rock Throw / Earthquake / Rock Blast / Magnitude
+Geodude,Geodude,Bulbasaur,1,15,Leader Blaine,6,47,65,18,Graveler,Rock Throw / Earthquake / Magnitude / Rock Blast
+Geodude,Geodude,Bulbasaur,1,16,Leader Giovanni,7,50,71,21,Graveler,Magnitude / Earthquake / Double-edge / Strength
+Geodude,Geodude,Bulbasaur,1,17,Rival Terry,8,53,89,36,Graveler,Double-edge / Magnitude / Rock Blast / Rock Throw
+Geodude,Geodude,Bulbasaur,1,18,Elite Four Lorelei,8,54,,,Graveler,Earthquake / Rock Blast / Rock Throw / Double-edge
+Geodude,Geodude,Bulbasaur,1,19,Elite Four Bruno,8,56,85,29,Graveler,Earthquake / Magnitude / Double-edge / Strength
+Geodude,Geodude,Bulbasaur,1,20,Elite Four Agatha,8,58,,,Graveler,Rock Blast / Rock Throw / Rollout / Earthquake
+Geodude,Geodude,Bulbasaur,1,21,Elite Four Lance,8,60,99,39,Graveler,Rock Blast / Double-edge / Rock Throw / Earthquake
+Geodude,Geodude,Bulbasaur,1,22,Champion Terry,8,63,,,Graveler,Double-edge / Magnitude / Rock Throw / Rock Blast
+Goldeen,Goldeen,Bulbasaur,4,11,Rival Terry,4,40,65,25,Seaking,Surf / Horn Attack / Peck / Waterfall
+Goldeen,Goldeen,Bulbasaur,4,12,Boss Giovanni,4,41,46,5,Seaking,Surf / Waterfall / Horn Attack / Fury Attack
+Goldeen,Goldeen,Bulbasaur,4,13,Leader Koga,4,43,55,12,Seaking,Surf / Waterfall / Horn Attack / Fury Attack
+Goldeen,Goldeen,Bulbasaur,4,14,Leader Sabrina,5,43,47,4,Seaking,Horn Attack / Surf / Waterfall / Peck
+Goldeen,Goldeen,Bulbasaur,4,15,Leader Blaine,6,47,47,0,Seaking,Surf / Waterfall / Horn Attack / Fury Attack
+Goldeen,Goldeen,Bulbasaur,4,16,Leader Giovanni,7,50,50,0,Seaking,Surf / Waterfall / Horn Attack / Fury Attack
+Goldeen,Goldeen,Bulbasaur,4,17,Rival Terry,8,53,68,15,Seaking,Surf / Horn Attack / Waterfall / Peck
+Goldeen,Goldeen,Bulbasaur,4,18,Elite Four Lorelei,8,54,80,26,Seaking,Megahorn / Surf / Horn Attack / Waterfall
+Goldeen,Goldeen,Bulbasaur,4,19,Elite Four Bruno,8,56,85,29,Seaking,Surf / Peck / Waterfall / Megahorn
+Goldeen,Goldeen,Bulbasaur,4,20,Elite Four Agatha,8,58,89,31,Seaking,Surf / Waterfall / Peck / Megahorn
+Goldeen,Goldeen,Bulbasaur,4,21,Elite Four Lance,8,60,,,Seaking,Megahorn / Waterfall / Horn Attack / Surf
+Goldeen,Goldeen,Bulbasaur,4,22,Champion Terry,8,63,,,Seaking,Surf / Megahorn / Horn Attack / Waterfall
+Grimer,Grimer,Bulbasaur,4,11,Rival Terry,4,40,53,13,Muk,Sludge Bomb / Sludge / Strength / Acid Armor
+Grimer,Grimer,Bulbasaur,4,12,Boss Giovanni,4,41,52,11,Muk,Strength / Sludge Bomb / Sludge / Acid Armor
+Grimer,Grimer,Bulbasaur,4,13,Leader Koga,4,43,50,7,Muk,Strength / Sludge Bomb / Sludge / Acid Armor
+Grimer,Grimer,Bulbasaur,4,14,Leader Sabrina,5,43,53,10,Muk,Strength / Sludge Bomb / Sludge / Acid Armor
+Grimer,Grimer,Bulbasaur,4,15,Leader Blaine,6,47,61,14,Muk,Sludge Bomb / Sludge / Strength / Memento
+Grimer,Grimer,Bulbasaur,4,16,Leader Giovanni,7,50,87,37,Muk,Strength / Rock Smash / Sludge Bomb / Sludge
+Grimer,Grimer,Bulbasaur,4,17,Rival Terry,8,53,68,15,Muk,Sludge Bomb / Rock Smash / Sludge / Strength
+Grimer,Grimer,Bulbasaur,4,18,Elite Four Lorelei,8,54,82,28,Muk,Sludge Bomb / Sludge / Strength / Rock Smash
+Grimer,Grimer,Bulbasaur,4,19,Elite Four Bruno,8,56,96,40,Muk,Sludge Bomb / Rock Smash / Sludge / Strength
+Grimer,Grimer,Bulbasaur,4,20,Elite Four Agatha,8,58,,,Muk,Sludge Bomb / Strength / Sludge / Rock Smash
+Grimer,Grimer,Bulbasaur,4,21,Elite Four Lance,8,60,88,28,Muk,Sludge Bomb / Sludge / Strength / Rock Smash
+Grimer,Grimer,Bulbasaur,4,22,Champion Terry,8,63,,,Muk,Sludge Bomb / Rock Smash / Sludge / Strength
+Growlithe,Growlithe,Bulbasaur,3,8,Rival Terry,3,25,33,8,Arcanine,Take Down / Bite / Ember / Odor Sleuth
+Growlithe,Growlithe,Bulbasaur,3,9,Boss Giovanni,3,29,33,4,Arcanine,Bite / Take Down / Ember / Odor Sleuth
+Growlithe,Growlithe,Bulbasaur,3,10,Leader Erika,3,29,30,1,Arcanine,Ember / Take Down / Bite / Odor Sleuth
+Growlithe,Growlithe,Bulbasaur,3,11,Rival Terry,4,40,50,10,Arcanine,Extremespeed / Bite / Strength / Take Down
+Growlithe,Growlithe,Bulbasaur,3,12,Boss Giovanni,4,41,56,15,Arcanine,Extremespeed / Bite / Strength / Take Down
+Growlithe,Growlithe,Bulbasaur,3,13,Leader Koga,4,43,57,14,Arcanine,Extremespeed / Bite / Ember / Strength
+Growlithe,Growlithe,Bulbasaur,3,14,Leader Sabrina,5,43,46,3,Arcanine,Strength / Ember / Take Down / Bite
+Growlithe,Growlithe,Bulbasaur,3,15,Leader Blaine,6,47,58,11,Arcanine,Extremespeed / Strength / Take Down / Bite
+Growlithe,Growlithe,Bulbasaur,3,16,Leader Giovanni,7,50,75,25,Arcanine,Bite / Extremespeed / Strength / Take Down
+Growlithe,Growlithe,Bulbasaur,3,17,Rival Terry,8,53,70,17,Arcanine,Bite / Extremespeed / Strength / Take Down
+Growlithe,Growlithe,Bulbasaur,3,18,Elite Four Lorelei,8,54,91,37,Arcanine,Bite / Extremespeed / Strength / Take Down
+Growlithe,Growlithe,Bulbasaur,3,19,Elite Four Bruno,8,56,85,29,Arcanine,Extremespeed / Bite / Strength / Take Down
+Growlithe,Growlithe,Bulbasaur,3,20,Elite Four Agatha,8,58,85,27,Arcanine,Bite / Extremespeed / Ember / Strength
+Growlithe,Growlithe,Bulbasaur,3,21,Elite Four Lance,8,60,98,38,Arcanine,Extremespeed / Bite / Strength / Take Down
+Growlithe,Growlithe,Bulbasaur,3,22,Champion Terry,8,63,,,Arcanine,Extremespeed / Bite / Strength / Take Down
+Hitmonlee,Hitmonlee,Bulbasaur,3,8,Rival Terry,3,25,40,15,Hitmonlee,Hi Jump Kick / Brick Break / Jump Kick / Rolling Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,9,Boss Giovanni,3,29,30,1,Hitmonlee,Hi Jump Kick / Brick Break / Jump Kick / Rolling Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,10,Leader Erika,3,29,40,11,Hitmonlee,Hi Jump Kick / Brick Break / Jump Kick / Rolling Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,11,Rival Terry,4,40,58,18,Hitmonlee,Mega Kick / Strength / Hi Jump Kick / Brick Break
+Hitmonlee,Hitmonlee,Bulbasaur,3,12,Boss Giovanni,4,41,47,6,Hitmonlee,Hi Jump Kick / Mega Kick / Brick Break / Jump Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,13,Leader Koga,4,43,58,15,Hitmonlee,Mega Kick / Strength / Hi Jump Kick / Brick Break
+Hitmonlee,Hitmonlee,Bulbasaur,3,14,Leader Sabrina,5,43,48,5,Hitmonlee,Mega Kick / Strength / Hi Jump Kick / Brick Break
+Hitmonlee,Hitmonlee,Bulbasaur,3,15,Leader Blaine,6,47,63,16,Hitmonlee,Hi Jump Kick / Brick Break / Jump Kick / Mega Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,16,Leader Giovanni,7,50,63,13,Hitmonlee,Hi Jump Kick / Mega Kick / Brick Break / Jump Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,17,Rival Terry,8,53,75,22,Hitmonlee,Mega Kick / Rolling Kick / Hi Jump Kick / Brick Break
+Hitmonlee,Hitmonlee,Bulbasaur,3,18,Elite Four Lorelei,8,54,67,13,Hitmonlee,Hi Jump Kick / Mega Kick / Brick Break / Jump Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,19,Elite Four Bruno,8,56,72,16,Hitmonlee,Hi Jump Kick / Brick Break / Jump Kick / Rolling Kick
+Hitmonlee,Hitmonlee,Bulbasaur,3,20,Elite Four Agatha,8,58,,,Hitmonlee,Mega Kick / Strength / Hi Jump Kick / Brick Break
+Hitmonlee,Hitmonlee,Bulbasaur,3,21,Elite Four Lance,8,60,,,Hitmonlee,Mega Kick / Jump Kick / Hi Jump Kick / Brick Break
+Hitmonlee,Hitmonlee,Bulbasaur,3,22,Champion Terry,8,63,98,35,Hitmonlee,Mega Kick / Jump Kick / Hi Jump Kick / Brick Break
+Horsea,Horsea,Bulbasaur,4,11,Rival Terry,4,40,57,17,Seadra,Hydro Pump / Surf / Water Gun / Twister
+Horsea,Horsea,Bulbasaur,4,12,Boss Giovanni,4,41,40,-1,Seadra,Surf / Water Gun / Bubble / Twister
+Horsea,Horsea,Bulbasaur,4,13,Leader Koga,4,43,47,4,Seadra,Surf / Water Gun / Twister / Bubble
+Horsea,Horsea,Bulbasaur,4,14,Leader Sabrina,5,43,52,9,Seadra,Hydro Pump / Surf / Water Gun / Twister
+Horsea,Horsea,Bulbasaur,4,15,Leader Blaine,6,47,44,-3,Seadra,Surf / Water Gun / Bubble / Twister
+Horsea,Horsea,Bulbasaur,4,16,Leader Giovanni,7,50,42,-8,Seadra,Surf / Water Gun / Bubble / Twister
+Horsea,Horsea,Bulbasaur,4,17,Rival Terry,8,53,63,10,Seadra,Hydro Pump / Surf / Water Gun / Bubble
+Horsea,Horsea,Bulbasaur,4,18,Elite Four Lorelei,8,54,,,Seadra,Hydro Pump / Twister / Surf / Water Gun
+Horsea,Horsea,Bulbasaur,4,19,Elite Four Bruno,8,56,73,17,Seadra,Hydro Pump / Surf / Water Gun / Bubble
+Horsea,Horsea,Bulbasaur,4,20,Elite Four Agatha,8,58,72,14,Seadra,Hydro Pump / Surf / Water Gun / Twister
+Horsea,Horsea,Bulbasaur,4,21,Elite Four Lance,8,60,,,Seadra,Hydro Pump / Twister / Surf / Water Gun
+Horsea,Horsea,Bulbasaur,4,22,Champion Terry,8,63,,,Seadra,Hydro Pump / Surf / Water Gun / Bubble
+Jigglypuff,Jigglypuff,Bulbasaur,1,4,Rival Terry,1,18,28,10,Jigglypuff,Doubleslap / Pound / Rollout / Disable
+Jigglypuff,Jigglypuff,Bulbasaur,1,5,Rival Terry,1,20,34,14,Wigglytuff,Body Slam / Doubleslap / Pound / Rollout
+Jigglypuff,Jigglypuff,Bulbasaur,1,6,Leader Misty,1,21,34,13,Wigglytuff,Body Slam / Doubleslap / Pound / Rollout
+Jigglypuff,Jigglypuff,Bulbasaur,1,7,Leader Lt. Surge,2,24,34,10,Wigglytuff,Body Slam / Doubleslap / Pound / Rollout
+Jigglypuff,Jigglypuff,Bulbasaur,1,8,Rival Terry,3,25,35,10,Wigglytuff,Body Slam / Doubleslap / Pound / Rollout
+Jigglypuff,Jigglypuff,Bulbasaur,1,9,Boss Giovanni,3,29,37,8,Wigglytuff,Body Slam / Doubleslap / Pound / Rollout
+Jigglypuff,Jigglypuff,Bulbasaur,1,10,Leader Erika,3,29,38,9,Wigglytuff,Body Slam / Doubleslap / Pound / Rollout
+Jigglypuff,Jigglypuff,Bulbasaur,1,11,Rival Terry,4,40,63,23,Wigglytuff,Body Slam / Strength / Doubleslap / Pound
+Jigglypuff,Jigglypuff,Bulbasaur,1,12,Boss Giovanni,4,41,75,34,Wigglytuff,Body Slam / Strength / Doubleslap / Pound
+Jigglypuff,Jigglypuff,Bulbasaur,1,13,Leader Koga,4,43,57,14,Wigglytuff,Body Slam / Strength / Pound / Doubleslap
+Jigglypuff,Jigglypuff,Bulbasaur,1,14,Leader Sabrina,5,43,50,7,Wigglytuff,Body Slam / Strength / Doubleslap / Pound
+Jigglypuff,Jigglypuff,Bulbasaur,1,15,Leader Blaine,6,47,70,23,Wigglytuff,Body Slam / Strength / Pound / Doubleslap
+Jigglypuff,Jigglypuff,Bulbasaur,1,16,Leader Giovanni,7,50,89,39,Wigglytuff,Body Slam / Strength / Pound / Doubleslap
+Jigglypuff,Jigglypuff,Bulbasaur,1,17,Rival Terry,8,53,83,30,Wigglytuff,Body Slam / Strength / Pound / Doubleslap
+Jigglypuff,Jigglypuff,Bulbasaur,1,18,Elite Four Lorelei,8,54,91,37,Wigglytuff,Body Slam / Strength / Pound / Doubleslap
+Jigglypuff,Jigglypuff,Bulbasaur,1,19,Elite Four Bruno,8,56,,,Wigglytuff,Body Slam / Strength / Pound / Doubleslap
+Jigglypuff,Jigglypuff,Bulbasaur,1,20,Elite Four Agatha,8,58,,,Wigglytuff,Body Slam / Rollout / Strength / Doubleslap
+Jigglypuff,Jigglypuff,Bulbasaur,1,21,Elite Four Lance,8,60,,,Wigglytuff,Body Slam / Strength / Doubleslap / Pound
+Jigglypuff,Jigglypuff,Bulbasaur,1,22,Champion Terry,8,63,,,Wigglytuff,Body Slam / Strength / Pound / Doubleslap
+Kabuto,Kabuto,Bulbasaur,5,14,Leader Sabrina,5,43,51,8,Kabutops,Slash / Mud Shot / Cut / Surf
+Kabuto,Kabuto,Bulbasaur,5,15,Leader Blaine,6,47,42,-5,Kabutops,Surf / Mud Shot / Slash / Cut
+Kabuto,Kabuto,Bulbasaur,5,16,Leader Giovanni,7,50,51,1,Kabutops,Surf / Mud Shot / Slash / Absorb
+Kabuto,Kabuto,Bulbasaur,5,17,Rival Terry,8,53,65,12,Kabutops,Ancientpower / Absorb / Surf / Slash
+Kabuto,Kabuto,Bulbasaur,5,18,Elite Four Lorelei,8,54,80,26,Kabutops,Ancientpower / Slash / Mud Shot / Cut
+Kabuto,Kabuto,Bulbasaur,5,19,Elite Four Bruno,8,56,84,28,Kabutops,Surf / Slash / Mega Drain / Mud Shot
+Kabuto,Kabuto,Bulbasaur,5,20,Elite Four Agatha,8,58,76,18,Kabutops,Ancientpower / Mud Shot / Surf / Slash
+Kabuto,Kabuto,Bulbasaur,5,21,Elite Four Lance,8,60,100,40,Kabutops,Ancientpower / Slash / Surf / Cut
+Kabuto,Kabuto,Bulbasaur,5,22,Champion Terry,8,63,,,Kabutops,Ancientpower / Mega Drain / Surf / Slash
+Kangaskhan,Kangaskhan,Bulbasaur,4,11,Rival Terry,4,40,56,16,Kangaskhan,Strength / Dizzy Punch / Mega Punch / Cut
+Kangaskhan,Kangaskhan,Bulbasaur,4,12,Boss Giovanni,4,41,49,8,Kangaskhan,Strength / Surf / Dizzy Punch / Mega Punch
+Kangaskhan,Kangaskhan,Bulbasaur,4,13,Leader Koga,4,43,51,8,Kangaskhan,Strength / Dizzy Punch / Mega Punch / Cut
+Kangaskhan,Kangaskhan,Bulbasaur,4,14,Leader Sabrina,5,43,42,-1,Kangaskhan,Strength / Mega Punch / Cut / Fake Out
+Kangaskhan,Kangaskhan,Bulbasaur,4,15,Leader Blaine,6,47,59,12,Kangaskhan,Strength / Dizzy Punch / Mega Punch / Surf
+Kangaskhan,Kangaskhan,Bulbasaur,4,16,Leader Giovanni,7,50,63,13,Kangaskhan,Surf / Strength / Dizzy Punch / Mega Punch
+Kangaskhan,Kangaskhan,Bulbasaur,4,17,Rival Terry,8,53,70,17,Kangaskhan,Strength / Surf / Dizzy Punch / Mega Punch
+Kangaskhan,Kangaskhan,Bulbasaur,4,18,Elite Four Lorelei,8,54,75,21,Kangaskhan,Strength / Dizzy Punch / Mega Punch / Cut
+Kangaskhan,Kangaskhan,Bulbasaur,4,19,Elite Four Bruno,8,56,77,21,Kangaskhan,Strength / Surf / Dizzy Punch / Mega Punch
+Kangaskhan,Kangaskhan,Bulbasaur,4,20,Elite Four Agatha,8,58,90,32,Kangaskhan,Bite / Dizzy Punch / Surf / Strength
+Kangaskhan,Kangaskhan,Bulbasaur,4,21,Elite Four Lance,8,60,89,29,Kangaskhan,Strength / Surf / Dizzy Punch / Mega Punch
+Kangaskhan,Kangaskhan,Bulbasaur,4,22,Champion Terry,8,63,98,35,Kangaskhan,Strength / Surf / Dizzy Punch / Mega Punch
+Koffing,Koffing,Bulbasaur,5,14,Leader Sabrina,5,43,57,14,Weezing,Sludge / Smog / Destiny Bond / Haze
+Koffing,Koffing,Bulbasaur,5,15,Leader Blaine,6,47,70,23,Weezing,Sludge / Smog / Memento / Destiny Bond
+Koffing,Koffing,Bulbasaur,5,16,Leader Giovanni,7,50,85,35,Weezing,Sludge / Smog / Memento / Destiny Bond
+Koffing,Koffing,Bulbasaur,5,17,Rival Terry,8,53,83,30,Weezing,Sludge / Smog / Memento / Destiny Bond
+Koffing,Koffing,Bulbasaur,5,18,Elite Four Lorelei,8,54,86,32,Weezing,Sludge / Smog / Memento / Destiny Bond
+Koffing,Koffing,Bulbasaur,5,19,Elite Four Bruno,8,56,,,Weezing,Sludge / Smog / Memento / Destiny Bond
+Koffing,Koffing,Bulbasaur,5,20,Elite Four Agatha,8,58,,,Weezing,Sludge / Smog / Memento / Destiny Bond
+Koffing,Koffing,Bulbasaur,5,21,Elite Four Lance,8,60,,,Weezing,Sludge / Smog / Memento / Destiny Bond
+Koffing,Koffing,Bulbasaur,5,22,Champion Terry,8,63,,,Weezing,Sludge / Smog / Memento / Destiny Bond
+Krabby,Krabby,Bulbasaur,4,11,Rival Terry,4,40,58,18,Kingler,Strength / Surf / Stomp / Vicegrip
+Krabby,Krabby,Bulbasaur,4,12,Boss Giovanni,4,41,43,2,Kingler,Mud Shot / Surf / Strength / Stomp
+Krabby,Krabby,Bulbasaur,4,13,Leader Koga,4,43,50,7,Kingler,Strength / Mud Shot / Surf / Stomp
+Krabby,Krabby,Bulbasaur,4,14,Leader Sabrina,5,43,48,5,Kingler,Strength / Stomp / Vicegrip / Mud Shot
+Krabby,Krabby,Bulbasaur,4,15,Leader Blaine,6,47,45,-2,Kingler,Mud Shot / Surf / Strength / Stomp
+Krabby,Krabby,Bulbasaur,4,16,Leader Giovanni,7,50,44,-6,Kingler,Surf / Mud Shot / Strength / Bubble
+Krabby,Krabby,Bulbasaur,4,17,Rival Terry,8,53,68,15,Kingler,Strength / Surf / Crabhammer / Stomp
+Krabby,Krabby,Bulbasaur,4,18,Elite Four Lorelei,8,54,83,29,Kingler,Strength / Surf / Stomp / Vicegrip
+Krabby,Krabby,Bulbasaur,4,19,Elite Four Bruno,8,56,79,23,Kingler,Surf / Strength / Crabhammer / Mud Shot
+Krabby,Krabby,Bulbasaur,4,20,Elite Four Agatha,8,58,87,29,Kingler,Surf / Strength / Mud Shot / Crabhammer
+Krabby,Krabby,Bulbasaur,4,21,Elite Four Lance,8,60,90,30,Kingler,Strength / Crabhammer / Stomp / Vicegrip
+Krabby,Krabby,Bulbasaur,4,22,Champion Terry,8,63,,,Kingler,Strength / Surf / Crabhammer / Stomp
+Lapras,Lapras,Bulbasaur,4,11,Rival Terry,4,40,47,7,Lapras,Ice Beam / Surf / Body Slam / Strength
+Lapras,Lapras,Bulbasaur,4,12,Boss Giovanni,4,41,44,3,Lapras,Ice Beam / Surf / Body Slam / Strength
+Lapras,Lapras,Bulbasaur,4,13,Leader Koga,4,43,49,6,Lapras,Ice Beam / Hydro Pump / Surf / Body Slam
+Lapras,Lapras,Bulbasaur,4,14,Leader Sabrina,5,43,45,2,Lapras,Body Slam / Ice Beam / Strength / Surf
+Lapras,Lapras,Bulbasaur,4,15,Leader Blaine,6,47,48,1,Lapras,Surf / Body Slam / Strength / Ice Beam
+Lapras,Lapras,Bulbasaur,4,16,Leader Giovanni,7,50,45,-5,Lapras,Ice Beam / Surf / Body Slam / Strength
+Lapras,Lapras,Bulbasaur,4,17,Rival Terry,8,53,47,-6,Lapras,Ice Beam / Surf / Body Slam / Strength
+Lapras,Lapras,Bulbasaur,4,18,Elite Four Lorelei,8,54,68,14,Lapras,Body Slam / Hydro Pump / Strength / Surf
+Lapras,Lapras,Bulbasaur,4,19,Elite Four Bruno,8,56,80,24,Lapras,Hydro Pump / Body Slam / Surf / Ice Beam
+Lapras,Lapras,Bulbasaur,4,20,Elite Four Agatha,8,58,79,21,Lapras,Hydro Pump / Ice Beam / Surf / Body Slam
+Lapras,Lapras,Bulbasaur,4,21,Elite Four Lance,8,60,69,9,Lapras,Ice Beam / Hydro Pump / Surf / Body Slam
+Lapras,Lapras,Bulbasaur,4,22,Champion Terry,8,63,85,22,Lapras,Ice Beam / Hydro Pump / Body Slam / Surf
+Machop,Machop,Bulbasaur,2,7,Leader Lt. Surge,2,24,28,4,Machoke,Revenge / Karate Chop / Low Kick / Seismic Toss
+Machop,Machop,Bulbasaur,2,8,Rival Terry,3,25,46,21,Machoke,Cross Chop / Low Kick / Vital Throw / Submission
+Machop,Machop,Bulbasaur,2,9,Boss Giovanni,3,29,28,-1,Machoke,Low Kick / Revenge / Karate Chop / Seismic Toss
+Machop,Machop,Bulbasaur,2,10,Leader Erika,3,29,43,14,Machoke,Vital Throw / Seismic Toss / Submission / Revenge
+Machop,Machop,Bulbasaur,2,11,Rival Terry,4,40,72,32,Machoke,Strength / Cross Chop / Vital Throw / Low Kick
+Machop,Machop,Bulbasaur,2,12,Boss Giovanni,4,41,57,16,Machoke,Cross Chop / Strength / Low Kick / Vital Throw
+Machop,Machop,Bulbasaur,2,13,Leader Koga,4,43,60,17,Machoke,Strength / Seismic Toss / Cross Chop / Vital Throw
+Machop,Machop,Bulbasaur,2,14,Leader Sabrina,5,43,60,17,Machoke,Strength / Cross Chop / Low Kick / Vital Throw
+Machop,Machop,Bulbasaur,2,15,Leader Blaine,6,47,70,23,Machoke,Low Kick / Cross Chop / Vital Throw / Submission
+Machop,Machop,Bulbasaur,2,16,Leader Giovanni,7,50,66,16,Machoke,Cross Chop / Strength / Low Kick / Vital Throw
+Machop,Machop,Bulbasaur,2,17,Rival Terry,8,53,88,35,Machoke,Cross Chop / Strength / Low Kick / Vital Throw
+Machop,Machop,Bulbasaur,2,18,Elite Four Lorelei,8,54,88,34,Machoke,Low Kick / Strength / Cross Chop / Vital Throw
+Machop,Machop,Bulbasaur,2,19,Elite Four Bruno,8,56,75,19,Machoke,Low Kick / Cross Chop / Vital Throw / Submission
+Machop,Machop,Bulbasaur,2,20,Elite Four Agatha,8,58,,,Machoke,Strength / Seismic Toss / Low Kick / Cross Chop
+Machop,Machop,Bulbasaur,2,21,Elite Four Lance,8,60,,,Machoke,Low Kick / Karate Chop / Cross Chop / Vital Throw
+Machop,Machop,Bulbasaur,2,22,Champion Terry,8,63,,,Machoke,Low Kick / Strength / Vital Throw / Cross Chop
+Magikarp,Magikarp,Bulbasaur,1,4,Rival Terry,1,18,20,2,Gyarados,Tackle / Bite / Splash
+Magikarp,Magikarp,Bulbasaur,1,5,Rival Terry,1,20,23,3,Gyarados,Bite / Tackle / Splash
+Magikarp,Magikarp,Bulbasaur,1,6,Leader Misty,1,21,20,-1,Gyarados,Bite / Tackle / Splash
+Magikarp,Magikarp,Bulbasaur,1,7,Leader Lt. Surge,2,24,30,6,Gyarados,Dragon Rage / Tackle / Bite / Leer
+Magikarp,Magikarp,Bulbasaur,1,8,Rival Terry,3,25,28,3,Gyarados,Dragon Rage / Bite / Tackle / Splash
+Magikarp,Magikarp,Bulbasaur,1,9,Boss Giovanni,3,29,30,1,Gyarados,Dragon Rage / Bite / Tackle / Leer
+Magikarp,Magikarp,Bulbasaur,1,10,Leader Erika,3,29,44,15,Gyarados,Hydro Pump / Dragon Rage / Bite / Tackle
+Magikarp,Magikarp,Bulbasaur,1,11,Rival Terry,4,40,46,6,Gyarados,Strength / Hydro Pump / Bite / Surf
+Magikarp,Magikarp,Bulbasaur,1,12,Boss Giovanni,4,41,51,10,Gyarados,Hydro Pump / Strength / Surf / Dragon Rage
+Magikarp,Magikarp,Bulbasaur,1,13,Leader Koga,4,43,46,3,Gyarados,Surf / Strength / Hydro Pump / Dragon Rage
+Magikarp,Magikarp,Bulbasaur,1,14,Leader Sabrina,5,43,42,-1,Gyarados,Strength / Hydro Pump / Surf / Dragon Rage
+Magikarp,Magikarp,Bulbasaur,1,15,Leader Blaine,6,47,42,-5,Gyarados,Surf / Hydro Pump / Strength / Dragon Rage
+Magikarp,Magikarp,Bulbasaur,1,16,Leader Giovanni,7,50,42,-8,Gyarados,Hydro Pump / Surf / Strength / Dragon Rage
+Magikarp,Magikarp,Bulbasaur,1,17,Rival Terry,8,53,60,7,Gyarados,Hydro Pump / Strength / Bite / Surf
+Magikarp,Magikarp,Bulbasaur,1,18,Elite Four Lorelei,8,54,75,21,Gyarados,Strength / Hydro Pump / Bite / Hyper Beam
+Magikarp,Magikarp,Bulbasaur,1,19,Elite Four Bruno,8,56,76,20,Gyarados,Hydro Pump / Strength / Surf / Hyper Beam
+Magikarp,Magikarp,Bulbasaur,1,20,Elite Four Agatha,8,58,86,28,Gyarados,Hydro Pump / Strength / Surf / Bite
+Magikarp,Magikarp,Bulbasaur,1,21,Elite Four Lance,8,60,95,35,Gyarados,Strength / Hydro Pump / Hyper Beam / Surf
+Magikarp,Magikarp,Bulbasaur,1,22,Champion Terry,8,63,96,33,Gyarados,Hydro Pump / Strength / Surf / Hyper Beam
+Magnemite,Magnemite,Bulbasaur,5,14,Leader Sabrina,5,43,48,5,Magneton,Spark / Tri Attack / Thundershock / Sonicboom
+Magnemite,Magnemite,Bulbasaur,5,15,Leader Blaine,6,47,68,21,Magneton,Spark / Zap Cannon / Thundershock / Tri Attack
+Magnemite,Magnemite,Bulbasaur,5,16,Leader Giovanni,7,50,,,Magneton,Tri Attack / Sonicboom / Zap Cannon / Screech
+Magnemite,Magnemite,Bulbasaur,5,17,Rival Terry,8,53,72,19,Magneton,Spark / Tri Attack / Zap Cannon / Thundershock
+Magnemite,Magnemite,Bulbasaur,5,18,Elite Four Lorelei,8,54,71,17,Magneton,Spark / Zap Cannon / Thundershock / Tri Attack
+Magnemite,Magnemite,Bulbasaur,5,19,Elite Four Bruno,8,56,,,Magneton,Spark / Tri Attack / Zap Cannon / Thundershock
+Magnemite,Magnemite,Bulbasaur,5,20,Elite Four Agatha,8,58,73,15,Magneton,Spark / Zap Cannon / Thundershock / Tri Attack
+Magnemite,Magnemite,Bulbasaur,5,21,Elite Four Lance,8,60,83,23,Magneton,Spark / Zap Cannon / Thundershock / Tri Attack
+Magnemite,Magnemite,Bulbasaur,5,22,Champion Terry,8,63,,,Magneton,Spark / Tri Attack / Zap Cannon / Thundershock
+Mankey,Mankey,Bulbasaur,0,2,Rival Terry,0,9,10,1,Mankey,Scratch / Low Kick / Leer
+Mankey,Mankey,Bulbasaur,0,3,Leader Brock,0,14,10,-4,Mankey,Low Kick / Scratch / Leer
+Mankey,Mankey,Bulbasaur,0,4,Rival Terry,1,18,23,5,Mankey,Karate Chop / Low Kick / Fury Swipes / Scratch
+Mankey,Mankey,Bulbasaur,0,5,Rival Terry,1,20,28,8,Primeape,Karate Chop / Low Kick / Fury Swipes / Scratch
+Mankey,Mankey,Bulbasaur,0,6,Leader Misty,1,21,28,7,Primeape,Low Kick / Karate Chop / Fury Swipes / Scratch
+Mankey,Mankey,Bulbasaur,0,7,Leader Lt. Surge,2,24,28,4,Primeape,Low Kick / Karate Chop / Fury Swipes / Scratch
+Mankey,Mankey,Bulbasaur,0,8,Rival Terry,3,25,37,12,Primeape,Cross Chop / Low Kick / Karate Chop / Fury Swipes
+Mankey,Mankey,Bulbasaur,0,9,Boss Giovanni,3,29,28,-1,Primeape,Low Kick / Karate Chop / Seismic Toss / Fury Swipes
+Mankey,Mankey,Bulbasaur,0,10,Leader Erika,3,29,49,20,Primeape,Cross Chop / Low Kick / Karate Chop / Seismic Toss
+Mankey,Mankey,Bulbasaur,0,11,Rival Terry,4,40,72,32,Primeape,Thrash / Strength / Cross Chop / Low Kick
+Mankey,Mankey,Bulbasaur,0,12,Boss Giovanni,4,41,79,38,Primeape,Cross Chop / Thrash / Low Kick / Karate Chop
+Mankey,Mankey,Bulbasaur,0,13,Leader Koga,4,43,80,37,Primeape,Thrash / Strength / Cross Chop / Seismic Toss
+Mankey,Mankey,Bulbasaur,0,14,Leader Sabrina,5,43,51,8,Primeape,Strength / Cross Chop / Low Kick / Fury Swipes
+Mankey,Mankey,Bulbasaur,0,15,Leader Blaine,6,47,70,23,Primeape,Low Kick / Cross Chop / Thrash / Strength
+Mankey,Mankey,Bulbasaur,0,16,Leader Giovanni,7,50,78,28,Primeape,Low Kick / Thrash / Cross Chop / Karate Chop
+Mankey,Mankey,Bulbasaur,0,17,Rival Terry,8,53,100,47,Primeape,Thrash / Low Kick / Cross Chop / Strength
+Mankey,Mankey,Bulbasaur,0,18,Elite Four Lorelei,8,54,59,5,Primeape,Low Kick / Cross Chop / Seismic Toss / Karate Chop
+Mankey,Mankey,Bulbasaur,0,19,Elite Four Bruno,8,56,69,13,Primeape,Low Kick / Cross Chop / Karate Chop / Seismic Toss
+Mankey,Mankey,Bulbasaur,0,20,Elite Four Agatha,8,58,,,Primeape,Thrash / Strength / Seismic Toss / Low Kick
+Mankey,Mankey,Bulbasaur,0,21,Elite Four Lance,8,60,,,Primeape,Low Kick / Thrash / Cross Chop / Strength
+Mankey,Mankey,Bulbasaur,0,22,Champion Terry,8,63,,,Primeape,Low Kick / Thrash / Cross Chop / Strength
+Meowth,Meowth,Bulbasaur,1,4,Rival Terry,1,18,25,7,Meowth,Cut / Pay Day / Scratch / Faint Attack
+Meowth,Meowth,Bulbasaur,1,5,Rival Terry,1,20,28,8,Persian,Cut / Pay Day / Scratch / Faint Attack
+Meowth,Meowth,Bulbasaur,1,6,Leader Misty,1,21,28,7,Persian,Bite / Scratch / Cut / Faint Attack
+Meowth,Meowth,Bulbasaur,1,7,Leader Lt. Surge,2,24,28,4,Persian,Cut / Pay Day / Scratch / Faint Attack
+Meowth,Meowth,Bulbasaur,1,8,Rival Terry,3,25,38,13,Persian,Cut / Bite / Faint Attack / Pay Day
+Meowth,Meowth,Bulbasaur,1,9,Boss Giovanni,3,29,38,9,Persian,Bite / Cut / Faint Attack / Pay Day
+Meowth,Meowth,Bulbasaur,1,10,Leader Erika,3,29,48,19,Persian,Fury Swipes / Bite / Faint Attack / Cut
+Meowth,Meowth,Bulbasaur,1,11,Rival Terry,4,40,66,26,Persian,Slash / Cut / Faint Attack / Bite
+Meowth,Meowth,Bulbasaur,1,12,Boss Giovanni,4,41,63,22,Persian,Slash / Bite / Faint Attack / Cut
+Meowth,Meowth,Bulbasaur,1,13,Leader Koga,4,43,63,20,Persian,Slash / Faint Attack / Bite / Cut
+Meowth,Meowth,Bulbasaur,1,14,Leader Sabrina,5,43,49,6,Persian,Slash / Cut / Fury Swipes / Pay Day
+Meowth,Meowth,Bulbasaur,1,15,Leader Blaine,6,47,73,26,Persian,Slash / Cut / Fury Swipes / Fake Out
+Meowth,Meowth,Bulbasaur,1,16,Leader Giovanni,7,50,82,32,Persian,Bite / Slash / Faint Attack / Cut
+Meowth,Meowth,Bulbasaur,1,17,Rival Terry,8,53,83,30,Persian,Slash / Bite / Faint Attack / Cut
+Meowth,Meowth,Bulbasaur,1,18,Elite Four Lorelei,8,54,91,37,Persian,Slash / Bite / Faint Attack / Cut
+Meowth,Meowth,Bulbasaur,1,19,Elite Four Bruno,8,56,91,35,Persian,Slash / Bite / Cut / Fury Swipes
+Meowth,Meowth,Bulbasaur,1,20,Elite Four Agatha,8,58,95,37,Persian,Bite / Slash / Faint Attack / Cut
+Meowth,Meowth,Bulbasaur,1,21,Elite Four Lance,8,60,,,Persian,Slash / Bite / Cut / Fury Swipes
+Meowth,Meowth,Bulbasaur,1,22,Champion Terry,8,63,,,Persian,Slash / Bite / Faint Attack / Cut
+Moltres,Moltres,Bulbasaur,7,16,Leader Giovanni,7,50,50,0,Moltres,Fire Spin / Agility / Endure / Flamethrower
+Moltres,Moltres,Bulbasaur,7,17,Rival Terry,8,53,68,15,Moltres,Flamethrower / Fly / Fire Spin / Rock Smash
+Moltres,Moltres,Bulbasaur,7,18,Elite Four Lorelei,8,54,88,34,Moltres,Flamethrower / Sky Attack / Heat Wave / Fly
+Moltres,Moltres,Bulbasaur,7,19,Elite Four Bruno,8,56,73,17,Moltres,Flamethrower / Heat Wave / Fly / Rock Smash
+Moltres,Moltres,Bulbasaur,7,20,Elite Four Agatha,8,58,68,10,Moltres,Flamethrower / Fly / Fire Spin / Rock Smash
+Moltres,Moltres,Bulbasaur,7,21,Elite Four Lance,8,60,95,35,Moltres,Sky Attack / Flamethrower / Heat Wave / Fly
+Moltres,Moltres,Bulbasaur,7,22,Champion Terry,8,63,95,32,Moltres,Flamethrower / Sky Attack / Heat Wave / Fly
+Nidoran♀,Nidoran♀,Bulbasaur,1,4,Rival Terry,1,18,18,0,Nidoqueen,Double Kick / Cut / Scratch / Tail Whip
+Nidoran♀,Nidoran♀,Bulbasaur,1,5,Rival Terry,1,20,22,2,Nidoqueen,Body Slam / Double Kick / Cut / Scratch
+Nidoran♀,Nidoran♀,Bulbasaur,1,6,Leader Misty,1,21,28,7,Nidoqueen,Body Slam / Double Kick / Cut / Scratch
+Nidoran♀,Nidoran♀,Bulbasaur,1,7,Leader Lt. Surge,2,24,22,-2,Nidoqueen,Body Slam / Double Kick / Cut / Scratch
+Nidoran♀,Nidoran♀,Bulbasaur,1,8,Rival Terry,3,25,38,13,Nidoqueen,Body Slam / Cut / Scratch / Double Kick
+Nidoran♀,Nidoran♀,Bulbasaur,1,9,Boss Giovanni,3,29,30,1,Nidoqueen,Double Kick / Body Slam / Cut / Scratch
+Nidoran♀,Nidoran♀,Bulbasaur,1,10,Leader Erika,3,29,39,10,Nidoqueen,Body Slam / Cut / Double Kick / Scratch
+Nidoran♀,Nidoran♀,Bulbasaur,1,11,Rival Terry,4,40,63,23,Nidoqueen,Body Slam / Surf / Superpower / Strength
+Nidoran♀,Nidoran♀,Bulbasaur,1,12,Boss Giovanni,4,41,41,0,Nidoqueen,Surf / Double Kick / Body Slam / Strength
+Nidoran♀,Nidoran♀,Bulbasaur,1,13,Leader Koga,4,43,43,0,Nidoqueen,Surf / Body Slam / Strength / Superpower
+Nidoran♀,Nidoran♀,Bulbasaur,1,14,Leader Sabrina,5,43,55,12,Nidoqueen,Body Slam / Strength / Superpower / Cut
+Nidoran♀,Nidoran♀,Bulbasaur,1,15,Leader Blaine,6,47,49,2,Nidoqueen,Surf / Superpower / Body Slam / Strength
+Nidoran♀,Nidoran♀,Bulbasaur,1,16,Leader Giovanni,7,50,56,6,Nidoqueen,Surf / Superpower / Body Slam / Strength
+Nidoran♀,Nidoran♀,Bulbasaur,1,17,Rival Terry,8,53,76,23,Nidoqueen,Surf / Body Slam / Superpower / Strength
+Nidoran♀,Nidoran♀,Bulbasaur,1,18,Elite Four Lorelei,8,54,,,Nidoqueen,Superpower / Body Slam / Double Kick / Strength
+Nidoran♀,Nidoran♀,Bulbasaur,1,19,Elite Four Bruno,8,56,90,34,Nidoqueen,Superpower / Surf / Double Kick / Body Slam
+Nidoran♀,Nidoran♀,Bulbasaur,1,20,Elite Four Agatha,8,58,90,32,Nidoqueen,Surf / Body Slam / Strength / Cut
+Nidoran♀,Nidoran♀,Bulbasaur,1,21,Elite Four Lance,8,60,,,Nidoqueen,Superpower / Body Slam / Strength / Surf
+Nidoran♀,Nidoran♀,Bulbasaur,1,22,Champion Terry,8,63,,,Nidoqueen,Superpower / Body Slam / Surf / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,4,Rival Terry,1,18,18,0,Nidoking,Double Kick / Cut / Peck / Focus Energy
+Nidoran♂,Nidoran♂,Bulbasaur,1,5,Rival Terry,1,20,26,6,Nidoking,Thrash / Double Kick / Cut / Peck
+Nidoran♂,Nidoran♂,Bulbasaur,1,6,Leader Misty,1,21,27,6,Nidoking,Thrash / Double Kick / Cut / Peck
+Nidoran♂,Nidoran♂,Bulbasaur,1,7,Leader Lt. Surge,2,24,24,0,Nidoking,Thrash / Double Kick / Cut / Peck
+Nidoran♂,Nidoran♂,Bulbasaur,1,8,Rival Terry,3,25,41,16,Nidoking,Thrash / Cut / Peck / Double Kick
+Nidoran♂,Nidoran♂,Bulbasaur,1,9,Boss Giovanni,3,29,30,1,Nidoking,Double Kick / Thrash / Cut / Peck
+Nidoran♂,Nidoran♂,Bulbasaur,1,10,Leader Erika,3,29,43,14,Nidoking,Megahorn / Thrash / Peck / Cut
+Nidoran♂,Nidoran♂,Bulbasaur,1,11,Rival Terry,4,40,68,28,Nidoking,Thrash / Surf / Megahorn / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,12,Boss Giovanni,4,41,46,5,Nidoking,Surf / Double Kick / Thrash / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,13,Leader Koga,4,43,45,2,Nidoking,Surf / Thrash / Strength / Megahorn
+Nidoran♂,Nidoran♂,Bulbasaur,1,14,Leader Sabrina,5,43,56,13,Nidoking,Thrash / Megahorn / Strength / Cut
+Nidoran♂,Nidoran♂,Bulbasaur,1,15,Leader Blaine,6,47,49,2,Nidoking,Surf / Thrash / Strength / Double Kick
+Nidoran♂,Nidoran♂,Bulbasaur,1,16,Leader Giovanni,7,50,54,4,Nidoking,Surf / Megahorn / Thrash / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,17,Rival Terry,8,53,75,22,Nidoking,Surf / Thrash / Megahorn / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,18,Elite Four Lorelei,8,54,93,39,Nidoking,Megahorn / Double Kick / Thrash / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,19,Elite Four Bruno,8,56,83,27,Nidoking,Surf / Thrash / Double Kick / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,20,Elite Four Agatha,8,58,86,28,Nidoking,Surf / Thrash / Peck / Megahorn
+Nidoran♂,Nidoran♂,Bulbasaur,1,21,Elite Four Lance,8,60,,,Nidoking,Thrash / Surf / Megahorn / Strength
+Nidoran♂,Nidoran♂,Bulbasaur,1,22,Champion Terry,8,63,,,Nidoking,Surf / Megahorn / Thrash / Strength
+Oddish,Oddish,Bulbasaur,1,4,Rival Terry,1,18,27,9,Gloom,Acid / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,5,Rival Terry,1,20,35,15,Gloom,Acid / Cut / Absorb / Moonlight
+Oddish,Oddish,Bulbasaur,1,6,Leader Misty,1,21,20,-1,Oddish,Absorb / Cut / Sleep Powder / Stun Spore
+Oddish,Oddish,Bulbasaur,1,7,Leader Lt. Surge,2,24,31,7,Gloom,Acid / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,8,Rival Terry,3,25,47,22,Vileplume,Petal Dance / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,9,Boss Giovanni,3,29,40,11,Vileplume,Absorb / Cut / Sleep Powder / Stun Spore
+Oddish,Oddish,Bulbasaur,1,10,Leader Erika,3,29,42,13,Vileplume,Cut / Absorb / Sleep Powder / Stun Spore
+Oddish,Oddish,Bulbasaur,1,11,Rival Terry,4,40,100,60,Vileplume,Cut / Petal Dance / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,12,Boss Giovanni,4,41,60,19,Vileplume,Petal Dance / Absorb / Cut / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,13,Leader Koga,4,43,75,32,Vileplume,Petal Dance / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,14,Leader Sabrina,5,43,78,35,Vileplume,Cut / Petal Dance / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,15,Leader Blaine,6,47,100,53,Vileplume,Petal Dance / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,16,Leader Giovanni,7,50,70,20,Vileplume,Petal Dance / Absorb / Cut / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,17,Rival Terry,8,53,,,Vileplume,Petal Dance / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,18,Elite Four Lorelei,8,54,,,Vileplume,Petal Dance / Absorb / Cut / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,19,Elite Four Bruno,8,56,94,38,Vileplume,Petal Dance / Absorb / Cut / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,20,Elite Four Agatha,8,58,,,Vileplume,Petal Dance / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,21,Elite Four Lance,8,60,,,Vileplume,Petal Dance / Cut / Absorb / Sleep Powder
+Oddish,Oddish,Bulbasaur,1,22,Champion Terry,8,63,,,Vileplume,Petal Dance / Cut / Absorb / Sleep Powder
+Omanyte,Omanyte,Bulbasaur,5,14,Leader Sabrina,5,43,50,7,Omastar,Surf / Bite / Spike Cannon / Water Gun
+Omanyte,Omanyte,Bulbasaur,5,15,Leader Blaine,6,47,43,-4,Omastar,Surf / Water Gun / Mud Shot / Bite
+Omanyte,Omanyte,Bulbasaur,5,16,Leader Giovanni,7,50,49,-1,Omastar,Surf / Water Gun / Bite / Mud Shot
+Omanyte,Omanyte,Bulbasaur,5,17,Rival Terry,8,53,50,-3,Omastar,Surf / Bite / Water Gun / Spike Cannon
+Omanyte,Omanyte,Bulbasaur,5,18,Elite Four Lorelei,8,54,77,23,Omastar,Bite / Ancientpower / Hydro Pump / Surf
+Omanyte,Omanyte,Bulbasaur,5,19,Elite Four Bruno,8,56,75,19,Omastar,Hydro Pump / Surf / Water Gun / Bite
+Omanyte,Omanyte,Bulbasaur,5,20,Elite Four Agatha,8,58,76,18,Omastar,Hydro Pump / Surf / Bite / Ancientpower
+Omanyte,Omanyte,Bulbasaur,5,21,Elite Four Lance,8,60,88,28,Omastar,Ancientpower / Hydro Pump / Surf / Bite
+Omanyte,Omanyte,Bulbasaur,5,22,Champion Terry,8,63,90,27,Omastar,Hydro Pump / Ancientpower / Bite / Surf
+Onix,Onix,Bulbasaur,2,7,Leader Lt. Surge,2,24,25,1,Onix,Rock Throw / Tackle / Rage / Bind
+Onix,Onix,Bulbasaur,2,8,Rival Terry,3,25,42,17,Onix,Rock Throw / Dragonbreath / Slam / Tackle
+Onix,Onix,Bulbasaur,2,9,Boss Giovanni,3,29,36,7,Onix,Dragonbreath / Rock Throw / Tackle / Rage
+Onix,Onix,Bulbasaur,2,10,Leader Erika,3,29,61,32,Onix,Double-edge / Iron Tail / Rock Throw / Slam
+Onix,Onix,Bulbasaur,2,11,Rival Terry,4,40,77,37,Onix,Double-edge / Rock Throw / Strength / Iron Tail
+Onix,Onix,Bulbasaur,2,12,Boss Giovanni,4,41,68,27,Onix,Double-edge / Iron Tail / Strength / Rock Throw
+Onix,Onix,Bulbasaur,2,13,Leader Koga,4,43,71,28,Onix,Double-edge / Strength / Iron Tail / Rock Throw
+Onix,Onix,Bulbasaur,2,14,Leader Sabrina,5,43,60,17,Onix,Double-edge / Rock Throw / Strength / Iron Tail
+Onix,Onix,Bulbasaur,2,15,Leader Blaine,6,47,88,41,Onix,Rock Throw / Double-edge / Strength / Slam
+Onix,Onix,Bulbasaur,2,16,Leader Giovanni,7,50,93,43,Onix,Iron Tail / Double-edge / Strength / Dragonbreath
+Onix,Onix,Bulbasaur,2,17,Rival Terry,8,53,94,41,Onix,Rock Throw / Iron Tail / Double-edge / Strength
+Onix,Onix,Bulbasaur,2,18,Elite Four Lorelei,8,54,,,Onix,Rock Throw / Double-edge / Iron Tail / Strength
+Onix,Onix,Bulbasaur,2,19,Elite Four Bruno,8,56,,,Onix,Iron Tail / Double-edge / Strength / Dragonbreath
+Onix,Onix,Bulbasaur,2,20,Elite Four Agatha,8,58,,,Onix,Rock Throw / Double-edge / Iron Tail / Dragonbreath
+Onix,Onix,Bulbasaur,2,21,Elite Four Lance,8,60,,,Onix,Double-edge / Rock Throw / Iron Tail / Strength
+Onix,Onix,Bulbasaur,2,22,Champion Terry,8,63,,,Onix,Double-edge / Rock Throw / Iron Tail / Strength
+Paras,Paras,Bulbasaur,1,4,Rival Terry,1,18,31,13,Parasect,Cut / Scratch / Leech Life / Spore
+Paras,Paras,Bulbasaur,1,5,Rival Terry,1,20,35,15,Parasect,Slash / Cut / Scratch / Leech Life
+Paras,Paras,Bulbasaur,1,6,Leader Misty,1,21,24,3,Parasect,Cut / Leech Life / Scratch / Poisonpowder
+Paras,Paras,Bulbasaur,1,7,Leader Lt. Surge,2,24,30,6,Parasect,Cut / Scratch / Leech Life / Spore
+Paras,Paras,Bulbasaur,1,8,Rival Terry,3,25,43,18,Parasect,Slash / Leech Life / Cut / Scratch
+Paras,Paras,Bulbasaur,1,9,Boss Giovanni,3,29,46,17,Parasect,Slash / Leech Life / Cut / Scratch
+Paras,Paras,Bulbasaur,1,10,Leader Erika,3,29,43,14,Parasect,Slash / Cut / Leech Life / Scratch
+Paras,Paras,Bulbasaur,1,11,Rival Terry,4,40,87,47,Parasect,Slash / Leech Life / Cut / Scratch
+Paras,Paras,Bulbasaur,1,12,Boss Giovanni,4,41,65,24,Parasect,Slash / Giga Drain / Cut / Scratch
+Paras,Paras,Bulbasaur,1,13,Leader Koga,4,43,68,25,Parasect,Slash / Cut / Giga Drain / Scratch
+Paras,Paras,Bulbasaur,1,14,Leader Sabrina,5,43,60,17,Parasect,Slash / Leech Life / Cut / Scratch
+Paras,Paras,Bulbasaur,1,15,Leader Blaine,6,47,,,Parasect,Slash / Cut / Scratch / Giga Drain
+Paras,Paras,Bulbasaur,1,16,Leader Giovanni,7,50,64,14,Parasect,Giga Drain / Slash / Cut / Scratch
+Paras,Paras,Bulbasaur,1,17,Rival Terry,8,53,,,Parasect,Slash / Giga Drain / Leech Life / Cut
+Paras,Paras,Bulbasaur,1,18,Elite Four Lorelei,8,54,,,Parasect,Giga Drain / Leech Life / Slash / Cut
+Paras,Paras,Bulbasaur,1,19,Elite Four Bruno,8,56,94,38,Parasect,Giga Drain / Slash / Cut / Scratch
+Paras,Paras,Bulbasaur,1,20,Elite Four Agatha,8,58,,,Parasect,Giga Drain / Slash / Cut / Scratch
+Paras,Paras,Bulbasaur,1,21,Elite Four Lance,8,60,,,Parasect,Slash / Giga Drain / Cut / Scratch
+Paras,Paras,Bulbasaur,1,22,Champion Terry,8,63,,,Parasect,Slash / Giga Drain / Leech Life / Cut
+Pidgey,Pidgey,Bulbasaur,0,2,Rival Terry,0,9,10,1,Pidgey,Gust / Tackle / Sand-attack
+Pidgey,Pidgey,Bulbasaur,0,3,Leader Brock,0,14,23,9,Pidgeotto,Gust / Quick Attack / Tackle / Whirlwind
+Pidgey,Pidgey,Bulbasaur,0,4,Rival Terry,1,18,23,5,Pidgeotto,Gust / Quick Attack / Tackle / Whirlwind
+Pidgey,Pidgey,Bulbasaur,0,5,Rival Terry,1,20,27,7,Pidgeotto,Wing Attack / Quick Attack / Gust / Tackle
+Pidgey,Pidgey,Bulbasaur,0,6,Leader Misty,1,21,29,8,Pidgeotto,Wing Attack / Quick Attack / Gust / Tackle
+Pidgey,Pidgey,Bulbasaur,0,7,Leader Lt. Surge,2,24,35,11,Pidgeotto,Quick Attack / Tackle / Wing Attack / Gust
+Pidgey,Pidgey,Bulbasaur,0,8,Rival Terry,3,25,36,11,Pidgeot,Wing Attack / Gust / Fly / Quick Attack
+Pidgey,Pidgey,Bulbasaur,0,9,Boss Giovanni,3,29,40,11,Pidgeot,Wing Attack / Quick Attack / Gust / Fly
+Pidgey,Pidgey,Bulbasaur,0,10,Leader Erika,3,29,32,3,Pidgeotto,Wing Attack / Gust / Fly / Quick Attack
+Pidgey,Pidgey,Bulbasaur,0,11,Rival Terry,4,40,65,25,Pidgeot,Wing Attack / Gust / Fly / Quick Attack
+Pidgey,Pidgey,Bulbasaur,0,12,Boss Giovanni,4,41,68,27,Pidgeot,Wing Attack / Quick Attack / Gust / Fly
+Pidgey,Pidgey,Bulbasaur,0,13,Leader Koga,4,43,64,21,Pidgeot,Wing Attack / Quick Attack / Gust / Fly
+Pidgey,Pidgey,Bulbasaur,0,14,Leader Sabrina,5,43,43,0,Pidgeot,Wing Attack / Gust / Fly / Quick Attack
+Pidgey,Pidgey,Bulbasaur,0,15,Leader Blaine,6,47,75,28,Pidgeot,Wing Attack / Quick Attack / Gust / Fly
+Pidgey,Pidgey,Bulbasaur,0,16,Leader Giovanni,7,50,76,26,Pidgeot,Wing Attack / Quick Attack / Gust / Fly
+Pidgey,Pidgey,Bulbasaur,0,17,Rival Terry,8,53,90,37,Pidgeot,Wing Attack / Gust / Fly / Quick Attack
+Pidgey,Pidgey,Bulbasaur,0,18,Elite Four Lorelei,8,54,100,46,Pidgeot,Wing Attack / Quick Attack / Gust / Fly
+Pidgey,Pidgey,Bulbasaur,0,19,Elite Four Bruno,8,56,99,43,Pidgeot,Wing Attack / Gust / Fly / Quick Attack
+Pidgey,Pidgey,Bulbasaur,0,20,Elite Four Agatha,8,58,98,40,Pidgeot,Wing Attack / Gust / Fly / Quick Attack
+Pidgey,Pidgey,Bulbasaur,0,21,Elite Four Lance,8,60,,,Pidgeot,Wing Attack / Quick Attack / Gust / Fly
+Pidgey,Pidgey,Bulbasaur,0,22,Champion Terry,8,63,,,Pidgeot,Wing Attack / Gust / Fly / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,2,Rival Terry,0,9,9,0,Pikachu,Thundershock / Thunder Wave / Tail Whip / Growl
+Pikachu,Pikachu,Bulbasaur,0,3,Leader Brock,0,14,26,12,Pikachu,Slam / Quick Attack / Thunderbolt / Double Team
+Pikachu,Pikachu,Bulbasaur,0,4,Rival Terry,1,18,26,8,Pikachu,Thunderbolt / Slam / Thundershock / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,5,Rival Terry,1,20,27,7,Pikachu,Thunderbolt / Slam / Thundershock / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,6,Leader Misty,1,21,26,5,Pikachu,Thunderbolt / Thundershock / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,7,Leader Lt. Surge,2,24,32,8,Pikachu,Slam / Thunderbolt / Quick Attack / Thundershock
+Pikachu,Pikachu,Bulbasaur,0,8,Rival Terry,3,25,38,13,Raichu,Thundershock / Slam / Quick Attack / Double Team
+Pikachu,Pikachu,Bulbasaur,0,9,Boss Giovanni,3,29,47,18,Raichu,Slam / Quick Attack / Thundershock / Double Team
+Pikachu,Pikachu,Bulbasaur,0,10,Leader Erika,3,29,47,18,Raichu,Slam / Quick Attack / Thundershock / Double Team
+Pikachu,Pikachu,Bulbasaur,0,11,Rival Terry,4,40,63,23,Raichu,Strength / Thundershock / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,12,Boss Giovanni,4,41,85,44,Raichu,Strength / Slam / Quick Attack / Thundershock
+Pikachu,Pikachu,Bulbasaur,0,13,Leader Koga,4,43,60,17,Raichu,Strength / Thundershock / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,14,Leader Sabrina,5,43,45,2,Raichu,Strength / Slam / Quick Attack / Thundershock
+Pikachu,Pikachu,Bulbasaur,0,15,Leader Blaine,6,47,75,28,Raichu,Strength / Slam / Thundershock / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,16,Leader Giovanni,7,50,95,45,Raichu,Strength / Rock Smash / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,17,Rival Terry,8,53,78,25,Raichu,Strength / Thundershock / Rock Smash / Slam
+Pikachu,Pikachu,Bulbasaur,0,18,Elite Four Lorelei,8,54,85,31,Raichu,Thundershock / Strength / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,19,Elite Four Bruno,8,56,,,Raichu,Strength / Rock Smash / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,20,Elite Four Agatha,8,58,,,Raichu,Thundershock / Strength / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,21,Elite Four Lance,8,60,,,Raichu,Strength / Thundershock / Slam / Quick Attack
+Pikachu,Pikachu,Bulbasaur,0,22,Champion Terry,8,63,,,Raichu,Strength / Thundershock / Rock Smash / Slam
+Poliwag,Poliwag,Bulbasaur,4,11,Rival Terry,4,40,53,13,Poliwrath,Surf / Body Slam / Strength / Submission
+Poliwag,Poliwag,Bulbasaur,4,12,Boss Giovanni,4,41,42,1,Poliwrath,Surf / Submission / Water Gun / Bubble
+Poliwag,Poliwag,Bulbasaur,4,13,Leader Koga,4,43,53,10,Poliwrath,Surf / Body Slam / Strength / Water Gun
+Poliwag,Poliwag,Bulbasaur,4,14,Leader Sabrina,5,43,53,10,Poliwrath,Body Slam / Surf / Strength / Submission
+Poliwag,Poliwag,Bulbasaur,4,15,Leader Blaine,6,47,45,-2,Poliwrath,Surf / Submission / Body Slam / Water Gun
+Poliwag,Poliwag,Bulbasaur,4,16,Leader Giovanni,7,50,46,-4,Poliwrath,Surf / Water Gun / Bubble / Submission
+Poliwag,Poliwag,Bulbasaur,4,17,Rival Terry,8,53,68,15,Poliwrath,Surf / Body Slam / Water Gun / Strength
+Poliwag,Poliwag,Bulbasaur,4,18,Elite Four Lorelei,8,54,80,26,Poliwrath,Submission / Body Slam / Strength / Surf
+Poliwag,Poliwag,Bulbasaur,4,19,Elite Four Bruno,8,56,80,24,Poliwrath,Submission / Surf / Water Gun / Bubble
+Poliwag,Poliwag,Bulbasaur,4,20,Elite Four Agatha,8,58,86,28,Poliwrath,Surf / Water Gun / Body Slam / Strength
+Poliwag,Poliwag,Bulbasaur,4,21,Elite Four Lance,8,60,,,Poliwrath,Body Slam / Surf / Submission / Strength
+Poliwag,Poliwag,Bulbasaur,4,22,Champion Terry,8,63,100,37,Poliwrath,Surf / Body Slam / Water Gun / Strength
+Ponyta,Ponyta,Bulbasaur,7,16,Leader Giovanni,7,50,63,13,Rapidash,Fire Blast / Strength / Take Down / Stomp
+Ponyta,Ponyta,Bulbasaur,7,17,Rival Terry,8,53,78,25,Rapidash,Fire Blast / Strength / Take Down / Stomp
+Ponyta,Ponyta,Bulbasaur,7,18,Elite Four Lorelei,8,54,98,44,Rapidash,Fire Blast / Strength / Take Down / Stomp
+Ponyta,Ponyta,Bulbasaur,7,19,Elite Four Bruno,8,56,84,28,Rapidash,Fire Blast / Strength / Take Down / Bounce
+Ponyta,Ponyta,Bulbasaur,7,20,Elite Four Agatha,8,58,80,22,Rapidash,Fire Blast / Ember / Bounce / Strength
+Ponyta,Ponyta,Bulbasaur,7,21,Elite Four Lance,8,60,,,Rapidash,Strength / Fire Blast / Take Down / Stomp
+Ponyta,Ponyta,Bulbasaur,7,22,Champion Terry,8,63,,,Rapidash,Fire Blast / Strength / Take Down / Stomp
+Porygon,Porygon,Bulbasaur,3,8,Rival Terry,3,25,37,12,Porygon,Tri Attack / Psybeam / Lock-on / Sharpen
+Porygon,Porygon,Bulbasaur,3,9,Boss Giovanni,3,29,37,8,Porygon,Psybeam / Tri Attack / Lock-on / Sharpen
+Porygon,Porygon,Bulbasaur,3,10,Leader Erika,3,29,38,9,Porygon,Psybeam / Tri Attack / Lock-on / Sharpen
+Porygon,Porygon,Bulbasaur,3,11,Rival Terry,4,40,69,29,Porygon,Tri Attack / Zap Cannon / Psybeam / Recycle
+Porygon,Porygon,Bulbasaur,3,12,Boss Giovanni,4,41,60,19,Porygon,Psybeam / Tri Attack / Zap Cannon / Recycle
+Porygon,Porygon,Bulbasaur,3,13,Leader Koga,4,43,51,8,Porygon,Psybeam / Tri Attack / Zap Cannon / Recycle
+Porygon,Porygon,Bulbasaur,3,14,Leader Sabrina,5,43,53,10,Porygon,Tri Attack / Psybeam / Zap Cannon / Recycle
+Porygon,Porygon,Bulbasaur,3,15,Leader Blaine,6,47,77,30,Porygon,Tri Attack / Psybeam / Zap Cannon / Recycle
+Porygon,Porygon,Bulbasaur,3,16,Leader Giovanni,7,50,65,15,Porygon,Psybeam / Tri Attack / Zap Cannon / Recycle
+Porygon,Porygon,Bulbasaur,3,17,Rival Terry,8,53,91,38,Porygon,Tri Attack / Psybeam / Zap Cannon / Recycle
+Porygon,Porygon,Bulbasaur,3,18,Elite Four Lorelei,8,54,95,41,Porygon,Zap Cannon / Tri Attack / Psybeam / Recycle
+Porygon,Porygon,Bulbasaur,3,19,Elite Four Bruno,8,56,95,39,Porygon,Psybeam / Tri Attack / Zap Cannon / Recycle
+Porygon,Porygon,Bulbasaur,3,20,Elite Four Agatha,8,58,100,42,Porygon,Psybeam / Zap Cannon / Tri Attack / Recycle
+Porygon,Porygon,Bulbasaur,3,21,Elite Four Lance,8,60,,,Porygon,Tri Attack / Zap Cannon / Psybeam / Recycle
+Porygon,Porygon,Bulbasaur,3,22,Champion Terry,8,63,,,Porygon,Tri Attack / Zap Cannon / Psybeam / Recycle
+Psyduck,Psyduck,Bulbasaur,4,11,Rival Terry,4,40,58,18,Golduck,Hydro Pump / Strength / Surf / Fury Swipes
+Psyduck,Psyduck,Bulbasaur,4,12,Boss Giovanni,4,41,41,0,Golduck,Surf / Confusion / Strength / Psych Up
+Psyduck,Psyduck,Bulbasaur,4,13,Leader Koga,4,43,47,4,Golduck,Surf / Confusion / Strength / Fury Swipes
+Psyduck,Psyduck,Bulbasaur,4,14,Leader Sabrina,5,43,45,2,Golduck,Surf / Strength / Fury Swipes / Confusion
+Psyduck,Psyduck,Bulbasaur,4,15,Leader Blaine,6,47,40,-7,Golduck,Surf / Strength / Confusion / Psych Up
+Psyduck,Psyduck,Bulbasaur,4,16,Leader Giovanni,7,50,41,-9,Golduck,Surf / Confusion / Strength / Rock Smash
+Psyduck,Psyduck,Bulbasaur,4,17,Rival Terry,8,53,60,7,Golduck,Hydro Pump / Strength / Surf / Confusion
+Psyduck,Psyduck,Bulbasaur,4,18,Elite Four Lorelei,8,54,85,31,Golduck,Hydro Pump / Strength / Surf / Confusion
+Psyduck,Psyduck,Bulbasaur,4,19,Elite Four Bruno,8,56,74,18,Golduck,Hydro Pump / Surf / Confusion / Strength
+Psyduck,Psyduck,Bulbasaur,4,20,Elite Four Agatha,8,58,72,14,Golduck,Hydro Pump / Surf / Confusion / Strength
+Psyduck,Psyduck,Bulbasaur,4,21,Elite Four Lance,8,60,96,36,Golduck,Hydro Pump / Strength / Surf / Confusion
+Psyduck,Psyduck,Bulbasaur,4,22,Champion Terry,8,63,99,36,Golduck,Hydro Pump / Strength / Surf / Confusion
+Rattata,Rattata,Bulbasaur,0,2,Rival Terry,0,9,10,1,Rattata,Quick Attack / Tackle / Tail Whip
+Rattata,Rattata,Bulbasaur,0,3,Leader Brock,0,14,19,5,Rattata,Hyper Fang / Quick Attack / Tackle / Tail Whip
+Rattata,Rattata,Bulbasaur,0,4,Rival Terry,1,18,20,2,Raticate,Hyper Fang / Cut / Quick Attack / Tackle
+Rattata,Rattata,Bulbasaur,0,5,Rival Terry,1,20,22,2,Raticate,Hyper Fang / Cut / Quick Attack / Tackle
+Rattata,Rattata,Bulbasaur,0,6,Leader Misty,1,21,23,2,Raticate,Hyper Fang / Cut / Quick Attack / Tackle
+Rattata,Rattata,Bulbasaur,0,7,Leader Lt. Surge,2,24,24,0,Raticate,Hyper Fang / Cut / Quick Attack / Tackle
+Rattata,Rattata,Bulbasaur,0,8,Rival Terry,3,25,36,11,Raticate,Hyper Fang / Cut / Quick Attack / Tackle
+Rattata,Rattata,Bulbasaur,0,9,Boss Giovanni,3,29,39,10,Raticate,Hyper Fang / Pursuit / Cut / Quick Attack
+Rattata,Rattata,Bulbasaur,0,10,Leader Erika,3,29,41,12,Raticate,Hyper Fang / Cut / Quick Attack / Super Fang
+Rattata,Rattata,Bulbasaur,0,11,Rival Terry,4,40,60,20,Raticate,Strength / Hyper Fang / Cut / Quick Attack
+Rattata,Rattata,Bulbasaur,0,12,Boss Giovanni,4,41,73,32,Raticate,Strength / Pursuit / Hyper Fang / Cut
+Rattata,Rattata,Bulbasaur,0,13,Leader Koga,4,43,55,12,Raticate,Strength / Hyper Fang / Cut / Quick Attack
+Rattata,Rattata,Bulbasaur,0,14,Leader Sabrina,5,43,45,2,Raticate,Strength / Hyper Fang / Cut / Quick Attack
+Rattata,Rattata,Bulbasaur,0,15,Leader Blaine,6,47,77,30,Raticate,Strength / Hyper Fang / Cut / Quick Attack
+Rattata,Rattata,Bulbasaur,0,16,Leader Giovanni,7,50,80,30,Raticate,Strength / Pursuit / Hyper Fang / Cut
+Rattata,Rattata,Bulbasaur,0,17,Rival Terry,8,53,81,28,Raticate,Strength / Pursuit / Hyper Fang / Cut
+Rattata,Rattata,Bulbasaur,0,18,Elite Four Lorelei,8,54,86,32,Raticate,Strength / Hyper Fang / Cut / Super Fang
+Rattata,Rattata,Bulbasaur,0,19,Elite Four Bruno,8,56,92,36,Raticate,Strength / Super Fang / Pursuit / Hyper Fang
+Rattata,Rattata,Bulbasaur,0,20,Elite Four Agatha,8,58,,,Raticate,Pursuit / Hyper Fang / Strength / Cut
+Rattata,Rattata,Bulbasaur,0,21,Elite Four Lance,8,60,,,Raticate,Strength / Hyper Fang / Cut / Quick Attack
+Rattata,Rattata,Bulbasaur,0,22,Champion Terry,8,63,,,Raticate,Strength / Super Fang / Hyper Fang / Cut
+Rhyhorn,Rhyhorn,Bulbasaur,4,11,Rival Terry,4,40,59,19,Rhydon,Rock Blast / Strength / Take Down / Stomp
+Rhyhorn,Rhyhorn,Bulbasaur,4,12,Boss Giovanni,4,41,50,9,Rhydon,Strength / Surf / Rock Blast / Take Down
+Rhyhorn,Rhyhorn,Bulbasaur,4,13,Leader Koga,4,43,53,10,Rhydon,Rock Blast / Strength / Take Down / Stomp
+Rhyhorn,Rhyhorn,Bulbasaur,4,14,Leader Sabrina,5,43,51,8,Rhydon,Rock Blast / Strength / Take Down / Stomp
+Rhyhorn,Rhyhorn,Bulbasaur,4,15,Leader Blaine,6,47,58,11,Rhydon,Rock Blast / Earthquake / Strength / Take Down
+Rhyhorn,Rhyhorn,Bulbasaur,4,16,Leader Giovanni,7,50,58,8,Rhydon,Earthquake / Surf / Strength / Take Down
+Rhyhorn,Rhyhorn,Bulbasaur,4,17,Rival Terry,8,53,78,25,Rhydon,Rock Blast / Earthquake / Megahorn / Surf
+Rhyhorn,Rhyhorn,Bulbasaur,4,18,Elite Four Lorelei,8,54,100,46,Rhydon,Earthquake / Rock Blast / Megahorn / Strength
+Rhyhorn,Rhyhorn,Bulbasaur,4,19,Elite Four Bruno,8,56,75,19,Rhydon,Earthquake / Surf / Strength / Megahorn
+Rhyhorn,Rhyhorn,Bulbasaur,4,20,Elite Four Agatha,8,58,,,Rhydon,Rock Blast / Earthquake / Surf / Megahorn
+Rhyhorn,Rhyhorn,Bulbasaur,4,21,Elite Four Lance,8,60,88,28,Rhydon,Rock Blast / Earthquake / Megahorn / Strength
+Rhyhorn,Rhyhorn,Bulbasaur,4,22,Champion Terry,8,63,,,Rhydon,Rock Blast / Earthquake / Megahorn / Strength
+Scyther,Scyther,Bulbasaur,3,8,Rival Terry,3,25,33,8,Scyther,Wing Attack / Slash / Cut / False Swipe
+Scyther,Scyther,Bulbasaur,3,9,Boss Giovanni,3,29,40,11,Scyther,Wing Attack / Pursuit / Slash / Cut
+Scyther,Scyther,Bulbasaur,3,10,Leader Erika,3,29,27,-2,Scyther,Wing Attack / Cut / False Swipe / Pursuit
+Scyther,Scyther,Bulbasaur,3,11,Rival Terry,4,40,64,24,Scyther,Wing Attack / Slash / Cut / False Swipe
+Scyther,Scyther,Bulbasaur,3,12,Boss Giovanni,4,41,68,27,Scyther,Wing Attack / Pursuit / Slash / Cut
+Scyther,Scyther,Bulbasaur,3,13,Leader Koga,4,43,55,12,Scyther,Wing Attack / Slash / Cut / False Swipe
+Scyther,Scyther,Bulbasaur,3,14,Leader Sabrina,5,43,43,0,Scyther,Wing Attack / Slash / Cut / False Swipe
+Scyther,Scyther,Bulbasaur,3,15,Leader Blaine,6,47,78,31,Scyther,Wing Attack / Slash / Cut / False Swipe
+Scyther,Scyther,Bulbasaur,3,16,Leader Giovanni,7,50,75,25,Scyther,Wing Attack / Pursuit / Slash / Cut
+Scyther,Scyther,Bulbasaur,3,17,Rival Terry,8,53,94,41,Scyther,Wing Attack / Pursuit / Slash / Cut
+Scyther,Scyther,Bulbasaur,3,18,Elite Four Lorelei,8,54,94,40,Scyther,Wing Attack / Slash / Cut / False Swipe
+Scyther,Scyther,Bulbasaur,3,19,Elite Four Bruno,8,56,92,36,Scyther,Wing Attack / Pursuit / Slash / Cut
+Scyther,Scyther,Bulbasaur,3,20,Elite Four Agatha,8,58,90,32,Scyther,Wing Attack / Pursuit / Slash / Cut
+Scyther,Scyther,Bulbasaur,3,21,Elite Four Lance,8,60,,,Scyther,Wing Attack / Slash / Cut / False Swipe
+Scyther,Scyther,Bulbasaur,3,22,Champion Terry,8,63,,,Scyther,Wing Attack / Slash / Cut / False Swipe
+Seel,Seel,Bulbasaur,5,14,Leader Sabrina,5,43,51,8,Dewgong,Ice Beam / Take Down / Surf / Aurora Beam
+Seel,Seel,Bulbasaur,5,15,Leader Blaine,6,47,44,-3,Dewgong,Surf / Take Down / Aurora Beam / Icy Wind
+Seel,Seel,Bulbasaur,5,16,Leader Giovanni,7,50,46,-4,Dewgong,Surf / Aurora Beam / Icy Wind / Take Down
+Seel,Seel,Bulbasaur,5,17,Rival Terry,8,53,53,0,Dewgong,Ice Beam / Surf / Aurora Beam / Icy Wind
+Seel,Seel,Bulbasaur,5,18,Elite Four Lorelei,8,54,,,Dewgong,Surf / Take Down / Ice Beam / Aurora Beam
+Seel,Seel,Bulbasaur,5,19,Elite Four Bruno,8,56,93,37,Dewgong,Ice Beam / Surf / Aurora Beam / Icy Wind
+Seel,Seel,Bulbasaur,5,20,Elite Four Agatha,8,58,86,28,Dewgong,Ice Beam / Surf / Aurora Beam / Icy Wind
+Seel,Seel,Bulbasaur,5,21,Elite Four Lance,8,60,71,11,Dewgong,Ice Beam / Aurora Beam / Icy Wind / Surf
+Seel,Seel,Bulbasaur,5,22,Champion Terry,8,63,86,23,Dewgong,Ice Beam / Surf / Aurora Beam / Icy Wind
+Shellder,Shellder,Bulbasaur,4,11,Rival Terry,4,40,56,16,Cloyster,Surf / Icicle Spear / Spike Cannon / Tackle
+Shellder,Shellder,Bulbasaur,4,12,Boss Giovanni,4,41,39,-2,Cloyster,Surf / Icicle Spear / Tackle / Spikes
+Shellder,Shellder,Bulbasaur,4,13,Leader Koga,4,43,50,7,Cloyster,Surf / Icicle Spear / Spike Cannon / Tackle
+Shellder,Shellder,Bulbasaur,4,14,Leader Sabrina,5,43,56,13,Cloyster,Surf / Spike Cannon / Tackle / Icicle Spear
+Shellder,Shellder,Bulbasaur,4,15,Leader Blaine,6,47,51,4,Cloyster,Surf / Spike Cannon / Tackle / Icicle Spear
+Shellder,Shellder,Bulbasaur,4,16,Leader Giovanni,7,50,43,-7,Cloyster,Surf / Icicle Spear / Spike Cannon / Tackle
+Shellder,Shellder,Bulbasaur,4,17,Rival Terry,8,53,68,15,Cloyster,Surf / Icicle Spear / Spike Cannon / Tackle
+Shellder,Shellder,Bulbasaur,4,18,Elite Four Lorelei,8,54,90,36,Cloyster,Surf / Spike Cannon / Tackle / Icicle Spear
+Shellder,Shellder,Bulbasaur,4,19,Elite Four Bruno,8,56,85,29,Cloyster,Surf / Icicle Spear / Spike Cannon / Tackle
+Shellder,Shellder,Bulbasaur,4,20,Elite Four Agatha,8,58,78,20,Cloyster,Surf / Icicle Spear / Spike Cannon / Tackle
+Shellder,Shellder,Bulbasaur,4,21,Elite Four Lance,8,60,99,39,Cloyster,Icicle Spear / Surf / Spike Cannon / Tackle
+Shellder,Shellder,Bulbasaur,4,22,Champion Terry,8,63,,,Cloyster,Surf / Icicle Spear / Spike Cannon / Tackle
+Snorlax,Snorlax,Bulbasaur,4,11,Rival Terry,4,40,52,12,Snorlax,Body Slam / Strength / Headbutt / Covet
+Snorlax,Snorlax,Bulbasaur,4,12,Boss Giovanni,4,41,43,2,Snorlax,Body Slam / Surf / Strength / Headbutt
+Snorlax,Snorlax,Bulbasaur,4,13,Leader Koga,4,43,45,2,Snorlax,Body Slam / Strength / Headbutt / Surf
+Snorlax,Snorlax,Bulbasaur,4,14,Leader Sabrina,5,43,38,-5,Snorlax,Body Slam / Strength / Headbutt / Surf
+Snorlax,Snorlax,Bulbasaur,4,15,Leader Blaine,6,47,64,17,Snorlax,Body Slam / Strength / Hyper Beam / Headbutt
+Snorlax,Snorlax,Bulbasaur,4,16,Leader Giovanni,7,50,59,9,Snorlax,Surf / Body Slam / Strength / Hyper Beam
+Snorlax,Snorlax,Bulbasaur,4,17,Rival Terry,8,53,65,12,Snorlax,Body Slam / Surf / Strength / Hyper Beam
+Snorlax,Snorlax,Bulbasaur,4,18,Elite Four Lorelei,8,54,85,31,Snorlax,Body Slam / Strength / Hyper Beam / Headbutt
+Snorlax,Snorlax,Bulbasaur,4,19,Elite Four Bruno,8,56,94,38,Snorlax,Body Slam / Surf / Strength / Hyper Beam
+Snorlax,Snorlax,Bulbasaur,4,20,Elite Four Agatha,8,58,,,Snorlax,Surf / Headbutt / Body Slam / Strength
+Snorlax,Snorlax,Bulbasaur,4,21,Elite Four Lance,8,60,81,21,Snorlax,Body Slam / Surf / Strength / Hyper Beam
+Snorlax,Snorlax,Bulbasaur,4,22,Champion Terry,8,63,,,Snorlax,Body Slam / Surf / Strength / Hyper Beam
+Spearow,Spearow,Bulbasaur,0,2,Rival Terry,0,9,10,1,Spearow,Peck / Leer / Growl
+Spearow,Spearow,Bulbasaur,0,3,Leader Brock,0,14,20,6,Fearow,Pursuit / Fury Attack / Peck / Leer
+Spearow,Spearow,Bulbasaur,0,4,Rival Terry,1,18,20,2,Fearow,Fury Attack / Peck / Pursuit / Leer
+Spearow,Spearow,Bulbasaur,0,5,Rival Terry,1,20,25,5,Fearow,Fury Attack / Peck / Pursuit / Leer
+Spearow,Spearow,Bulbasaur,0,6,Leader Misty,1,21,28,7,Fearow,Fury Attack / Peck / Pursuit / Leer
+Spearow,Spearow,Bulbasaur,0,7,Leader Lt. Surge,2,24,36,12,Fearow,Fury Attack / Peck / Pursuit / Mirror Move
+Spearow,Spearow,Bulbasaur,0,8,Rival Terry,3,25,40,15,Fearow,Drill Peck / Fly / Peck / Fury Attack
+Spearow,Spearow,Bulbasaur,0,9,Boss Giovanni,3,29,40,11,Fearow,Drill Peck / Pursuit / Fury Attack / Fly
+Spearow,Spearow,Bulbasaur,0,10,Leader Erika,3,29,32,3,Fearow,Fly / Peck / Fury Attack / Pursuit
+Spearow,Spearow,Bulbasaur,0,11,Rival Terry,4,40,58,18,Fearow,Drill Peck / Fly / Peck / Fury Attack
+Spearow,Spearow,Bulbasaur,0,12,Boss Giovanni,4,41,65,24,Fearow,Drill Peck / Pursuit / Fury Attack / Fly
+Spearow,Spearow,Bulbasaur,0,13,Leader Koga,4,43,53,10,Fearow,Drill Peck / Fury Attack / Fly / Peck
+Spearow,Spearow,Bulbasaur,0,14,Leader Sabrina,5,43,44,1,Fearow,Drill Peck / Fly / Fury Attack / Peck
+Spearow,Spearow,Bulbasaur,0,15,Leader Blaine,6,47,73,26,Fearow,Drill Peck / Fury Attack / Fly / Peck
+Spearow,Spearow,Bulbasaur,0,16,Leader Giovanni,7,50,69,19,Fearow,Drill Peck / Pursuit / Fury Attack / Fly
+Spearow,Spearow,Bulbasaur,0,17,Rival Terry,8,53,78,25,Fearow,Drill Peck / Pursuit / Fly / Peck
+Spearow,Spearow,Bulbasaur,0,18,Elite Four Lorelei,8,54,96,42,Fearow,Drill Peck / Fury Attack / Fly / Peck
+Spearow,Spearow,Bulbasaur,0,19,Elite Four Bruno,8,56,88,32,Fearow,Drill Peck / Pursuit / Fly / Peck
+Spearow,Spearow,Bulbasaur,0,20,Elite Four Agatha,8,58,87,29,Fearow,Drill Peck / Fly / Peck / Pursuit
+Spearow,Spearow,Bulbasaur,0,21,Elite Four Lance,8,60,,,Fearow,Drill Peck / Fury Attack / Fly / Peck
+Spearow,Spearow,Bulbasaur,0,22,Champion Terry,8,63,,,Fearow,Drill Peck / Fly / Peck / Fury Attack
+Squirtle,Squirtle,Squirtle,0,1,Rival Terry,0,5,5,0,Squirtle,Tackle / Tail Whip
+Squirtle,Squirtle,Squirtle,0,2,Rival Terry,0,9,12,3,Squirtle,Tackle / Bubble / Withdraw / Tail Whip
+Squirtle,Squirtle,Squirtle,0,3,Leader Brock,0,14,8,-6,Squirtle,Bubble / Tackle / Tail Whip
+Squirtle,Squirtle,Squirtle,0,4,Rival Terry,1,18,27,9,Wartortle,Bite / Water Gun / Tackle / Bubble
+Squirtle,Squirtle,Squirtle,0,5,Rival Terry,1,20,35,15,Wartortle,Bite / Water Gun / Tackle / Bubble
+Squirtle,Squirtle,Squirtle,0,6,Leader Misty,1,21,23,2,Wartortle,Bite / Tackle / Water Gun / Bubble
+Squirtle,Squirtle,Squirtle,0,7,Leader Lt. Surge,2,24,36,12,Blastoise,Water Gun / Bite / Tackle / Bubble
+Squirtle,Squirtle,Squirtle,0,8,Rival Terry,3,25,40,15,Blastoise,Bite / Water Gun / Tackle / Bubble
+Squirtle,Squirtle,Squirtle,0,9,Boss Giovanni,3,29,36,7,Blastoise,Water Gun / Bubble / Bite / Tackle
+Squirtle,Squirtle,Squirtle,0,10,Leader Erika,3,29,53,24,Blastoise,Bite / Water Gun / Tackle / Rapid Spin
+Squirtle,Squirtle,Squirtle,0,11,Rival Terry,4,40,58,18,Blastoise,Strength / Surf / Bite / Skull Bash
+Squirtle,Squirtle,Squirtle,0,12,Boss Giovanni,4,41,40,-1,Blastoise,Surf / Water Gun / Bubble / Bite
+Squirtle,Squirtle,Squirtle,0,13,Leader Koga,4,43,49,6,Blastoise,Surf / Water Gun / Bite / Strength
+Squirtle,Squirtle,Squirtle,0,14,Leader Sabrina,5,43,43,0,Blastoise,Surf / Strength / Bite / Tackle
+Squirtle,Squirtle,Squirtle,0,15,Leader Blaine,6,47,40,-7,Blastoise,Surf / Water Gun / Strength / Bubble
+Squirtle,Squirtle,Squirtle,0,16,Leader Giovanni,7,50,43,-7,Blastoise,Surf / Water Gun / Bubble / Bite
+Squirtle,Squirtle,Squirtle,0,17,Rival Terry,8,53,70,17,Blastoise,Hydro Pump / Strength / Surf / Water Gun
+Squirtle,Squirtle,Squirtle,0,18,Elite Four Lorelei,8,54,83,29,Blastoise,Bite / Strength / Hydro Pump / Surf
+Squirtle,Squirtle,Squirtle,0,19,Elite Four Bruno,8,56,71,15,Blastoise,Hydro Pump / Surf / Water Gun / Bubble
+Squirtle,Squirtle,Squirtle,0,20,Elite Four Agatha,8,58,76,18,Blastoise,Hydro Pump / Surf / Bite / Water Gun
+Squirtle,Squirtle,Squirtle,0,21,Elite Four Lance,8,60,99,39,Blastoise,Hydro Pump / Strength / Surf / Bite
+Squirtle,Squirtle,Squirtle,0,22,Champion Terry,8,63,88,25,Blastoise,Hydro Pump / Strength / Surf / Water Gun
+Tangela,Tangela,Bulbasaur,5,14,Leader Sabrina,5,43,68,25,Tangela,Slam / Cut / Mega Drain / Vine Whip
+Tangela,Tangela,Bulbasaur,5,15,Leader Blaine,6,47,,,Tangela,Slam / Cut / Mega Drain / Vine Whip
+Tangela,Tangela,Bulbasaur,5,16,Leader Giovanni,7,50,53,3,Tangela,Mega Drain / Vine Whip / Absorb / Slam
+Tangela,Tangela,Bulbasaur,5,17,Rival Terry,8,53,,,Tangela,Mega Drain / Slam / Vine Whip / Absorb
+Tangela,Tangela,Bulbasaur,5,18,Elite Four Lorelei,8,54,,,Tangela,Mega Drain / Slam / Vine Whip / Absorb
+Tangela,Tangela,Bulbasaur,5,19,Elite Four Bruno,8,56,83,27,Tangela,Mega Drain / Vine Whip / Absorb / Slam
+Tangela,Tangela,Bulbasaur,5,20,Elite Four Agatha,8,58,,,Tangela,Mega Drain / Slam / Vine Whip / Absorb
+Tangela,Tangela,Bulbasaur,5,21,Elite Four Lance,8,60,,,Tangela,Mega Drain / Slam / Vine Whip / Cut
+Tangela,Tangela,Bulbasaur,5,22,Champion Terry,8,63,,,Tangela,Mega Drain / Slam / Vine Whip / Absorb
+Tauros,Tauros,Bulbasaur,4,11,Rival Terry,4,40,67,27,Tauros,Horn Attack / Thrash / Strength / Take Down
+Tauros,Tauros,Bulbasaur,4,12,Boss Giovanni,4,41,65,24,Tauros,Thrash / Surf / Strength / Take Down
+Tauros,Tauros,Bulbasaur,4,13,Leader Koga,4,43,65,22,Tauros,Thrash / Strength / Take Down / Horn Attack
+Tauros,Tauros,Bulbasaur,4,14,Leader Sabrina,5,43,41,-2,Tauros,Strength / Horn Attack / Rage / Surf
+Tauros,Tauros,Bulbasaur,4,15,Leader Blaine,6,47,74,27,Tauros,Thrash / Strength / Take Down / Horn Attack
+Tauros,Tauros,Bulbasaur,4,16,Leader Giovanni,7,50,65,15,Tauros,Surf / Thrash / Strength / Take Down
+Tauros,Tauros,Bulbasaur,4,17,Rival Terry,8,53,94,41,Tauros,Thrash / Surf / Strength / Take Down
+Tauros,Tauros,Bulbasaur,4,18,Elite Four Lorelei,8,54,98,44,Tauros,Thrash / Strength / Take Down / Horn Attack
+Tauros,Tauros,Bulbasaur,4,19,Elite Four Bruno,8,56,86,30,Tauros,Thrash / Surf / Strength / Take Down
+Tauros,Tauros,Bulbasaur,4,20,Elite Four Agatha,8,58,,,Tauros,Surf / Horn Attack / Thrash / Strength
+Tauros,Tauros,Bulbasaur,4,21,Elite Four Lance,8,60,99,39,Tauros,Thrash / Surf / Strength / Take Down
+Tauros,Tauros,Bulbasaur,4,22,Champion Terry,8,63,,,Tauros,Thrash / Surf / Strength / Take Down
+Tentacool,Tentacool,Bulbasaur,5,14,Leader Sabrina,5,43,45,2,Tentacruel,Surf / Bubblebeam / Acid / Cut
+Tentacool,Tentacool,Bulbasaur,5,15,Leader Blaine,6,47,38,-9,Tentacruel,Surf / Bubblebeam / Acid / Cut
+Tentacool,Tentacool,Bulbasaur,5,16,Leader Giovanni,7,50,45,-5,Tentacruel,Surf / Bubblebeam / Cut / Acid
+Tentacool,Tentacool,Bulbasaur,5,17,Rival Terry,8,53,61,8,Tentacruel,Hydro Pump / Acid / Surf / Bubblebeam
+Tentacool,Tentacool,Bulbasaur,5,18,Elite Four Lorelei,8,54,98,44,Tentacruel,Hydro Pump / Acid / Surf / Bubblebeam
+Tentacool,Tentacool,Bulbasaur,5,19,Elite Four Bruno,8,56,63,7,Tentacruel,Surf / Hydro Pump / Bubblebeam / Acid
+Tentacool,Tentacool,Bulbasaur,5,20,Elite Four Agatha,8,58,75,17,Tentacruel,Hydro Pump / Surf / Bubblebeam / Acid
+Tentacool,Tentacool,Bulbasaur,5,21,Elite Four Lance,8,60,,,Tentacruel,Hydro Pump / Surf / Bubblebeam / Acid
+Tentacool,Tentacool,Bulbasaur,5,22,Champion Terry,8,63,97,34,Tentacruel,Hydro Pump / Acid / Surf / Bubblebeam
+Venonat,Venonat,Bulbasaur,4,11,Rival Terry,4,40,68,28,Venomoth,Psychic / Leech Life / Psybeam / Gust
+Venonat,Venonat,Bulbasaur,4,12,Boss Giovanni,4,41,52,11,Venomoth,Psychic / Psybeam / Confusion / Gust
+Venonat,Venonat,Bulbasaur,4,13,Leader Koga,4,43,40,-3,Venomoth,Psybeam / Confusion / Gust / Leech Life
+Venonat,Venonat,Bulbasaur,4,14,Leader Sabrina,5,43,54,11,Venomoth,Leech Life / Psybeam / Psychic / Gust
+Venonat,Venonat,Bulbasaur,4,15,Leader Blaine,6,47,73,26,Venomoth,Psychic / Psybeam / Confusion / Gust
+Venonat,Venonat,Bulbasaur,4,16,Leader Giovanni,7,50,57,7,Venomoth,Psychic / Psybeam / Confusion / Gust
+Venonat,Venonat,Bulbasaur,4,17,Rival Terry,8,53,82,29,Venomoth,Psychic / Leech Life / Psybeam / Confusion
+Venonat,Venonat,Bulbasaur,4,18,Elite Four Lorelei,8,54,93,39,Venomoth,Psychic / Leech Life / Psybeam / Confusion
+Venonat,Venonat,Bulbasaur,4,19,Elite Four Bruno,8,56,74,18,Venomoth,Psychic / Psybeam / Confusion / Gust
+Venonat,Venonat,Bulbasaur,4,20,Elite Four Agatha,8,58,70,12,Venomoth,Psychic / Psybeam / Confusion / Gust
+Venonat,Venonat,Bulbasaur,4,21,Elite Four Lance,8,60,,,Venomoth,Psychic / Psybeam / Confusion / Gust
+Venonat,Venonat,Bulbasaur,4,22,Champion Terry,8,63,,,Venomoth,Psychic / Leech Life / Psybeam / Confusion
+Voltorb,Voltorb,Bulbasaur,2,7,Leader Lt. Surge,2,24,30,6,Electrode,Spark / Tackle / Sonicboom / Screech
+Voltorb,Voltorb,Bulbasaur,2,8,Rival Terry,3,25,30,5,Electrode,Spark / Sonicboom / Tackle / Screech
+Voltorb,Voltorb,Bulbasaur,2,9,Boss Giovanni,3,29,39,10,Electrode,Sonicboom / Spark / Tackle / Rollout
+Voltorb,Voltorb,Bulbasaur,2,10,Leader Erika,3,29,48,19,Electrode,Spark / Swift / Tackle / Sonicboom
+Voltorb,Voltorb,Bulbasaur,2,11,Rival Terry,4,40,58,18,Electrode,Spark / Swift / Rollout / Tackle
+Voltorb,Voltorb,Bulbasaur,2,12,Boss Giovanni,4,41,94,53,Electrode,Swift / Spark / Tackle / Rollout
+Voltorb,Voltorb,Bulbasaur,2,13,Leader Koga,4,43,62,19,Electrode,Spark / Swift / Tackle / Sonicboom
+Voltorb,Voltorb,Bulbasaur,2,14,Leader Sabrina,5,43,55,12,Electrode,Spark / Swift / Tackle / Rollout
+Voltorb,Voltorb,Bulbasaur,2,15,Leader Blaine,6,47,63,16,Electrode,Spark / Swift / Rollout / Tackle
+Voltorb,Voltorb,Bulbasaur,2,16,Leader Giovanni,7,50,,,Electrode,Swift / Tackle / Rollout / Sonicboom
+Voltorb,Voltorb,Bulbasaur,2,17,Rival Terry,8,53,81,28,Electrode,Spark / Swift / Rollout / Tackle
+Voltorb,Voltorb,Bulbasaur,2,18,Elite Four Lorelei,8,54,83,29,Electrode,Spark / Swift / Rollout / Tackle
+Voltorb,Voltorb,Bulbasaur,2,19,Elite Four Bruno,8,56,,,Electrode,Spark / Swift / Tackle / Sonicboom
+Voltorb,Voltorb,Bulbasaur,2,20,Elite Four Agatha,8,58,86,28,Electrode,Spark / Rollout / Swift / Tackle
+Voltorb,Voltorb,Bulbasaur,2,21,Elite Four Lance,8,60,,,Electrode,Spark / Swift / Rollout / Tackle
+Voltorb,Voltorb,Bulbasaur,2,22,Champion Terry,8,63,,,Electrode,Spark / Swift / Rollout / Tackle
+Weedle,Weedle,Bulbasaur,0,2,Rival Terry,0,9,10,1,Beedrill,Fury Attack / Poison Sting / Harden / String Shot
+Weedle,Weedle,Bulbasaur,0,3,Leader Brock,0,14,20,6,Beedrill,Twineedle / Fury Attack / Poison Sting / Focus Energy
+Weedle,Weedle,Bulbasaur,0,4,Rival Terry,1,18,25,7,Beedrill,Cut / Twineedle / Fury Attack / Poison Sting
+Weedle,Weedle,Bulbasaur,0,5,Rival Terry,1,20,32,12,Beedrill,Cut / Twineedle / Fury Attack / Pursuit
+Weedle,Weedle,Bulbasaur,0,6,Leader Misty,1,21,21,0,Beedrill,Twineedle / Cut / Fury Attack / Poison Sting
+Weedle,Weedle,Bulbasaur,0,7,Leader Lt. Surge,2,24,25,1,Beedrill,Twineedle / Cut / Fury Attack / Poison Sting
+Weedle,Weedle,Bulbasaur,0,8,Rival Terry,3,25,47,22,Beedrill,Cut / Twineedle / Pin Missile / Fury Attack
+Weedle,Weedle,Bulbasaur,0,9,Boss Giovanni,3,29,40,11,Beedrill,Twineedle / Pin Missile / Pursuit / Cut
+Weedle,Weedle,Bulbasaur,0,10,Leader Erika,3,29,35,6,Beedrill,Twineedle / Pin Missile / Cut / Fury Attack
+Weedle,Weedle,Bulbasaur,0,11,Rival Terry,4,40,89,49,Beedrill,Cut / Twineedle / Pin Missile / Fury Attack
+Weedle,Weedle,Bulbasaur,0,12,Boss Giovanni,4,41,64,23,Beedrill,Twineedle / Cut / Pin Missile / Fury Attack
+Weedle,Weedle,Bulbasaur,0,13,Leader Koga,4,43,77,34,Beedrill,Cut / Fury Attack / Twineedle / Pursuit
+Weedle,Weedle,Bulbasaur,0,14,Leader Sabrina,5,43,58,15,Beedrill,Twineedle / Cut / Pin Missile / Fury Attack
+Weedle,Weedle,Bulbasaur,0,15,Leader Blaine,6,47,,,Beedrill,Cut / Fury Attack / Twineedle / Pin Missile
+Weedle,Weedle,Bulbasaur,0,16,Leader Giovanni,7,50,90,40,Beedrill,Twineedle / Cut / Pin Missile / Fury Attack
+Weedle,Weedle,Bulbasaur,0,17,Rival Terry,8,53,,,Beedrill,Twineedle / Cut / Pin Missile / Pursuit
+Weedle,Weedle,Bulbasaur,0,18,Elite Four Lorelei,8,54,91,37,Beedrill,Twineedle / Pin Missile / Cut / Fury Attack
+Weedle,Weedle,Bulbasaur,0,19,Elite Four Bruno,8,56,,,Beedrill,Twineedle / Cut / Pin Missile / Fury Attack
+Weedle,Weedle,Bulbasaur,0,20,Elite Four Agatha,8,58,,,Beedrill,Pursuit / Cut / Twineedle / Pin Missile
+Weedle,Weedle,Bulbasaur,0,21,Elite Four Lance,8,60,,,Beedrill,Twineedle / Cut / Pin Missile / Fury Attack
+Weedle,Weedle,Bulbasaur,0,22,Champion Terry,8,63,,,Beedrill,Twineedle / Cut / Pin Missile / Fury Attack
+Zapdos,Zapdos,Bulbasaur,5,14,Leader Sabrina,5,43,50,7,Zapdos,Thunder Wave / Agility / Detect / Drill Peck
+Zapdos,Zapdos,Bulbasaur,5,15,Leader Blaine,6,47,60,13,Zapdos,Drill Peck / Fly / Detect / Agility
+Zapdos,Zapdos,Bulbasaur,5,16,Leader Giovanni,7,50,67,17,Zapdos,Drill Peck / Fly / Rock Smash / Charge
+Zapdos,Zapdos,Bulbasaur,5,17,Rival Terry,8,53,73,20,Zapdos,Drill Peck / Fly / Rock Smash / Light Screen
+Zapdos,Zapdos,Bulbasaur,5,18,Elite Four Lorelei,8,54,85,31,Zapdos,Thunder / Drill Peck / Fly / Rock Smash
+Zapdos,Zapdos,Bulbasaur,5,19,Elite Four Bruno,8,56,83,27,Zapdos,Drill Peck / Fly / Rock Smash / Light Screen
+Zapdos,Zapdos,Bulbasaur,5,20,Elite Four Agatha,8,58,85,27,Zapdos,Thunder / Drill Peck / Fly / Rock Smash
+Zapdos,Zapdos,Bulbasaur,5,21,Elite Four Lance,8,60,86,26,Zapdos,Thunder / Drill Peck / Fly / Rock Smash
+Zapdos,Zapdos,Bulbasaur,5,22,Champion Terry,8,63,,,Zapdos,Drill Peck / Thunder / Fly / Rock Smash
+Zubat,Zubat,Bulbasaur,1,4,Rival Terry,1,18,22,4,Golbat,Wing Attack / Bite / Astonish / Leech Life
+Zubat,Zubat,Bulbasaur,1,5,Rival Terry,1,20,22,2,Golbat,Wing Attack / Bite / Astonish / Leech Life
+Zubat,Zubat,Bulbasaur,1,6,Leader Misty,1,21,24,3,Golbat,Wing Attack / Bite / Astonish / Leech Life
+Zubat,Zubat,Bulbasaur,1,7,Leader Lt. Surge,2,24,35,11,Golbat,Wing Attack / Bite / Air Cutter / Astonish
+Zubat,Zubat,Bulbasaur,1,8,Rival Terry,3,25,35,10,Golbat,Wing Attack / Air Cutter / Bite / Astonish
+Zubat,Zubat,Bulbasaur,1,9,Boss Giovanni,3,29,33,4,Golbat,Bite / Wing Attack / Astonish / Leech Life
+Zubat,Zubat,Bulbasaur,1,10,Leader Erika,3,29,25,-4,Golbat,Wing Attack / Bite / Leech Life / Astonish
+Zubat,Zubat,Bulbasaur,1,11,Rival Terry,4,40,62,22,Golbat,Wing Attack / Air Cutter / Poison Fang / Bite
+Zubat,Zubat,Bulbasaur,1,12,Boss Giovanni,4,41,50,9,Golbat,Wing Attack / Bite / Air Cutter / Poison Fang
+Zubat,Zubat,Bulbasaur,1,13,Leader Koga,4,43,53,10,Golbat,Wing Attack / Air Cutter / Bite / Poison Fang
+Zubat,Zubat,Bulbasaur,1,14,Leader Sabrina,5,43,49,6,Golbat,Wing Attack / Air Cutter / Poison Fang / Astonish
+Zubat,Zubat,Bulbasaur,1,15,Leader Blaine,6,47,73,26,Golbat,Wing Attack / Air Cutter / Poison Fang / Bite
+Zubat,Zubat,Bulbasaur,1,16,Leader Giovanni,7,50,63,13,Golbat,Bite / Wing Attack / Air Cutter / Astonish
+Zubat,Zubat,Bulbasaur,1,17,Rival Terry,8,53,78,25,Golbat,Wing Attack / Bite / Air Cutter / Poison Fang
+Zubat,Zubat,Bulbasaur,1,18,Elite Four Lorelei,8,54,99,45,Golbat,Wing Attack / Bite / Air Cutter / Poison Fang
+Zubat,Zubat,Bulbasaur,1,19,Elite Four Bruno,8,56,74,18,Golbat,Wing Attack / Bite / Air Cutter / Poison Fang
+Zubat,Zubat,Bulbasaur,1,20,Elite Four Agatha,8,58,92,34,Golbat,Wing Attack / Air Cutter / Bite / Astonish
+Zubat,Zubat,Bulbasaur,1,21,Elite Four Lance,8,60,,,Golbat,Wing Attack / Bite / Air Cutter / Poison Fang
+Zubat,Zubat,Bulbasaur,1,22,Champion Terry,8,63,,,Golbat,Wing Attack / Bite / Air Cutter / Poison Fang
