@@ -46,9 +46,10 @@ Measured in headless Chrome on a desktop:
 | | First visit | Next visits |
 |---|---|---|
 | Python loads | about 7 s (10 MB, then cached by the browser) | about 4 s |
-| Red or Crystal read | about 4 s | the same |
-| FireRed and Emerald read | about 25 s for both | about 15 s for one |
-| A screen of map tiles | 10 to 15 s | instant once drawn |
+| Crystal read | about 4 s | the same |
+| FireRed read | about 10 s | the same |
+| The first view's map (zoomed out) | 2 to 3 s | instant once drawn |
+| A screen at the game's own size | 1 to 2.5 s | instant once drawn |
 
 Everything runs in one worker, so requests wait their turn: the first look at a big map is the
 slow part.
