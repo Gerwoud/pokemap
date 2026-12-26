@@ -1,6 +1,6 @@
 # Using PokéMap
 
-Pick a game at the top left. The map shows its whole world: drag to move, scroll or pinch to zoom.
+Pick a game at the top left (PokéMap opens on the one you used last). The map shows its whole world: drag to move, scroll or pinch to zoom.
 The list on the left has the outdoor areas first, then every building, cave and floor. Click a place
 for its panel: what's there, where it leads, its wild Pokémon and trainers.
 
@@ -113,5 +113,6 @@ and every place to find it. Switch between the regional and national order.
 - **Walls & ledges**: tints walls, water and tall grass and shows each ledge's jump direction;
   hovering a tile shows what it is.
 - **Each game in its own colours**: the page takes the colour of the cartridge.
-- **Works on phones**: the sidebar becomes a drawer, layers fold behind a button, and tapping
-  anything shows its tooltip.
+- **Works on phones**: the sidebar becomes a drawer (the game's name on the title opens it), layers
+  fold behind a button, and tapping anything shows its tooltip. The place you tap or pick shows in a
+  sheet at the bottom, folded to its name and what's there; tap it for the whole panel.

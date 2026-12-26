@@ -219,11 +219,12 @@ async function useSave(save) {
 async function goToPlayer() {
   const s = state.save;
   if (!s) return;
+  if (narrow()) document.body.classList.remove("sidebar-open");
   const w = state.rom.worlds.find((ww) => ww.maps.some((m) => m.key === s.map));
   if (!w) return;
   const d = await getWorld(w.id);
   const m = d.maps.find((mm) => mm.key === s.map);
-  await openWorld(w.id, { x: m.x + s.x, y: m.y + s.y, zoom: 1 });
+  await openWorld(w.id, { x: m.x + s.x, y: m.y + s.y, zoom: 1, select: s.map });
 }
 
 function forgetSave() {
@@ -236,6 +237,7 @@ function forgetSave() {
 function renderSaveCard() {
   const card = $("#save-card");
   const s = state.save;
+  $("#save-open").hidden = !!s;
   if (!s) { card.hidden = true; card.innerHTML = ""; return; }
   const badges = s.badges !== undefined ? { length: s.badges } : ((state.npcs && state.npcs.badges) || []).filter((b) => saveFlag(b.flag));
   card.innerHTML = `<div class="save-head"><b>${esc(s.name)}</b><small>ID ${String(s.trainerId).padStart(5, "0")} · ${s.hours}:${String(s.minutes).padStart(2, "0")} played</small></div>
@@ -272,6 +274,7 @@ function drawPlayer(w) {
   }).bindTooltip(`${esc(s.name)} saved here`, { direction: "top", offset: [0, -40] }).addTo(playerLayer);
 }
 
+$("#save-open").addEventListener("click", () => $("#save-file").click());
 $("#save-file").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   e.target.value = "";

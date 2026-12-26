@@ -21,6 +21,7 @@ function selectMap(key) {
   const typeNames = { 1: "Town", 2: "City", 3: "Route", 4: "Underground", 5: "Underwater", 8: "Indoor", 9: "Secret base" };
   $("#details").innerHTML = `
     <h3>${esc(state.world.maps.length > 1 ? m.name : state.world.name)}</h3>
+    <div class="sheet-sum">${esc(placeSummary(m))}</div>
     <div class="meta">${typeNames[m.mapType] || ""}${WEATHER_NAMES[m.weather] ? ` · ${WEATHER_NAMES[m.weather]}` : ""}${Object.keys(m.weatherAreas || {}).map((wx) => WEATHER_NAMES[wx] ? ` · ${WEATHER_NAMES[wx]} in parts` : "").join("")}<span class="nerd-only"><br>Map ${m.key} · ${m.w}×${m.h} tiles</span>${m.primaryTileset !== undefined ? `<span class="nerd-only"><br>
       Tilesets ${m.primaryTileset} / ${m.secondaryTileset}</span>` : ""}</div>
     ${dests.size ? `<div class="meta">Leads to</div><ul>${[...dests.values()].map((wp) =>
@@ -33,6 +34,16 @@ function selectMap(key) {
     ${shopsHtml(m)}`;
   $("#details").hidden = false;
   writeHash();
+}
+
+// One line for the phone's sheet while it's folded: what there is to see when you open it.
+function placeSummary(m) {
+  const enc = state.enc.maps[m.key];
+  const mons = new Set(enc ? enc.methods.flatMap((meth) => meth.mons.map((x) => x.species)) : []).size;
+  const count = (n, one, many = `${one}s`) => (n ? `${n} ${n === 1 ? one : many}` : "");
+  const parts = [count(mons, "Pokémon", "Pokémon"), count((state.trainers.maps[m.key] || []).length, "trainer"),
+    count((state.items.maps[m.key] || []).length, "item")].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Tap for details";
 }
 
 $("#details").addEventListener("click", (e) => {

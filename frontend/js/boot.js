@@ -4,6 +4,8 @@
 async function selectRom(id, view = {}) {
   state.rom = state.roms.find((r) => r.id === id) || state.roms[0];
   $("#rom-select").value = state.rom.id;
+  $("#chip-game").textContent = state.rom.game || "";
+  try { localStorage.setItem("pokemap-rom", state.rom.id); } catch {} // where the next visit starts
   // Colours of the game (css/tokens.css); an unknown game keeps the FireRed ones.
   document.documentElement.dataset.game = (state.rom.game || "").toLowerCase().replace(/[^a-z]/g, "");
   document.documentElement.style.setProperty("--ball", `url(/api/${state.rom.id}/itemball.png)`); // the Pokédex's "caught" mark
@@ -54,6 +56,7 @@ async function selectRom(id, view = {}) {
 $("#rom-select").addEventListener("change", (e) => {
   state.heat = null; // "Show on map" darkens the rest: don't carry that into another game
   selectRom(e.target.value);
+  if (narrow()) document.body.classList.remove("sidebar-open");
 });
 
 (async function boot() {
@@ -74,7 +77,9 @@ $("#rom-select").addEventListener("change", (e) => {
   const h = readHash();
   applyLayerOpts(h);
   state.heat = h.heat;
-  await selectRom(h.rom, h);
+  let last = null;
+  try { last = localStorage.getItem("pokemap-rom"); } catch {}
+  await selectRom(h.rom || last, h);
   if (h.dex) openDex(h.dex);
   showHint();
 })();
