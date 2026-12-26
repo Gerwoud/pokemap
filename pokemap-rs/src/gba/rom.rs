@@ -42,7 +42,7 @@ pub fn decode_text(data: &[u8], start: usize, limit: usize, lenient: bool) -> Op
     None
 }
 
-fn encode_text(s: &str) -> Vec<u8> {
+pub fn encode_text(s: &str) -> Vec<u8> {
     let mut out: Vec<u8> = s.chars().map(|c| {
         let cs = c.to_string();
         // the first byte that decodes to it (" " is 0x00)
