@@ -2,7 +2,7 @@
 name = "pokemap"
 version = "0.1.0"
 edition = "2021"
-description = "PokéMap's engine in Rust: reads your own Pokémon ROM and answers PokéMap's API (JSON and PNG), for the static site (WebAssembly) and the server (a native library through ctypes). Red, Blue and Yellow so far; the PNG writer for every game."
+description = "PokéMap's engine in Rust: reads your own Pokémon ROM and answers PokéMap's API (JSON and PNG), for the static site (WebAssembly) and the server (a native library through ctypes). Red to Emerald; the PNG writer for every game."
 license = "MIT"
 
 [lib]

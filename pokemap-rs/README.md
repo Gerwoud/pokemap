@@ -16,10 +16,12 @@ first, then Gold, Silver and Crystal, then the GBA games, until the static site 
 | Gold, Silver, Crystal: the map | Done: worlds, doors, Escape Rope, wild Pokémon drawn on the map (with headbutt trees), tiles with roofs, special palettes and the tile animation scripts |
 | Gold, Silver, Crystal: what's on the map | Done: trainers (script battles, the rival by your starter, rematches), people and signs, items, HM obstacles, special Pokémon with what they wait for (the map scripts walked down every branch), swarms from the phone calls, weekday people, the roaming dogs |
 | Gold, Silver, Crystal: the rest | Done: Pokédex (held items, egg moves), pictures with shinies, menu icons, sprites (big ones, Pokémon drawn with their icons) and walking sheets, walls & ledges, encounter masks, save layout |
-| FireRed, LeafGreen, Emerald | After that |
+| FireRed, LeafGreen, Emerald: the map | Done: worlds (FireRed's two Saffron Cities joined), building names (Gym, Poké Mart, Silph Co. 3F), doors and their animations, Dive spots, weather areas, Escape Rope, wild Pokémon drawn on the map, tiles with the tile animations |
+| FireRed, LeafGreen, Emerald: what's on the map | Done: encounter tables (Mirage Island, Feebas), trainers (rival variants, VS Seeker rematches, how far they see), people and signs (the script walker), items and hidden items, HM obstacles with their badge, trades, gifts, shops, prizes, Fly spots, roamers |
+| FireRed, LeafGreen, Emerald: the rest | Done: Pokédex (egg moves, TMs, held items), pictures with shinies, menu icons, sprites and walking sheets, the battle simulator's data and trainer AI scripts, battle and summary screen art, Emerald's secret bases, walls & ledges, encounter masks |
 
-Red to Crystal are complete: the static site reads them with no Python at all (the map shows
-under a second after choosing the file). For the GBA games the page loads Python.
+Red to Emerald are complete: the static site reads them with no Python at all. Ruby and Sapphire
+go through the same code but aren't tested.
 
 ## Proving it's the same
 
@@ -27,7 +29,9 @@ under a second after choosing the file). For the GBA games the page loads Python
 questions for every Red, Blue and Yellow ROM in `roms/`: every world, and tiles across all zoom
 levels, everything on the maps, the Pokédex, every picture and sprite, walls & ledges for every map.
 JSON must be equal and pictures equal pixel for pixel. Last run: 10238 answers for Red, Blue and Yellow and 10528 for Gold, Silver and Crystal
-(`tests/compare_gbc.py roms --all`), 0 differ.
+(`tests/compare_gbc.py roms --all`), 0 differ. `tests/compare_gba.py` does the same for FireRed and
+Emerald: tiles at every zoom, every world, door, map's terrain and encounter mask, the Pokédex,
+battle data and art, every route; 0 differ (`--only=tiles,wild,routes,worlds,maps` picks parts).
 Wild Pokémon are placed with CPython's own random numbers (`pyrandom.rs`), so even they match.
 
 ```sh
@@ -47,4 +51,5 @@ The same C functions for both (`lib.rs`): `pk_new`, `pk_add` (a game file: 1 if 
   the PNG writer (or Pillow without it).
 
 `src/gb1/tables.rs` (ROM addresses, map names) is generated from the Python files by
-`tools/gen_gb1_tables.py`.
+`tools/gen_gb1_tables.py`, and likewise `src/gbc/tables.rs`, and `src/gba/tables.rs` (map names
+only: the GBA readers find every table by its structure).

@@ -1,7 +1,8 @@
-//! FireRed, LeafGreen, Emerald (and Ruby, Sapphire), read from the ROM: a port of backend/gba/,
-//! in progress. So far the ROM itself: its maps and the region map's names, found by structure.
+//! FireRed, LeafGreen, Emerald (and Ruby, Sapphire), read from the ROM: a port of backend/gba/.
+//! Every table is found by its structure, as the Python reader finds it.
 
 pub mod art;
+pub mod bases;
 pub mod battle;
 pub mod buildings;
 pub mod dex;

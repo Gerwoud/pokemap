@@ -1,7 +1,7 @@
 //! PokéMap's engine in Rust. It reads your own Pokémon ROM and answers PokéMap's API with the same
 //! JSON and pictures as the Python backend: for the static site as WebAssembly (no Python to
-//! download), and for the server as a native library. Red, Blue and Yellow so far; the PNG
-//! writer (png.rs) serves every game.
+//! download), and for the server as a native library. Red to Emerald; the PNG writer (png.rs)
+//! serves every game.
 //!
 //! Everything goes through the C functions below, the same for WebAssembly and the native library.
 

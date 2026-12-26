@@ -1,4 +1,4 @@
-// The static site's Rust engine (pokemap-rs, built to WebAssembly): it reads Red, Blue and Yellow
+// The static site's Rust engine (pokemap-rs, built to WebAssembly): it reads Red to Emerald
 // itself, in a fraction of a second and with no Python to download, and answers what it can of
 // the API. The page sends "add" with the visitor's files (it says which it took), then api
 // requests with a port to answer on; a 501 means "ask Python".

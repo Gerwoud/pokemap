@@ -92,7 +92,7 @@ async function byoStart() {
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
-  // The Rust engine (about 200 KB) reads Red, Blue and Yellow itself; Python (about 10 MB) is
+  // The Rust engine (about 1 MB compressed) reads Red to Emerald itself; Python (about 10 MB) is
   // only fetched for the games it doesn't read yet.
   const rsWorker = new Worker("js/byo/rsworker.js");
   let files = await byoFiles();

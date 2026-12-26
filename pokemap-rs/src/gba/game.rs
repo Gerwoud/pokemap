@@ -1,6 +1,5 @@
-//! A loaded FireRed, LeafGreen or Emerald, so far: its worlds and tiles (with the animated ones).
-//! A port of the tile parts of web/gba_game.py and gba/maps/render.py; the rest is answered by
-//! Python meanwhile (501).
+//! A loaded FireRed, LeafGreen or Emerald: its worlds, tiles and everything found on its maps,
+//! answering every route the way backend/web/gba_game.py and web/routes.py do.
 
 use std::collections::{HashMap, VecDeque};
 
@@ -134,6 +133,7 @@ pub struct GbaGame {
     battle: Option<Option<Value>>,
     battle_art: Option<Option<super::art::BattleArt>>,
     summary_art: Option<Option<super::art::SummaryArt>>,
+    bases: Option<super::bases::SecretBases>,
 }
 
 impl GbaGame {
@@ -164,11 +164,12 @@ impl GbaGame {
         let events = MapEvents::new(&rom, &mut walker, &species, &items.items);
         let npcs = Npcs::new(&rom, walker, items.ball_gfx_id, items.move_names_base, trainers.as_ref(), &item_names, &species);
         let dex = Some(Dex::new(&rom, enc.species_names.clone(), item_names.clone(), items.move_names_base)).filter(|d| d.stats.is_some());
+        let bases = super::bases::SecretBases::new(&rom);
         let doors = Doors::new(&rom);
         let sprites = ObjectSprites::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None, battle_art: None, summary_art: None })
+                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None, battle_art: None, summary_art: None, bases })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -180,7 +181,7 @@ impl GbaGame {
         })).collect();
         let mut out = json!({"id": id, "file": file, "title": self.rom.title, "code": self.rom.code, "version": self.rom.version,
                              "mapCount": self.rom.maps.len(), "game": game, "counterpart": counterpart,
-                             "region": if self.rom.frlg { "Kanto" } else { "Hoenn" }, "secretBases": self.rom.emerald,
+                             "region": if self.rom.frlg { "Kanto" } else { "Hoenn" }, "secretBases": self.bases.is_some(),
                              "mirage": super::mirage::find_mirage(&self.rom).is_some(), "battle": self.rom.frlg || self.rom.emerald,
                              "worldPicture": true});
         if self.rom.frlg || self.rom.emerald {
@@ -711,6 +712,32 @@ impl GbaGame {
                     _ => Reply::NotFound("unknown image".into()),
                 })
             }
+            ["secretbases"] => Some(match &self.bases {
+                Some(b) => Reply::Json(json!({"maps": b.by_map, "decorations": b.decorations, "max": 16})),
+                None => Reply::NotFound("not available for this game".into()),
+            }),
+            ["secretbase", base] => {
+                let Some(b) = &self.bases else { return Some(Reply::NotFound("not available for this game".into())) };
+                let name = base.trim_end_matches(".png");
+                if let Some(n) = name.strip_suffix("-tiles") {
+                    let Ok(n) = n.parse::<usize>() else { return Some(Reply::NotFound("no image".into())) };
+                    return Some(png64(b.atlas(&self.rom, &mut self.drawing, n)));
+                }
+                let Ok(n) = name.parse::<usize>() else { return Some(Reply::NotFound("no such base".into())) };
+                if base.ends_with(".png") {
+                    let Some(key) = b.room_map(&self.rom, n) else { return Some(Reply::NotFound("no such base".into())) };
+                    let m = self.rom.map(&key).unwrap();
+                    let (w, h) = (m.width as usize * 16, m.height as usize * 16);
+                    let px = self.drawing.render_map(&self.rom, m);
+                    return Some(png64(Some((w, h, px.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect()))));
+                }
+                Some(match b.room(&self.rom, n) {
+                    Some(v) => Reply::Json(v),
+                    None => Reply::NotFound("no such base".into()),
+                })
+            }
+            // the GBA games' save layouts are in the page itself
+            ["savelayout"] => Some(Reply::NotFound("not available for this game".into())),
             ["encounters"] => {
                 let mut enc = self.enc.to_json();
                 if let Some(dex) = &self.dex {

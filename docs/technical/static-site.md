@@ -1,8 +1,9 @@
 # The static site: bring your own game
 
 `python3 tools/build_site.py` builds `dist/`, a site of plain files that needs no PokéMap server.
-Each visitor chooses their own game file; PokéMap reads it in their browser with the same Python
-code the server runs. The site holds no game data, and nothing a visitor chooses is uploaded.
+Each visitor chooses their own game file; PokéMap reads it in their browser: with its Rust engine built to
+WebAssembly, which gives the same answers as the Python code the server runs, or with that Python
+code itself. The site holds no game data, and nothing a visitor chooses is uploaded.
 
 Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen and Emerald work. DS games don't
 (their files are large and their 3D maps slow), and the story's writer (a language model on the
@@ -36,7 +37,7 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
   packed by the build) and writes the files to `/roms`.
 - **`backend/web/browser.py`** is the HTTP server's `api()` without HTTP.
 - **`frontend/js/byo/rsworker.js`** runs PokéMap's Rust engine (`pokemap-rs/`, built to
-  `wasm/pokemap.wasm`). It reads Red to Crystal completely, so a visitor with only those never
+  `wasm/pokemap.wasm`). It reads Red to Emerald completely, so a visitor with only those never
   downloads Python. The page gives Python (`pyworker.js`) only the files Rust
   doesn't read, and only starts it then; the game list merges both. The Python worker writes its
   PNGs with the Rust engine too. See [pokemap-rs/README.md](../../pokemap-rs/README.md).
@@ -46,22 +47,16 @@ subfolder, such as GitHub Pages' `user.github.io/pokemap/`.
 
 ## Speed
 
-Red to Crystal need no Python: their map shows under a second after the file is chosen.
-For the other games Python, numpy, Pillow and PokéMap's code (about 9 s the first time) load once
-a file that needs them is chosen. The parts of a GBA
-game the map doesn't need to open (the team simulator's data and art, the roaming Pokémon, Fly
-spots) are read when first asked for (`Later` in `backend/web/game.py`).
+Red to Emerald need no Python. Red to Crystal's map shows under a second after the file is
+chosen (measured in headless Chrome on a desktop). The Rust engine reads FireRed or Emerald in
+1.2 to 1.5 s (measured running `pokemap.wasm` in Node); the parts the map doesn't need to open
+(the team simulator's data and art, Fly spots and roamers, Mirage Island) are read when first
+asked for.
 
-Measured in headless Chrome on a desktop:
-
-| | First visit | Next visits |
-|---|---|---|
-| The map, after choosing the file | under 1 s (Red to Crystal); about 17 s (FireRed, Emerald) | |
-| The map, after opening the page | | 10 s (Crystal) to 15 s (FireRed) |
-| The first view's tiles | 2 to 3 s more | instant (kept by the service worker) |
-
-On a next visit most of the wait is Python starting (about 8 s): there's no file to choose
-meanwhile. Everything runs in one worker, so requests wait their turn.
+Python, numpy, Pillow and PokéMap's code (about 9 s the first time) load only for games the Rust
+engine doesn't read (Ruby and Sapphire are untested there). Each worker answers one request at
+a time, so requests wait their turn. The first view's tiles take 2 to 3 s more on a first visit
+and are instant afterwards (kept by the service worker).
 
 ## Trying it
 
