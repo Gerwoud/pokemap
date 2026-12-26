@@ -223,7 +223,11 @@ none. Swarms are listed with the map's other wild Pokémon: Yanma, Snubbull, Dun
 the Qwilfish and Remoraid fishing swarms, each with the trainer whose phone call starts it (found
 in the phone scripts). The tilesets move as the game's animation scripts move them, run step by
 step from the ROM: water and its shimmer, flowers, whirlpools, cave water and waterfalls, the
-Sprout Tower pillars and the lava in Blackthorn Gym. Gold needs its own addresses and isn't
+Sprout Tower pillars and the lava in Blackthorn Gym. Special Pokémon and gifts say what they wait for, read from the scripts: an item
+the script or the map checks (the Silver and Rainbow Wings, the SquirtBottle, the Coin Case),
+Snorlax's radio, a battle first (Kiyo's Tyrogue), or, for people a new game hides, the script that
+shows them, followed through special phone calls (Elm's aide with Togepi's egg appears after you
+beat Falkner; Bill after the Ecruteak Pokémon Center). Gold needs its own addresses and isn't
 recognised yet.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed

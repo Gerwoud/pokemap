@@ -203,6 +203,15 @@ class GbcThings:
                 by.setdefault(k, []).extend(self._fishing(m.fish_group))
         return {k: {"methods": v} for k, v in by.items()}
 
+    def trainer_label(self, group: int, tid: int) -> str:
+        """"Falkner", "Black Belt Kiyo": the class, then the name unless it's the same."""
+        cls = self.class_names[group - 1] if 0 < group <= len(self.class_names) else ""
+        try:
+            name = self._trainer_party(group, tid)["name"]
+        except (ValueError, IndexError):
+            return cls or "a trainer"
+        return cls if name.lower() == cls.lower() else f"{cls} {name}".strip()
+
     def _swarms(self):
         """Swarms: a trainer whose number you have calls to say a Pokémon is swarming somewhere, and
         until the day ends that place uses another table (SwarmGrassWildMons, SwarmWaterWildMons, or

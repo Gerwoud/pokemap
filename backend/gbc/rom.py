@@ -31,6 +31,7 @@ LAYOUTS = {
         "InitRoamMons": (0x0A, 0x67D7), "RoamMaps": (0x0A, 0x695B),
         "SpecialsPointers": (0x03, 0x4239), "TreeMonMaps": (0x2E, 0x63E6), "RockMonMaps": (0x2E, 0x644D),
         "TreeMons": (0x2E, 0x6470), "TrainerPalettes": (0x02, 0x753D), "GiveShuckle": (0x01, 0x73A7), "Version": 1,
+        "SnorlaxAwake": (0x03, 0x45D4), "SpecialPhoneCallList": (0x24, 0x45F6), "SpecialPhoneCalls": 8,
         # The tileset animation routines (engine/tilesets/tileset_anims.asm), all in this bank
         "TileAnimBank": 0x3F, "TileAnims": {
             0x42A2: "done", 0x42A5: "wait", 0x42A6: "tick8", 0x448E: "tick", 0x42B0: "scroll_right_left",
