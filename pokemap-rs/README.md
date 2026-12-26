@@ -13,7 +13,8 @@ first, then Gold, Silver and Crystal, then the GBA games, until the static site 
 | Red, Blue, Yellow: the map | Done: game list, worlds, doors, Escape Rope, wild Pokémon drawn on the map, tiles at every zoom, moving water and flowers |
 | Red, Blue, Yellow: what's on the map | Done: encounter tables, trainers (the rival's teams by your starter), people and signs, items and hidden items, trades, prizes, fossils, gifts and one-time battles (the map scripts, read as machine code), HM obstacles, save flags |
 | Red, Blue, Yellow: the rest | Done: Pokédex, Pokémon and trainer pictures (Gen 1's own compression), menu icons (Pillow's Lanczos resize, ported), sprites and walking sheets, the save layout, walls & ledges, encounter masks |
-| Gold, Silver, Crystal | Next (Python reads them meanwhile) |
+| Gold, Silver, Crystal: the map | Done: worlds, doors, Escape Rope, wild Pokémon drawn on the map (with headbutt trees), tiles with roofs, special palettes and the tile animation scripts |
+| Gold, Silver, Crystal: the rest | Next (Python answers it meanwhile) |
 | FireRed, LeafGreen, Emerald | After that |
 
 Red, Blue and Yellow are complete: the static site reads them with no Python at all (the map

@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use crate::pyrandom::{round1, PyRandom};
 
 /// Split n spawns across species by chance (largest remainder), at least one each.
-fn allocate(mons: &[Value], n: usize) -> Vec<Value> {
+pub fn allocate(mons: &[Value], n: usize) -> Vec<Value> {
     let n = n.max(mons.len());
     let mut counts = vec![1usize; mons.len()];
     let rest = (n - mons.len()) as f64;
@@ -25,7 +25,7 @@ fn allocate(mons: &[Value], n: usize) -> Vec<Value> {
 }
 
 /// Up to n cells, spread out: cells at least `gap` steps from each other if possible.
-fn pick(cells: &[(i64, i64)], n: usize, rng: &mut PyRandom) -> Vec<(i64, i64)> {
+pub fn pick(cells: &[(i64, i64)], n: usize, rng: &mut PyRandom) -> Vec<(i64, i64)> {
     let mut cells = cells.to_vec();
     rng.shuffle(&mut cells);
     for gap in [4, 3, 2, 1] {
