@@ -92,6 +92,8 @@ async function byoStart() {
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
+  // Python starts loading now, while you read the welcome window and choose your file.
+  byoWorker = new Worker("js/byo/pyworker.js");
   let files = await byoFiles();
   let box = null;
   if (!files.length) ({ box, files } = await byoWelcome());
@@ -100,7 +102,6 @@ async function byoStart() {
   // The service worker must control the page before the map asks for anything.
   await sw;
   if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
-  byoWorker = new Worker("js/byo/pyworker.js");
   navigator.serviceWorker.addEventListener("message", (e) => {
     if (e.data && e.data.type === "api") byoWorker.postMessage(e.data, [e.ports[0]]);
   });
@@ -110,7 +111,7 @@ async function byoStart() {
       if (e.data.type === "ready") done(true);
       if (e.data.type === "error") { status.textContent = `Something went wrong: ${e.data.text}`; done(false); }
     };
-    byoWorker.postMessage({ type: "start", code: new URL("py/pokemap.zip", location.href).href, files }); // a whole address: the worker would read it from js/byo/
+    byoWorker.postMessage({ type: "start", files });
   });
   if (ok) box.remove();
   document.body.classList.add("byo");

@@ -28,7 +28,7 @@ from gba.maps.weather import weather_areas
 from gba.rom import Rom
 from gba.scripts import ScriptWalker
 from web.config import ANIMATE, MAX_ZOOM, MIN_ZOOM, TILE
-from web.game import Game, NotFound
+from web.game import Later, Game, NotFound
 from web.images import LRU, png_bytes
 
 
@@ -57,16 +57,12 @@ class GbaGame(Game):
         if self.rom.emerald:
             self.secret_bases = self._read("Secret base", lambda: SecretBases(self.rom, self.renderer))
         self.dex = self._read("Pokédex", lambda: self._read_dex(species, item_names, move_base))
-        self.battle = self._read("Battle", lambda: BattleData(self.rom, self.dex, self.trainers, species, items))
-        self.battle_art = self._read("Battle screen", lambda: BattleArt(self.rom, self.dex, self.trainers))
-        self.summary_art = self._read("Summary screen", lambda: SummaryArt(self.rom))
+        self._species, self._items = species, items  # for the parts read later (below)
         self.npcs = self._read("NPC", lambda: Npcs(
             self.rom, self.items.ball_gfx_id if self.items else None,
             move_name=self.dex.move_name if self.dex else None,
             trainer_name=(lambda t: self.trainers.trainer(t)["name"]) if self.trainers else None,
             item_names=item_names, species_names=species))
-        self.fly = self._read("Fly", lambda: find_fly_spots(self.rom)) or []
-        self.roamers = self._read("Roamer", lambda: self._read_roamers(species)) or self.roamers
         self.world_by_id = {w.id: w for w in self.worlds}
         self.world_of_map: dict[str, tuple[World, int, int]] = {}
         for w in self.worlds:
@@ -102,6 +98,16 @@ class GbaGame(Game):
                     self.worlds.remove(w)
                     del self.world_by_id[w.id]
                     break
+
+    # Read when first asked for: the map opens without them.
+    battle = Later("Battle", lambda g: BattleData(g.rom, g.dex, g.trainers, g._species, g._items))
+    battle_art = Later("Battle screen", lambda g: BattleArt(g.rom, g.dex, g.trainers))
+    summary_art = Later("Summary screen", lambda g: SummaryArt(g.rom))
+    fly = Later("Fly", lambda g: find_fly_spots(g.rom) or [])
+    roamers = Later("Roamer", lambda g: g._read_roamers(g._species))
+
+    def has_battle(self) -> bool:
+        return self.rom.frlg or self.rom.emerald  # its data is read when the simulator first opens
 
     def _read(self, what: str, read):
         """What read() returns, or None: the map keeps working without one kind of data."""

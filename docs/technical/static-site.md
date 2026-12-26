@@ -41,18 +41,21 @@ subfolder, such as GitHub Pages' `user.github.io/pokemap/`.
 
 ## Speed
 
+Python, numpy, Pillow and PokéMap's code (about 9 s the first time) start loading as soon as the
+page opens, while the visitor reads the welcome window and chooses a file. The parts of a GBA
+game the map doesn't need to open (the team simulator's data and art, the roaming Pokémon, Fly
+spots) are read when first asked for (`Later` in `backend/web/game.py`).
+
 Measured in headless Chrome on a desktop:
 
 | | First visit | Next visits |
 |---|---|---|
-| Python loads | about 7 s (10 MB, then cached by the browser) | about 4 s |
-| Crystal read | about 4 s | the same |
-| FireRed read | about 10 s | the same |
-| The first view's map (zoomed out) | 2 to 3 s | instant once drawn |
-| A screen at the game's own size | 1 to 2.5 s | instant once drawn |
+| The map, after choosing the file | 2 s (Crystal) to 7 s (FireRed) | |
+| The map, after opening the page | | 10 s (Crystal) to 15 s (FireRed) |
+| The first view's tiles | 2 to 3 s more | instant (kept by the service worker) |
 
-Everything runs in one worker, so requests wait their turn: the first look at a big map is the
-slow part.
+On a next visit most of the wait is Python starting (about 8 s): there's no file to choose
+meanwhile. Everything runs in one worker, so requests wait their turn.
 
 ## Trying it
 
