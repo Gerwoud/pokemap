@@ -171,7 +171,15 @@ class Game:
     def features(self) -> dict:
         """What the page turns on for this game, sent with its summary: the region its Pokédex is
         named after, and the parts only some games have."""
-        return {"region": self.region, "secretBases": self.secret_bases is not None, "mirage": self.has_mirage()}
+        out = {"region": self.region, "secretBases": self.secret_bases is not None, "mirage": self.has_mirage()}
+        if self.player_sprites():
+            out["player"] = self.player_sprites()
+        return out
+
+    def player_sprites(self) -> list[int] | None:
+        """The player's overworld sprites (the boy's, then the girl's where there is one), for
+        standing them where a save file was saved; None where the page can't draw them."""
+        return None
 
     def png(self, key: tuple, make, missing: str) -> bytes:
         """An image made once and kept: make() returns its pixels, or None if there is none."""

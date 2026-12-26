@@ -37,6 +37,10 @@ class GameBoyGame(Game):
             for p in w.placed:
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
 
+    def player_sprites(self) -> list[int] | None:
+        # SPRITE_RED, SPRITE_CHRIS (1); Crystal adds SPRITE_KRIS
+        return [1, 0x60] if self.rom.layout.get("Crystal") else [1]
+
     @property
     def name(self) -> str:
         return self.rom.game

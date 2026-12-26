@@ -25,6 +25,8 @@
 .player-pin .pin { position: absolute; left: 0; bottom: 0; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; }
 .player-pin .pin span { padding: 2px 8px; font: 700 var(--text-s)/1.4 var(--font-body); color: #fff; background: var(--desk); box-shadow: var(--line); white-space: nowrap; }
 .player-pin .pin::after { content: ""; border: 8px solid transparent; border-top-color: var(--deep); margin-top: 2px; }
+.player-pin.has-sprite .pin { bottom: calc(var(--h, 32) * 1px * var(--tile-scale, 1) + 2px); pointer-events: none; }
+.player-pin.has-sprite .pin::after { border-width: 6px; }
 
 /* party, boxes and bag */
 .sv-mon { display: grid; grid-template-columns: 32px 1fr 104px; align-items: center; gap: 8px; min-height: 44px; padding: 2px 6px 2px 20px; border-top: 1px solid var(--rule); cursor: pointer; }

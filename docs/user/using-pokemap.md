@@ -94,7 +94,7 @@ and every place to find it. Switch between the regional and national order.
 
 ## Your own game
 
-- **Your save file** (Red to Crystal, FireRed, LeafGreen, Emerald). Load your `.sav` to see where you
+- **Your save file** (Red to Crystal, FireRed, LeafGreen, Emerald). Load your `.sav` to see your character standing where you
   saved, grey out the items you've picked up, the trainers you've beaten and the Pokémon that are
   gone, and fill the Pokédex checklist. It shows your party (hover for IVs, or DVs on the Game Boy,
   and moves), money, badges, PC boxes (on the Game Boy: the current box) and bag, and the Repel

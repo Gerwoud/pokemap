@@ -37,7 +37,7 @@ LAYOUTS = {
         "PhoneContacts": (0x24, 0x443A), "PhoneContactCount": 37, "ActivateFishingSwarm": (0x03, 0x4554),
         # where the save file keeps things (ram/sram.asm: what the game copies from memory, and where)
         "Save": {
-            "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DB, "JohtoBadges": 0x23E4,
+            "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DB, "PlayerDirection": 0x206D, "JohtoBadges": 0x23E4,
             "KantoBadges": 0x23E5, "PokedexCaught": 0x2A4C, "PokedexSeen": 0x2A6C, "NumItems": 0x241F,
             "Items": 0x2420, "NumKeyItems": 0x2449, "KeyItems": 0x244A, "NumBalls": 0x2464, "Balls": 0x2465,
             "TMsHMs": 0x23E6, "NumPCItems": 0x247E, "PCItems": 0x247F, "GameTimeHours": 0x2053,
@@ -105,7 +105,7 @@ LAYOUTS["f2f52230b536214ef7c9924f483392993e226cfb"] = {  # Crystal (USA, Europe)
     "IcePathTileset": 0x1D, "MansionTileset": 0x0D,
     "PhoneContacts": (0x24, 0x445F), "PhoneContactCount": 38, "ActivateFishingSwarm": (0x03, 0x43FC),
     "Save": {
-        "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DC, "JohtoBadges": 0x23E5,
+        "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DC, "PlayerDirection": 0x206C, "PlayerGender": 0x3E3D, "JohtoBadges": 0x23E5,
         "KantoBadges": 0x23E6, "PokedexCaught": 0x2A27, "PokedexSeen": 0x2A47, "NumItems": 0x2420,
         "Items": 0x2421, "NumKeyItems": 0x244A, "KeyItems": 0x244B, "NumBalls": 0x2465, "Balls": 0x2466,
         "TMsHMs": 0x23E7, "NumPCItems": 0x247F, "PCItems": 0x2480, "GameTimeHours": 0x2052,
