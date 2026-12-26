@@ -3,11 +3,12 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 
 use super::maps::{build_worlds, name_maps, new_game, read_events, read_maps, Events, MapInfo, Maps, World};
 use super::render::{Renderer, ANIM_FRAMES};
 use super::rom::GbcRom;
+use super::things::Things;
 use super::wild::{self, Grid, Wild};
 use crate::api::Reply;
 use crate::escape::{self, WorldView};
@@ -23,8 +24,7 @@ pub struct GbcGame {
     map_order: Vec<String>,
     events: HashMap<String, Events>,
     grids: HashMap<String, Grid>,
-    wild: Map<String, Value>,
-    species_names: Vec<String>,
+    things: Things,
     var_sprites: BTreeMap<u8, u8>,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
     pyramid: Pyramid,
@@ -65,8 +65,9 @@ impl GbcGame {
         let grids: HashMap<String, Grid> = maps.values().map(|m| (m.key.clone(), wild::grid(&rom, m))).collect();
         let name_of = |sp: u8| if (1..=251).contains(&sp) { species_names[sp as usize - 1].clone() } else { format!("#{sp}") };
         let wild = Wild { rom: &rom, maps: &maps, species: &name_of }.read(&grids);
+        let things = Things::new(&rom, &maps, &grids, wild, species_names, &var_sprites);
         Ok(GbcGame {
-            rom, maps, worlds, drawing: Renderer::new(), world_of_map, map_order, events, grids, wild, species_names, var_sprites,
+            rom, maps, worlds, drawing: Renderer::new(), world_of_map, map_order, events, grids, things, var_sprites,
             escapes: None, pyramid: Pyramid::default(), anim_tiles: HashMap::new(),
         })
     }
@@ -154,7 +155,7 @@ impl GbcGame {
                 }
                 warps.push(entry);
             }
-            let spawns: Vec<Value> = match self.wild.get(&m.key) {
+            let spawns: Vec<Value> = match self.things.wild.get(&m.key) {
                 Some(e) => wild::spawns(m, e, &self.grids[&m.key]).into_iter().map(|mut s| {
                     s["x"] = json!(p.x as i64 + s["x"].as_i64().unwrap());
                     s["y"] = json!(p.y as i64 + s["y"].as_i64().unwrap());
@@ -218,6 +219,13 @@ impl GbcGame {
                 None => Reply::NotFound("unknown world".into()),
             }),
             ["world", _] => Some(Reply::NotFound("no picture of the whole world for this game".into())),
+            ["trainers"] => Some(Reply::Json(json!({"maps": self.things.trainers_by_map}))),
+            ["npcs"] => Some(Reply::Json(json!({"maps": self.things.npcs_by_map, "badges": [], "fly": [], "roamers": self.things.roamers}))),
+            ["events"] => Some(Reply::Json(json!({"maps": self.things.events_by_map}))),
+            ["items"] => {
+                let rope = self.things.item_names.iter().position(|n| n == "Escape Rope").map(|k| k + 1);
+                Some(Reply::Json(json!({"maps": self.things.items_by_map, "rope": rope})))
+            }
             [kind @ ("tiles" | "atiles"), wid, z, x, y] => {
                 let Some(wi) = self.world(wid) else { return Some(Reply::NotFound("unknown world".into())) };
                 let (Ok(z), Ok(x), Ok(y)) = (z.parse::<i32>(), x.parse::<i64>(), y.trim_end_matches(".png").parse::<i64>()) else {
@@ -233,7 +241,7 @@ impl GbcGame {
         }
     }
 
-    pub fn names(&self) -> (&Vec<String>, &BTreeMap<u8, u8>) {
-        (&self.species_names, &self.var_sprites)
+    pub fn var_sprites(&self) -> &BTreeMap<u8, u8> {
+        &self.var_sprites
     }
 }
