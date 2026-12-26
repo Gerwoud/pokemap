@@ -64,3 +64,24 @@ for gid, g in games.items():
                         if failed < 8:
                             print(f"DIFF {gid}/{kind}/{w.id}/{z}/{x}/{y}: {s1} vs {s2}", px(a).shape if s1 == 200 else "", px(b).shape if s2 == 200 else "")
 print(f"{checked} answers compared, {failed} differ; tiles took Rust {times['rs']:.2f}s, Python {times['py']:.2f}s")
+
+# encounter tables, icons and where wild Pokémon are drawn
+import json  # noqa: E402
+for gid, g in games.items():
+    s, raw = ask_rs(f"{gid}/debug/wild")
+    want = json.loads(json.dumps(g.encounters.to_json()))
+    print("wild tables:", "same" if json.loads(raw) == want else "DIFFER")
+    bad = [k for k, m in g.rom.maps.items() if json.loads(ask_rs(f"{gid}/debug/spawns/{k}")[1]) != json.loads(json.dumps(g.encounters.spawns(m)))]
+    print("spawns:", len(g.rom.maps) - len(bad), "maps same,", len(bad), "differ", bad[:5])
+    bad = 0
+    for sp in range(0, 440):
+        for kind in ("icon", "iconsheet"):
+            s1, a = ask_rs(f"{gid}/{kind}/{sp}.png"); s2, b = ask_py(gid, kind, f"{sp}.png")
+            if s1 != s2 or (s1 == 200 and (px(a) != px(b)).any()):
+                bad += 1
+    print("icons:", bad, "differ")
+for gid, g in games.items():
+    a = json.loads(ask_rs(f"{gid}/debug/wild")[1]); b = json.loads(json.dumps(g.encounters.to_json()))
+    for k in set(a["maps"]) | set(b["maps"]):
+        if a["maps"].get(k) != b["maps"].get(k):
+            print("differ at", gid[:10], k, json.dumps(a["maps"].get(k))[:300], "|", json.dumps(b["maps"].get(k))[:300]); break
