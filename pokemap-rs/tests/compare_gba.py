@@ -106,7 +106,8 @@ def first_diff(a, b, path=""):
     return f"{path}: {json.dumps(a)[:200]} | {json.dumps(b)[:200]}"
 
 JSON_ROUTES = ["trainers", "items", "events", "npcs"]
-PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400))]
+PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400)), ("npcsheet", range(0, 260))]
+PNG_ONE = ["arrow.png", "itemball.png"] + [f"npc/{g}/{f}.png" for g in range(0, 260, 7) for f in ("down", "up", "left", "right")]
 roms = {r["id"]: r for r in json.loads(ask_rs("roms")[1])["roms"]} if part("routes") else {}
 for gid, g in games.items() if part("routes") else []:
     a, b = roms[gid], json.loads(json.dumps(g.summary(None)))
@@ -129,6 +130,12 @@ for gid, g in games.items() if part("routes") else []:
             if s1 != s2 or (s1 == 200 and (px(a).shape != px(b).shape or (px(a) != px(b)).any())):
                 bad.append((i, s1, s2))
         print(f"{gid[:10]} {r}: {len(ids) - len(bad)} same, {len(bad)} differ {bad[:5]}")
+    bad = []
+    for u in PNG_ONE:
+        s1, a = ask_rs(f"{gid}/{u}"); s2, b = ask_py(gid, *u.split("/"))
+        if s1 != s2 or (s1 == 200 and (px(a).shape != px(b).shape or (px(a) != px(b)).any())):
+            bad.append((u, s1, s2))
+    print(f"{gid[:10]} other pictures: {len(PNG_ONE) - len(bad)} same, {len(bad)} differ {bad[:5]}")
 
 # every world's detail, and every door's frames
 for gid, g in games.items() if part("worlds") else []:

@@ -10,6 +10,7 @@ use super::encounters::{self, Encounters};
 use super::events::MapEvents;
 use super::buildings::{read_warps, Warp};
 use super::items::Items;
+use super::sprites::ObjectSprites;
 use super::places::{dive_spots, find_fly_spots, find_roamer_routes, roamer_notes, weather_areas, Doors};
 use crate::escape::{self, WorldView};
 use super::npcs::Npcs;
@@ -127,6 +128,7 @@ pub struct GbaGame {
     doors: Doors,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
     fly_roamers: Option<(Vec<Value>, Value)>,
+    sprites: ObjectSprites,
 }
 
 impl GbaGame {
@@ -157,9 +159,10 @@ impl GbaGame {
         let events = MapEvents::new(&rom, &mut walker, &species, &items.items);
         let npcs = Npcs::new(&rom, walker, items.ball_gfx_id, items.move_names_base, trainers.as_ref(), &item_names, &species);
         let doors = Doors::new(&rom);
+        let sprites = ObjectSprites::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None, fly_roamers: None })
+                     doors, escapes: None, fly_roamers: None, sprites })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -500,6 +503,10 @@ impl GbaGame {
                 };
                 Some(png64(self.doors.sheet(&self.rom, &mut self.drawing, &m, x, y)))
             }
+            ["npc", gfx, facing] => Some(png64(gfx.parse::<i64>().ok().and_then(|g| self.sprites.render(&self.rom, g, facing.trim_end_matches(".png"))))),
+            ["npcsheet", name] => Some(png64(name.trim_end_matches(".png").parse::<i64>().ok().and_then(|g| self.sprites.sheet(&self.rom, g)))),
+            ["arrow.png"] => Some(png64(self.sprites.arrow_sheet(&self.rom))),
+            ["itemball.png"] => Some(png64(self.items.ball_gfx_id.and_then(|g| self.sprites.render(&self.rom, g, "down")))),
             ["npcs"] => Some(Reply::Json(self.npcs_json())),
             ["events"] => Some(Reply::Json(json!({"maps": self.events.by_map}))),
             ["debug", "npcs"] => Some(Reply::Json(json!({"maps": self.npcs.by_map, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref())}))),
