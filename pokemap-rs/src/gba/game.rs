@@ -132,6 +132,8 @@ pub struct GbaGame {
     sprites: ObjectSprites,
     pub dex: Option<Dex>,
     battle: Option<Option<Value>>,
+    battle_art: Option<Option<super::art::BattleArt>>,
+    summary_art: Option<Option<super::art::SummaryArt>>,
 }
 
 impl GbaGame {
@@ -166,7 +168,7 @@ impl GbaGame {
         let sprites = ObjectSprites::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None })
+                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None, battle_art: None, summary_art: None })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -669,6 +671,44 @@ impl GbaGame {
                 Some(match self.battle.clone().flatten() {
                     Some(v) => Reply::Json(v),
                     None => Reply::NotFound("no battle data".into()),
+                })
+            }
+            ["battleart", name] => {
+                if self.battle_art.is_none() {
+                    self.battle_art = Some(self.dex.as_ref().and_then(|dex| super::art::BattleArt::new(&self.rom, dex)));
+                }
+                let (Some(Some(art)), Some(dex), Some(tr)) = (self.battle_art.as_ref(), self.dex.as_ref(), self.trainers.as_ref()) else {
+                    return Some(Reply::NotFound("not available for this game".into()));
+                };
+                let name = name.trim_end_matches(".png");
+                if name == "info" {
+                    return Some(match art.to_json(&self.rom, dex, tr) { Some(v) => Reply::Json(v), None => Reply::NotFound("no image".into()) });
+                }
+                let kind = name.trim_end_matches(|c: char| c.is_ascii_digit());
+                let Ok(n) = (if kind.len() == name.len() { Ok(0) } else { name[kind.len()..].parse::<i64>() }) else {
+                    return Some(Reply::NotFound("unknown image".into()));
+                };
+                let r = &self.rom;
+                Some(match kind {
+                    "bg" => png64(art.background(r, n as usize)),
+                    "back" => png64(art.back(r, dex, n)),
+                    "boxme" => png64(art.health_box(r, true)),
+                    "boxfoe" => png64(art.health_box(r, false)),
+                    "textbox" => png64(art.text_box(r)),
+                    "bars" => png64(Some(art.bars(r))),
+                    "font" | "smallfont" | "darkfont" => png64(art.font(r, kind)),
+                    _ => Reply::NotFound("unknown image".into()),
+                })
+            }
+            ["summaryart", name] => {
+                if self.summary_art.is_none() {
+                    self.summary_art = Some(super::art::SummaryArt::new(&self.rom));
+                }
+                let Some(Some(art)) = self.summary_art.as_ref() else { return Some(Reply::NotFound("not available for this game".into())) };
+                Some(match name.trim_end_matches(".png") {
+                    n @ ("info" | "skills" | "moves") => png64(art.page(&self.rom, n)),
+                    "types" => png64(art.types(&self.rom)),
+                    _ => Reply::NotFound("unknown image".into()),
                 })
             }
             ["encounters"] => {
