@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{json, Map, Value};
 
-use super::rom::{decode_text, lz77, py_title, Rom};
+use super::rom::{find, decode_text, lz77, py_title, Rom};
 
 const ITEM_SIZE: usize = 44;
 const MOVE_NAME_LEN: usize = 13;
@@ -35,9 +35,6 @@ fn pretty(name: &str) -> String {
     chars.iter().enumerate().map(|(i, &c)| if (c == 'x' || c == 'X') && !word(if i > 0 { chars.get(i - 1) } else { None }) && !word(chars.get(i + 1)) { 'X' } else { c }).collect()
 }
 
-fn find(d: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    d.get(from..)?.windows(needle.len()).position(|w| w == needle).map(|p| p + from)
-}
 
 pub fn encode(s: &str) -> Vec<u8> {
     s.chars().map(|c| match c { ' ' => 0x00, 'A'..='Z' => 0xBB + (c as u8 - b'A'), 'a'..='z' => 0xD5 + (c as u8 - b'a'), '0'..='9' => 0xA1 + (c as u8 - b'0'), '-' => 0xAE, '.' => 0xAD, _ => 0x00 }).collect()

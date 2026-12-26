@@ -248,9 +248,8 @@ pub fn move_name(rom: &Rom, base: Option<usize>, mv: i64) -> String {
 }
 
 impl Npcs {
-    pub fn new(rom: &Rom, ball_gfx: Option<i64>, move_names_base: Option<usize>, trainers: Option<&Trainers>,
+    pub fn new(rom: &Rom, mut walker: ScriptWalker, ball_gfx: Option<i64>, move_names_base: Option<usize>, trainers: Option<&Trainers>,
                items: &BTreeMap<i64, String>, species: &dyn Fn(i64) -> String) -> Self {
-        let mut walker = ScriptWalker::new(411, 400);
         let starter_flag = rse_pokemon_get(&rom.code);
         let mut item_by_name: HashMap<String, i64> = HashMap::new();
         for (&k, v) in items {

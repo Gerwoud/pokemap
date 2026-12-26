@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 
 use serde_json::{json, Map, Value};
 
-use super::rom::{decode_text, encode_text, lz77, py_title, MapInfo, Rom, ROM_BASE};
+use super::rom::{find, decode_text, encode_text, lz77, py_title, MapInfo, Rom, ROM_BASE};
 use super::scripts::{Found, ScriptWalker};
 use super::sprites::{bgr555, decode_sprite};
 use super::text::{decode_dialogue, tidy, version_name};
@@ -48,9 +48,6 @@ fn pretty(name: &str) -> String {
     py_title(name).replace("'S", "'s").replace("Pkmn", "PKMN").replace("Ii", "II")
 }
 
-fn find(d: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    d.get(from..)?.windows(needle.len()).position(|w| w == needle).map(|p| p + from)
-}
 
 pub struct Trainers {
     species: Vec<String>,
@@ -61,24 +58,23 @@ pub struct Trainers {
     pub class_names: BTreeMap<usize, String>,
     pic_table: Option<usize>,
     pic_pals: Option<usize>,
-    pub walker: ScriptWalker,
     rematches: HashMap<(String, i64), Vec<i64>>,
     pub by_map: Map<String, Value>,
 }
 
 impl Trainers {
     /// None where Python's reader finds no trainer table.
-    pub fn new(rom: &Rom, species: Vec<String>, items: BTreeMap<i64, String>, move_names_base: Option<usize>) -> Option<Self> {
+    pub fn new(rom: &Rom, walker: &mut ScriptWalker, species: Vec<String>, items: BTreeMap<i64, String>, move_names_base: Option<usize>) -> Option<Self> {
         let (table, count) = Self::find_trainers(rom)?;
         let mut t = Trainers {
             species, items, move_names_base, table, count, class_names: Self::find_class_names(rom),
-            pic_table: None, pic_pals: None, walker: ScriptWalker::new(411, 400), rematches: HashMap::new(), by_map: Map::new(),
+            pic_table: None, pic_pals: None, rematches: HashMap::new(), by_map: Map::new(),
         };
         t.pic_table = Self::first_table(rom, 0x800, 0x10800, true);
         t.pic_pals = Self::first_table(rom, 0, 1, false);
         t.rematches = t.find_rematches(rom);
         for m in rom.maps_in_order() {
-            let found = t.map_trainers(rom, m);
+            let found = t.map_trainers(rom, walker, m);
             if !found.is_empty() {
                 t.by_map.insert(m.key(), Value::Array(found));
             }
@@ -187,16 +183,15 @@ impl Trainers {
         if o + REMATCH_SIZE > rom.size() {
             return None;
         }
-        let v: Vec<i64> = (0..8).map(|k| rom.u16(o + k * 2) as i64).collect();
-        let key = format!("{}.{}", v[6], v[7]);
+        let v: [i64; 8] = std::array::from_fn(|k| rom.u16(o + k * 2) as i64);
         let count = self.count as i64;
-        if rom.map(&key).is_none() || !(0 < v[0] && v[0] < count) {
+        if !(0 < v[0] && v[0] < count) || !rom.maps.contains_key(&(v[6] as usize, v[7] as usize)) {
             return None;
         }
         if !v[..6].iter().all(|&i| i == 0 || i == 0xFFFF || (0 < i && i < count)) {
             return None;
         }
-        Some((key, v[..6].try_into().unwrap()))
+        Some((format!("{}.{}", v[6], v[7]), v[..6].try_into().unwrap()))
     }
 
     /// The VS Seeker table: {u16 trainer ids[6], u16 map group, u16 map num}, the longest run.
@@ -303,7 +298,7 @@ impl Trainers {
 
     /// One trainer entry from everything a script can battle: the first team, plus the
     /// alternatives (the rival's team per starter, rematch teams).
-    fn battles(&mut self, rom: &Rom, found: &[Found], map_key: &str) -> Option<Value> {
+    fn battles(&self, rom: &Rom, walker: &mut ScriptWalker, found: &[Found], map_key: &str) -> Option<Value> {
         let mut battles: Vec<&Found> = found.iter().filter(|f| f.kind == "trainer" && 0 < f.trainer && f.trainer < self.count as i64).collect();
         if battles.is_empty() {
             return None;
@@ -325,7 +320,7 @@ impl Trainers {
         let mut all: Vec<Found> = found.to_vec();
         for f in &battles {
             if let Some(a) = f.after.filter(|&a| a != 0) {
-                all.extend(self.walker.walk(rom, a, 3000));
+                all.extend(walker.walk(rom, a, 3000));
             }
         }
         let gives = self.gives(&all);
@@ -430,7 +425,7 @@ impl Trainers {
         s
     }
 
-    fn map_trainers(&mut self, rom: &Rom, m: &MapInfo) -> Vec<Value> {
+    fn map_trainers(&self, rom: &Rom, walker: &mut ScriptWalker, m: &MapInfo) -> Vec<Value> {
         let d = &rom.data;
         let Some(ev) = rom.ptr(m.header_offset + 4) else { return vec![] };
         let objs = rom.ptr(ev + 4);
@@ -446,8 +441,8 @@ impl Trainers {
         for i in 0..n_objs {
             let o = objs + i * 24;
             let Some(script) = rom.ptr(o + 16) else { continue };
-            let found = self.walker.walk(rom, script, 3000);
-            let Some(entry) = self.battles(rom, &found, &m.key()) else { continue };
+            let found = walker.walk(rom, script, 3000);
+            let Some(entry) = self.battles(rom, walker, &found, &m.key()) else { continue };
             let (x, y) = (rom.u16(o + 4) as i16 as i64, rom.u16(o + 6) as i16 as i64);
             if !(0 <= x && x < w && 0 <= y && y < h) {
                 continue; // a neighbouring map's trainer, copied across the border
@@ -480,8 +475,8 @@ impl Trainers {
         for i in 0..n_coords {
             let o = coords.unwrap() + i * 16;
             let Some(script) = rom.ptr(o + 12) else { continue };
-            let found = self.walker.walk(rom, script, 3000);
-            let Some(entry) = self.battles(rom, &found, &m.key()) else { continue };
+            let found = walker.walk(rom, script, 3000);
+            let Some(entry) = self.battles(rom, walker, &found, &m.key()) else { continue };
             if !seen.insert(Self::sig(&entry)) {
                 continue;
             }

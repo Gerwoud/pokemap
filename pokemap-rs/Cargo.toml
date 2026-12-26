@@ -14,6 +14,8 @@ crc32fast = "1"
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 sha2 = "0.10"
 sha1_smol = "1"
+memchr = "2"
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl", "unicode-case"] }
 
 [dev-dependencies]
 png = "0.17"  # the tests read the PNGs back with it

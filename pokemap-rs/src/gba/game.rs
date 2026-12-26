@@ -4,7 +4,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
-use serde_json::json;
+use serde_json::{json, Value};
 
 use super::encounters::{self, Encounters};
 use super::events::MapEvents;
@@ -33,12 +33,15 @@ pub struct World {
     pub width: i32,
     pub height: i32,
     pub kind: &'static str,
+    pub name: String,
+    pub base: Option<String>,
 }
 
 /// Connected maps stitched into worlds, the region's home town's first (render.py: build_worlds).
 fn build_worlds(rom: &Rom) -> Vec<World> {
     let maps: Vec<&MapInfo> = rom.maps_in_order().filter(|m| m.width > 1 && m.height > 1).collect();
-    let get = |k: &str| maps.iter().find(|m| m.key() == k).copied();
+    let by_key: HashMap<String, &MapInfo> = maps.iter().map(|m| (m.key(), *m)).collect();
+    let get = |k: &str| by_key.get(k).copied();
     let home_name = if rom.frlg { "Pallet Town" } else { "Littleroot Town" };
     let home = maps.iter().find(|m| m.name == home_name && (m.map_type == 1 || m.map_type == 2)).map(|m| m.key());
     let mut order: Vec<&MapInfo> = maps.clone();
@@ -79,7 +82,28 @@ fn build_worlds(rom: &Rom) -> Vec<World> {
         let width = placed.iter().map(|p| p.x + get(&p.map).unwrap().width).max().unwrap();
         let height = placed.iter().map(|p| p.y + get(&p.map).unwrap().height).max().unwrap();
         let connected = placed.len() > 1 || matches!(root.map_type, 1..=3);
-        worlds.push(World { id: rk, placed, width, height, kind: if connected { "overworld" } else { "interior" } });
+        let name = if Some(&rk) == home.as_ref() {
+            (if rom.frlg { "Kanto" } else { "Hoenn" }).to_string()
+        } else if connected {
+            let town = placed.iter().map(|p| get(&p.map).unwrap()).find(|m| m.map_type == 1 || m.map_type == 2);
+            format!("{} area", town.unwrap_or(root).name)
+        } else {
+            root.name.clone()
+        };
+        worlds.push(World { id: rk, placed, width, height, kind: if connected { "overworld" } else { "interior" }, name, base: None });
+    }
+    // Number interiors that share a name (e.g. multiple Mt. Moon floors).
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for w in &worlds {
+        *counts.entry(w.name.clone()).or_default() += 1;
+    }
+    let mut idx: HashMap<String, usize> = HashMap::new();
+    for w in worlds.iter_mut() {
+        if counts[&w.name] > 1 {
+            let i = idx.entry(w.name.clone()).or_default();
+            *i += 1;
+            w.name = format!("{} ({})", w.name, i);
+        }
     }
     worlds
 }
@@ -87,6 +111,8 @@ fn build_worlds(rom: &Rom) -> Vec<World> {
 pub struct GbaGame {
     pub rom: Rom,
     pub worlds: Vec<World>,
+    pub world_of_map: WorldOfMap,
+    pub copies: Vec<(String, String, i32, i32)>, // copy, the joined map, where it sits in the copy
     drawing: Renderer,
     pyramid: Pyramid,
     anim_tiles: HashMap<(String, i32, i64, i64), Option<Vec<u8>>>,
@@ -101,7 +127,13 @@ impl GbaGame {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
         let rom = Rom::new(data)?;
         let mut worlds = build_worlds(&rom);
-        join_copies(&rom, &mut worlds);
+        let mut world_of_map = WorldOfMap::default();
+        for w in &worlds {
+            for p in &w.placed {
+                world_of_map.set(p.map.clone(), (w.id.clone(), p.x, p.y));
+            }
+        }
+        let copies = join_copies(&rom, &mut worlds, &mut world_of_map);
         let mut enc = Encounters::new(&rom);
         if let Some((key, _)) = super::mirage::find_mirage(&rom) {
             // Route 130's grass is only there on Mirage Island
@@ -113,11 +145,32 @@ impl GbaGame {
         }
         let items = Items::new(&rom);
         let item_names: std::collections::BTreeMap<i64, String> = items.items.iter().map(|(&k, v)| (k, v.name.clone())).collect();
-        let trainers = Trainers::new(&rom, enc.species_names.clone(), item_names.clone(), items.move_names_base);
+        let mut walker = super::scripts::ScriptWalker::new(411, 400);
+        let trainers = Trainers::new(&rom, &mut walker, enc.species_names.clone(), item_names.clone(), items.move_names_base);
         let species = |s: i64| enc.name(s);
-        let events = MapEvents::new(&rom, &species, &items.items);
-        let npcs = Npcs::new(&rom, items.ball_gfx_id, items.move_names_base, trainers.as_ref(), &item_names, &species);
-        Ok(GbaGame { rom, worlds, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events })
+        let events = MapEvents::new(&rom, &mut walker, &species, &items.items);
+        let npcs = Npcs::new(&rom, walker, items.ball_gfx_id, items.move_names_base, trainers.as_ref(), &item_names, &species);
+        super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
+        Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events })
+    }
+
+    pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
+        let head = self.rom.code.get(..3).unwrap_or("");
+        let game = match head { "BPR" => "FireRed", "BPG" => "LeafGreen", "BPE" => "Emerald", "AXV" => "Ruby", "AXP" => "Sapphire", _ => self.rom.title.as_str() };
+        let worlds: Vec<Value> = self.worlds.iter().map(|w| json!({
+            "id": w.id, "name": w.name, "base": w.base, "kind": w.kind, "width": w.width, "height": w.height,
+            "maps": w.placed.iter().map(|p| json!({"key": p.map, "name": self.rom.map(&p.map).unwrap().name})).collect::<Vec<_>>(),
+        })).collect();
+        let mut out = json!({"id": id, "file": file, "title": self.rom.title, "code": self.rom.code, "version": self.rom.version,
+                             "mapCount": self.rom.maps.len(), "game": game, "counterpart": counterpart,
+                             "region": if self.rom.frlg { "Kanto" } else { "Hoenn" }, "secretBases": self.rom.emerald,
+                             "mirage": super::mirage::find_mirage(&self.rom).is_some(), "battle": self.rom.frlg || self.rom.emerald,
+                             "worldPicture": true});
+        if self.rom.frlg || self.rom.emerald {
+            out["player"] = json!(if self.rom.frlg { [0, 7] } else { [0, 89] });
+        }
+        out["worlds"] = json!(worlds);
+        out
     }
 
     fn world(&self, id: &str) -> Option<usize> {
@@ -304,7 +357,8 @@ impl GbaGame {
 
 /// A town the game keeps twice (FireRed's Saffron City) is one place: the lone copy whose blocks
 /// contain a joined map of the same name isn't a world of its own (gba_game.py: _join_copies).
-fn join_copies(rom: &Rom, worlds: &mut Vec<World>) {
+fn join_copies(rom: &Rom, worlds: &mut Vec<World>, world_of_map: &mut WorldOfMap) -> Vec<(String, String, i32, i32)> {
+    let mut copies = Vec::new();
     let joined: Vec<String> = worlds.iter().filter(|w| w.placed.len() > 1).flat_map(|w| w.placed.iter().map(|p| p.map.clone())).collect();
     let mut gone = Vec::new();
     for (wi, w) in worlds.iter().enumerate() {
@@ -320,10 +374,13 @@ fn join_copies(rom: &Rom, worlds: &mut Vec<World>) {
             }
             let small = Renderer::blocks(rom, t);
             let (mw, tw, th) = (m.width as usize, t.width as usize, t.height as usize);
-            let fits = (0..=(m.height - t.height) as usize).any(|y| (0..=(m.width - t.width) as usize).any(|x| {
+            let at = (0..=(m.height - t.height) as usize).flat_map(|y| (0..=(m.width - t.width) as usize).map(move |x| (x, y))).find(|&(x, y)| {
                 (0..th).all(|r| (0..tw).all(|c| big[(y + r) * mw + x + c] == small[r * tw + c]))
-            }));
-            if fits {
+            });
+            if let Some((ax, ay)) = at {
+                let (tw_id, tx, ty) = world_of_map.get(tk).unwrap().clone();
+                world_of_map.set(m.key(), (tw_id, tx - ax as i32, ty - ay as i32));
+                copies.push((m.key(), tk.clone(), ax as i32, ay as i32));
                 gone.push(wi);
                 break;
             }
@@ -331,6 +388,27 @@ fn join_copies(rom: &Rom, worlds: &mut Vec<World>) {
     }
     for wi in gone.into_iter().rev() {
         worlds.remove(wi);
+    }
+    copies
+}
+
+/// Map -> (its world, where it sits in it), in the order Python's dict keeps (worlds, then
+/// their maps; a joined copy keeps its place).
+#[derive(Default)]
+pub struct WorldOfMap {
+    pub order: Vec<String>,
+    pub at: HashMap<String, (String, i32, i32)>,
+}
+
+impl WorldOfMap {
+    fn set(&mut self, k: String, v: (String, i32, i32)) {
+        if !self.at.contains_key(&k) {
+            self.order.push(k.clone());
+        }
+        self.at.insert(k, v);
+    }
+    pub fn get(&self, k: &str) -> Option<&(String, i32, i32)> {
+        self.at.get(k)
     }
 }
 
