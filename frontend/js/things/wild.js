@@ -46,7 +46,7 @@ function encounterHtml(key) {
   if (!e) return "";
   const caught = caughtSet();
   const lead = repelLevel();
-  return `<div class="enc">${repelHtml(e)}${catchControlHtml()}${e.methods.map((meth) => {
+  return `<div class="enc">${repelHtml(e)}${catchControlHtml()}${e.methods.map((meth, mi) => {
     const repel = lead && repelApplies(meth);
     const pass = repel ? meth.mons.map((m) => repelPass(m, lead)) : null;
     const left = repel ? pass.reduce((a, b) => a + b, 0) : 100;
@@ -56,6 +56,7 @@ function encounterHtml(key) {
       <div class="enc-head"><span${meth.note ? ` title="${esc(meth.note)}"` : ""}>${esc(meth.label)}</span>${repel
         ? `<small class="repel-left" title="Share of the usual encounters that still happen with the Repel on">${left ? `${Math.round(left)}% still appear` : "all blocked"}</small>`
         : `<small class="nerd-only" title="Base encounter rate">rate ${meth.rate}</small>`}</div>
+      ${meth.swarm && (mi === 0 || e.methods[mi - 1].note !== meth.note) ? `<div class="enc-note">${esc(meth.note)}</div>` : ""}
       ${meth.mons.map((m, i) => `
         <div class="mon${caught.has(m.species) ? " caught" : ""}${repel && !pass[i] ? " blocked" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">
           <img src="${iconUrl(m.species)}" alt="" width="32" height="32">

@@ -219,7 +219,12 @@ when you first meet them: the start a new game gives them (Sudowoodo, Azalea's R
 Gym's Janine look-alikes), or what another map's script makes them by the time you can get there
 (Route 37's twins once Sudowoodo is gone, the Route 40 and 41 swimmers, Azalea's rival after the
 Slowpoke Well). The Day Care's Pokémon and your room's decorations aren't drawn: a new game has
-none. Gold needs its own addresses and isn't recognised yet; swarms aren't read yet.
+none. Swarms are listed with the map's other wild Pokémon: Yanma, Snubbull, Dunsparce, Marill and
+the Qwilfish and Remoraid fishing swarms, each with the trainer whose phone call starts it (found
+in the phone scripts). The tilesets move as the game's animation scripts move them, run step by
+step from the ROM: water and its shimmer, flowers, whirlpools, cave water and waterfalls, the
+Sprout Tower pillars and the lava in Blackthorn Gym. Gold needs its own addresses and isn't
+recognised yet.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
 on top. The backend decodes the models and their textures and rasterizes each chunk from
