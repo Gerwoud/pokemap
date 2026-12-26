@@ -391,4 +391,70 @@ impl Rom {
         }
         None
     }
+
+    /// A tileset's metatile attributes (FRLG u32 at +0x14, RSE u16 at +0x10).
+    fn attributes_ptr(&self, ts: usize) -> Option<usize> {
+        let v = self.u32(ts + if self.frlg { 20 } else { 16 });
+        (self.is_ptr(v) && v & 1 == 0).then(|| (v - ROM_BASE) as usize)
+    }
+
+    /// The attributes of all 1024 metatiles of a map's tileset pair.
+    pub fn attributes(&self, m: &MapInfo) -> Vec<u32> {
+        let mut out = vec![0u32; 1024];
+        let size = if self.frlg { 4 } else { 2 };
+        for (ts, first, count) in [(m.primary, 0, self.metatiles_primary), (m.secondary, self.metatiles_primary, 1024 - self.metatiles_primary)] {
+            let Some(a) = self.attributes_ptr(ts) else { continue };
+            let count = count.min((self.size() - a) / size);
+            for k in 0..count {
+                out[first + k] = if self.frlg { self.u32(a + 4 * k) } else { self.u16(a + 2 * k) as u32 };
+            }
+        }
+        out
+    }
+
+    pub fn metatile_behaviors(&self, m: &MapInfo) -> Vec<u16> {
+        self.attributes(m).iter().map(|&a| (a & if self.frlg { 0x1FF } else { 0xFF }) as u16).collect()
+    }
+
+    /// Each of the 1024 metatiles' encounter type: 0 none, 1 land, 2 water.
+    pub fn metatile_encounters(&mut self, m_key: &str) -> Vec<u8> {
+        let m = self.map(m_key).unwrap();
+        if self.frlg {
+            return self.attributes(m).iter().map(|&a| ((a >> 24) & 7) as u8).collect();
+        }
+        if self.encounter_behaviors.is_none() {
+            self.encounter_behaviors = Some(self.find_tile_flags());
+        }
+        let m = self.map(m_key).unwrap();
+        let beh = self.metatile_behaviors(m);
+        let (enc, surf) = self.encounter_behaviors.as_ref().unwrap();
+        beh.iter().map(|b| if surf.contains(b) && enc.contains(b) { 2 } else if enc.contains(b) { 1 } else { 0 }).collect()
+    }
+
+    /// RSE: sTileBitAttributes, one byte of flags per behavior, found by its pattern.
+    fn find_tile_flags(&self) -> (HashSet<u16>, HashSet<u16>) {
+        let d = &self.data;
+        let mut i = 0;
+        while i + 256 < self.size() {
+            let t = &d[i..i + 256];
+            i += 4;
+            if !(t[2] == t[3] && t[0x10] == t[0x11] && t[0x11] == t[0x12] && t[2] != t[0] && t[0x10] != t[0] && t[0x10] != t[2]) {
+                continue;
+            }
+            if t[..0xC0].iter().copied().max().unwrap() >= 8 || t[0] == 0 || t[2] & !t[0] == 0 {
+                continue;
+            }
+            let enc = t[2] & !t[0];
+            let surf = t[0x10] & !t[2];
+            if surf == 0 || t[0x10] & enc == 0 {
+                continue;
+            }
+            if t[7] != t[0] || t[8] != t[2] || t[0x13] != t[0] | surf {
+                continue;
+            }
+            return ((0..0xF0u16).filter(|&b| t[b as usize] & enc != 0).collect(), (0..0xF0u16).filter(|&b| t[b as usize] & surf != 0).collect());
+        }
+        (HashSet::new(), HashSet::new())
+    }
 }
+

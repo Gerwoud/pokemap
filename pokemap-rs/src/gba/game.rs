@@ -4,6 +4,7 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use super::encounters::{self, Encounters};
 use super::render::{cycle, Renderer};
 use super::rom::{MapInfo, Rom};
 use crate::api::Reply;
@@ -83,6 +84,7 @@ pub struct GbaGame {
     drawing: Renderer,
     pyramid: Pyramid,
     anim_tiles: HashMap<(String, i32, i64, i64), Option<Vec<u8>>>,
+    pub enc: Encounters,
 }
 
 impl GbaGame {
@@ -90,7 +92,16 @@ impl GbaGame {
         let rom = Rom::new(data)?;
         let mut worlds = build_worlds(&rom);
         join_copies(&rom, &mut worlds);
-        Ok(GbaGame { rom, worlds, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new() })
+        let mut enc = Encounters::new(&rom);
+        if let Some((key, _)) = super::mirage::find_mirage(&rom) {
+            // Route 130's grass is only there on Mirage Island
+            if let Some(methods) = enc.by_map.get_mut(&key).and_then(|e| e["methods"].as_array_mut()) {
+                for meth in methods.iter_mut().filter(|m| m["method"] == "land") {
+                    meth["label"] = serde_json::json!("Mirage Island grass");
+                }
+            }
+        }
+        Ok(GbaGame { rom, worlds, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc })
     }
 
     fn world(&self, id: &str) -> Option<usize> {
@@ -230,6 +241,20 @@ impl GbaGame {
 
     pub fn answer(&mut self, parts: &[&str], _query: &str) -> Option<Reply> {
         match parts {
+            [kind @ ("icon" | "iconsheet"), name] => {
+                let sp = name.trim_end_matches(".png").parse::<i64>().ok();
+                let img = sp.and_then(|s| self.enc.icon(&self.rom, s, if *kind == "icon" { 1 } else { 2 }));
+                Some(match img {
+                    Some((w, h, px)) => Reply::Png(crate::png::encode_png(&px, w as u32, h as u32)),
+                    None => Reply::NotFound("no icon".into()),
+                })
+            }
+            // for the comparison tests only: the tables without what wild Pokémon hold
+            ["debug", "wild"] => Some(Reply::Json(self.enc.to_json())),
+            ["debug", "spawns", key] => {
+                let e = self.enc.by_map.get(*key).cloned();
+                Some(Reply::Json(serde_json::json!(e.map(|e| encounters::spawns(&mut self.rom, key, &e)).unwrap_or_default())))
+            }
             [kind @ ("tiles" | "atiles"), wid, z, x, y] => {
                 let Some(wi) = self.world(wid) else { return Some(Reply::NotFound("unknown world".into())) };
                 let (Ok(z), Ok(x), Ok(y)) = (z.parse::<i32>(), x.parse::<i64>(), y.trim_end_matches(".png").parse::<i64>()) else {
