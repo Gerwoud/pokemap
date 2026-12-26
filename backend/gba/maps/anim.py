@@ -8,6 +8,8 @@ and each table's destination is found by matching its frames against the tileset
 """
 from __future__ import annotations
 
+import threading
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -39,12 +41,22 @@ def _pixels(raw: bytes) -> np.ndarray:
 class TileAnims:
     def __init__(self, rom: Rom):
         self.rom = rom
-        self.by_tileset: dict[int, list[TileAnim]] = {}
-        try:
-            self._find()
-        except Exception as e:  # animation is decoration; never break the map over it
-            print(f"Tile animations unavailable: {e}")
-            self.by_tileset = {}
+        self._by_tileset: dict[int, list[TileAnim]] | None = None
+        self._finding = threading.Lock()  # the server's threads may ask at once
+
+    @property
+    def by_tileset(self) -> dict[int, list[TileAnim]]:
+        """Found when first asked for: the search takes a second or two, and a still map never needs it."""
+        with self._finding:
+            if self._by_tileset is None:
+                found: dict[int, list[TileAnim]] = {}
+                try:
+                    self._find(found)
+                except Exception as e:  # animation is decoration; never break the map over it
+                    print(f"Tile animations unavailable: {e}")
+                    found = {}
+                self._by_tileset = found
+        return self._by_tileset
 
     def _tileset_tiles(self) -> dict[int, tuple[bytes, bool]]:
         d, out = self.rom.data, {}
@@ -76,7 +88,7 @@ class TileAnims:
                     out.append((i * 4, arr, size))
         return out
 
-    def _find(self):
+    def _find(self, found: dict):
         d = self.rom.data
         tilesets = self._tileset_tiles()
         index: dict[bytes, list[tuple[int, int]]] = {}
@@ -88,7 +100,7 @@ class TileAnims:
 
         def add(off: int, t: int, arr: list[int], size: int):
             base = self.rom.tiles_primary if tilesets[off][1] else 0
-            self.by_tileset.setdefault(off, []).append(TileAnim(off, base + t, size // TILE_BYTES, arr))
+            found.setdefault(off, []).append(TileAnim(off, base + t, size // TILE_BYTES, arr))
 
         cands = self._candidates()
         exact_at: list[int] = []

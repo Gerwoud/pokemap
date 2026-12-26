@@ -21,6 +21,8 @@ class NotFound(Exception):
     """The ROM has nothing for this request; the message goes to the browser."""
 
 
+_EMPTY = np.zeros((0, 0, 4), np.uint8)  # in the pixel cache: a tile with nothing on it
+
 class Game:
     """A parsed ROM with its worlds and a tile pyramid cache. Subclasses set `rom` and `worlds`,
     and leave None for the kinds of data they can't read."""
@@ -38,9 +40,10 @@ class Game:
         self.pngs: dict[tuple, bytes | None] = {}  # sprites, icons and overlays
         self.lock = threading.RLock()  # the tile caches and the renderers' caches are shared
         self._building: dict[tuple, threading.Lock] = {}  # tile key -> lock while it's being built
-        # Pixels of the tiles built last, so the zoomed-out tile above them needn't decode their
-        # PNGs again: it asks for its four children right after they're made. 16 MB at most.
-        self._fresh = LRU(64)
+        # Pixels of the tiles built last, so a zoomed-out tile builds from its children's pixels
+        # without making (and reading back) a PNG of each: only the tiles the page asks for become
+        # PNGs. 64 MB at most.
+        self._fresh = LRU(256)
         self._escapes: dict | None = None
 
     # ----- for the subclasses -----
@@ -263,19 +266,15 @@ class Game:
         any_ = False
         for dy in range(2):
             for dx in range(2):
-                child = self.tile_png_array(w, z + 1, x * 2 + dx, y * 2 + dy)
+                child = self._pixels(w, z + 1, x * 2 + dx, y * 2 + dy)
                 if child is not None:
                     canvas[dy * TILE:(dy + 1) * TILE, dx * TILE:(dx + 1) * TILE] = child
                     any_ = True
         if not any_:
             return None
-        # The four pixels of each 2×2 block as four slices: adding them is many times faster
-        # than summing over the axes of a reshaped array.
-        c = canvas.astype(np.uint32)
-        quads = (c[0::2, 0::2], c[0::2, 1::2], c[1::2, 0::2], c[1::2, 1::2])
-        weight = sum(q[..., 3:4] for q in quads)
-        rgb = sum(q[..., :3] * q[..., 3:4] for q in quads) // np.maximum(weight, 1)
-        return np.dstack([rgb, weight // 4]).astype(np.uint8)
+        # Each 2×2 block's average, its colours weighted by how opaque they are (so a map's
+        # edge doesn't darken toward the empty sea): premultiplied, in Pillow's C code.
+        return np.asarray(Image.fromarray(canvas, "RGBA").convert("RGBa").reduce(2).convert("RGBA"))
 
     def warm_overview(self):
         """Build every zoomed-out tile of the main region (and with them every level below),
@@ -286,15 +285,23 @@ class Game:
             for tx in range(-(-w.width * 16 // span)):
                 self.tile_png(w, MIN_ZOOM, tx, ty)
 
-    def tile_png_array(self, w, z: int, x: int, y: int) -> np.ndarray | None:
-        png = self.tile_png(w, z, x, y)
-        if png is None:
-            return None
+    def _pixels(self, w, z: int, x: int, y: int) -> np.ndarray | None:
+        """A tile's pixels, for the tile above it: kept ones, its PNG read back if the page already
+        asked for it, or built now (and kept, but not made into a PNG)."""
+        key = (w.id, z, x, y)
         with self.lock:
-            arr = self._fresh.get((w.id, z, x, y))
+            arr = self._fresh.get(key)
+            png = self.tiles.get(key) if arr is None and key in self.tiles else None
+            if arr is None and key in self.tiles and png is None:
+                return None  # known to be empty
         if arr is not None:
-            return arr
-        return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))
+            return None if arr is _EMPTY else arr
+        if png is not None:
+            return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))
+        arr = self.tile_array(w, z, x, y)
+        with self.lock:
+            self._fresh.put(key, _EMPTY if arr is None else arr)
+        return arr
 
     def tile_png(self, w, z: int, x: int, y: int) -> bytes | None:
         """Each tile is built once, under its own lock: a zoomed-out tile waits only for the
@@ -314,7 +321,6 @@ class Game:
             png = None if arr is None else png_bytes(arr)
             with self.lock:
                 self.tiles.put(key, png)
-                if arr is not None:
-                    self._fresh.put(key, arr)
+                self._fresh.put(key, _EMPTY if arr is None else arr)
                 self._building.pop(key, None)
             return png
