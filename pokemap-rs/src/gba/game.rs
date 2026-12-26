@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use super::encounters::{self, Encounters};
 use super::events::MapEvents;
 use super::buildings::{read_warps, Warp};
+use super::dex::Dex;
 use super::items::Items;
 use super::sprites::ObjectSprites;
 use super::places::{dive_spots, find_fly_spots, find_roamer_routes, roamer_notes, weather_areas, Doors};
@@ -129,6 +130,7 @@ pub struct GbaGame {
     escapes: Option<HashMap<String, (String, i32, i32)>>,
     fly_roamers: Option<(Vec<Value>, Value)>,
     sprites: ObjectSprites,
+    pub dex: Option<Dex>,
 }
 
 impl GbaGame {
@@ -158,11 +160,12 @@ impl GbaGame {
         let species = |s: i64| enc.name(s);
         let events = MapEvents::new(&rom, &mut walker, &species, &items.items);
         let npcs = Npcs::new(&rom, walker, items.ball_gfx_id, items.move_names_base, trainers.as_ref(), &item_names, &species);
+        let dex = Some(Dex::new(&rom, enc.species_names.clone(), item_names.clone(), items.move_names_base)).filter(|d| d.stats.is_some());
         let doors = Doors::new(&rom);
         let sprites = ObjectSprites::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None, fly_roamers: None, sprites })
+                     doors, escapes: None, fly_roamers: None, sprites, dex })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -655,6 +658,40 @@ impl GbaGame {
                 None => Reply::NotFound("no Mirage Island".into()),
             }),
             ["mirage.png"] => Some(png64(self.mirage_parts().map(|((x0, y0, x1, y1), img, _)| ((x1 - x0) * 16, (y1 - y0) * 16, img)))),
+            ["encounters"] => {
+                let mut enc = self.enc.to_json();
+                if let Some(dex) = &self.dex {
+                    let held: serde_json::Map<String, Value> = enc["species"].as_object().unwrap().keys()
+                        .map(|sp| (sp.clone(), dex.held_items(&self.rom, sp.parse().unwrap())))
+                        .filter(|(_, h)| !h.is_empty()).map(|(k, h)| (k, json!(h))).collect();
+                    enc["held"] = json!(held);
+                }
+                Some(Reply::Json(enc))
+            }
+            ["dex"] => Some(match &self.dex {
+                Some(dex) => {
+                    let moves: Vec<String> = if dex.move_names_base.is_some() { (0..355).map(|m| dex.move_name(&self.rom, m)).collect() } else { vec![] };
+                    let names: serde_json::Map<String, Value> = self.items.items.iter().map(|(k, v)| (k.to_string(), json!(v.name))).collect();
+                    Reply::Json(json!({"species": dex.index(&self.rom), "moves": moves, "items": names}))
+                }
+                None => Reply::NotFound("no Pokédex data".into()),
+            }),
+            ["dex", sp] => Some(match (self.dex.as_mut(), sp.parse::<i64>()) {
+                (Some(dex), Ok(sp)) => match dex.detail(&self.rom, sp) {
+                    Some(v) => Reply::Json(v),
+                    None => Reply::NotFound("unknown species".into()),
+                },
+                _ => Reply::NotFound("unknown species".into()),
+            }),
+            ["pokepic", name] => {
+                let name = name.trim_end_matches(".png");
+                let (shiny, sp) = match name.strip_suffix("-shiny") { Some(n) => (true, n), None => (false, name) };
+                let img = match (&self.dex, sp.parse::<i64>()) {
+                    (Some(dex), Ok(sp)) => dex.pic_rgba(&self.rom, sp, shiny),
+                    _ => None,
+                };
+                Some(png64(img.map(|px| (64, 64, px))))
+            }
             ["npcs"] => Some(Reply::Json(self.npcs_json())),
             ["events"] => Some(Reply::Json(json!({"maps": self.events.by_map}))),
             ["debug", "npcs"] => Some(Reply::Json(json!({"maps": self.npcs.by_map, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref())}))),

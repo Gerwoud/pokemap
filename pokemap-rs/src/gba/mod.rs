@@ -2,6 +2,7 @@
 //! in progress. So far the ROM itself: its maps and the region map's names, found by structure.
 
 pub mod buildings;
+pub mod dex;
 pub mod encounters;
 pub mod events;
 pub mod items;
