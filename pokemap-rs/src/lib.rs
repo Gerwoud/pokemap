@@ -8,6 +8,7 @@
 pub mod api;
 pub mod escape;
 pub mod gb1;
+pub mod gba;
 pub mod gbc;
 pub mod png;
 pub mod pyrandom;
