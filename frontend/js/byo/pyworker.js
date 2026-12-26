@@ -9,6 +9,8 @@ importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
 const CODE = new URL("../../py/pokemap.zip", self.location.href).href; // packed by tools/build_site.py
 let python = null; // the loaded interpreter, with PokéMap imported
 let ready = null; // the games read
+let started = null; // set to ready once "start" comes
+const startedOnce = new Promise((ok) => { started = ok; });
 let handle = null;
 
 const say = (text) => self.postMessage({ type: "progress", text });
@@ -33,9 +35,50 @@ self.onmessage = (e) => {
   const m = e.data;
   if (m.type === "start") {
     ready = start(m.files);
+    started(ready);
     ready.catch((err) => self.postMessage({ type: "error", text: String(err && err.message || err) }));
-  } else if (m.type === "api") answer(m, e.ports[0]);
+  } else if (m.type === "api") queueUp(m, e.ports[0]);
+  else if (m.type === "cancel") for (const j of queue) if (j.m.path === decodeURIComponent(m.path)) j.cancelled = true;
 };
+
+// Requests wait in a queue, and the newest goes first: after a zoom or a drag, the tiles now on
+// screen come before the ones asked for on the way. One request per turn of the event loop, so a
+// "cancel" (the page dropped the tile) arrives before its turn.
+const queue = [];
+let pumping = false;
+function queueUp(m, port) {
+  const job = { m, port, cancelled: false };
+  port.onmessage = (e) => { if (e.data === "cancel") job.cancelled = true; };
+  queue.push(job);
+  pump();
+}
+function pump() {
+  if (pumping) return;
+  if (!queue.length) return idle();
+  pumping = true;
+  setTimeout(async () => {
+    try { await (await startedOnce); } catch { /* answer() reports it */ }
+    // JSON (what the page needs to work) before pictures; among pictures, the newest first
+    const at = queue.findIndex((j) => !/\.png$/.test(j.m.path));
+    const job = at >= 0 ? queue.splice(at, 1)[0] : queue.pop();
+    if (job.cancelled) job.port.postMessage({ status: 499, ctype: "text/plain", body: "" });
+    else await answer(job.m, job.port);
+    pumping = false;
+    pump();
+  }, 0);
+}
+
+// With nothing waiting, one step of the slow work a game does once (finding its moving tiles,
+// the roaming Pokémon's routes), so it's done before the visitor zooms in or opens a panel.
+let warming = true;
+function idle() {
+  if (!warming || !handle) return;
+  setTimeout(() => {
+    if (queue.length || pumping) return pump();
+    try { warming = python.pyimport("web.browser").warm_step(); } catch { warming = false; }
+    pump();
+  }, 50);
+}
 
 async function start(files) {
   let done = false;
@@ -49,6 +92,7 @@ async function start(files) {
   browser.start();
   handle = browser.handle;
   self.postMessage({ type: "ready" });
+  idle();
 }
 
 async function answer(m, port) {

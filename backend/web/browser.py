@@ -21,6 +21,28 @@ def start() -> dict:
     return library.to_json()
 
 
+_warm: list | None = None
+
+
+def warm_step() -> bool:
+    """Do one piece of the work a game does the first time it's asked (its moving tiles, the
+    roaming Pokémon, the people and signs), while the visitor isn't waiting: False when all done."""
+    global _warm
+    if _warm is None:
+        _warm = []
+        for g in library.games.values():
+            anims = getattr(getattr(g, "renderer", None), "anims", None)
+            if anims is not None:
+                _warm.append(lambda a=anims: a.by_tileset)
+            _warm.append(g.npcs_json)  # people, signs, Fly spots and the roaming Pokémon
+    if _warm:
+        try:
+            _warm.pop(0)()
+        except Exception:  # noqa: BLE001 - it's only getting ahead; the request will say what's wrong
+            pass
+    return bool(_warm)
+
+
 def handle(path: str, query: str = "") -> tuple[int, str, bytes]:
     """(status, content type, body) for an /api request: `path` is what follows "api/"."""
     def reply(obj, status=200):
