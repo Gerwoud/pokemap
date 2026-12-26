@@ -43,6 +43,8 @@ ROMS = {
         "people?": BOOL,  # DS: whether its people are read
         "region": STR,  # what its regional Pokédex is called (Kanto, Johto, Hoenn...)
         "secretBases": BOOL, "mirage": BOOL,  # parts only some games have (Emerald; Ruby, Sapphire, Emerald)
+        "battle": BOOL,  # whether the team simulator works (FireRed, LeafGreen, Emerald)
+        "worldPicture": BOOL,  # whether /world/{id}.png draws the whole world (the poster, the map picture)
         "player?": [INT],  # the player's overworld sprite: the boy's, then the girl's where there is one
         "worlds": [{"id": STR, "name": STR, "kind": STR, "width": INT, "height": INT, "base?": STR,
                     "maps": [{"key": STR, "name": STR}]}],
@@ -85,6 +87,7 @@ ENCOUNTERS = {
         "method": STR,  # land, water, old_rod, good_rod, super_rod, rock_smash, headbutt, dark...
         "label": STR, "rate": INT,
         "note?": STR,  # shown on the table: why it's special
+        "quirk?": STR,  # shown under the table: a table the game has but you can't really use
         "swarm?": BOOL,  # Gold, Silver, Crystal: only after a phone call
         "mons": [{"species": INT, "name": STR, "min": INT, "max": INT, "chance": NUM,
                   "slots?": [[NUM]]}],  # [min level, max level, chance] per slot, for the Repel odds

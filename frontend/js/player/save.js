@@ -206,9 +206,12 @@ const trainerBeaten = (t) => !!state.save && (t.flag !== undefined
 async function useSave(save) {
   state.save = save;
   localStorage.setItem(saveKey(), JSON.stringify(save));
-  // The save's Pokédex becomes the checklist.
+  // The save's Pokédex joins the checklist: what you'd ticked yourself stays ticked.
   const bySpecies = new Map(state.dex.map((d) => [d.no, d.species]));
-  localStorage.setItem(caughtKey(), JSON.stringify(save.owned.map((no) => bySpecies.get(no)).filter(Boolean)));
+  // the Pokédex counts by number; your party and boxes (not eggs) already name their species
+  const held = [...save.party, ...(save.boxes || []).flatMap((b) => b.mons)].filter((p) => !p.egg).map((p) => p.species);
+  const caught = [...caughtSet(), ...save.owned.map((no) => bySpecies.get(no)).filter(Boolean), ...held];
+  localStorage.setItem(caughtKey(), JSON.stringify([...new Set(caught)]));
   renderSaveCard();
   await goToPlayer();
 }

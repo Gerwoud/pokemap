@@ -40,7 +40,7 @@ function trainerRow(key, t, place) {
   return `<div class="item-row trainer-row" data-item-map="${esc(key)}" data-x="${t.x}" data-y="${t.y}">
     ${t.gfx === null ? `<span class="npc-mini trigger-mini">!</span>` : `<img src="/api/${state.rom.id}/npc/${t.gfx}/down.png" alt="" class="npc-mini">`}
     <span>${esc(place || trainerTitle(t))}</span>
-    <small>${t.party.length}× · ${lv}</small>${state.rom.ds ? "" : `<button type="button" class="battle-btn" data-battle="${t.trainerId}" title="See how your team would do">Battle</button>`}</div>`;
+    <small>${t.party.length}× · ${lv}</small>${!state.rom.battle ? "" : `<button type="button" class="battle-btn" data-battle="${t.trainerId}" title="See how your team would do">Battle</button>`}</div>`;
 }
 
 function trainersHtml(m) {
@@ -51,9 +51,13 @@ function trainersHtml(m) {
 }
 
 function trainerSearchHtml(q) {
-  const hits = [], withMon = [];
+  const hits = [], withMon = [], seen = new Set();
   for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) {
+      // a pair (twins) stands on two tiles but is one battle: list it once
+      const id = `${key}|${t.trainerId}|${trainerTitle(t)}`;
+      if (seen.has(id)) continue;
+      seen.add(id);
       if (looseHas(trainerTitle(t), q)) { hits.push({ key, t }); continue; }
       // Trainers whose team (any variant or rematch) has a Pokémon of that name.
       const teams = [t, ...(t.variants || []), ...(t.rematches || [])];

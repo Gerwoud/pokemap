@@ -72,9 +72,36 @@ class GbaGame(Game):
         for w in self.worlds:
             for p in w.placed:
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
+        self._join_copies()
         self._read("Building name", lambda: name_worlds(self.rom, self.worlds, self.world_of_map, self.npcs,
                                                         self.events, self.trainers))
         self.anim_tiles = LRU(3000)  # (world, z, x, y) -> png strip of animation frames
+
+    def _join_copies(self):
+        """A town the game keeps twice (FireRed's Saffron City: the routes join a copy, the
+        buildings' doors lead out to the real one, with a wider border) is one place: the lone
+        copy's doors land on the joined one, where its blocks match, and it isn't listed alone."""
+        grid = lambda m: (np.frombuffer(self.rom.data, "<u2", m.width * m.height, m.blocks_ptr) & 0x3FF
+                          ).reshape(m.height, m.width)
+        self.copies: dict[str, tuple[str, int, int]] = {}  # copy -> (the placed map, where it sits in the copy)
+        joined = [p for w in self.worlds if len(w.placed) > 1 for p in w.placed]
+        for w in [w for w in self.worlds if len(w.placed) == 1 and w.kind == "overworld"]:
+            m = w.placed[0].map
+            big = grid(m)
+            for p in joined:
+                t = p.map
+                if t.name != m.name or t.width > m.width or t.height > m.height:
+                    continue
+                small = grid(t)
+                at = next(((x, y) for y in range(m.height - t.height + 1) for x in range(m.width - t.width + 1)
+                           if (big[y:y + t.height, x:x + t.width] == small).all()), None)
+                if at:
+                    tw, tx, ty = self.world_of_map[t.key]
+                    self.world_of_map[m.key] = (tw, tx - at[0], ty - at[1])
+                    self.copies[m.key] = (t.key, *at)
+                    self.worlds.remove(w)
+                    del self.world_by_id[w.id]
+                    break
 
     def _read(self, what: str, read):
         """What read() returns, or None: the map keeps working without one kind of data."""
@@ -95,6 +122,24 @@ class GbaGame(Game):
         notes, level = roamer_notes(self.rom, species)
         return {"routes": routes, "who": notes if routes else {}, "level": level}
 
+    def npcs_json(self) -> dict:
+        out = super().npcs_json()
+        if not self.copies:
+            return out
+        maps = dict(out["maps"])
+        for src, (dst, ax, ay) in self.copies.items():  # a copy's people and signs, onto the placed map
+            if src not in maps:
+                continue
+            t = self.rom.maps[dst]
+            inside = lambda e: 0 <= e["x"] - ax < t.width and 0 <= e["y"] - ay < t.height
+            mine = dict(maps.get(dst) or {})
+            for kind, things in maps.pop(src).items():
+                if isinstance(things, list):
+                    mine[kind] = (mine.get(kind) or []) + [{**e, "x": e["x"] - ax, "y": e["y"] - ay}
+                                                           for e in things if "x" in e and inside(e)]
+            maps[dst] = mine
+        return {**out, "maps": maps}
+
     def summary(self, counterpart: str | None) -> dict:
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
                 "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.rom.maps),
@@ -104,35 +149,44 @@ class GbaGame(Game):
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
                            for w in self.worlds]}
 
+    def _warps(self, m, px: int, py: int) -> list[dict]:
+        """A map's doors and exits, placed at (px, py) in its world."""
+        warps = []
+        all_warps = read_warps(self.rom, m)
+        dead = self.doors.dead_warps(m, all_warps)
+        for i, wp in enumerate(all_warps):
+            if i in dead:  # leftover warp beside a real exit; it never fires in-game
+                continue
+            dest = self.world_of_map.get(wp["dest"])
+            entry = {"x": px + wp["x"], "y": py + wp["y"], "destMap": wp["dest"]}
+            door = self.doors.door_at(m, wp["x"], wp["y"])
+            if door:  # animated door: height in tiles, and where to fetch its frames
+                entry.update(door=door, doorUrl=f"door/{m.key}/{wp['x']}/{wp['y']}.png")
+            arrow = self.doors.arrow_at(m, wp["x"], wp["y"])
+            if arrow:
+                entry["arrow"] = arrow
+            if dest:
+                dw, dx, dy = dest
+                dm = self.rom.maps[wp["dest"]]
+                dwarps = read_warps(self.rom, dm)
+                if wp["warpId"] < len(dwarps):
+                    tx, ty = dwarps[wp["warpId"]]["x"], dwarps[wp["warpId"]]["y"]
+                else:
+                    tx, ty = dm.width // 2, dm.height // 2
+                # outside, the town the door leads to says more than "Kanto"
+                entry.update(destWorld=dw.id, destName=dm.name if len(dw.placed) > 1 else dw.name, destX=dx + tx, destY=dy + ty)
+            warps.append(entry)
+        return warps
+
     def world_detail(self, w: World) -> dict:
         maps = []
         for p in w.placed:
-            m = p.map
             warps = []
-            all_warps = read_warps(self.rom, m)
-            dead = self.doors.dead_warps(m, all_warps)
-            for i, wp in enumerate(all_warps):
-                if i in dead:  # leftover warp beside a real exit; it never fires in-game
-                    continue
-                dest = self.world_of_map.get(wp["dest"])
-                entry = {"x": p.x + wp["x"], "y": p.y + wp["y"], "destMap": wp["dest"]}
-                door = self.doors.door_at(m, wp["x"], wp["y"])
-                if door:  # animated door: height in tiles, and where to fetch its frames
-                    entry.update(door=door, doorUrl=f"door/{m.key}/{wp['x']}/{wp['y']}.png")
-                arrow = self.doors.arrow_at(m, wp["x"], wp["y"])
-                if arrow:
-                    entry["arrow"] = arrow
-                if dest:
-                    dw, dx, dy = dest
-                    dm = self.rom.maps[wp["dest"]]
-                    dwarps = read_warps(self.rom, dm)
-                    if wp["warpId"] < len(dwarps):
-                        tx, ty = dwarps[wp["warpId"]]["x"], dwarps[wp["warpId"]]["y"]
-                    else:
-                        tx, ty = dm.width // 2, dm.height // 2
-                    # outside, the town the door leads to says more than "Kanto"
-                    entry.update(destWorld=dw.id, destName=dm.name if len(dw.placed) > 1 else dw.name, destX=dx + tx, destY=dy + ty)
-                warps.append(entry)
+            # its own doors, and a copy's (FireRed's Saffron City keeps them on the other copy)
+            for m, ox, oy in [(p.map, 0, 0)] + [(self.rom.maps[src], -ax, -ay) for src, (dst, ax, ay)
+                                                 in self.copies.items() if dst == p.map.key]:
+                warps += self._warps(m, p.x + ox, p.y + oy)
+            m = p.map
             dives = []
             for sp in dive_spots(self.rom, m):  # Dive down to the seafloor, or come up from it
                 dest = self.world_of_map.get(sp["dest"])

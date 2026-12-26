@@ -51,7 +51,11 @@ class Wild:
                 slots = [(d[o + 1 + 2 * i], d[o + 2 + 2 * i]) for i in range(10)]
                 methods.append({"method": "water", "label": "Surfing", "rate": rate, "mons": self._mons(slots, GRASS_ODDS)})
             if self._can_fish(m):
-                methods += self._fishing(m)
+                rods = self._fishing(m)
+                if not self._shore(m).any():  # the game would let you, but there's nowhere to stand
+                    rods = [{**r, "quirk": "The game lets you fish here, but no water here is beside a step you can "
+                                           "stand on, so it never happens."} for r in rods]
+                methods += rods
             if methods:
                 out[key] = methods
         return {k: {"methods": v} for k, v in out.items()}
@@ -71,10 +75,13 @@ class Wild:
         while d[o] != 0xFF:
             tilesets.add(d[o])
             o += 1
-        if m.tileset not in tilesets:
-            return False
-        tiles = self._tiles(m)
-        return bool((tiles == WATER_TILE).any())
+        return m.tileset in tilesets and bool((self._tiles(m) == WATER_TILE).any())
+
+    def _shore(self, m: MapInfo) -> np.ndarray:
+        """Water steps beside a step you can stand on: where you can fish from."""
+        walk, _grass, water = self.grid(m)
+        ground = np.pad(walk & ~water, 1, constant_values=False)
+        return water & (ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:])
 
     def _fishing(self, m: MapInfo) -> list[dict]:
         rom, d = self.rom, self.rom.data
@@ -151,11 +158,9 @@ class Wild:
         e = self.by_map.get(m.key)
         if not e:
             return []
-        walk, _grass, water = self.grid(m)
+        _walk, _grass, water = self.grid(m)
         cell = lambda mask: [(int(x), int(y)) for y, x in zip(*np.nonzero(mask))]
-        ground = np.pad(walk & ~water, 1, constant_values=False)
-        near = ground[:-2, 1:-1] | ground[2:, 1:-1] | ground[1:-1, :-2] | ground[1:-1, 2:]
-        return place_spawns(m.key, e, cell(self.land_mask(m)), cell(water), cell(water & near))
+        return place_spawns(m.key, e, cell(self.land_mask(m)), cell(water), cell(self._shore(m)))
 
     def to_json(self) -> dict:
         species = {}

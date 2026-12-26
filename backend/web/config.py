@@ -19,4 +19,5 @@ GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", 
 REGIONS = {"BPR": "Kanto", "BPG": "Kanto", "BPE": "Hoenn", "AXV": "Hoenn", "AXP": "Hoenn", "CPU": "Sinnoh",
            "IPK": "Johto", "IPG": "Johto", "IRB": "Unova", "IRA": "Unova"}
 COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV", "IPK": "IPG", "IPG": "IPK",
-               "IRB": "IRA", "IRA": "IRB", "AAU": "AAX", "AAX": "AAU"}
+               "IRB": "IRA", "IRA": "IRB", "AAU": "AAX", "AAX": "AAU",
+               "RED": "BLU", "BLU": "RED"}  # Red and Blue have no language letter

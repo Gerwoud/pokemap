@@ -14,7 +14,7 @@ LAYOUTS = {
     "49b163f7e57702bc939d642a18f591de55d92dae": {  # Silver (USA, Europe)
         "game": "Silver", "code": "AAXE", "MapNames": "pokegold",
         "MapGroupPointers": (0x25, 0x40ED), "Tilesets": (0x05, 0x56BE), "RoofTilesets": {1, 2},
-        "CaveTilesets": {0x15, 0x17, 0x19, 0x1A, 0x1B}, "OutdoorTilesets": {0x01, 0x02, 0x03, 0x16, 0x1C},
+        "CaveTilesets": {0x15, 0x17, 0x19, 0x1A, 0x1B}, "OutdoorTilesets": {0x01, 0x02, 0x03, 0x16, 0x1C}, "ForestTileset": 0x1C,
         "TrainerClasses": 66, "OverworldSpriteCount": 0x65,
         "TilesetBGPalette": (0x02, 0x775E), "EnvironmentColorsPointers": (0x02, 0x76CE),
         "RoofPals": (0x02, 0x79AE), "MapGroupPalettes": (0x02, 0x45D7),
@@ -97,7 +97,7 @@ LAYOUTS["f2f52230b536214ef7c9924f483392993e226cfb"] = {  # Crystal (USA, Europe)
     "PicsBanks": (0x14, 0x51D4), "FixPicBank": (0x14, 0x51C5), "DexEntryBanks": (0x11, 0x4351),
     # tileset numbers (as the map headers store them: the constant + 1)
     "RoofTilesets": {1, 2, 4}, "CaveTilesets": {0x18, 0x1A, 0x1C, 0x1D, 0x1E},
-    "OutdoorTilesets": {0x01, 0x02, 0x03, 0x04, 0x19, 0x1F},
+    "OutdoorTilesets": {0x01, 0x02, 0x03, 0x04, 0x19, 0x1F}, "ForestTileset": 0x1F,
     # LoadSpecialMapPalette: these tilesets' 8 palettes come from their own table (not in the Hall of
     # Fame, an indoor map on the Ice Path's tileset); the mansion's also take three from elsewhere
     "SpecialPals": {0x15: (0x12, 0x5501), 0x16: (0x12, 0x5550), 0x1D: (0x12, 0x559F), 0x05: (0x12, 0x55EE),

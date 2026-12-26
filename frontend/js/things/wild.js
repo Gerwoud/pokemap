@@ -56,6 +56,7 @@ function encounterHtml(key) {
       <div class="enc-head"><span${meth.note ? ` title="${esc(meth.note)}"` : ""}>${esc(meth.label)}</span>${repel
         ? `<small class="repel-left" title="Share of the usual encounters that still happen with the Repel on">${left ? `${Math.round(left)}% still appear` : "all blocked"}</small>`
         : `<small class="nerd-only" title="Base encounter rate">rate ${meth.rate}</small>`}</div>
+      ${meth.quirk && (mi === 0 || e.methods[mi - 1].quirk !== meth.quirk) ? `<div class="enc-note quirk">${esc(meth.quirk)}</div>` : ""}
       ${meth.swarm && (mi === 0 || e.methods[mi - 1].note !== meth.note) ? `<div class="enc-note">${esc(meth.note)}</div>` : ""}
       ${meth.mons.map((m, i) => `
         <div class="mon${caught.has(m.species) ? " caught" : ""}${repel && !pass[i] ? " blocked" : ""}" data-species="${m.species}" title="Find every place with ${esc(m.name)}">

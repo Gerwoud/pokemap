@@ -9,6 +9,8 @@ async function selectRom(id, view = {}) {
   document.documentElement.style.setProperty("--ball", `url(/api/${state.rom.id}/itemball.png)`); // the Pokédex's "caught" mark
   // DS games have maps but no game data yet: hide the toggles that would do nothing.
   document.body.classList.toggle("ds-rom", !!state.rom.ds);
+  document.body.classList.toggle("no-battle", !state.rom.battle); // the team simulator: FireRed, LeafGreen, Emerald
+  document.body.classList.toggle("no-picture", !state.rom.worldPicture); // the poster and the map picture
   document.body.classList.toggle("no-people", !!state.rom.ds && !state.rom.people);
   // All at once: one after the other adds up on a slow connection. What a game lacks stays empty.
   const rom = state.rom.id, get = (path, empty) => api(path).catch(() => empty);

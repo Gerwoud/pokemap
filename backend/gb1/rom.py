@@ -48,7 +48,7 @@ _RED_BLUE = {
 }
 LAYOUTS = {
     "ea9bcae617fdf159b045185467ae58b2e4a48b9a": {"game": "Red", "code": "RED", **_RED_BLUE},   # Red (USA, Europe)
-    "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2": {"game": "Blue", "code": "BLUE", **_RED_BLUE,  # Blue (USA, Europe)
+    "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2": {"game": "Blue", "code": "BLU", **_RED_BLUE,  # Blue (USA, Europe)
                                                  "HiddenItems": (0x1D, 0x6689), "HiddenCoins": (0x1D, 0x679A),
                                                  "HiddenItemCoords": (0x1D, 0x66B9), "HiddenCoinCoords": (0x1D, 0x6823)},
     "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1": {  # Yellow (USA, Europe)
