@@ -117,6 +117,8 @@ def check(path):
 
 check("roms")
 for gid, g in lib_py.games.items():
+    for name in ("encounters", "trainers", "npcs", "events", "items"):
+        check(f"{gid}/{name}")
     for w in g.worlds:
         check(f"{gid}/world/{w.id}")
     check(f"{gid}/world/{g.worlds[0].id}.png")

@@ -11,7 +11,8 @@ first, then Gold, Silver and Crystal, then the GBA games, until the static site 
 |---|---|
 | PNG writer (`png.rs`) | Every game: indexed PNGs, 3-4× smaller and ~40% faster than Pillow |
 | Red, Blue, Yellow: the map | Done: game list, worlds, doors, Escape Rope, wild Pokémon drawn on the map, tiles at every zoom, moving water and flowers |
-| Red, Blue, Yellow: the rest | To do: encounter tables, trainers, people, items, events, Pokédex, pictures, save layout, walls & ledges |
+| Red, Blue, Yellow: what's on the map | Done: encounter tables, trainers (the rival's teams by your starter), people and signs, items and hidden items, trades, prizes, fossils, gifts and one-time battles (the map scripts, read as machine code), HM obstacles, save flags |
+| Red, Blue, Yellow: the rest | To do: Pokédex, pictures and sprites, save layout, walls & ledges |
 
 What it doesn't answer yet comes back as 501, and the page asks Python instead.
 
@@ -19,7 +20,8 @@ What it doesn't answer yet comes back as 501, and the page asks Python instead.
 
 `tests/compare_gb1.py` loads the native library and asks it and the Python backend the same
 questions for every Red, Blue and Yellow ROM in `roms/`: every world, and tiles across all zoom
-levels. JSON must be equal and pictures equal pixel for pixel. Last run: 1640 answers, 0 differ.
+levels, and everything on the maps. JSON must be equal and pictures equal pixel for pixel. Last run:
+1655 answers, 0 differ.
 Wild Pokémon are placed with CPython's own random numbers (`pyrandom.rs`), so even they match.
 
 ```sh

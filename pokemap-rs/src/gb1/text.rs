@@ -90,3 +90,75 @@ pub fn nice_name(s: &str) -> String {
     }
     words.join(" ").replace("S. S. ", "S.S. ")
 }
+
+/// Text commands and how many bytes follow them (macros/scripts/text.asm).
+fn tx_args(c: u8) -> Option<usize> {
+    match c {
+        0x01 => Some(2),
+        0x02 => Some(3),
+        0x03 => Some(2),
+        0x04 => Some(4),
+        0x09 => Some(3),
+        0x0C => Some(1),
+        0x05..=0x07 | 0x0A | 0x0B | 0x0D..=0x16 => Some(0),
+        _ => None,
+    }
+}
+
+fn tidy(out: &[String]) -> String {
+    let joined: String = out.concat();
+    let s = joined.replace("\n\n", "\x00").replace('\n', " ");
+    let s = s.split_whitespace().collect::<Vec<_>>().join(" ");
+    s.replace('\x00', "\n").replace(" \n", "\n").replace("\n ", "\n")
+}
+
+fn is_alpha(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(char::is_alphabetic)
+}
+
+/// A text script as plain text, following text_far, up to its end or the first bit of code.
+/// ram: what the game would have put at the addresses text_ram prints (names).
+pub fn text_at(rom: &Gb1Rom, mut o: usize, depth: u32, ram: Option<&std::collections::HashMap<u16, String>>) -> String {
+    let d = &rom.data;
+    let mut out: Vec<String> = Vec::new();
+    for _ in 0..64 {
+        if o + 8 >= d.len() {
+            break;
+        }
+        let c = d[o];
+        if c == 0x00 {
+            o += 1;
+            while o < d.len() && d[o] != 0x50 {
+                let b = d[o];
+                if b == 0x57 || b == 0x58 {
+                    return tidy(&out);
+                }
+                if b == 0x5F {
+                    out.push(".".into());
+                    return tidy(&out);
+                }
+                if matches!(b, 0x4E | 0x4F | 0x55 | 0x49) && out.len() > 1 && out[out.len() - 1] == "-" && is_alpha(&out[out.len() - 2]) {
+                    out.pop(); // a word broken over two lines
+                } else {
+                    out.push(char_of(b).to_string());
+                }
+                o += 1;
+            }
+            o += 1;
+        } else if c == 0x17 && depth < 4 {
+            out.push(text_at(rom, Gb1Rom::offset(d[o + 3], rom.u16(o + 1)), depth + 1, ram));
+            o += 4;
+        } else if let Some(n) = tx_args(c) {
+            let addr = rom.u16(o + 1);
+            if c == 0x01 && ram.is_some_and(|r| r.contains_key(&addr)) {
+                out.push(ram.unwrap()[&addr].clone());
+            } else if matches!(c, 0x01 | 0x02 | 0x09) {
+                out.push("…".into());
+            }
+            o += 1 + n;
+        } else {
+            break;
+        }
+    }
+    tidy(&out)
+}

@@ -10,6 +10,7 @@ use super::maps::{build_worlds, read_maps, MapInfo, Maps, World, LAST_MAP};
 use super::render::{Renderer, ANIM_FRAMES, ANIM_WATER_FLOWER};
 use super::rom::Gb1Rom;
 use super::text::{chars, nice_name};
+use super::things::Things;
 use super::wild::{self, Grid};
 use crate::api::Reply;
 use crate::spawns::place_spawns;
@@ -33,6 +34,7 @@ pub struct Gb1Game {
     wild: Map<String, Value>,
     species_names: HashMap<u8, String>,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
+    things: Things,
     pyramid: Pyramid,
     anim_tiles: HashMap<(String, i32, i64, i64), Option<Vec<u8>>>,
 }
@@ -68,8 +70,9 @@ impl Gb1Game {
         let grids: HashMap<u8, Grid> = maps.values().map(|m| (m.id, wild::grid(&rom, m))).collect();
         let name_of = |sp: u8| species_names.get(&sp).cloned().unwrap_or_else(|| format!("#{sp}"));
         let wild = wild::read_wild(&rom, &maps, &grids, &wild::Names { dex_of: &dex_of, species: &name_of });
+        let things = Things::new(&rom, &maps, &drawing, dex_of, species_names.clone());
         Ok(Gb1Game {
-            rom, maps, worlds, drawing, world_of_map, map_order, grids, wild, species_names, escapes: None,
+            rom, maps, worlds, drawing, world_of_map, map_order, grids, wild, species_names, escapes: None, things,
             pyramid: Pyramid::default(), anim_tiles: HashMap::new(),
         })
     }
@@ -345,6 +348,15 @@ impl Gb1Game {
                 None => Reply::NotFound("unknown world".into()),
             }),
             ["world", _] => Some(Reply::NotFound("no picture of the whole world for this game".into())),
+            ["encounters"] => Some(Reply::Json(self.encounters())),
+            ["trainers"] => Some(Reply::Json(json!({"maps": self.things.trainers_by_map}))),
+            ["npcs"] => Some(Reply::Json(json!({"maps": self.things.npcs_by_map, "badges": [], "fly": [],
+                                                 "roamers": {"routes": [], "who": {}, "level": 0}}))),
+            ["events"] => Some(Reply::Json(json!({"maps": self.things.events_by_map}))),
+            ["items"] => {
+                let rope = self.things.item_names.iter().find(|(_, n)| n == "Escape Rope").map(|(k, _)| *k);
+                Some(Reply::Json(json!({"maps": self.things.items_by_map, "rope": rope})))
+            }
             [kind @ ("tiles" | "atiles"), wid, z, x, y] => {
                 let Some(wi) = self.world(wid) else { return Some(Reply::NotFound("unknown world".into())) };
                 let (Ok(z), Ok(x), Ok(y)) = (z.parse::<i32>(), x.parse::<i64>(), y.trim_end_matches(".png").parse::<i64>()) else {
@@ -358,6 +370,20 @@ impl Gb1Game {
             }
             _ => None,
         }
+    }
+
+    /// Wild Pokémon by map, their names, and what they hold (nothing, in Gen 1).
+    fn encounters(&self) -> Value {
+        let mut species = Map::new();
+        for e in self.wild.values() {
+            for meth in e["methods"].as_array().unwrap() {
+                for mon in meth["mons"].as_array().unwrap() {
+                    let sp = mon["species"].as_u64().unwrap() as u8;
+                    species.insert(sp.to_string(), json!(self.species_names.get(&sp).cloned().unwrap_or_default()));
+                }
+            }
+        }
+        json!({"maps": self.wild, "species": species, "held": {}})
     }
 
     pub fn species_name(&self, sp: u8) -> Option<&String> {
