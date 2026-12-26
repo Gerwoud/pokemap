@@ -1,0 +1,71 @@
+# Supported games
+
+English versions. Bring your own copy: PokéMap reads everything (maps, graphics, names, data) from
+your file while it runs, and includes none of it.
+
+| Game | Map | Wild Pokémon | Trainers | Items | People & signs | Special Pokémon | Pokédex | Save file | Team simulator |
+|---|---|---|---|---|---|---|---|---|---|
+| Red, Blue, Yellow (USA, Europe) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
+| Gold, Silver (USA, Europe) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
+| Crystal (USA, Europe, Rev 1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
+| FireRed, LeafGreen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Emerald | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Ruby, Sapphire | recognised, not tested | | | | | | | | |
+| Platinum, HeartGold, SoulSilver (US) | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – |
+| Black, White (US) | ✓ | ✓ | – | – | – | – | – | – | – |
+
+Games PokéMap doesn't know are skipped and listed on the page.
+
+## Game Boy: Red, Blue, Yellow
+
+Kanto is joined from the maps' own connections, with every building, cave and floor and the doors
+between them, in the colours the games give each place (the Super Game Boy colours in Red and
+Blue, the Game Boy Color ones in Yellow). Doors that lead "back to the last map" go to the right door,
+and elevators to their floors.
+
+On the maps: wild Pokémon in grass, caves and water and on the three rods (Yellow's Super Rod has
+its own table), every trainer with their team, sight and what they say, items on the ground and
+hidden, people and signs, and the special Pokémon: the birds, Mewtwo, both Snorlax, Eevee, Lapras,
+the starters, the Dojo's Hitmonlee and Hitmonchan, the fossils, the Game Corner prizes and every
+in-game trade. The rival comes with every team he can have. The Pokédex has all 151 with their
+stats, moves and entries. Water and flowers move as in the games.
+
+All of this was checked against pret's disassemblies of the games: the wild slots, every trainer
+team, the trainers and items on every map, and the hidden items match.
+
+## Game Boy Color: Gold, Silver, Crystal
+
+Johto and Kanto with every interior, in the day colours and each town's roofs. Wild Pokémon by
+morning, day and night, surfing, the three rods, headbutt trees and Rock Smash, and the swarms
+with the phone call that starts each. Trainers with their teams, items, people and signs. The
+special Pokémon (Sudowoodo, the Red Gyarados, Lugia, Ho-Oh, the gifts and eggs) say what they wait
+for: an item, a battle, the day, Surf, or the point in the story when they appear. The roaming
+legendary dogs are on their routes. People the story changes look as they do when you first meet
+them. The Pokédex has all 251. Water, flowers, whirlpools, waterfalls, tower pillars and lava move
+like in the game.
+
+Crystal adds its own: the Battle Tower, Suicune in Tin Tower, Celebi, the Dragon Shrine's Dratini,
+and the Odd Egg with each Pokémon's chance.
+
+## Game Boy Advance: FireRed, LeafGreen, Emerald
+
+Everything PokéMap does is in these, including the save file, the team simulator and Emerald's
+secret bases and partial weather. Other English revisions use the same engine and should work.
+Ruby and Sapphire share Emerald's engine and are recognised, but haven't been tested. Games in other
+languages load their maps but lose most names.
+
+## DS: Platinum, HeartGold, SoulSilver, Black, White
+
+The whole overworld (Sinnoh, Johto with Kanto, Unova) and every indoor map, drawn from the games'
+3D models as the games' camera sees them, with doors and exits that lead to the right spot.
+
+All five have their wild Pokémon, drawn on the grass, cave floor and water: by morning, day and
+night in Platinum and HeartGold/SoulSilver, with the radio's extra Pokémon, swarms, the Poké Radar
+and the Pokémon a GBA game in the DS's slot brings. Black and White have dark grass, rustling grass,
+dust clouds and rippling water, and a table per season where those differ.
+
+Platinum, HeartGold and SoulSilver show their trainers (with teams, pictures, what they say, how far
+they see and rematch teams) and their items.
+
+**Not yet:** people, signs, shops and the Pokédex of the DS games; trainers and items in Black and
+White; Diamond, Pearl, Black 2 and White 2.
