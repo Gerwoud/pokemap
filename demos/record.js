@@ -26,6 +26,8 @@ const frames = fs.mkdtempSync(path.join(os.tmpdir(), `pokemap-${name}-`));
   p.on("pageerror", (e) => console.log("page error:", e.message));
   await p.goto("http://localhost:8123/", { waitUntil: "networkidle2", timeout: 120000 });
   await p.evaluate(() => { try { localStorage.setItem("pokemap-hint", "seen"); } catch {} });
+  // the page snaps zoom to half levels (right for a mouse wheel); a smooth zoom needs every level between
+  await p.evaluate(() => { map.options.zoomSnap = 0; });
 
   let n = 0, t = 0;               // frames written, virtual seconds
   let mouse = { x: W - 40, y: H - 40 };
@@ -150,7 +152,7 @@ const frames = fs.mkdtempSync(path.join(os.tmpdir(), `pokemap-${name}-`));
   execFileSync("ffmpeg", ["-v", "error", "-y", "-framerate", String(FPS), "-i", path.join(frames, "%05d.png"),
     "-c:v", "libx264", "-preset", "slow", "-crf", "24", "-pix_fmt", "yuv420p", "-movflags", "+faststart", mp4]);
   execFileSync("ffmpeg", ["-v", "error", "-y", "-i", mp4, "-filter_complex",
-    "fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
+    "fps=12,scale=560:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle",
     "-loop", "0", gif]);
   fs.rmSync(frames, { recursive: true });
   console.log(`${n} frames, ${(n / FPS).toFixed(1)} s -> ${mp4}, ${gif}`);
@@ -183,7 +185,7 @@ const SCENES = {
     await pickGame("crystal");
     await jump("New Bark Town", -1);
     await hold(1.2);
-    await fly("Olivine City", 1, 10, 26, 3);
+    await fly("Olivine City", 1, 10, 26, 4.4);
     await hold(1.6);
     await event(185, 1, 2.6);          // Sudowoodo, and what it waits for
     await hover(".npc.event", 3);
