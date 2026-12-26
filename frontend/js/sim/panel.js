@@ -56,7 +56,7 @@ function renderSim() {
         <select data-set="foe" class="sim-foe-pick">${inMain ? "" : `<option value="${sim.foe}" selected>${esc(foe.title)} (Lv ${topLevel(sim.foe)})</option>`}
           ${main.map((b) => `<option value="${b.id}"${b.id === sim.foe ? " selected" : ""}>${esc(b.title)} (Lv ${b.level})</option>`).join("")}</select>
         ${foe.teams.length > 1 ? `<select data-set="foe">${foe.teams.map((t) => `<option value="${t.id}"${t.id === sim.foe ? " selected" : ""}>${esc(t.label)}</option>`).join("")}</select>` : ""}
-        <div class="sim-foe"><img src="/api/${state.rom.id}/trainerpic/${foe.pic}.png" alt="" width="64" height="64">
+        <div class="sim-foe"><img src="api/${state.rom.id}/trainerpic/${foe.pic}.png" alt="" width="64" height="64">
           <div>${sim.data.trainers[sim.foe].mons.map((m) => `<div class="sim-foe-mon"><img src="${iconUrl(m.species)}" alt="" width="32" height="32"><span><b>${esc(sim.data.species[m.species].name)}</b> Lv ${m.level}<small>${m.moves.map((id) => esc(moveName(id))).join(" · ")}</small></span></div>`).join("")}</div></div>
       </section>
     </div>
@@ -169,7 +169,7 @@ const simReplay = {
     const named = team.map((m) => ({ ...m, name: simName(m) }));
     const r = await simRun("replay", id, { seed: 1 + Math.floor(Math.random() * 1e9), names: ["You", foe.title] });
     const canvas = Object.assign(document.createElement("canvas"), { width: 240, height: 160 });
-    const screen = await BattleScreen.make(canvas, { trainer: id, trainerPic: `/api/${rom}/trainerpic/${foe.pic}.png`, team: team.map((m) => m.species), foes: foes.map((m) => m.species) }).catch(() => null);
+    const screen = await BattleScreen.make(canvas, { trainer: id, trainerPic: `api/${rom}/trainerpic/${foe.pic}.png`, team: team.map((m) => m.species), foes: foes.map((m) => m.species) }).catch(() => null);
     const box = $("#sim-watch");
     if (!box || sim.rom !== rom || sim.foe !== id || sim.team !== team || !named.length) return;
     this.stop();

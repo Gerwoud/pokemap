@@ -3,7 +3,7 @@
 
 const EVENT_LABEL = { wild: "Static encounter", gift: "Gift Pokémon", prize: "Game Corner prize", egg: "Gift egg" };
 const money = (n) => `₽${n.toLocaleString("en-US")}`;
-const pokePicUrl = (sp) => `/api/${state.rom.id}/pokepic/${sp}.png`;
+const pokePicUrl = (sp) => `api/${state.rom.id}/pokepic/${sp}.png`;
 
 function eventMonLine(p) {
   return [p.level ? `Lv ${p.level}` : "Egg", p.chance ? `${p.chance}%${p.shinyChance ? ` (${p.shinyChance}% shiny)` : ""}` : "",

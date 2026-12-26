@@ -25,6 +25,7 @@
       <h1><img class="logo" src="logo.svg" alt="" width="24" height="24">PokéMap <button id="sim-open" type="button" title="Try your team against any trainer">My team</button><button id="dex-open" type="button" title="Browse the Pokédex">Pokédex</button></h1>
       <select id="rom-select" aria-label="Game"></select>
       <button id="save-open" class="gamedata" type="button" title="Your save is read in this browser and never uploaded">Load your save file</button>
+      <button id="byo-files" type="button" title="Add or remove the game files kept in this browser">Your game files</button>
     </header>
     <section id="save-card" hidden></section>
     <input id="search" type="search" aria-label="Search" placeholder="Search maps, Pokémon, trainers, items" autocomplete="off">
@@ -85,6 +86,7 @@
 
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <!-- Plain scripts that share one scope; the order matters: state first, boot last. -->
+  <script src="js/mode.js"></script>
   <script src="js/state.js"></script>
   <script src="js/map/layers.js"></script>
   <script src="js/map/tiles.js"></script>
@@ -124,6 +126,7 @@
   <script src="js/sim/summary.js"></script>
   <script src="js/sim/story.js"></script>
   <script src="js/panels/keyboard.js"></script>
+  <script src="js/byo/byo.js"></script>
   <script src="js/boot.js"></script>
 </body>
 </html>

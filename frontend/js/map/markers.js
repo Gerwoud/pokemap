@@ -74,8 +74,8 @@ function drawOverlays(w) {
       const h = wp.door || 1;
       const top = wp.y - (h - 1);
       const html = wp.door
-        ? `<div class="warp door" style="--h:${h};background-image:url(/api/${state.rom.id}/${wp.doorUrl})"></div>`
-        : `<div class="warp spot">${wp.arrow ? `<div class="warp-arrow ${wp.arrow}" style="background-image:url(/api/${state.rom.id}/arrow.png)"></div>` : ""}</div>`;
+        ? `<div class="warp door" style="--h:${h};background-image:url(api/${state.rom.id}/${wp.doorUrl})"></div>`
+        : `<div class="warp spot">${wp.arrow ? `<div class="warp-arrow ${wp.arrow}" style="background-image:url(api/${state.rom.id}/arrow.png)"></div>` : ""}</div>`;
       const mk = L.marker(ll(wp.x * MT + MT / 2, (top - (wp.lift || 0)) * MT), {
         icon: L.divIcon({ className: "warp-icon", html, iconSize: [0, 0] }),
         riseOnHover: true,
@@ -126,7 +126,7 @@ function drawOverlays(w) {
       const mk = L.marker(ll((m.x + it.x) * MT + MT / 2, (m.y + it.y - (it.lift || 0)) * MT + MT / 2), {
         icon: L.divIcon({
           className: `item-ball${it.hidden ? " hidden" : ""}${saveFlag(it.flag) ? " taken" : ""}`,
-          html: `<div class="ball" style="background-image:url(/api/${state.rom.id}/itemball.png)"></div>`,
+          html: `<div class="ball" style="background-image:url(api/${state.rom.id}/itemball.png)"></div>`,
           iconSize: [0, 0],
         }),
         riseOnHover: true,
@@ -143,7 +143,7 @@ function drawOverlays(w) {
       // started by a trigger tile with nobody to show gets a "!" on that tile.
       const html = t.gfx === null
         ? `<div class="trigger-mark">!</div>`
-        : `<img src="/api/${state.rom.id}/npc/${t.gfx}/${t.facing}.png" alt="">`;
+        : `<img src="api/${state.rom.id}/npc/${t.gfx}/${t.facing}.png" alt="">`;
       const mk = L.marker(ll(tx * MT + MT / 2, (ty + 1) * MT), {
         icon: L.divIcon({ className: `npc${trainerBeaten(t) ? " beaten" : ""}`, html, iconSize: [0, 0] }),
         riseOnHover: true,
@@ -167,7 +167,7 @@ function drawOverlays(w) {
         : ev.kind !== "wild" ? bubbleHtml(ev.mons) : "";
       const html = ev.gfx === null
         ? `<div class="spawn-sprite ghost" style="background-image:url(${iconSheetUrl(ev.mons[0].species)})"></div>`
-        : `<img src="/api/${state.rom.id}/npc/${ev.gfx}/${ev.facing}.png" alt="" onload="this.parentNode.style.setProperty('--h',this.naturalHeight)">${bubble}`;
+        : `<img src="api/${state.rom.id}/npc/${ev.gfx}/${ev.facing}.png" alt="" onload="this.parentNode.style.setProperty('--h',this.naturalHeight)">${bubble}`;
       const mk = L.marker(ll(ex * MT + MT / 2, (ey + 1) * MT), {
         icon: L.divIcon({ className: `npc event ${ev.kind}${saveFlag(ev.flag) ? " gone" : ""}`, html, iconSize: [0, 0] }),
         riseOnHover: true,
@@ -183,7 +183,7 @@ function drawOverlays(w) {
       // Trees, boulders and rocks stand on their tile like people; a waterfall gets a tag.
       const html = ob.gfx === null
         ? `<div class="hm-tag">HM${String(ob.hm || "").padStart(2, "0")}</div>`
-        : `<img src="/api/${state.rom.id}/npc/${ob.gfx}/down.png" alt="">`;
+        : `<img src="api/${state.rom.id}/npc/${ob.gfx}/down.png" alt="">`;
       const mk = L.marker(ll((m.x + ob.x) * MT + MT / 2, (m.y + ob.y + 1) * MT), {
         icon: L.divIcon({ className: `npc obstacle${ob.gfx === null ? " waterfall" : ""}`, html, iconSize: [0, 0] }),
         riseOnHover: true,

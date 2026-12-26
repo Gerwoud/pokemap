@@ -72,7 +72,7 @@ async function exportPoster() {
   link.textContent = "Drawing poster…";
   try {
     const img = new Image();
-    img.src = `/api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`;
+    img.src = `api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`;
     await img.decode();
     await document.fonts.load(`48px ${tok("font-game")}`).catch(() => null); // the title's font, if it hasn't been used yet
     const W = img.naturalWidth, H = img.naturalHeight;

@@ -18,7 +18,7 @@ function storeTeam() {
 }
 async function loadSim() {
   if (sim.rom === state.rom.id) return;
-  const rom = state.rom.id, data = await api(`/api/${rom}/battle`);
+  const rom = state.rom.id, data = await api(`api/${rom}/battle`);
   if (rom !== state.rom.id) return;
   Object.assign(sim, { rom, data, team: [], badges: 0, starter: "", foe: null, edit: -1, before: null });
   try {

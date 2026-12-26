@@ -1,7 +1,7 @@
 // People walking around, the way the game moves them.
 "use strict";
 
-const sheetUrl = (gfx) => `/api/${state.rom.id}/npcsheet/${gfx}.png`;
+const sheetUrl = (gfx) => `api/${state.rom.id}/npcsheet/${gfx}.png`;
 const sheetSizes = new Map(); // gfx -> Promise<{w, h}> of one frame
 function sheetSize(gfx) {
   if (!sheetSizes.has(gfx)) {

@@ -1,0 +1,40 @@
+// The static site's service worker: the page asks for api/... like it asks the server, and this
+// hands each request to the page, whose Python worker (js/byo/pyworker.js) answers it from the
+// visitor's own game files. Nothing goes over the network.
+"use strict";
+
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+
+const API = new URL("api/", self.registration.scope).pathname;
+
+self.addEventListener("fetch", (e) => {
+  const url = new URL(e.request.url);
+  if (url.origin !== location.origin || !url.pathname.startsWith(API)) return;
+  e.respondWith(ask(e.clientId, url));
+});
+
+// Pictures (map tiles, sprites, icons) come out the same every time: keep them, so a tile is drawn
+// once. The page empties this when the visitor changes their game files.
+const PICTURES = "pokemap-pictures";
+
+async function ask(clientId, url) {
+  const cache = await caches.open(PICTURES);
+  const kept = await cache.match(url.href);
+  if (kept) return kept;
+  const fresh = await fromPage(clientId, url);
+  if (fresh.ok && fresh.headers.get("Content-Type") === "image/png") await cache.put(url.href, fresh.clone());
+  return fresh;
+}
+
+async function fromPage(clientId, url) {
+  // The page that asked (a worker's requests go to a page: only a page runs the Python worker).
+  let client = clientId && (await self.clients.get(clientId));
+  if (!client || client.type !== "window") client = (await self.clients.matchAll({ type: "window" }))[0];
+  if (!client) return new Response('{"error":"no page"}', { status: 503, headers: { "Content-Type": "application/json" } });
+  const channel = new MessageChannel();
+  const reply = new Promise((ok) => { channel.port1.onmessage = (m) => ok(m.data); });
+  client.postMessage({ type: "api", path: url.pathname.slice(API.length), query: url.search }, [channel.port2]);
+  const r = await reply;
+  return new Response(r.body, { status: r.status, headers: { "Content-Type": r.ctype, "Cache-Control": "no-store" } });
+}

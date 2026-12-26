@@ -173,22 +173,22 @@ async function planGuide({ starter, wishes = [], helpers = true, progress = () =
 // ---------- the booklet ----------
 function guideHtml(pages, { starter, wishes }) {
   const rom = state.rom.id, name = (sp) => sim.data.species[sp].name;
-  const icon = (sp) => `<img class="ic" src="/api/${rom}/icon/${sp}.png" alt="" width="32" height="32">`;
-  const pic = (sp) => `<img class="pic" src="/api/${rom}/pokepic/${sp}.png" alt="" width="64" height="64">`;
+  const icon = (sp) => `<img class="ic" src="api/${rom}/icon/${sp}.png" alt="" width="32" height="32">`;
+  const pic = (sp) => `<img class="pic" src="api/${rom}/pokepic/${sp}.png" alt="" width="64" height="64">`;
   const moves = (m) => m.moves.map((id) => esc(sim.data.moves[id].name)).join(" · ");
   const pc = (x) => (x === null || x === undefined ? "" : percent(x));
   const odds = (x) => (x >= 0.95 ? "almost always" : x >= 0.85 ? "about 9 in 10" : x >= 0.7 ? "about 3 in 4" : x >= 0.5 ? "about half the time" : "less than half the time");
   const cls = (x) => (x >= 0.7 ? "good" : x >= 0.4 ? "mid" : "bad");
   const game = state.rom.game || state.rom.title;
   const wishText = wishes.length ? ` and ${wishes.map((sp) => `<b>${esc(name(sp))}</b>`).join(", ")}` : "";
-  const ladder = pages.map((p, i) => `<tr><th>${i + 1}</th><td><img src="/api/${rom}/trainerpic/${sim.data.trainers[p.battle.id].pic}.png" alt="" width="40" height="40"></td>
+  const ladder = pages.map((p, i) => `<tr><th>${i + 1}</th><td><img src="api/${rom}/trainerpic/${sim.data.trainers[p.battle.id].pic}.png" alt="" width="40" height="40"></td>
       <td><b>${esc(p.battle.title)}</b><small>${esc(p.place)}</small></td><td class="num">Lv ${p.level}</td><td class="num ${cls(p.win)}">${pc(p.win)}</td>
       <td>${p.caught.map((c) => icon(c.species)).join("")}${p.taught.map((x) => `<small class="tm">TM${String(x.n).padStart(2, "0")}</small>`).join("")}</td></tr>`).join("");
   const page = (p, i) => {
     const t = sim.data.trainers[p.battle.id];
     return `<section class="page">
       <header class="bar"><span>Battle ${i + 1} of ${pages.length}</span><span>${esc(p.place)}${p.battle.badges ? ` · ${p.battle.badges} badge${p.battle.badges > 1 ? "s" : ""}` : ""}</span></header>
-      <div class="foe"><img src="/api/${rom}/trainerpic/${t.pic}.png" alt="" width="128" height="128"><div><h2>${esc(p.battle.title)}</h2>
+      <div class="foe"><img src="api/${rom}/trainerpic/${t.pic}.png" alt="" width="128" height="128"><div><h2>${esc(p.battle.title)}</h2>
         <p>${p.theirs.length} Pokémon, up to Lv ${p.battle.level}.</p></div></div>
       <h3>Their team</h3><table class="mons">${p.theirs.map((m) => `<tr><td>${icon(m.species)}</td><td><b>${esc(name(m.species))}</b></td><td class="num">Lv ${m.level}</td><td class="mv">${moves(m)}</td></tr>`).join("")}</table>
       ${p.newPlaces.length ? `<h3>Opens up before this battle</h3><p class="places">${p.newPlaces.map(esc).join(" · ")}</p>` : ""}

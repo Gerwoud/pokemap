@@ -107,6 +107,10 @@ docker compose up -d --build
 Then open <http://localhost:8000>. Without Docker: `pip install -r requirements.txt` and
 `python backend/server.py`. Settings, sharing and more: [Getting started](docs/user/getting-started.md).
 
+**No server at all:** `python3 tools/build_site.py` builds a static site in `dist/` where each
+visitor chooses their own game file and PokéMap reads it in their browser (Red to Emerald). Serve
+it with any static host, or try it with `python3 -m http.server -d dist`.
+
 ## Documentation
 
 | For players | For developers |
@@ -116,6 +120,7 @@ Then open <http://localhost:8000>. Without Docker: `pip install -r requirements.
 | [Supported games](docs/user/supported-games.md) | [The API](docs/technical/api.md) |
 | [Questions and problems](docs/user/faq.md) | [Adding a game](docs/technical/adding-a-game.md) |
 | [Team simulator](SIMULATOR.md) | [Testing](docs/technical/testing.md) |
+| | [The static site (bring your own game)](docs/technical/static-site.md) |
 | [Roadmap](ROADMAP.md) | [Working with agents](docs/technical/agents.md) |
 
 Everything in one list: [docs/](docs/README.md).

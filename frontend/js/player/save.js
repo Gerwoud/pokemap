@@ -267,7 +267,7 @@ function drawPlayer(w) {
   // game has no sprite to show.
   const sprites = state.rom.player;
   const gfx = sprites && (s.gender === "female" && sprites[1] !== undefined ? sprites[1] : sprites[0]);
-  const sprite = sprites ? `<img src="/api/${state.rom.id}/npc/${gfx}/${s.facing || "down"}.png" alt="" onload="this.parentNode.style.setProperty('--h',this.naturalHeight)">` : "";
+  const sprite = sprites ? `<img src="api/${state.rom.id}/npc/${gfx}/${s.facing || "down"}.png" alt="" onload="this.parentNode.style.setProperty('--h',this.naturalHeight)">` : "";
   L.marker(ll((m.x + s.x) * MT + MT / 2, (m.y + s.y + 1) * MT), {
     zIndexOffset: 1000,
     icon: L.divIcon({ className: `player-pin${sprites ? " npc has-sprite" : ""}`, html: `${sprite}<div class="pin"><span>${esc(s.name)}</span></div>`, iconSize: [0, 0] }),
@@ -282,7 +282,7 @@ $("#save-file").addEventListener("change", async (e) => {
   try {
     const buf = await file.arrayBuffer();
     const gb = state.rom.gb || state.rom.gbc; // the Game Boy games: their layout comes from the backend
-    await useSave(gb ? parseSaveGb(buf, await api(`/api/${state.rom.id}/savelayout`)) : parseSave(buf));
+    await useSave(gb ? parseSaveGb(buf, await api(`api/${state.rom.id}/savelayout`)) : parseSave(buf));
   } catch (err) {
     alert(err.message);
   }

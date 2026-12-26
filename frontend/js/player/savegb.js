@@ -1,6 +1,6 @@
 // ---------- Game Boy save files (Red, Blue, Yellow; Gold, Silver, Crystal) ----------
 // Read here in the browser like the GBA ones, never uploaded. Where each thing is comes from the
-// backend (/api/{rom}/savelayout, from pret's save RAM layout); this turns the bytes into the same
+// backend (api/{rom}/savelayout, from pret's save RAM layout); this turns the bytes into the same
 // shape parseSave gives: name, position, flags, Pokédex, party, money, bag, the current box.
 "use strict";
 

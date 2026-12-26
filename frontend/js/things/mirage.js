@@ -9,7 +9,7 @@ const MIRAGE_KEY = "pokemap-mirage";
 async function loadMirage() {
   mirage = null;
   if (!state.rom.mirage) { document.body.classList.remove("has-mirage"); return; }
-  try { mirage = await api(`/api/${state.rom.id}/mirage`); } catch { mirage = null; }
+  try { mirage = await api(`api/${state.rom.id}/mirage`); } catch { mirage = null; }
   document.body.classList.toggle("has-mirage", !!mirage);
   try { $("#opt-mirage").checked = !!mirage && localStorage.getItem(MIRAGE_KEY) === "1"; } catch {}
 }
@@ -20,7 +20,7 @@ function drawMirage(w) {
   const m = w.maps.find((mm) => mm.key === mirage.map);
   if (!m) return;
   const x0 = (m.x + mirage.x) * MT, y0 = (m.y + mirage.y) * MT;
-  L.imageOverlay(`/api/${state.rom.id}/mirage.png`, L.latLngBounds(ll(x0, y0), ll(x0 + mirage.w * MT, y0 + mirage.h * MT)),
+  L.imageOverlay(`api/${state.rom.id}/mirage.png`, L.latLngBounds(ll(x0, y0), ll(x0 + mirage.w * MT, y0 + mirage.h * MT)),
     { className: "mirage-overlay", interactive: false }).addTo(mirageLayer);
   for (const sp of mirage.spawns) {
     const mk = L.marker(ll((m.x + sp.x) * MT + MT / 2, (m.y + sp.y) * MT + MT * 0.8), {

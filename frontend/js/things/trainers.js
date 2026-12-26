@@ -24,7 +24,7 @@ function trainerTooltip(t) {
     : partyHtml(t.party);
   const rematches = (t.rematches || []).map((r, i) => teamStrip(`${t.class === "Leader" && state.rom.ds ? "Rematch" : `${/^IP[KG]/.test(state.rom.code) ? "Phone" : "VS Seeker"} rematch`} ${i + 1}`, r.party)).join("");
   return `<div class="tr-tip">
-    <div class="tr-head"><img src="/api/${state.rom.id}/trainerpic/${t.pic}.png" alt="" width="64" height="64">
+    <div class="tr-head"><img src="api/${state.rom.id}/trainerpic/${t.pic}.png" alt="" width="64" height="64">
       <div><small>${esc(t.class)}</small><b>${esc(t.name)}</b>
         <div>${trainerBeaten(t) ? `<span class="tag beaten">Beaten</span>` : ""}${t.double ? `<span class="tag">Double battle</span>` : ""}${t.sight ? `<span class="tag sight">Sight ${t.sight}</span>` : ""}${t.trigger ? `<span class="tag">Starts on the marked tile</span>` : ""}</div>
         ${t.items.length ? `<small>Uses ${t.items.map(esc).join(", ")}</small>` : ""}</div></div>
@@ -38,7 +38,7 @@ function trainerRow(key, t, place) {
   const lvs = t.party.map((p) => p.level);
   const lv = Math.min(...lvs) === Math.max(...lvs) ? `Lv ${lvs[0]}` : `Lv ${Math.min(...lvs)}–${Math.max(...lvs)}`;
   return `<div class="item-row trainer-row" data-item-map="${esc(key)}" data-x="${t.x}" data-y="${t.y}">
-    ${t.gfx === null ? `<span class="npc-mini trigger-mini">!</span>` : `<img src="/api/${state.rom.id}/npc/${t.gfx}/down.png" alt="" class="npc-mini">`}
+    ${t.gfx === null ? `<span class="npc-mini trigger-mini">!</span>` : `<img src="api/${state.rom.id}/npc/${t.gfx}/down.png" alt="" class="npc-mini">`}
     <span>${esc(place || trainerTitle(t))}</span>
     <small>${t.party.length}× · ${lv}</small>${!state.rom.battle ? "" : `<button type="button" class="battle-btn" data-battle="${t.trainerId}" title="See how your team would do">Battle</button>`}</div>`;
 }
