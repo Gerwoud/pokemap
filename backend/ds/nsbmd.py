@@ -218,11 +218,10 @@ class Model:
                 q += 4
                 piv, neg = (flags >> 4) & 15, (flags >> 8) & 15
                 one = -1 if neg & 1 else 1
-                aa, bb = (-a if neg & 2 else a), (-b if neg & 4 else b)
+                bb = -b if neg & 4 else b
                 bb2 = -bb if neg & 8 else bb
                 rows = {0: [[one, 0, 0], [0, a, bb], [0, b, bb2]]}  # only the common pivots
                 r = np.array(rows.get(piv, np.eye(3)), dtype=float)
-                del aa
             s = np.ones(3)
             if not flags & 4:
                 s = np.array(struct.unpack_from("<3i", d, q)) / 4096

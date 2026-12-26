@@ -6,10 +6,7 @@ from __future__ import annotations
 
 import inspect
 
-import numpy as np
 
-from gba.maps.render import render_world
-from gba.maps.terrain import terrain_rgba, tile_info
 from web.config import MAX_ZOOM, MIN_ZOOM
 from web.game import Game, NotFound
 from web.images import EMPTY_PNG, png_bytes, rgb_of
@@ -48,8 +45,8 @@ def find_world(game: Game, wid: str):
 
 @route("world")
 def world(game, query, wid):
-    if wid.endswith(".png") and game.renderer is not None:
-        return png_bytes(render_world(game.renderer, find_world(game, wid[:-4])))
+    if wid.endswith(".png"):  # the whole world as one picture
+        return png_bytes(game.world_png(find_world(game, wid[:-4])))
     return game.world_detail(find_world(game, wid))
 
 
@@ -70,39 +67,33 @@ def animated_tiles(game, query, wid, z, x, y):
     return _tile(game, game.anim_tile_png, wid, z, x, y)
 
 
-@route("door", needs="doors")
+@route("door")
 def door(game, query, key, x, y):
     """Closed and 3 opening frames, side by side."""
-    m = game.map_or_404(key)
-    return game.png(("door", key, int(x), number(y)), lambda: game.doors.sheet(m, int(x), number(y)), "not a door")
+    return game.png(("door", key, int(x), number(y)), lambda: game.door_sheet(key, int(x), number(y)), "not a door")
 
 
-@route("arrow.png", needs="field_effects")
+@route("arrow.png")
 def arrow(game, query):
-    return game.png(("arrow",), game.field_effects.arrow_sheet, "no arrow sprite")
+    return game.png(("arrow",), game.arrow_sheet, "no arrow sprite")
 
 
-def _terrain(game, key):
-    m = game.map_or_404(key)
-    return m, (game.encounters.map_grids(m)[0] if game.encounters else np.zeros((m.height, m.width), dtype=np.uint8))
-
-
-@route("terrain", needs="renderer")
+@route("terrain")
 def terrain(game, query, name):
     """Walls, water, grass and ledges."""
-    m, enc = _terrain(game, name.removesuffix(".png"))
-    return game.png(("terrain", m.key), lambda: terrain_rgba(game.rom, m, enc), "no image")
+    key = name.removesuffix(".png")
+    return game.png(("terrain", key), lambda: game.terrain_rgba(key), "no image")
 
 
-@route("tileinfo", needs="renderer")
+@route("tileinfo")
 def tileinfo(game, query, key):
-    return tile_info(game.rom, *_terrain(game, key))
+    return game.tile_info(key)
 
 
 # ---------- Pokémon ----------
 @route("encounters")
 def encounters(game, query):
-    enc = game.encounters.to_json() if game.encounters else {"maps": {}, "species": {}}
+    enc = game.encounters_json()
     if game.dex and game.dex.stats is not None:
         # What wild Pokémon can be holding, for the encounter tooltips.
         held = {sp: game.dex.held_items(int(sp)) for sp in enc["species"]}
@@ -110,7 +101,7 @@ def encounters(game, query):
     return enc
 
 
-@route("encmask", needs="encounters")
+@route("encmask")
 def encmask(game, query, key, name):
     """?c=rrggbb: where that kind of encounter happens, for the species heatmap."""
     group = name.removesuffix(".png")
@@ -120,15 +111,15 @@ def encmask(game, query, key, name):
 
 def _icon(game, name, frames):
     sp = number(name)
-    return game.png(("icon", sp, frames), lambda: game.encounters.icon_rgba(sp, frames), "no icon")
+    return game.png(("icon", sp, frames), lambda: game.mon_icon(sp, frames), "no icon")
 
 
-@route("icon", needs="encounters")
+@route("icon")
 def icon(game, query, name):
     return _icon(game, name, 1)
 
 
-@route("iconsheet", needs="encounters")
+@route("iconsheet")
 def iconsheet(game, query, name):
     return _icon(game, name, 2)
 
@@ -136,7 +127,7 @@ def iconsheet(game, query, name):
 @route("dex", needs="dex")
 def dex(game, query):
     moves = [game.dex.move_name(mv) for mv in range(getattr(game.dex, "move_count", 355))] if game.dex.move_names_base is not None else []
-    names = {i: v["name"] for i, v in game.items.items.items()} if game.items else {}
+    names = game.item_names()
     return {"species": game.dex.index(), "moves": moves, "items": names}
 
 
@@ -193,41 +184,36 @@ def pokepic(game, query, name):
 # ---------- people and things ----------
 @route("trainers")
 def trainers(game, query):
-    return {"maps": game.trainers.by_map if game.trainers else {}}
+    return game.trainers_json()
 
 
-@route("trainerpic", needs="trainers")
+@route("trainerpic")
 def trainerpic(game, query, name):
     pic = number(name)
-    return game.png(("pic", pic), lambda: game.trainers.pic_rgba(pic), "no image")
+    return game.png(("pic", pic), lambda: game.trainer_pic(pic), "no image")
 
 
 @route("npcs")
 def npcs(game, query):
-    badges = []
-    if game.npcs and game.npcs.badges:
-        for flag, b in sorted(game.npcs.badges.by_flag.items()):
-            leader = game.trainers.trainer(b["leader"])["name"] if game.trainers else ""
-            badges.append({"flag": flag, "badge": b["badge"], "leader": leader})
-    return {"maps": game.npcs.by_map if game.npcs else {}, "badges": badges, "fly": game.fly, "roamers": game.roamers}
+    return game.npcs_json()
 
 
-@route("npc", needs="sprites")
+@route("npc")
 def npc(game, query, gfx, facing):
     facing = facing.removesuffix(".png")
-    return game.png(("npc", int(gfx), facing), lambda: game.sprites.render(int(gfx), facing), "no image")
+    return game.png(("npc", int(gfx), facing), lambda: game.npc_sprite(int(gfx), facing), "no image")
 
 
-@route("npcsheet", needs="field_effects")
+@route("npcsheet")
 def npcsheet(game, query, name):
     """Walking sheet: 4 directions × (standing, 2 steps)."""
     gfx = number(name)
-    return game.png(("sheet", gfx), lambda: game.sprites.sheet(gfx), "no image")
+    return game.png(("sheet", gfx), lambda: game.npc_sheet(gfx), "no image")
 
 
 @route("events")
 def events(game, query):
-    return {"maps": game.events.by_map if game.events else {}}
+    return game.events_json()
 
 
 # ---------- Mirage Island (Ruby, Sapphire, Emerald) ----------
@@ -272,17 +258,15 @@ def secretbase(game, query, base):
 
 @route("items")
 def items(game, query):
-    rope = next((i for i, it in game.items.items.items() if it["name"] == "Escape Rope"), None) if game.items else None
-    return {"maps": game.items.by_map if game.items else {}, "rope": rope}
+    return game.items_json()
 
 
-@route("itemball.png", needs="items")
+@route("itemball.png")
 def itemball(game, query):
-    gfx = game.items.ball_gfx_id
-    return game.png(("itemball",), lambda: None if gfx is None else game.sprites.render(gfx), "no image")
+    return game.png(("itemball",), game.item_ball, "no image")
 
 
-@route("itemicon", needs="items")
+@route("itemicon")
 def itemicon(game, query, name):
     item = number(name)
-    return game.png(("item", item), lambda: game.items.icon_rgba(item), "no image")
+    return game.png(("item", item), lambda: game.item_icon(item), "no image")

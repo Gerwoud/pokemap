@@ -33,7 +33,7 @@ function closeDex() {
 }
 
 // The game's own Pokédex (Kanto or Hoenn) first, as in the game; the National one on request.
-const dexRegion = () => (/FireRed|LeafGreen|^Red$|^Blue$|^Yellow$/.test(state.rom.game || "") ? "Kanto" : /Gold|Silver|Crystal/.test(state.rom.game || "") ? "Johto" : "Hoenn");
+const dexRegion = () => state.rom.region || "Regional";
 const hasRegional = () => state.dex.some((d) => d.reg);
 const dexNational = () => !hasRegional() || localStorage.getItem("pokemap-dex") === "national";
 function dexShown() {

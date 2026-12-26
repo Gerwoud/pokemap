@@ -12,13 +12,16 @@ from ds.encounters import open_encounters
 from ds.maps import CHUNK, open_maps, prerender
 from ds.nds import NdsRom
 from ds.people import PROFILES, open_people
-from gba.maps.anim import STEP_MS
 from web.config import CACHE_DIR, MAX_ZOOM, MIN_ZOOM, TILE
 from web.game import Game, NotFound
 from web.images import LRU
 
 PRERENDER = threading.Lock()  # one game at a time: each pool holds its own copy of the maps
 
+
+# The tile animation's pace: the GBA games' (a step every 16 frames at 60 a second), until the DS
+# games' own animations are read
+ANIM_STEP_MS = 16 * 1000 // 60
 
 class DsGame(Game):
     def __init__(self, rid: str, path: Path):
@@ -67,6 +70,7 @@ class DsGame(Game):
         return {"id": self.id, "file": self.path.name, "title": self.rom.title,
                 "code": self.rom.code, "version": self.rom.version, "mapCount": len(self.maps4.headers),
                 "game": self.name, "counterpart": counterpart, "ds": True, "people": self.rom.code in PROFILES,
+                **self.features(),
                 "worlds": [{"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height,
                             "maps": [{"key": p.map.key, "name": p.map.name} for p in w.placed]}
                            for w in self.worlds]}
@@ -84,7 +88,7 @@ class DsGame(Game):
                          "h": p.map.height, "weatherAreas": {}, "spawns": spawns, "mapType": 0,
                          "weather": 0, "warps": self._warps(w, p)})  # DS weather ids differ from the GBA ones
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
-                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": STEP_MS, "maps": maps,
+                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": ANIM_STEP_MS, "maps": maps,
                 "escape": self.escape(w)}
 
     def is_outside(self, w) -> bool:
