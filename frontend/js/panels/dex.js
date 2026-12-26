@@ -14,7 +14,7 @@ async function openDex(sp) {
   const panel = $("#dex");
   if (!state.dexCache.has(sp)) {
     try {
-      state.dexCache.set(sp, await api(`/api/${state.rom.id}/dex/${sp}`));
+      state.dexCache.set(sp, await api(`api/${state.rom.id}/dex/${sp}`));
     } catch {
       return;
     }
@@ -178,7 +178,7 @@ $("#dex").addEventListener("click", (e) => {
   if (sh) {
     const img = sh.parentNode.querySelector("img");
     const on = sh.classList.toggle("on");
-    img.src = `/api/${state.rom.id}/pokepic/${img.dataset.species}${on ? "-shiny" : ""}.png`;
+    img.src = `api/${state.rom.id}/pokepic/${img.dataset.species}${on ? "-shiny" : ""}.png`;
     sh.title = on ? "Show the normal colours" : "Show the shiny colours";
     return;
   }

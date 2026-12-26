@@ -39,7 +39,7 @@ async function api(path) {
 async function getWorld(id) {
   const key = `${state.rom.id}/${id}`;
   if (!state.detailCache.has(key)) {
-    state.detailCache.set(key, await api(`/api/${state.rom.id}/world/${encodeURIComponent(id)}`));
+    state.detailCache.set(key, await api(`api/${state.rom.id}/world/${encodeURIComponent(id)}`));
   }
   return state.detailCache.get(key);
 }

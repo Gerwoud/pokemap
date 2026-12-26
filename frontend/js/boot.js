@@ -8,7 +8,7 @@ async function selectRom(id, view = {}) {
   try { localStorage.setItem("pokemap-rom", state.rom.id); } catch {} // where the next visit starts
   // Colours of the game (css/tokens.css); an unknown game keeps the FireRed ones.
   document.documentElement.dataset.game = (state.rom.game || "").toLowerCase().replace(/[^a-z]/g, "");
-  document.documentElement.style.setProperty("--ball", `url(/api/${state.rom.id}/itemball.png)`); // the Pokédex's "caught" mark
+  document.documentElement.style.setProperty("--ball", `url(${new URL(`api/${state.rom.id}/itemball.png`, location.href)})`); // the Pokédex's "caught" mark (a whole address: CSS would read it from the stylesheet's folder)
   // DS games have maps but no game data yet: hide the toggles that would do nothing.
   document.body.classList.toggle("ds-rom", !!state.rom.ds);
   document.body.classList.toggle("no-battle", !state.rom.battle); // the team simulator: FireRed, LeafGreen, Emerald
@@ -17,13 +17,13 @@ async function selectRom(id, view = {}) {
   // All at once: one after the other adds up on a slow connection. What a game lacks stays empty.
   const rom = state.rom.id, get = (path, empty) => api(path).catch(() => empty);
   const [enc, items, trainers, events, npcs, otherEnc, dex] = await Promise.all([
-    get(`/api/${rom}/encounters`, { maps: {}, species: {} }),
-    get(`/api/${rom}/items`, { maps: {} }),
-    get(`/api/${rom}/trainers`, { maps: {} }),
-    get(`/api/${rom}/events`, { maps: {} }),
-    get(`/api/${rom}/npcs`, { maps: {} }),
-    state.rom.counterpart ? get(`/api/${state.rom.counterpart}/encounters`, null) : null,
-    get(`/api/${rom}/dex`, null),
+    get(`api/${rom}/encounters`, { maps: {}, species: {} }),
+    get(`api/${rom}/items`, { maps: {} }),
+    get(`api/${rom}/trainers`, { maps: {} }),
+    get(`api/${rom}/events`, { maps: {} }),
+    get(`api/${rom}/npcs`, { maps: {} }),
+    state.rom.counterpart ? get(`api/${state.rom.counterpart}/encounters`, null) : null,
+    get(`api/${rom}/dex`, null),
   ]);
   if (state.rom.id !== rom) return; // another game was picked while this one loaded
   Object.assign(state, { enc, items, trainers, events, npcs, otherEnc });
@@ -60,9 +60,11 @@ $("#rom-select").addEventListener("change", (e) => {
 });
 
 (async function boot() {
+  // The static site: the visitor's own game files, read in this browser (js/byo/).
+  if (window.POKEMAP_STATIC && !(await byoStart())) return;
   let data;
   try {
-    data = await api("/api/roms");
+    data = await api("api/roms");
   } catch (err) {
     showEmpty("Can't reach the PokéMap server", `Is it still running? Start it again (<code>python backend/server.py</code> or <code>start.bat</code>), then reload this page.<br><small>${esc(err.message)}</small>`);
     return;
@@ -70,7 +72,7 @@ $("#rom-select").addEventListener("change", (e) => {
   state.roms = data.roms;
   if (!state.roms.length) {
     const why = data.errors.map((e) => `${esc(e.file)}: ${esc(e.error)}`).join("<br>");
-    showEmpty("No games found", `Put your own Pokémon game (a <code>.gba</code> or <code>.nds</code> file) in the <code>roms</code> folder and restart the server.${why ? `<br><small>${why}</small>` : ""}`);
+    showEmpty("No games found", `Put your own Pokémon game (a <code>.gb</code>, <code>.gbc</code>, <code>.gba</code> or <code>.nds</code> file) in the <code>roms</code> folder and restart the server.${why ? `<br><small>${why}</small>` : ""}`);
     return;
   }
   fillRomSelect();

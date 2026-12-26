@@ -162,3 +162,20 @@ body.ds-rom #layers .gamedata:not(.has-enc):not(.ds-too), body.ds-rom.no-enc #la
 .busy { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); background: linear-gradient(var(--desk) 0 44%, var(--ink) 44% 56%, var(--paper) 56%); }
 @media (prefers-reduced-motion: no-preference) { .busy { animation: rock 1s steps(6) infinite; } @keyframes rock { 0%, 60%, 100% { transform: none; } 15% { transform: rotate(-24deg); } 40% { transform: rotate(24deg); } } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* the static site: choosing your own game files (js/byo/) */
+#byo-files { display: none; width: 100%; margin-top: 8px; }
+body.byo #byo-files { display: block; }
+#byo { position: fixed; inset: 0; z-index: 3000; display: grid; place-items: center; padding: 16px; overflow-y: auto; background: linear-gradient(var(--sea-line) 2px, transparent 2px) 0 0 / 32px 32px, linear-gradient(90deg, var(--sea-line) 2px, transparent 2px) 0 0 / 32px 32px, var(--sea); }
+#byo .byo-box { max-width: 480px; text-align: center; }
+#byo .byo-box img { image-rendering: pixelated; }
+#byo .byo-pick { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; margin-top: 6px; cursor: pointer; color: #fff; background: var(--desk); box-shadow: var(--line); font-weight: 700; }
+#byo .byo-pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+#byo.dragging .byo-box { outline: 4px dashed var(--desk); outline-offset: 6px; }
+#byo .byo-drop { color: var(--ink-2); }
+#byo .byo-note { font-size: var(--text-s); text-align: left; }
+#byo .byo-note b { font: inherit; font-weight: 700; }
+#byo .byo-list { display: grid; gap: 4px; width: 100%; text-align: left; }
+#byo .byo-list > div { display: flex; align-items: center; gap: 8px; }
+#byo .byo-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#byo .byo-status { min-height: 1.4em; color: var(--ink); font-weight: 700; }

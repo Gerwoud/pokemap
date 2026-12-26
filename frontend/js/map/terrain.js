@@ -7,7 +7,7 @@ function tileInfoLine(hit) {
   const key = hit.m.key;
   const info = tileInfos.get(key);
   if (!info) {
-    tileInfos.set(key, api(`/api/${state.rom.id}/tileinfo/${encodeURIComponent(key)}`).then((d) => tileInfos.set(key, d)));
+    tileInfos.set(key, api(`api/${state.rom.id}/tileinfo/${encodeURIComponent(key)}`).then((d) => tileInfos.set(key, d)));
     return "";
   }
   if (info instanceof Promise) return "";
@@ -21,6 +21,6 @@ function drawTerrain(w) {
   if (!w || !$("#opt-terrain").checked) return;
   for (const m of w.maps) {
     const b = L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT));
-    L.imageOverlay(`/api/${state.rom.id}/terrain/${encodeURIComponent(m.key)}.png`, b, { className: "terrain-mask" }).addTo(terrainLayer);
+    L.imageOverlay(`api/${state.rom.id}/terrain/${encodeURIComponent(m.key)}.png`, b, { className: "terrain-mask" }).addTo(terrainLayer);
   }
 }

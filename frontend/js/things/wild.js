@@ -1,8 +1,8 @@
 // Wild Pokémon: encounter tables, Repel odds, search, and version exclusives.
 "use strict";
 
-const iconUrl = (sp) => `/api/${state.rom.id}/icon/${sp}.png`;
-const iconSheetUrl = (sp) => `/api/${state.rom.id}/iconsheet/${sp}.png`;
+const iconUrl = (sp) => `api/${state.rom.id}/icon/${sp}.png`;
+const iconSheetUrl = (sp) => `api/${state.rom.id}/iconsheet/${sp}.png`;
 // "Holds Stick (50%)" for wild Pokémon that can carry an item.
 function heldLine(sp, small = false) {
   const held = state.enc.held && state.enc.held[sp];

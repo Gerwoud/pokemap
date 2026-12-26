@@ -71,7 +71,7 @@ function drawHeat(w) {
       }).on("click", () => map.fitBounds(b, { ...heatPadding(), maxZoom: 1 })).addTo(heatLayer);
     }
     for (const [group, g] of groups) {
-      const url = `/api/${state.rom.id}/encmask/${encodeURIComponent(m.key)}/${group}.png?c=${heatColor(g.chance)}`;
+      const url = `api/${state.rom.id}/encmask/${encodeURIComponent(m.key)}/${group}.png?c=${heatColor(g.chance)}`;
       L.imageOverlay(url, b, { className: "heat-mask", interactive: true })
         .bindTooltip(`<b>${esc(name)}</b> in ${esc(m.name)}<br>${g.lines.map(esc).join("<br>")}`, { sticky: true })
         .addTo(heatLayer);

@@ -1,0 +1,136 @@
+// The static site: bring your own game. The visitor chooses their game files; they stay in this
+// browser (IndexedDB), and a Python worker (pyworker.js) reads them with PokéMap's own readers.
+// A service worker (sw.js) hands the page's api/... requests to it. Nothing is uploaded.
+"use strict";
+
+const BYO_KINDS = /\.(gba|gbc|gb)$/i;
+const BYO_MAX = 32 * 1024 * 1024; // the biggest GBA cartridge
+
+// ---------- the files, kept in this browser ----------
+function byoDb() {
+  return new Promise((ok, fail) => {
+    const req = indexedDB.open("pokemap", 1);
+    req.onupgradeneeded = () => req.result.createObjectStore("roms", { keyPath: "name" });
+    req.onsuccess = () => ok(req.result);
+    req.onerror = () => fail(req.error);
+  });
+}
+async function byoStore(mode, run) {
+  const db = await byoDb();
+  return new Promise((ok, fail) => {
+    const tx = db.transaction("roms", mode);
+    const out = run(tx.objectStore("roms"));
+    tx.oncomplete = () => ok(out && out.result);
+    tx.onerror = () => fail(tx.error);
+  });
+}
+const byoFiles = () => byoStore("readonly", (s) => s.getAll()).catch(() => []);
+const byoSave = (files) => byoStore("readwrite", (s) => files.forEach((f) => s.put(f)));
+const byoRemove = (name) => byoStore("readwrite", (s) => s.delete(name));
+
+// ---------- the welcome window: what this is, and choosing your files ----------
+function byoWelcome(stored = []) {
+  return new Promise((resolve) => {
+    const box = document.createElement("div");
+    box.id = "byo";
+    box.innerHTML = `<div class="state byo-box" role="dialog" aria-labelledby="byo-title">
+      <img src="logo.svg" alt="" width="48" height="48">
+      <b id="byo-title">PokéMap</b>
+      <p>The whole world of your Pokémon game as one map: every route, cave and building, with its
+        wild Pokémon, trainers, items and people.</p>
+      <label class="byo-pick"><input type="file" multiple accept=".gb,.gbc,.gba" hidden>Choose your game file</label>
+      <small class="byo-drop">or drop it here</small>
+      ${stored.length ? `<div class="byo-list"><small>Your games in this browser</small>${stored.map((f) => `
+        <div><span>${esc(f.name)}</span><button type="button" data-remove="${esc(f.name)}" title="Forget this file">Remove</button></div>`).join("")}
+        <button type="button" class="byo-go">Open PokéMap</button></div>` : ""}
+      <p class="byo-note"><b>Your file stays on your device.</b> PokéMap reads it right here in your
+        browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.</p>
+      <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
+        Crystal</b> (.gbc), <b>FireRed, LeafGreen</b> and <b>Emerald</b> (.gba). Unzip it first if
+        it's a .zip. On a phone, your emulator keeps its games in a folder (often "ROMs"): pick it from there.</p>
+      <p class="byo-note">Why your own? The games belong to Nintendo, Game Freak and The Pokémon
+        Company. PokéMap contains none of them, so it can only show a game you have.</p>
+      <p class="byo-status" aria-live="polite"></p>
+    </div>`;
+    document.body.appendChild(box);
+    const status = box.querySelector(".byo-status");
+    const take = async (list) => {
+      const files = [...list].filter((f) => BYO_KINDS.test(f.name) && f.size <= BYO_MAX);
+      const skipped = [...list].length - files.length;
+      if (!files.length) { status.textContent = "That isn't a game file PokéMap reads: choose a .gb, .gbc or .gba file."; return; }
+      status.textContent = "Keeping your file in this browser…";
+      const read = await Promise.all(files.map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
+      caches.delete("pokemap-pictures").catch(() => {}); // pictures drawn from the old files
+      try { await byoSave(read); } catch { status.textContent = "This browser won't keep the file (private window?): it works until you close the page."; }
+      if (skipped) status.textContent = `${skipped} file${skipped > 1 ? "s" : ""} skipped: not a .gb, .gbc or .gba game.`;
+      resolve({ box, files: [...stored.filter((s) => !read.some((r) => r.name === s.name)), ...read] });
+    };
+    box.querySelector("input").addEventListener("change", (e) => take(e.target.files));
+    box.addEventListener("dragover", (e) => { e.preventDefault(); box.classList.add("dragging"); });
+    box.addEventListener("dragleave", () => box.classList.remove("dragging"));
+    box.addEventListener("drop", (e) => { e.preventDefault(); box.classList.remove("dragging"); take(e.dataTransfer.files); });
+    box.addEventListener("click", async (e) => {
+      const rm = e.target.closest("[data-remove]");
+      if (rm) {
+        await byoRemove(rm.dataset.remove);
+        caches.delete("pokemap-pictures").catch(() => {});
+        stored = stored.filter((f) => f.name !== rm.dataset.remove);
+        rm.parentNode.remove();
+        if (!stored.length) box.querySelector(".byo-list")?.remove();
+      }
+      if (e.target.closest(".byo-go")) resolve({ box, files: stored });
+    });
+  });
+}
+
+// ---------- starting: files, the Python worker, the service worker ----------
+let byoWorker = null;
+
+async function byoStart() {
+  if (!("serviceWorker" in navigator)) {
+    showEmpty("This browser can't run PokéMap", "It needs a browser that supports service workers: a recent Chrome, Edge, Firefox or Safari, outside a private window.");
+    return false;
+  }
+  const sw = navigator.serviceWorker.register("sw.js");
+  let files = await byoFiles();
+  let box = null;
+  if (!files.length) ({ box, files } = await byoWelcome());
+  else box = byoLoading();
+  const status = box.querySelector(".byo-status");
+  // The service worker must control the page before the map asks for anything.
+  await sw;
+  if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  byoWorker = new Worker("js/byo/pyworker.js");
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "api") byoWorker.postMessage(e.data, [e.ports[0]]);
+  });
+  const ok = await new Promise((done) => {
+    byoWorker.onmessage = (e) => {
+      if (e.data.type === "progress") status.textContent = e.data.text;
+      if (e.data.type === "ready") done(true);
+      if (e.data.type === "error") { status.textContent = `Something went wrong: ${e.data.text}`; done(false); }
+    };
+    byoWorker.postMessage({ type: "start", code: new URL("py/pokemap.zip", location.href).href, files }); // a whole address: the worker would read it from js/byo/
+  });
+  if (ok) box.remove();
+  document.body.classList.add("byo");
+  return ok;
+}
+
+// A small window while a returning visitor's games load.
+function byoLoading() {
+  const box = document.createElement("div");
+  box.id = "byo";
+  box.innerHTML = `<div class="state byo-box"><img src="logo.svg" alt="" width="48" height="48"><b>PokéMap</b>
+    <p class="byo-status" aria-live="polite">Starting…</p></div>`;
+  document.body.appendChild(box);
+  return box;
+}
+
+// "Your game files": add or remove games, then start again with them.
+async function byoManage() {
+  const { box } = await byoWelcome(await byoFiles());
+  box.querySelector(".byo-status").textContent = "Opening…";
+  location.reload();
+}
+$("#byo-files").addEventListener("click", () => byoManage());

@@ -24,7 +24,7 @@ async function storyMap(key) {
   const w = state.rom.worlds.find((x) => x.maps.some((m) => m.key === key));
   if (!w) return null;
   const m = (await getWorld(w.id)).maps.find((x) => x.key === key); // the full world knows where each map lies
-  if (!storyTiles.has(key)) storyTiles.set(key, api(`/api/${state.rom.id}/tileinfo/${encodeURIComponent(key)}`).catch(() => null));
+  if (!storyTiles.has(key)) storyTiles.set(key, api(`api/${state.rom.id}/tileinfo/${encodeURIComponent(key)}`).catch(() => null));
   return m ? { w, m, info: await storyTiles.get(key) } : null;
 }
 // Can you stand on this tile (world coordinates)? Without tile data, anywhere on the map.
@@ -49,7 +49,7 @@ function storyFace(at, x, y, facing, near) {
 
 // One screen of a map around (fx, fy), with people on it: [{gfx, face, x, y}], as a picture.
 async function storyScreen({ w, m }, fx, fy, people) {
-  if (!storyWorlds.has(w.id)) storyWorlds.set(w.id, storyPic(`/api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`));
+  if (!storyWorlds.has(w.id)) storyWorlds.set(w.id, storyPic(`api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`));
   const img = await storyWorlds.get(w.id);
   if (!img) return null;
   const { w: tw, h: th, scale } = STORY_SHOTS;
@@ -66,7 +66,7 @@ async function storyScreen({ w, m }, fx, fy, people) {
   const sx = Math.max(0, x0), sy = Math.max(0, y0), sw = Math.min(iw, x0 + tw) - sx, sh = Math.min(ih, y0 + th) - sy;
   g.drawImage(img, sx * 16, sy * 16, sw * 16, sh * 16, (sx - x0) * 16, (sy - y0) * 16, sw * 16, sh * 16);
   const person = async (gfx, face, x, y) => {
-    const s = gfx === null || gfx === undefined ? null : await storyPic(`/api/${state.rom.id}/npc/${gfx}/${face}.png`);
+    const s = gfx === null || gfx === undefined ? null : await storyPic(`api/${state.rom.id}/npc/${gfx}/${face}.png`);
     if (s) g.drawImage(s, (x - x0) * 16 + 8 - s.width / 2, (y - y0 + 1) * 16 - s.height);
   };
   for (const p of people) await person(p.gfx, p.face, p.x, p.y);
@@ -151,7 +151,7 @@ async function battleShots(p) {
   let r = await simRun("drama", p.battle.id, { n: 300, mine: named, badges: p.battle.badges, names: ["You", p.battle.title] });
   for (let seed = 1; seed <= 12 && !(r && r.win); seed++) r = await simRun("replay", p.battle.id, { seed, mine: named, badges: p.battle.badges, names: ["You", p.battle.title] });
   const canvas = Object.assign(document.createElement("canvas"), { width: 240, height: 160 });
-  const screen = await BattleScreen.make(canvas, { trainer: p.battle.id, trainerPic: `/api/${state.rom.id}/trainerpic/${t.pic}.png`, team: p.mine.map((m) => m.species), foes: t.mons.map((m) => m.species) }).catch(() => null);
+  const screen = await BattleScreen.make(canvas, { trainer: p.battle.id, trainerPic: `api/${state.rom.id}/trainerpic/${t.pic}.png`, team: p.mine.map((m) => m.species), foes: t.mons.map((m) => m.species) }).catch(() => null);
   if (!screen) return { shots: [], r };
   const snap = (text, mons, trainer = false) => {
     screen.show(text, mons, { still: true, trainer, time: 1e9 });
@@ -357,12 +357,12 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
   // the facts of each chapter, kept in the page for a writer to turn into prose
   const all = chapters.map((c) => chapterFacts(c, { game, name }));
   // a writer on the server turns each chapter's facts into prose; without one, the fixed sentences stay
-  const writer = await fetch("/api/writer").then((r) => r.json()).catch(() => ({}));
+  const writer = await fetch("api/writer").then((r) => r.json()).catch(() => ({}));
   if (writer.model) {
     for (const [i, c] of chapters.entries()) {
       progress(`The writer (${writer.model}) is writing chapter ${i + 1} of ${chapters.length}`);
       for (let attempt = 0; attempt < 3; attempt++) {
-        const r = await fetch("/api/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facts: all[i] }) })
+        const r = await fetch("api/write", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ facts: all[i] }) })
           .then((x) => x.json()).catch(() => ({}));
         const trouble = r.parts ? storyCheck(r.parts, all[i], c.catches.length) : "no answer";
         if (!trouble) { c.beats = { ...r.parts, catches: r.parts.catches || [] }; c.written = true; break; }

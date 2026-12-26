@@ -29,3 +29,4 @@ cache/
 research/data/
 .ipynb_checkpoints/
 research/.progress.json
+dist/

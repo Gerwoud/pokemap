@@ -12,12 +12,12 @@ const BattleScreen = (() => {
   function picture(url) {
     return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(url)); i.src = url; });
   }
-  const url = (name) => `/api/${state.rom.id}/battleart/${name}.png`;
+  const url = (name) => `api/${state.rom.id}/battleart/${name}.png`;
 
   async function load() {
     if (artRom === state.rom.id) return art;
     const rom = state.rom.id, names = ["boxme", "boxfoe", "textbox", "bars", "font", "smallfont"];
-    const [info, ...pics] = await Promise.all([fetch(`/api/${rom}/battleart/info`).then((r) => { if (!r.ok) throw new Error("no battle art"); return r.json(); }),
+    const [info, ...pics] = await Promise.all([fetch(`api/${rom}/battleart/info`).then((r) => { if (!r.ok) throw new Error("no battle art"); return r.json(); }),
       ...names.map((n) => picture(url(n)))]);
     art = { ...info, ...Object.fromEntries(names.map((n, i) => [n, pics[i]])) };
     artRom = rom;

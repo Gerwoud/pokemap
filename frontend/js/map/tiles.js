@@ -35,7 +35,7 @@ const MapTileLayer = L.GridLayer.extend({
       done(null, c);
     };
     img.onerror = () => done(null, c);
-    img.src = `/api/${state.rom.id}/${animate ? "atiles" : "tiles"}/${encodeURIComponent(this.options.world)}/${coords.z}/${coords.x}/${coords.y}.png`;
+    img.src = `api/${state.rom.id}/${animate ? "atiles" : "tiles"}/${encodeURIComponent(this.options.world)}/${coords.z}/${coords.x}/${coords.y}.png`;
     return c;
   },
 });

@@ -12,7 +12,7 @@ const bases = { data: null, room: null, roomImg: null, atlas: null, placed: [], 
 async function loadBases() {
   bases.data = null;
   if (!state.rom.secretBases) return;
-  try { bases.data = await api(`/api/${state.rom.id}/secretbases`); } catch { bases.data = null; }
+  try { bases.data = await api(`api/${state.rom.id}/secretbases`); } catch { bases.data = null; }
 }
 
 // ---------- on the map ----------
@@ -113,12 +113,12 @@ async function openBase(id) {
   const panel = $("#base");
   closeDex();
   if (typeof closeSim === "function") closeSim();
-  try { bases.room = await api(`/api/${state.rom.id}/secretbase/${id}`); } catch { return; }
+  try { bases.room = await api(`api/${state.rom.id}/secretbase/${id}`); } catch { return; }
   bases.placed = baseSaved(id);
   bases.sel = null; bases.hover = null;
   const load = (src) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src; });
   [bases.roomImg, bases.atlas] = await Promise.all([
-    load(`/api/${state.rom.id}/secretbase/${id}.png`), load(`/api/${state.rom.id}/secretbase/${id}-tiles.png`)]);
+    load(`api/${state.rom.id}/secretbase/${id}.png`), load(`api/${state.rom.id}/secretbase/${id}-tiles.png`)]);
   document.body.classList.remove("sidebar-open");
   panel.hidden = false;
   renderBase();
@@ -179,7 +179,7 @@ function baseSprite(gfx) {
   if (!bases.sprites.has(gfx)) {
     const im = new Image();
     im.onload = () => { if (bases.room) { drawBase(); drawBaseIcons(); } };
-    im.src = `/api/${state.rom.id}/npc/${gfx}/down.png`;
+    im.src = `api/${state.rom.id}/npc/${gfx}/down.png`;
     bases.sprites.set(gfx, im);
   }
   return bases.sprites.get(gfx);

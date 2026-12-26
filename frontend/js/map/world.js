@@ -39,7 +39,7 @@ async function openWorld(id, view = {}) {
   $("#title-text").textContent = w.name;
   document.title = `${w.name} · PokéMap`; // tabs and bookmarks say where you are
   updateEscape();
-  $("#download").href = `/api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`;
+  $("#download").href = `api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`;
   $("#download").download = `${w.name}.png`;
   renderList();
 

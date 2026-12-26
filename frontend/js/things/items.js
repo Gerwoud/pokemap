@@ -1,7 +1,7 @@
 // Items on the ground, hidden or behind an obstacle, and where TMs are.
 "use strict";
 
-const itemIconUrl = (id) => `/api/${state.rom.id}/itemicon/${id}.png`;
+const itemIconUrl = (id) => `api/${state.rom.id}/itemicon/${id}.png`;
 const qty = (it) => (it.qty > 1 ? ` ×${it.qty}` : "");
 
 function itemTooltip(it) {

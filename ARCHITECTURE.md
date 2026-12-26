@@ -24,6 +24,11 @@ backend/web/routes.py   /api/{rom}/{name}/...  →  JSON or PNG
 frontend/   plain scripts, Leaflet, no build step
 ```
 
+The static site runs the same layers in the browser: Pyodide (Python built for WebAssembly) loads
+`backend/` in a worker, `backend/web/browser.py` answers each request, and a service worker
+(`frontend/sw.js`) hands the page's `api/...` requests to it instead of a server. The frontend
+can't tell the difference. See [docs/technical/static-site.md](docs/technical/static-site.md).
+
 Each layer only talks to the one right below it. The frontend never knows which generation's
 reader made the data; the routes never know how a generation reads its ROM.
 

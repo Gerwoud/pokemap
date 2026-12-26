@@ -8,9 +8,9 @@ const SummaryScreen = (() => {
 
   async function load() {
     if (artRom === state.rom.id) return art;
-    const rom = state.rom.id, sum = (n) => picture(`/api/${rom}/summaryart/${n}.png`), bat = (n) => picture(`/api/${rom}/battleart/${n}.png`);
+    const rom = state.rom.id, sum = (n) => picture(`api/${rom}/summaryart/${n}.png`), bat = (n) => picture(`api/${rom}/battleart/${n}.png`);
     const [info, page, moves, types, dark, light] = await Promise.all([
-      fetch(`/api/${rom}/battleart/info`).then((r) => { if (!r.ok) throw new Error("no battle art"); return r.json(); }),
+      fetch(`api/${rom}/battleart/info`).then((r) => { if (!r.ok) throw new Error("no battle art"); return r.json(); }),
       sum("info"), sum("moves"), sum("types"), bat("darkfont"), bat("font")]);
     art = { ...info, pages: { info: page, moves }, types, dark, light };
     artRom = rom;
