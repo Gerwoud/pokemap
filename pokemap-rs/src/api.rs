@@ -122,7 +122,7 @@ impl Library {
         }
         if parts == ["engine"] {
             // the static site's question, not the server's API: which games Rust answers in full
-            let complete: Vec<&str> = self.games.iter().filter(|g| matches!(g.inner, Engine::Gb1(_))).map(|g| g.id.as_str()).collect();
+            let complete: Vec<&str> = self.games.iter().filter(|g| matches!(g.inner, Engine::Gb1(_) | Engine::Gbc(_))).map(|g| g.id.as_str()).collect();
             return Reply::Json(json!({"complete": complete}));
         }
         if parts == ["writer"] {

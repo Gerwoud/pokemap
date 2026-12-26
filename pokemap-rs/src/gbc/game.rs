@@ -9,6 +9,9 @@ use super::maps::{build_worlds, name_maps, new_game, read_events, read_maps, Eve
 use super::render::{Renderer, ANIM_FRAMES};
 use super::rom::GbcRom;
 use super::things::Things;
+use super::dex::Dex;
+use super::sprites;
+use crate::gb1::pics::Rgba;
 use super::wild::{self, Grid, Wild};
 use crate::api::Reply;
 use crate::escape::{self, WorldView};
@@ -25,6 +28,7 @@ pub struct GbcGame {
     events: HashMap<String, Events>,
     grids: HashMap<String, Grid>,
     things: Things,
+    dex: Dex,
     var_sprites: BTreeMap<u8, u8>,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
     pyramid: Pyramid,
@@ -66,8 +70,9 @@ impl GbcGame {
         let name_of = |sp: u8| if (1..=251).contains(&sp) { species_names[sp as usize - 1].clone() } else { format!("#{sp}") };
         let wild = Wild { rom: &rom, maps: &maps, species: &name_of }.read(&grids);
         let things = Things::new(&rom, &maps, &grids, wild, species_names, &var_sprites);
+        let dex = Dex::new(&rom, &things);
         Ok(GbcGame {
-            rom, maps, worlds, drawing: Renderer::new(), world_of_map, map_order, events, grids, things, var_sprites,
+            rom, maps, worlds, drawing: Renderer::new(), world_of_map, map_order, events, grids, things, dex, var_sprites,
             escapes: None, pyramid: Pyramid::default(), anim_tiles: HashMap::new(),
         })
     }
@@ -211,8 +216,154 @@ impl GbcGame {
         png
     }
 
+    fn png(img: Option<Rgba>, missing: &str) -> Reply {
+        match img {
+            Some((w, h, px)) => Reply::Png(crate::png::encode_png(&px, w as u32, h as u32)),
+            None => Reply::NotFound(missing.into()),
+        }
+    }
+
+    fn encounters(&self) -> Value {
+        let mut species = serde_json::Map::new();
+        for e in self.things.wild.values() {
+            for meth in e["methods"].as_array().unwrap() {
+                for mon in meth["mons"].as_array().unwrap() {
+                    let sp = mon["species"].as_i64().unwrap();
+                    let name = if (1..=251).contains(&sp) { self.things.species(sp) } else { String::new() };
+                    species.insert(sp.to_string(), json!(name));
+                }
+            }
+        }
+        let mut held = serde_json::Map::new();
+        for sp in species.keys() {
+            let items = Dex::held_items(&self.rom, &self.things, sp.parse().unwrap());
+            if !items.is_empty() {
+                held.insert(sp.clone(), json!(items));
+            }
+        }
+        json!({"maps": self.things.wild, "species": species, "held": held})
+    }
+
+    fn terrain_parts(&self, m: &MapInfo) -> (Vec<bool>, Vec<bool>, Vec<bool>, Vec<(usize, usize, &'static str)>) {
+        let g = &self.grids[&m.key];
+        let hop = |c: u8| match c { 0xA0 => Some("right"), 0xA1 => Some("left"), 0xA2 | 0xA6 | 0xA7 => Some("up"), 0xA3..=0xA5 => Some("down"), _ => None };
+        let water: Vec<bool> = g.coll.iter().map(|&c| c == wild::COLL_WATER || c == wild::COLL_WHIRLPOOL || c == wild::COLL_WATERFALL).collect();
+        let grass: Vec<bool> = g.coll.iter().map(|&c| c == wild::COLL_TALL_GRASS || c == wild::COLL_LONG_GRASS).collect();
+        let blocked: Vec<bool> = (0..g.w * g.h).map(|i| !g.walk[i] && !water[i] && hop(g.coll[i]).is_none()).collect();
+        let ledges = (0..g.w * g.h).filter_map(|i| hop(g.coll[i]).map(|w| (i / g.w, i % g.w, w))).collect();
+        (blocked, water, grass, ledges)
+    }
+
+    fn tile_info(&self, m: &MapInfo) -> Value {
+        let g = &self.grids[&m.key];
+        let (blocked, water, grass, _) = self.terrain_parts(m);
+        let mut colls: Vec<u8> = g.coll.clone();
+        colls.sort();
+        colls.dedup();
+        let name = |c: u8| -> String {
+            match c {
+                0x00 => "floor".into(), 0x07 => "wall".into(), 0x12 => "cut tree".into(), 0x14 => "long grass".into(), 0x15 => "headbutt tree".into(),
+                0x18 => "tall grass".into(), 0x29 => "water".into(), 0x24 => "whirlpool".into(), 0x33 => "waterfall".into(),
+                0xA0 => "ledge (jump right)".into(), 0xA1 => "ledge (jump left)".into(), 0xA2 | 0xA6 | 0xA7 => "ledge (jump up)".into(),
+                0xA3..=0xA5 => "ledge (jump down)".into(), c => format!("collision ${c:02X}"),
+            }
+        };
+        let names: serde_json::Map<String, Value> = colls.iter().map(|&c| (c.to_string(), json!(name(c)))).collect();
+        let metatile: Vec<u8> = (0..g.w * g.h).map(|i| m.blocks[(i / g.w / 2) * m.blocks_w + (i % g.w) / 2]).collect();
+        json!({"w": g.w, "h": g.h, "metatile": metatile, "collision": blocked.iter().map(|&b| b as i64).collect::<Vec<_>>(),
+               "elevation": vec![0; g.w * g.h], "behavior": g.coll, "encounter": (0..g.w * g.h).map(|i| if water[i] { 2 } else if grass[i] { 1 } else { 0 }).collect::<Vec<_>>(),
+               "behaviorNames": names})
+    }
+
+    fn encounter_mask(&self, m: &MapInfo, group: &str, colour: &str) -> Rgba {
+        let g = &self.grids[&m.key];
+        let mask: Option<Vec<bool>> = match group {
+            "land" => Some(wild::land_mask(m, g)),
+            "water" | "fishing" => Some(g.coll.iter().map(|&c| c == wild::COLL_WATER).collect()),
+            "headbutt" => Some(g.coll.iter().map(|&c| c == wild::COLL_HEADBUTT_TREE).collect()),
+            "rock_smash" => {
+                let mut mask = vec![false; g.w * g.h];
+                for p in &self.things.events[&m.key].people {
+                    if p.movement == 0x18 && 0 <= p.y && p.y < m.height() && 0 <= p.x && p.x < m.width() {
+                        mask[p.y as usize * g.w + p.x as usize] = true;
+                    }
+                }
+                Some(mask)
+            }
+            _ => None,
+        };
+        let c = colour.get(..6).unwrap_or(colour);
+        let rgb = (0..3).map(|k| c.get(k * 2..k * 2 + 2).and_then(|h| u8::from_str_radix(h, 16).ok())).collect::<Option<Vec<u8>>>()
+            .filter(|_| c.len() == 6).unwrap_or(vec![0xf2, 0xc9, 0x4c]);
+        let mut out = vec![0u8; g.w * g.h * 4];
+        if let Some(mask) = mask {
+            for i in 0..g.w * g.h {
+                if mask[i] {
+                    out[i * 4..i * 4 + 4].copy_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
+                }
+            }
+        }
+        (g.w, g.h, out)
+    }
+
+    fn save_layout(&self) -> Value {
+        let s = |n: &str| self.rom.layout.save.iter().find(|(k, _)| *k == n).map(|(_, v)| *v).unwrap();
+        let offsets: serde_json::Map<String, Value> = self.rom.layout.save.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();
+        let tm = |name: String| self.things.item_names.iter().position(|n| n.starts_with(&name)).map(|k| k + 1).unwrap_or(0);
+        let tms: Vec<usize> = (1..=50).map(|i| tm(format!("TM{i:02}"))).chain((1..=7).map(|i| tm(format!("HM{i:02}")))).collect();
+        json!({"format": "gbc", "offsets": offsets, "flagBlocks": [[s("EventFlags"), s("EventFlagsSize")]], "species": [], "tmItems": tms})
+    }
+
     /// The answer to /api/{rom}/{parts...}, or None where the Rust engine doesn't answer it yet.
-    pub fn answer(&mut self, parts: &[&str], _query: &str) -> Option<Reply> {
+    pub fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
+        let num = |s: &str| s.trim_end_matches(".png").parse::<i64>().ok();
+        let r = &self.rom;
+        match parts {
+            ["encounters"] => return Some(Reply::Json(self.encounters())),
+            ["dex"] => {
+                let moves: Vec<String> = (0..=self.things.move_names.len()).map(|m| Dex::move_name(&self.things, m)).collect();
+                let items: serde_json::Map<String, Value> = self.things.item_names.iter().enumerate().map(|(k, n)| ((k + 1).to_string(), json!(n))).collect();
+                return Some(Reply::Json(json!({"species": self.dex.index(r, &self.things), "moves": moves, "items": items})));
+            }
+            ["dex", sp] => return Some(match sp.parse::<i64>().ok().filter(|&s| Dex::valid(s)) {
+                Some(s) => Reply::Json(self.dex.detail(r, &self.things, s)),
+                None => Reply::NotFound("unknown species".into()),
+            }),
+            ["pokepic", name] => {
+                let n = name.trim_end_matches(".png");
+                let shiny = n.ends_with("-shiny");
+                let sp = n.trim_end_matches("-shiny").parse::<i64>().ok();
+                return Some(Self::png(sp.and_then(|s| Dex::pic(r, s, shiny)), "no image"));
+            }
+            [kind @ ("icon" | "iconsheet"), name] => {
+                return Some(Self::png(num(name).and_then(|s| sprites::icon(r, s, if *kind == "icon" { 1 } else { 2 })), "no icon"));
+            }
+            ["trainerpic", name] => return Some(Self::png(num(name).and_then(|c| sprites::trainer_pic(r, c, self.things.class_names.len())), "no image")),
+            ["npc", gfx, facing] => return Some(Self::png(gfx.parse::<i64>().ok().and_then(|g| sprites::sprite(r, g, facing.trim_end_matches(".png"))), "no image")),
+            ["npcsheet", name] => return Some(Self::png(num(name).and_then(|g| sprites::sheet(r, g)), "no image")),
+            ["itemball.png"] | ["itemicon", _] => return Some(Self::png(sprites::sprite(r, 0x54, "down"), "no image")),
+            ["savelayout"] => return Some(Reply::Json(self.save_layout())),
+            ["terrain", name] => {
+                let Some(m) = self.maps.get(name.trim_end_matches(".png")) else { return Some(Reply::NotFound("unknown map".into())) };
+                let (b, w, g, l) = self.terrain_parts(m);
+                let grid = &self.grids[&m.key];
+                return Some(Self::png(Some(crate::terrain::paint(grid.w, grid.h, &b, &w, &g, &l)), "no image"));
+            }
+            ["tileinfo", key] => return Some(match self.maps.get(key) {
+                Some(m) => Reply::Json(self.tile_info(m)),
+                None => Reply::NotFound("unknown map".into()),
+            }),
+            ["encmask", key, name] => {
+                let Some(m) = self.maps.get(key) else { return Some(Reply::NotFound("unknown map".into())) };
+                let colour = query.trim_start_matches('?').split('&').find_map(|kv| kv.strip_prefix("c=")).unwrap_or("f2c94c");
+                return Some(Self::png(Some(self.encounter_mask(m, name.trim_end_matches(".png"), colour)), "no image"));
+            }
+            ["door", ..] | ["arrow.png"] | ["battle"] | ["battleart", _] | ["summaryart", _] | ["secretbases"] | ["secretbase", _] => {
+                return Some(Reply::NotFound("not available for this game".into()));
+            }
+            ["mirage"] | ["mirage.png"] => return Some(Reply::NotFound("no Mirage Island".into())),
+            _ => {}
+        }
         match parts {
             ["world", wid] if !wid.ends_with(".png") => Some(match self.world(wid) {
                 Some(wi) => Reply::Json(self.world_detail(wi)),

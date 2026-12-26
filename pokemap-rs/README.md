@@ -15,18 +15,19 @@ first, then Gold, Silver and Crystal, then the GBA games, until the static site 
 | Red, Blue, Yellow: the rest | Done: Pokédex, Pokémon and trainer pictures (Gen 1's own compression), menu icons (Pillow's Lanczos resize, ported), sprites and walking sheets, the save layout, walls & ledges, encounter masks |
 | Gold, Silver, Crystal: the map | Done: worlds, doors, Escape Rope, wild Pokémon drawn on the map (with headbutt trees), tiles with roofs, special palettes and the tile animation scripts |
 | Gold, Silver, Crystal: what's on the map | Done: trainers (script battles, the rival by your starter, rematches), people and signs, items, HM obstacles, special Pokémon with what they wait for (the map scripts walked down every branch), swarms from the phone calls, weekday people, the roaming dogs |
-| Gold, Silver, Crystal: the rest | Next: Pokédex, pictures and sprites, walls & ledges, save layout (Python answers it meanwhile) |
+| Gold, Silver, Crystal: the rest | Done: Pokédex (held items, egg moves), pictures with shinies, menu icons, sprites (big ones, Pokémon drawn with their icons) and walking sheets, walls & ledges, encounter masks, save layout |
 | FireRed, LeafGreen, Emerald | After that |
 
-Red, Blue and Yellow are complete: the static site reads them with no Python at all (the map
-shows under a second after choosing the file). For other games the page loads Python.
+Red to Crystal are complete: the static site reads them with no Python at all (the map shows
+under a second after choosing the file). For the GBA games the page loads Python.
 
 ## Proving it's the same
 
 `tests/compare_gb1.py` loads the native library and asks it and the Python backend the same
 questions for every Red, Blue and Yellow ROM in `roms/`: every world, and tiles across all zoom
 levels, everything on the maps, the Pokédex, every picture and sprite, walls & ledges for every map.
-JSON must be equal and pictures equal pixel for pixel. Last run: 10238 answers, 0 differ.
+JSON must be equal and pictures equal pixel for pixel. Last run: 10238 answers for Red, Blue and Yellow and 10528 for Gold, Silver and Crystal
+(`tests/compare_gbc.py roms --all`), 0 differ.
 Wild Pokémon are placed with CPython's own random numbers (`pyrandom.rs`), so even they match.
 
 ```sh

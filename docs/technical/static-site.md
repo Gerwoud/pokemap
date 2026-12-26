@@ -36,8 +36,8 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
   packed by the build) and writes the files to `/roms`.
 - **`backend/web/browser.py`** is the HTTP server's `api()` without HTTP.
 - **`frontend/js/byo/rsworker.js`** runs PokéMap's Rust engine (`pokemap-rs/`, built to
-  `wasm/pokemap.wasm`, about 200 KB). It reads Red, Blue and Yellow completely, so a visitor with
-  only those never downloads Python. The page gives Python (`pyworker.js`) only the files Rust
+  `wasm/pokemap.wasm`). It reads Red to Crystal completely, so a visitor with only those never
+  downloads Python. The page gives Python (`pyworker.js`) only the files Rust
   doesn't read, and only starts it then; the game list merges both. The Python worker writes its
   PNGs with the Rust engine too. See [pokemap-rs/README.md](../../pokemap-rs/README.md).
 
@@ -46,7 +46,7 @@ subfolder, such as GitHub Pages' `user.github.io/pokemap/`.
 
 ## Speed
 
-Red, Blue and Yellow need no Python: their map shows under a second after the file is chosen.
+Red to Crystal need no Python: their map shows under a second after the file is chosen.
 For the other games Python, numpy, Pillow and PokéMap's code (about 9 s the first time) load once
 a file that needs them is chosen. The parts of a GBA
 game the map doesn't need to open (the team simulator's data and art, the roaming Pokémon, Fly
@@ -56,7 +56,7 @@ Measured in headless Chrome on a desktop:
 
 | | First visit | Next visits |
 |---|---|---|
-| The map, after choosing the file | under 1 s (Red, Blue, Yellow); about 10 s (Crystal) to 17 s (FireRed) | |
+| The map, after choosing the file | under 1 s (Red to Crystal); about 17 s (FireRed, Emerald) | |
 | The map, after opening the page | | 10 s (Crystal) to 15 s (FireRed) |
 | The first view's tiles | 2 to 3 s more | instant (kept by the service worker) |
 
