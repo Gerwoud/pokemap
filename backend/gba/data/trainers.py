@@ -46,6 +46,8 @@ def _pretty(name: str) -> str:
     return out
 
 
+RIVAL_PLACEHOLDER = "TERRY"  # FireRed and LeafGreen: the rival's name in the trainer table, never shown
+
 class Trainers:
     def __init__(self, rom: Rom, species_names: dict[int, str], item_names: dict[int, str],
                  move_names_base: int | None):
@@ -222,6 +224,8 @@ class Trainers:
             party.append(mon)
         items = [self.item_names.get(i, f"Item {i}") for i in struct.unpack_from("<4H", d, o + 16) if i]
         cls_name = self.class_names.get(cls, "")
+        if name.upper() == RIVAL_PLACEHOLDER and self.rom.frlg:  # the game prints the name you gave him
+            name = ""
         return {"trainerId": tid, "class": cls_name, "name": _pretty(name) if name else cls_name,
                 "pic": pic, "double": bool(d[o + 24]), "items": items, "party": party}
 
@@ -248,6 +252,9 @@ class Trainers:
         if gives:
             entry["gives"] = gives
         if len(teams) > 1:
+            names = list(dict.fromkeys(t["name"] for t in teams))
+            if len(names) > 1:  # Emerald's rival is whichever of Brendan and May you aren't
+                entry["name"] = " or ".join(names)
             labels = self._variant_labels(teams)
             entry["variants"] = [{**t, "label": lab} for t, lab in zip(teams, labels)]
         return entry

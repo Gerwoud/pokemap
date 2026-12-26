@@ -1,6 +1,6 @@
 /* The team simulator. */
 
-body.ds-rom #sim-open { display: none; }
+body.no-battle #sim-open { display: none; }
 #sim { top: 18px; right: 18px; bottom: 18px; width: min(800px, calc(100% - 36px)); z-index: 1003; overflow-y: auto; padding: 0 16px 16px; }
 #sim .dex-top { margin: 0 -16px 8px; padding: 8px 12px; }
 .sim-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }

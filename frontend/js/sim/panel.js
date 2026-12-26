@@ -19,7 +19,7 @@ function simRun(job, id, extra = {}) {
 
 // ---------- opening and closing ----------
 async function openSim(foe) {
-  if (state.rom.ds) return;
+  if (!state.rom.battle) return;
   const panel = $("#sim");
   try { await loadSim(); } catch { return; }
   closeDex();

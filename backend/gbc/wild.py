@@ -78,31 +78,38 @@ class Wild:
         time_groups = rom.at("TimeFishGroups")
         out = []
         for r, label in enumerate(("Old Rod", "Good Rod", "Super Rod")):
-            o, prev, mons = rom.offset(bank, rom.u16(g + 1 + 2 * r)), 0, {}
-            while True:
+            o, prev, slots = rom.offset(bank, rom.u16(g + 1 + 2 * r)), 0, []
+            while True:  # (chance, species, level), a time group's species 0 and its number as the level
                 cum, sp, level = d[o], d[o + 1], d[o + 2]
-                pct = (cum - prev) * 100 / 255
-                if sp == 0:  # a time group: one Pokémon by day, another at night
-                    tg = time_groups + 4 * level
-                    picks = [(d[tg], d[tg + 1], "day"), (d[tg + 2], d[tg + 3], "night")]
-                else:
-                    picks = [(sp, level, "")]
-                for s, lv, when in picks:
-                    m = mons.setdefault((s, when), {"species": s, "name": self.species_names.get(s, f"#{s}")
-                                                    + (f" ({when})" if when else ""), "min": lv, "max": lv,
-                                                    "chance": 0})
-                    m["min"], m["max"] = min(m["min"], lv), max(m["max"], lv)
-                    m["chance"] = round(m["chance"] + pct, 1)  # a time group: one by day, the other at night
+                slots.append(((cum - prev) * 100 / 255, sp, level))
                 prev = cum
                 o += 3
                 if cum >= 0xFF:
                     break
-            out.append({"method": ("old_rod", "good_rod", "super_rod")[r], "label": label, "rate": 0,
-                        "mons": sorted(mons.values(), key=lambda m: -m["chance"])})
+            # A time group is one Pokémon by morning and day and another at night: where that makes
+            # the rod's odds differ, it gets a table for each, like grass.
+            tables = []
+            for half, suffix in ((0, " (morning, day)"), (2, " (night)")):
+                mons = {}
+                for pct, sp, lv in slots:
+                    if sp == 0:
+                        tg = time_groups + 4 * lv
+                        sp, lv = d[tg + half], d[tg + half + 1]
+                    m = mons.setdefault(sp, {"species": sp, "name": self.species_names.get(sp, f"#{sp}"),
+                                             "min": lv, "max": lv, "chance": 0})
+                    m["min"], m["max"] = min(m["min"], lv), max(m["max"], lv)
+                    m["chance"] = round(m["chance"] + pct, 1)
+                tables.append({"method": ("old_rod", "good_rod", "super_rod")[r], "label": label + suffix, "rate": 0,
+                               "mons": sorted(mons.values(), key=lambda m: -m["chance"])})
+            if tables[0]["mons"] == tables[1]["mons"]:  # the same by day and night: one table
+                tables = [{**tables[0], "label": label}]
+            out.extend(tables)
         return out
 
     def _wild(self) -> dict[str, dict]:
-        label = lambda key: "Cave" if self.maps.get(key) and self.maps[key].environment in (CAVE, DUNGEON, INDOOR) else "Grass"
+        forest = self.rom.layout["ForestTileset"]  # Ilex Forest counts as a cave, but it's grass you walk in
+        label = lambda key: ("Cave" if self.maps.get(key) and self.maps[key].environment in (CAVE, DUNGEON, INDOOR)
+                             and self.maps[key].tileset != forest else "Grass")
         by: dict[str, list] = {}
         for name in ("JohtoGrassWildMons", "KantoGrassWildMons"):
             for k, v in self._grass(self.rom.at(name), label).items():

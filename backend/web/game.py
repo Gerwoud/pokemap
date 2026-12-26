@@ -171,7 +171,8 @@ class Game:
     def features(self) -> dict:
         """What the page turns on for this game, sent with its summary: the region its Pokédex is
         named after, and the parts only some games have."""
-        out = {"region": self.region, "secretBases": self.secret_bases is not None, "mirage": self.has_mirage()}
+        out = {"region": self.region, "secretBases": self.secret_bases is not None, "mirage": self.has_mirage(),
+               "battle": self.battle is not None, "worldPicture": type(self).world_png is not Game.world_png}
         if self.player_sprites():
             out["player"] = self.player_sprites()
         return out

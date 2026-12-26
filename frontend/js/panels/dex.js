@@ -122,7 +122,8 @@ function dexHtml(d) {
     roam.routes.map((key) => `<div class="item place" data-map="${esc(key)}"><span>${esc(mapName(key))}</span><small>Roaming · Lv ${roam.level}</small></div>`).join("") : "";
   const where = wild.length || specials.length || roam
     ? roamRows + specials.map(specialRow).join("") + wild.map((p) => `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`).join("")
-    : `<div class="muted">Not found in the wild in this game: evolve, breed or trade for it.</div>`;
+    : `<div class="muted">Not found in the wild in this game: ${d.chain.length > 1 && !d.chain[0].some((e) => e.species === d.species)
+      ? "evolve it." : "trade for it from another game, or get it at an event."}</div>`;
   let version = "";
   if (exclusive.other && exclusive.mine.has(d.species)) {
     version = `<div class="dex-version">Only in the wild in ${esc(state.rom.game)}, not in ${esc(exclusive.other.game)}.</div>`;

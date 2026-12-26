@@ -12,7 +12,7 @@ of data answers **404** with a message ("not available for this game").
 
 | Request | Answers |
 |---|---|
-| `GET /api/roms` | Every loaded game: its id, name, worlds and their maps, the flags the page uses (`gb`, `gbc`, `ds`, `region`, `secretBases`, `mirage`, the other version's id), and the files that couldn't be read |
+| `GET /api/roms` | Every loaded game: its id, name, worlds and their maps, the flags the page uses (`gb`, `gbc`, `ds`, `region`, `secretBases`, `mirage`, `battle`, `worldPicture`, the player's sprites, the other version's id), and the files that couldn't be read |
 | `GET /api/writer` | Whether the story's writer (a language model) is set up |
 | `GET /api/{rom}/savelayout` | Game Boy games: where the save file keeps each thing, and the flags' numbering, so the page reads a save without sending it anywhere |
 | `POST /api/write` | The story's writer: `{facts}` in, a chapter out |
