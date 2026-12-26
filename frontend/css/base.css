@@ -62,7 +62,8 @@ input[type="checkbox"]:checked::before { content: ""; display: block; width: 12p
 /* ---------- sidebar: windows lying on the game's colour ---------- */
 #sidebar { width: 320px; flex: none; display: flex; flex-direction: column; min-height: 0; padding: 0 14px 14px; border-right: 4px solid var(--deep); }
 #sidebar header { padding: 10px 0 8px; margin: 0 -8px; }
-#sidebar h1 { display: flex; align-items: center; margin: 0 0 8px; font: 400 var(--game-l)/1 var(--font-game); text-shadow: 2px 2px 0 var(--deep); }
+#sidebar h1 { display: flex; align-items: center; gap: var(--s1); margin: 0 0 8px; font: 400 var(--game-l)/1 var(--font-game); text-shadow: 2px 2px 0 var(--deep); }
+#sidebar h1 .logo { width: var(--game-m); height: var(--game-m); margin-right: var(--s1); flex: none; image-rendering: pixelated; filter: drop-shadow(var(--p) var(--p) 0 var(--deep)); }
 #sidebar h1 button { margin-left: 8px; text-shadow: none; padding: 4px 10px; }
 #sidebar h1 #sim-open { margin-left: auto; }
 #sidebar :focus-visible { outline-color: #fff; }
