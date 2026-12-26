@@ -12,7 +12,9 @@ A "Google Maps" for Pokémon games. Point it at your own game files and it reads
 graphics and data, and serves the whole world as one zoomable map in your browser: every route,
 building and cave, with the wild Pokémon, trainers, items and people where they really are.
 
-https://github.com/user-attachments/assets/c0a80f7c-5cac-42ba-9d3e-79aaa642a314
+[![A tour of PokéMap: FireRed, Crystal, Red and Emerald](demos/tour.gif)](demos/tour.mp4)
+
+*A tour of FireRed, Crystal, Red and Emerald. [Watch the full video](demos/tour.mp4).*
 
 ## What it does
 
@@ -39,7 +41,7 @@ Everything is read from your ROM while it runs. More in [Using PokéMap](docs/us
 | Game Boy Advance | FireRed, LeafGreen, Emerald (Ruby and Sapphire recognised, untested) |
 | DS | Platinum, HeartGold, SoulSilver, Black, White (maps, wild Pokémon; trainers and items in Gen 4) |
 
-What works in each: [Supported games](docs/user/supported-games.md). Short tours:
+What works in each: [Supported games](docs/user/supported-games.md). Short tours of each game:
 [FireRed](demos/firered.mp4) · [LeafGreen](demos/leafgreen.mp4) · [Emerald](demos/emerald.mp4) ·
 [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4) ·
 [SoulSilver](demos/soulsilver.mp4) · [Black](demos/black.mp4) · [White](demos/white.mp4)
