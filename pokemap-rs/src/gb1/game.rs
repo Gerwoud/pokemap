@@ -11,6 +11,8 @@ use super::render::{Renderer, ANIM_FRAMES, ANIM_WATER_FLOWER};
 use super::rom::Gb1Rom;
 use super::text::{chars, nice_name};
 use super::things::Things;
+use super::dex::{Ctx, Dex};
+use super::pics::{self, Rgba, Sprites};
 use super::wild::{self, Grid};
 use crate::api::Reply;
 use crate::spawns::place_spawns;
@@ -35,6 +37,9 @@ pub struct Gb1Game {
     species_names: HashMap<u8, String>,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
     things: Things,
+    dex: Dex,
+    dex_of: [u8; 191],
+    sprites: Sprites,
     pyramid: Pyramid,
     anim_tiles: HashMap<(String, i32, i64, i64), Option<Vec<u8>>>,
 }
@@ -71,8 +76,11 @@ impl Gb1Game {
         let name_of = |sp: u8| species_names.get(&sp).cloned().unwrap_or_else(|| format!("#{sp}"));
         let wild = wild::read_wild(&rom, &maps, &grids, &wild::Names { dex_of: &dex_of, species: &name_of });
         let things = Things::new(&rom, &maps, &drawing, dex_of, species_names.clone());
+        let item_name = |i: u8| things.item_name(i);
+        let dex = Dex::new(&Ctx { rom: &rom, dex_of: &dex_of, species_names: &species_names, item_name: &item_name });
+        let sprites = Sprites::new(&rom);
         Ok(Gb1Game {
-            rom, maps, worlds, drawing, world_of_map, map_order, grids, wild, species_names, escapes: None, things,
+            rom, maps, worlds, drawing, world_of_map, map_order, grids, wild, species_names, escapes: None, things, dex, dex_of, sprites,
             pyramid: Pyramid::default(), anim_tiles: HashMap::new(),
         })
     }
@@ -340,8 +348,85 @@ impl Gb1Game {
         png
     }
 
+    fn png(img: Option<Rgba>, missing: &str) -> Reply {
+        match img {
+            Some((w, h, px)) => Reply::Png(crate::png::encode_png(&px, w as u32, h as u32)),
+            None => Reply::NotFound(missing.into()),
+        }
+    }
+
+    fn ctx<'a>(&'a self, item_name: &'a dyn Fn(u8) -> String) -> Ctx<'a> {
+        Ctx { rom: &self.rom, dex_of: &self.dex_of, species_names: &self.species_names, item_name }
+    }
+
+    fn internal_of(&self, sp: i64) -> Option<u8> {
+        u8::try_from(sp).ok().and_then(|s| self.dex.internal_of.get(&s).copied())
+    }
+
+    fn mon_pic(&self, sp: i64) -> Option<Rgba> {
+        let s = u8::try_from(sp).ok()?;
+        pics::mon_pic(&self.rom, self.internal_of(sp), s)
+    }
+
     /// The answer to /api/{rom}/{parts...}, or None where the Rust engine doesn't answer it yet.
-    pub fn answer(&mut self, parts: &[&str]) -> Option<Reply> {
+    pub fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
+        let num = |s: &str| s.trim_end_matches(".png").parse::<i64>().ok();
+        match parts {
+            ["dex"] => {
+                let item_name = |i: u8| self.things.item_name(i);
+                let c = self.ctx(&item_name);
+                let moves: Vec<String> = (0..=super::dex::NUM_MOVES).map(|m| self.dex.move_name(m)).collect();
+                let items: Map<String, Value> = self.things.item_names.iter().map(|(k, n)| (k.to_string(), json!(n))).collect();
+                return Some(Reply::Json(json!({"species": self.dex.index(&c), "moves": moves, "items": items})));
+            }
+            ["dex", sp] => {
+                let Some(sp) = sp.parse::<i64>().ok().filter(|&s| Dex::valid(&self.rom, s)) else { return Some(Reply::NotFound("unknown species".into())) };
+                let item_name = |i: u8| self.things.item_name(i);
+                let c = self.ctx(&item_name);
+                return Some(Reply::Json(self.dex.detail(&c, sp as u8)));
+            }
+            ["pokepic", name] => {
+                let sp = name.trim_end_matches(".png").trim_end_matches("-shiny").parse::<i64>().ok();
+                return Some(Self::png(sp.and_then(|s| self.mon_pic(s)), "no image")); // no shinies before Gold and Silver
+            }
+            [kind @ ("icon" | "iconsheet"), name] => {
+                let frames = if *kind == "icon" { 1 } else { 2 };
+                return Some(Self::png(num(name).and_then(|s| self.mon_pic(s)).map(|p| pics::icon(&p, frames)), "no icon"));
+            }
+            ["trainerpic", name] => {
+                return Some(Self::png(num(name).and_then(|c| pics::trainer_pic(&self.rom, c, self.things.class_names.len())), "no image"));
+            }
+            ["npc", gfx, facing] => {
+                let img = gfx.parse::<i64>().ok().and_then(|g| self.sprites.sprite(&self.rom, g, facing.trim_end_matches(".png")));
+                return Some(Self::png(img, "no image"));
+            }
+            ["npcsheet", name] => return Some(Self::png(num(name).and_then(|g| self.sprites.sheet(&self.rom, g)), "no image")),
+            ["itemball.png"] | ["itemicon", _] => {
+                // no item icons on the Game Boy: the ball stands in
+                let img = self.things.ball_sprite.and_then(|b| self.sprites.sprite(&self.rom, b as i64, "down"));
+                return Some(Self::png(img, "no image"));
+            }
+            ["savelayout"] => return Some(Reply::Json(self.save_layout())),
+            // what only the GBA games have, answered as the Python server does
+            ["door", ..] | ["arrow.png"] | ["battle"] | ["battleart", _] | ["summaryart", _] | ["secretbases"] | ["secretbase", _] => {
+                return Some(Reply::NotFound("not available for this game".into()));
+            }
+            ["mirage"] | ["mirage.png"] => return Some(Reply::NotFound("no Mirage Island".into())),
+            ["terrain", name] => {
+                let Some(m) = name.trim_end_matches(".png").parse::<u8>().ok().and_then(|k| self.maps.get(&k)) else { return Some(Reply::NotFound("unknown map".into())) };
+                return Some(Self::png(Some(self.terrain(m)), "no image"));
+            }
+            ["tileinfo", key] => {
+                let Some(m) = key.parse::<u8>().ok().and_then(|k| self.maps.get(&k)) else { return Some(Reply::NotFound("unknown map".into())) };
+                return Some(Reply::Json(self.tile_info(m)));
+            }
+            ["encmask", key, name] => {
+                let Some(m) = key.parse::<u8>().ok().and_then(|k| self.maps.get(&k)) else { return Some(Reply::NotFound("unknown map".into())) };
+                let colour = query.trim_start_matches('?').split('&').find_map(|kv| kv.strip_prefix("c=")).unwrap_or("f2c94c");
+                return Some(Self::png(Some(self.encounter_mask(m, name.trim_end_matches(".png"), colour)), "no image"));
+            }
+            _ => {}
+        }
         match parts {
             ["world", wid] if !wid.ends_with(".png") => Some(match self.world(wid) {
                 Some(wi) => Reply::Json(self.world_detail(wi)),
@@ -384,6 +469,115 @@ impl Gb1Game {
             }
         }
         json!({"maps": self.wild, "species": species, "held": {}})
+    }
+
+    // ----- the save file, walls and ledges, where encounters happen -----
+    fn save_layout(&self) -> Value {
+        let s = |n: &str| self.rom.layout.save.iter().find(|(k, _)| *k == n).map(|(_, v)| *v).unwrap();
+        let offsets: Map<String, Value> = self.rom.layout.save.iter().map(|(k, v)| (k.to_string(), json!(v))).collect();
+        let species: Vec<u8> = (0..256).map(|i| if (1..=190).contains(&i) { self.dex_of[i] } else { 0 }).collect();
+        json!({"format": "gb1", "offsets": offsets,
+               "flagBlocks": [[s("EventFlags"), s("EventFlagsSize")], [s("ToggleableObjectFlags"), s("ToggleableObjectFlagsSize")],
+                              [s("ObtainedHiddenItemsFlags"), s("HiddenItemsSize")], [s("ObtainedHiddenCoinsFlags"), s("HiddenCoinsSize")]],
+               "species": species, "tmItems": []})
+    }
+
+    /// LedgeTiles: tile -> the way you jump (outdoors only), in the table's order.
+    fn ledge_tiles(&self) -> Vec<(u8, &'static str)> {
+        let d = &self.rom.data;
+        let mut o = self.rom.at("LedgeTiles");
+        let mut out: Vec<(u8, &str)> = Vec::new();
+        while d[o] != 0xFF {
+            let way = match d[o] { 0x4 => "up", 0x8 => "left", 0xC => "right", _ => "down" };
+            match out.iter_mut().find(|e| e.0 == d[o + 2]) {
+                Some(e) => e.1 = way,
+                None => out.push((d[o + 2], way)),
+            }
+            o += 4;
+        }
+        out
+    }
+
+    fn ledges_of(&self, m: &MapInfo) -> Vec<(usize, usize, &'static str)> {
+        if m.tileset != 0 {
+            return vec![];
+        }
+        let t = wild::tiles_of(&self.rom, m);
+        let tw = m.blocks_w * 4;
+        let mut out = Vec::new();
+        for (tile, way) in self.ledge_tiles() {
+            for y in 0..m.height() as usize {
+                for x in 0..m.width() as usize {
+                    if t[(2 * y + 1) * tw + 2 * x] == tile {
+                        out.push((y, x, way));
+                    }
+                }
+            }
+        }
+        out
+    }
+
+    fn terrain(&self, m: &MapInfo) -> Rgba {
+        let g = &self.grids[&m.id];
+        let ledges = self.ledges_of(m);
+        let mut blocked: Vec<bool> = (0..g.w * g.h).map(|i| !g.walk[i] && !g.water[i]).collect();
+        for &(y, x, _) in &ledges {
+            blocked[y * g.w + x] = false;
+        }
+        crate::terrain::paint(g.w, g.h, &blocked, &g.water, &g.grass, &ledges)
+    }
+
+    fn tile_info(&self, m: &MapInfo) -> Value {
+        let g = &self.grids[&m.id];
+        let t = wild::tiles_of(&self.rom, m);
+        let tw = m.blocks_w * 4;
+        let (w, h) = (g.w, g.h);
+        let mut behavior: Vec<i64> = (0..w * h).map(|i| t[(2 * (i / w) + 1) * tw + 2 * (i % w)] as i64).collect();
+        let mut tiles: Vec<i64> = behavior.clone();
+        tiles.sort();
+        tiles.dedup();
+        let mut names: Map<String, Value> = tiles.iter().map(|t| (t.to_string(), json!(format!("tile ${t:02X}")))).collect();
+        const WAYS: [&str; 4] = ["down", "up", "left", "right"];
+        let mut ledge: Vec<((usize, usize), &str)> = Vec::new();
+        for (y, x, way) in self.ledges_of(m) {
+            match ledge.iter_mut().find(|e| e.0 == (y, x)) {
+                Some(e) => e.1 = way,
+                None => ledge.push(((y, x), way)),
+            }
+        }
+        for ((y, x), way) in ledge {
+            let b = 0x100 + WAYS.iter().position(|w| *w == way).unwrap() as i64;
+            behavior[y * w + x] = b;
+            names.insert(b.to_string(), json!(format!("ledge (jump {way})")));
+        }
+        let metatile: Vec<u8> = (0..w * h).map(|i| m.blocks[(i / w / 2) * m.blocks_w + (i % w) / 2]).collect();
+        json!({"w": w, "h": h, "metatile": metatile,
+               "collision": (0..w * h).map(|i| (!g.walk[i] && !g.water[i]) as i64).collect::<Vec<_>>(),
+               "elevation": vec![0; w * h], "behavior": behavior,
+               "encounter": (0..w * h).map(|i| if g.water[i] { 2 } else if g.grass[i] { 1 } else { 0 }).collect::<Vec<_>>(),
+               "behaviorNames": names})
+    }
+
+    fn encounter_mask(&self, m: &MapInfo, group: &str, colour: &str) -> Rgba {
+        let g = &self.grids[&m.id];
+        let mask: Option<Vec<bool>> = match group {
+            "land" => Some(wild::land_mask(m, g)),
+            "water" | "fishing" => Some(g.water.clone()),
+            _ => None,
+        };
+        // web/images.py rgb_of: an rrggbb colour, or yellow if it isn't one
+        let c = colour.get(..6).unwrap_or(colour);
+        let rgb = (0..3).map(|k| c.get(k * 2..k * 2 + 2).and_then(|h| u8::from_str_radix(h, 16).ok())).collect::<Option<Vec<u8>>>()
+            .filter(|_| c.len() == 6).unwrap_or(vec![0xf2, 0xc9, 0x4c]);
+        let mut out = vec![0u8; g.w * g.h * 4];
+        if let Some(mask) = mask {
+            for i in 0..g.w * g.h {
+                if mask[i] {
+                    out[i * 4..i * 4 + 4].copy_from_slice(&[rgb[0], rgb[1], rgb[2], 255]);
+                }
+            }
+        }
+        (g.w, g.h, out)
     }
 
     pub fn species_name(&self, sp: u8) -> Option<&String> {

@@ -92,42 +92,59 @@ async function byoStart() {
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
-  // Python starts loading now, while you read the welcome window and choose your file; the Rust
-  // engine (a fraction of the size) reads Red, Blue and Yellow itself.
-  byoWorker = new Worker("js/byo/pyworker.js");
+  // The Rust engine (about 200 KB) reads Red, Blue and Yellow itself; Python (about 10 MB) is
+  // only fetched for the games it doesn't read yet.
   const rsWorker = new Worker("js/byo/rsworker.js");
   let files = await byoFiles();
   let box = null;
   if (!files.length) ({ box, files } = await byoWelcome());
   else box = byoLoading();
   const status = box.querySelector(".byo-status");
+  status.textContent = `Reading your game${files.length > 1 ? "s" : ""}…`;
   // The service worker must control the page before the map asks for anything.
   await sw;
   if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
-  // Which games the Rust engine read: their requests go to it first, and to Python only for what
-  // it doesn't answer yet (501).
-  const rsIds = await new Promise((done) => {
-    rsWorker.onmessage = (e) => { if (e.data.type === "added") done(new Set(e.data.roms.map((r) => r.id))); };
+  const added = await new Promise((done) => {
+    rsWorker.onmessage = (e) => { if (e.data.type === "added") done(e.data); };
     rsWorker.postMessage({ type: "add", files });
   });
-  navigator.serviceWorker.addEventListener("message", (e) => {
-    if (!e.data || e.data.type !== "api") return;
-    const toSw = e.ports[0];
-    if (!rsIds.has(e.data.path.split("/")[0])) return byoWorker.postMessage(e.data, [toSw]);
+  const rsIds = new Set(added.roms.map((r) => r.id));
+  const rest = files.filter((f) => !added.taken.includes(f.name));
+  let ok = true;
+  if (rest.length) {
+    byoWorker = new Worker("js/byo/pyworker.js");
+    ok = await new Promise((done) => {
+      byoWorker.onmessage = (e) => {
+        if (e.data.type === "progress") status.textContent = e.data.text;
+        if (e.data.type === "ready") done(true);
+        if (e.data.type === "error") { status.textContent = `Something went wrong: ${e.data.text}`; done(false); }
+      };
+      byoWorker.postMessage({ type: "start", files: rest });
+    });
+  }
+  // Each request to the engine that has its game; the game list from both.
+  const ask = (worker, msg) => new Promise((done) => {
     const channel = new MessageChannel();
-    channel.port1.onmessage = (r) => {
-      if (r.data.status === 501) byoWorker.postMessage(e.data, [toSw]);
-      else toSw.postMessage(r.data, [r.data.body]);
-    };
-    rsWorker.postMessage(e.data, [channel.port2]);
+    channel.port1.onmessage = (r) => done(r.data);
+    worker.postMessage(msg, [channel.port2]);
   });
-  const ok = await new Promise((done) => {
-    byoWorker.onmessage = (e) => {
-      if (e.data.type === "progress") status.textContent = e.data.text;
-      if (e.data.type === "ready") done(true);
-      if (e.data.type === "error") { status.textContent = `Something went wrong: ${e.data.text}`; done(false); }
-    };
-    byoWorker.postMessage({ type: "start", files });
+  const reply = (toSw, r) => toSw.postMessage(r, [r.body]);
+  const json = (obj, status = 200) => ({ status, ctype: "application/json", body: new TextEncoder().encode(JSON.stringify(obj)).buffer });
+  navigator.serviceWorker.addEventListener("message", async (e) => {
+    if (!e.data || e.data.type !== "api") return;
+    const toSw = e.ports[0], first = e.data.path.split("/")[0];
+    if (first === "roms") {
+      const lists = [ask(rsWorker, e.data), byoWorker && ask(byoWorker, e.data)].filter(Boolean);
+      const parsed = (await Promise.all(lists)).map((r) => JSON.parse(new TextDecoder().decode(r.body)));
+      return reply(toSw, json({ roms: parsed.flatMap((p) => p.roms), errors: parsed.flatMap((p) => p.errors) }));
+    }
+    if (!rsIds.has(first) && first !== "writer") {
+      return byoWorker ? byoWorker.postMessage(e.data, [toSw]) : reply(toSw, json({ error: "unknown rom" }, 404));
+    }
+    if (first === "writer" && byoWorker) return byoWorker.postMessage(e.data, [toSw]);
+    const r = await ask(rsWorker, e.data);
+    if (r.status === 501 && byoWorker) return byoWorker.postMessage(e.data, [toSw]);
+    reply(toSw, r);
   });
   if (ok) box.remove();
   document.body.classList.add("byo");

@@ -55,12 +55,14 @@ def ask_rs(path):
 
 
 def ask_py(path):
+    path, _, qs = path.partition("?")
+    from urllib.parse import parse_qs
     parts = [x for x in path.split("/") if x]
     if parts == ["roms"]:
         return 200, json.loads(json.dumps(lib_py.to_json()))
     g = lib_py.games[parts[0]]
     try:
-        out = answer(g, {}, *parts[1:])
+        out = answer(g, parse_qs(qs), *parts[1:])
     except NotFound as e:
         return 404, {"error": str(e)}
     return 200, (out if isinstance(out, bytes) else json.loads(json.dumps(out)))
@@ -117,8 +119,35 @@ def check(path):
 
 check("roms")
 for gid, g in lib_py.games.items():
-    for name in ("encounters", "trainers", "npcs", "events", "items"):
+    for name in ("encounters", "trainers", "npcs", "events", "items", "dex", "savelayout", "itemball.png", "itemicon/4.png"):
         check(f"{gid}/{name}")
+    for sp in range(0, 153):
+        check(f"{gid}/dex/{sp}")
+        for k in ("pokepic", "icon", "iconsheet"):
+            check(f"{gid}/{k}/{sp}.png")
+        check(f"{gid}/pokepic/{sp}-shiny.png")
+    for pic in range(0, 49):
+        check(f"{gid}/trainerpic/{pic}.png")
+    gfxs = set()
+    for name in ("trainers", "npcs", "events"):
+        for lst in ask_py(f"{gid}/{name}")[1]["maps"].values():
+            for x in (lst.get("npcs", []) + lst.get("obstacles", []) if isinstance(lst, dict) else lst):
+                if x.get("gfx") is not None:
+                    gfxs.add(x["gfx"])
+    for gfx in sorted(gfxs):
+        for facing in ("down", "up", "left", "right"):
+            check(f"{gid}/npc/{gfx}/{facing}.png")
+        check(f"{gid}/npcsheet/{gfx}.png")
+    for key in g.maps:
+        check(f"{gid}/terrain/{key}.png")
+        check(f"{gid}/tileinfo/{key}")
+    for key in list(g.maps)[:40]:
+        for group in ("land", "water", "fishing", "rock_smash"):
+            check(f"{gid}/encmask/{key}/{group}.png?c=3366ff")
+    check(f"{gid}/encmask/12/land.png")
+    for path in ("door/12/1/1.png", "arrow.png", "battle", "battleart/bg0.png", "summaryart/info.png", "mirage", "mirage.png",
+                 "secretbases", "secretbase/1"):
+        check(f"{gid}/{path}")
     for w in g.worlds:
         check(f"{gid}/world/{w.id}")
     check(f"{gid}/world/{g.worlds[0].id}.png")
