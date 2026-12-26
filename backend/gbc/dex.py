@@ -232,7 +232,7 @@ class GbcDex:
         feet, inches = divmod(height, 100)
         return {"category": category, "height": round((feet * 12 + inches) * 0.0254, 1),
                 "weight": round(weight / 10 * 0.45359237, 1),
-                "description": " ".join(" ".join(pages).split()).replace("POKéMON", "Pokémon")}
+                "description": " ".join(_join_pages(pages).split()).replace("POKéMON", "Pokémon")}
 
     # ----- pictures -----
     def pic_rgba(self, sp: int, shiny: bool = False) -> np.ndarray | None:
@@ -266,3 +266,11 @@ class GbcDex:
         out[_outside(img == 0), 3] = 0  # white is the background only where it reaches the edge
         return out
 
+
+def _join_pages(pages: list[str]) -> str:
+    """The entry's two pages as one text; a word can be broken over the page turn too."""
+    first = pages[0].rstrip()
+    rest = " ".join(pages[1:]).lstrip()
+    if first.endswith("-") and rest[:1].islower():
+        return first[:-1] + rest
+    return first + " " + rest
