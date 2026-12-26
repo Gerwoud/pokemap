@@ -6,7 +6,8 @@ const money = (n) => `₽${n.toLocaleString("en-US")}`;
 const pokePicUrl = (sp) => `/api/${state.rom.id}/pokepic/${sp}.png`;
 
 function eventMonLine(p) {
-  return [p.level ? `Lv ${p.level}` : "Egg", p.item ? `@ ${p.item}` : "", p.needs ? `from ${p.needs}` : "",
+  return [p.level ? `Lv ${p.level}` : "Egg", p.chance ? `${p.chance}%${p.shinyChance ? ` (${p.shinyChance}% shiny)` : ""}` : "",
+    p.item ? `@ ${p.item}` : "", p.needs ? `from ${p.needs}` : "",
     p.coins ? `${p.coins.toLocaleString("en-US")} coins` : ""]
     .filter(Boolean).join(" · ");
 }

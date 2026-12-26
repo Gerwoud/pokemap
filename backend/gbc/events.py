@@ -9,17 +9,11 @@ down every branch, so a Pokémon is only found where a script really gives or ba
 from __future__ import annotations
 
 from gbc.maps import SPRITE_VARS, VARIABLESPRITE, MapInfo, hidden_at_start, read_events
-from gbc.rom import GbcRom
+from gbc.rom import SCRIPT_ARGS, GbcRom
 from gbc.things import SHINY_SPRITE
 
-# Bytes after each script command (pokegold's macros/scripts/events.asm); givepoke is longer
-# when its "trainer" byte is set: a nickname and an OT name pointer follow.
-ARGS = [2, 3, 2, 2, 3, 2, 3, 3, 2, 2, 3, 3, 2, 2, 3, 2, 2, 2, 3, 0, 1, 1, 1, 1, 0, 2, 2, 3, 1, 1, 2, 2,
-        2, 1, 4, 4, 4, 2, 2, 2, 1, 1, 1, 1, 1, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 3, 2, 4, 2, 1, 1,
-        2, 2, 1, 3, 3, 0, 0, 0, 1, 0, 1, 3, 2, 2, 0, 2, 0, 2, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0,
-        1, 1, 1, 4, 0, 0, 0, 1, 3, 2, 0, 2, 2, 1, 1, 2, 0, 3, 1, 1, 3, 2, 2, 1, 3, 3, 0, 0, 2, 1, 2, 0,
-        3, 0, 0, 2, 2, 0, 0, 0, 3, 1, 1, 1, 2, 0, 2, 0, 0, 1, 0, 3, 2, 1, 1, 2, 0, 1, 1, 2, 0, 2, 2, 0,
-        0, 5]
+# Script commands by Gold and Silver's numbers; Crystal's are translated to these (GbcRom.op)
+ARGS = SCRIPT_ARGS
 SCALL, FARSCALL, SJUMP, FARSJUMP = 0x00, 0x01, 0x03, 0x04
 IF_BYTE = {0x06, 0x07, 0x0A, 0x0B}  # byte, then a pointer
 IF_FLAG = {0x08, 0x09}  # a pointer
@@ -29,10 +23,19 @@ IFFALSE, IFTRUE = 0x08, 0x09
 WRITETEXT, WINLOSSTEXT = 0x4C, 0x63
 APPLYMOVEMENT, APPEAR, SETLASTTALKED, DISAPPEAR, READVAR = 0x68, 0x6E, 0x67, 0x6D, 0x1C
 VAR_WEEKDAY = 0x0B
+# Crystal's OddEggs: a Pokémon's data (48 bytes) and its name (11); its DVs and level in that data
+ODD_EGG_SIZE, ODD_EGG_DVS, ODD_EGG_LEVEL = 59, 0x15, 0x1F
 CHECKITEM, CHECKEVENT, CLEAREVENT = 0x21, 0x31, 0x32
+SETVAL, GETMONNAME, SWARM = 0x15, 0x40, 0x9E
+PHONE_CONTACT_SIZE = 12  # class, number, map, callee time, callee script, caller time, caller script
 SPECIALPHONECALL, VAR_SPECIALPHONECALL, IFEQUAL, IFNOTEQUAL = 0x9B, 0x14, 0x06, 0x07
 NO_FLAG = 0xFFFF
 DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+
+
+def _shiny_dvs(atk_def: int, spd_spc: int) -> bool:
+    """Gold, Silver and Crystal's shiny: Defense, Speed and Special 10, Attack 2, 3, 6, 7, 10, 11, 14 or 15."""
+    return atk_def & 0x0F == 10 and spd_spc == 0xAA and atk_def >> 4 in (2, 3, 6, 7, 10, 11, 14, 15)
 
 
 def days_text(days) -> str:
@@ -55,6 +58,7 @@ class GbcEvents:
         self.trainer_name = trainer_name or (lambda group, tid: "a trainer")
         self.version = rom.layout["Version"]  # what `checkver` gives: Gold 0, Silver 1
         self.specials = self._gift_specials()
+        self._scripts: dict[int, tuple[int, int, object]] = {}  # id(entry) -> (bank, script, person)
         self.by_map: dict[str, list[dict]] = {}
         self.script_trainers: dict[str, list[tuple[dict, list[dict]]]] = {}  # people whose script battles
         for key, m in maps.items():
@@ -118,7 +122,7 @@ class GbcEvents:
             o = rom.far(base + 6 * (n - 1) + 3)
             bank = d[base + 6 * (n - 1) + 3]
             for _ in range(16):  # readvar VAR_SPECIALPHONECALL, then ifequal / ifnotequal on it
-                op = d[o]
+                op = rom.op(o)[0]
                 if op == READVAR and d[o + 1] == VAR_SPECIALPHONECALL:
                     o += 2
                 elif op in (IFEQUAL, IFNOTEQUAL):
@@ -131,6 +135,33 @@ class GbcEvents:
             for f in self.walk(bank, o):
                 if f["kind"] == "clearevent":
                     self.reveals.setdefault(f["flag"], []).extend(self._callers.get(n, []))
+
+    def swarm_calls(self) -> list[dict]:
+        """The phone calls that start a swarm, from every contact's scripts (PhoneContacts): who
+        calls (trainer class and number, their map), the Pokémon (the getmonname before), and
+        where: `swarm map`, or a fishing swarm (`setval n`, then special ActivateFishingSwarm)."""
+        rom, d = self.rom, self.rom.data
+        fish = self._special_number("ActivateFishingSwarm")
+        out, seen = [], set()
+        base = rom.at("PhoneContacts")
+        for i in range(rom.layout["PhoneContactCount"]):
+            o = base + PHONE_CONTACT_SIZE * i
+            caller, home = (d[o], d[o + 1]), f"{d[o + 2]}.{d[o + 3]}"
+            for at in (o + 5, o + 9):
+                mon, value = 0, 0
+                for f in self.walk(d[at], rom.far(at)):
+                    if f["kind"] == "monname":
+                        mon = f["species"]
+                    elif f["kind"] == "setval":
+                        value = f["value"]
+                    elif f["kind"] == "swarm" or (f["kind"] == "special" and f["id"] == fish and fish is not None):
+                        call = {"caller": caller, "home": home, "species": mon,
+                                **({"map": f["map"]} if f["kind"] == "swarm" else {"fish": value})}
+                        sig = tuple(sorted(call.items()))
+                        if sig not in seen:
+                            seen.add(sig)
+                            out.append(call)
+        return out
 
     def _context_text(self, ctx: tuple) -> str:
         kind, what = ctx
@@ -151,14 +182,13 @@ class GbcEvents:
             ev = read_events(rom, m)
             gated = self._callback_items(m)
             for e in found:
-                if e.get("trigger"):
+                bank, script, p = self._scripts.get(id(e), (m.scripts_bank, None, None))
+                if script is None:
                     continue
-                k, p = next(((k, p) for k, p in enumerate(ev["people"]) if p["x"] == e["x"] and p["y"] == e["y"]), (None, None))
-                if p is None:
-                    continue
-                walked = self.walk(m.scripts_bank, p["script"])
+                k = ev["people"].index(p) if p is not None and p in ev["people"] else None
+                walked = self.walk(bank, script)
                 notes = []
-                items = [f["item"] for f in walked if f["kind"] == "checkitem"] + gated.get(k + 2, [])
+                items = [f["item"] for f in walked if f["kind"] == "checkitem"] + (gated.get(k + 2, []) if k is not None else [])
                 for it in dict.fromkeys(items):
                     notes.append(f"Needs the {self.item_names.get(it, f'item {it}')}")
                 if snorlax is not None and any(f["kind"] == "special" and f["id"] == snorlax for f in walked):
@@ -166,7 +196,7 @@ class GbcEvents:
                 tr = next((f for f in walked if f["kind"] == "trainer"), None)
                 if tr and e["kind"] != "wild":
                     notes.append(f"After you beat {self.trainer_name(tr['group'], tr['id'])}")
-                if p["flag"] != NO_FLAG and p["flag"] in hidden and not gated.get(k + 2):
+                if p is not None and p["flag"] != NO_FLAG and p["flag"] in hidden and not gated.get(k + 2):
                     texts = [t for t in dict.fromkeys(self._context_text(c) for c in self.reveals.get(p["flag"], [])) if t]
                     if texts:
                         notes.append("Appears " + " or ".join(texts[:2]))
@@ -197,20 +227,34 @@ class GbcEvents:
         table = rom.at("SpecialsPointers")
         return next((i for i in range(256) if d[table + 3 * i] == bank and rom.u16(table + 3 * i + 1) == addr), None)
 
-    def _gift_specials(self) -> dict[int, dict]:
-        """Specials that give a Pokémon in code (Kirk's Shuckle): {special number: the gift}, the
-        species and level read from the routine's `ld a, n` loads."""
+    def _gift_specials(self) -> dict[int, list[dict]]:
+        """Specials that give a Pokémon in code: {special number: the gifts}. Kirk's Shuckle: the
+        species and level from the routine's `ld a, n` loads. Crystal's Odd Egg: one of the eggs in
+        OddEggs (a Pokémon's whole data and a name each), by the odds in OddEggProbabilities."""
         rom, d = self.rom, self.rom.data
         out = {}
-        bank, addr = rom.layout["GiveShuckle"]
         table = rom.at("SpecialsPointers")
-        for i in range(256):
-            if d[table + 3 * i] == bank and rom.u16(table + 3 * i + 1) == addr:
-                o = rom.offset(bank, addr)
-                loads = [d[j + 1] for j in range(o, o + 24) if d[j] == 0x3E and d[j + 2] == 0xEA]
-                if len(loads) >= 2:
-                    out[i] = {"kind": "gift", "species": loads[0], "level": loads[1]}
-                break
+        number = {(d[table + 3 * i], rom.u16(table + 3 * i + 1)): i for i in range(256)}
+        i = number.get(rom.layout["GiveShuckle"])
+        if i is not None:
+            o = rom.at("GiveShuckle")
+            loads = [d[j + 1] for j in range(o, o + 24) if d[j] == 0x3E and d[j + 2] == 0xEA]
+            if len(loads) >= 2:
+                out[i] = [{"kind": "gift", "species": loads[0], "level": loads[1]}]
+        i = number.get(rom.layout.get("GiveOddEgg"))
+        if i is not None:
+            eggs, prev = {}, 0
+            for k in range(rom.layout["OddEggCount"]):
+                cum = rom.u16(rom.at("OddEggProbabilities") + 2 * k)
+                o = rom.at("OddEggs") + ODD_EGG_SIZE * k
+                sp, level = d[o], d[o + ODD_EGG_LEVEL]
+                pct = round((cum - prev) * 100 / 0xFFFF, 1)
+                prev = cum
+                e = eggs.setdefault(sp, {"kind": "egg", "species": sp, "level": level, "chance": 0, "shinyChance": 0})
+                e["chance"] = round(e["chance"] + pct, 1)
+                if _shiny_dvs(d[o + ODD_EGG_DVS], d[o + ODD_EGG_DVS + 1]):
+                    e["shinyChance"] = round(e["shinyChance"] + pct, 1)
+            out[i] = list(eggs.values())
         return out
 
     # ----- walking a script -----
@@ -226,10 +270,9 @@ class GbcEvents:
                 if (b, o) in seen or not 0 <= o < len(d):
                     break
                 seen.add((b, o))
-                op = d[o]
-                if op >= len(ARGS):
+                op, size = rom.op(o)
+                if op == 0xFF:
                     break
-                size = ARGS[op]
                 if version_check and op in (IFTRUE, IFFALSE):
                     if (op == IFTRUE) == bool(self.version):
                         todo.append((b, rom.offset(b, rom.u16(o + 1))))
@@ -241,7 +284,7 @@ class GbcEvents:
                 if op in (CHECKCOINS, TAKECOINS):
                     coins = rom.u16(o + 1)
                 elif op == SPECIAL and rom.u16(o + 1) in self.specials:
-                    out.append(dict(self.specials[rom.u16(o + 1)]))
+                    out.extend(dict(g) for g in self.specials[rom.u16(o + 1)])
                 elif op == CATCHTUTORIAL:
                     out.append({"kind": "tutorial"})
                 elif op == GIVEPOKE:
@@ -274,6 +317,12 @@ class GbcEvents:
                     out.append({"kind": "clearevent", "flag": rom.u16(o + 1)})
                 elif op == SPECIAL:
                     out.append({"kind": "special", "id": rom.u16(o + 1)})
+                elif op == GETMONNAME:
+                    out.append({"kind": "monname", "species": d[o + 1]})
+                elif op == SETVAL:
+                    out.append({"kind": "setval", "value": d[o + 1]})
+                elif op == SWARM:  # the map is its last two bytes (Crystal puts a flag first)
+                    out.append({"kind": "swarm", "map": f"{d[o + size - 1]}.{d[o + size]}"})
                 elif op == SPECIALPHONECALL:
                     out.append({"kind": "call", "id": rom.u16(o + 1)})
                 elif op == VARIABLESPRITE:
@@ -311,6 +360,9 @@ class GbcEvents:
             out["shiny"] = True
         if "coins" in f:
             out["coins"] = f["coins"]
+        for k in ("chance", "shinyChance"):  # one of several at random (the Odd Egg)
+            if f.get(k):
+                out[k] = f[k]
         return out
 
     def _entry(self, found: list[dict]) -> dict | None:
@@ -330,6 +382,12 @@ class GbcEvents:
         unique = list({(f["species"], f["level"]): f for f in picked}.values())
         return {"kind": kind, "mons": [self._mon(f) for f in unique]}
 
+    def _sprite_species(self, sprite: int) -> int:
+        """The Pokémon a Pokémon sprite (0x80 on) shows (SpriteMons), else 0."""
+        if 0x80 <= sprite < 0xE0:
+            return self.rom.data[self.rom.at("SpriteMons") + sprite - 0x80]
+        return 0
+
     def weekdays(self, m: MapInfo) -> dict[int, set[int]]:
         """{object number: the days it's there} for people a map's callbacks only let appear on
         some days of the week (Lapras in Union Cave on Fridays). Every path through each callback
@@ -348,10 +406,10 @@ class GbcEvents:
                 o, days, day_var = todo.pop()
                 while steps < 400 and 0 <= o < len(d):
                     steps += 1
-                    op = d[o]
-                    if op >= len(ARGS):
+                    op, size = rom.op(o)
+                    if op == 0xFF:
                         break
-                    nxt = o + 1 + ARGS[op]
+                    nxt = o + 1 + size
                     if op == READVAR:
                         day_var = d[o + 1] == VAR_WEEKDAY
                     elif op in (0x06, 0x07) and day_var:  # ifequal / ifnotequal on the day
@@ -394,12 +452,14 @@ class GbcEvents:
                     entry["days"] = sorted(days[obj])
                     entry["when"] = days_text(entry["days"])
                 entry.update(x=ob["x"], y=ob["y"], gfx=ob["sprite"] + (SHINY_SPRITE if shiny else 0), facing="down")
+                self._scripts[id(entry)] = (bank, ob["script"], ob)
                 out.append(entry)
         for sg in ev["signs"]:
             if sg["kind"] in READ_SIGNS:
                 entry = self._entry(self.walk(bank, sg["script"]))
                 if entry:
                     entry.update(x=sg["x"], y=sg["y"], gfx=None, facing="down", trigger=True)
+                    self._scripts[id(entry)] = (bank, sg["script"], None)
                     out.append(entry)
         seen, battles = set(), set()
         d = self.rom.data
@@ -416,14 +476,29 @@ class GbcEvents:
                 if actor is not None:
                     tile = [c["x"], c["y"]] if c["x"] is not None else None  # scene scripts start as you come in
                     self.script_trainers.setdefault(m.key, []).append(({**actor, "scripted": True, "trigger": tile}, walked))
-            entry = self._entry(walked) if c["x"] is not None else None
+            entry = self._entry(walked)
+            standing = None
+            if entry and c["x"] is None:  # a scene script: drawn on the Pokémon standing there (Suicune)
+                standing = next((p for p in ev["people"] if entry["kind"] == "wild" and
+                                 self._sprite_species(p["sprite"]) == entry["mons"][0]["species"]), None)
+                if standing is None and entry["kind"] == "wild":  # else whoever moves just before the battle
+                    first = next(i for i, f in enumerate(walked) if f["kind"] == "wild")
+                    ids = [f["id"] for f in walked[:first] if f["kind"] == "actor"]
+                    if ids and 2 <= ids[-1] < len(ev["people"]) + 2:
+                        standing = ev["people"][ids[-1] - 2]
+                if standing is None:
+                    continue
             if not entry:
                 continue
             sig = tuple(mon["species"] for mon in entry["mons"])
             if sig in seen:
                 continue
             seen.add(sig)
-            entry.update(x=c["x"], y=c["y"], gfx=None, facing="down", trigger=True)
+            if standing is not None:
+                entry.update(x=standing["x"], y=standing["y"], gfx=standing["sprite"], facing="down")
+            else:
+                entry.update(x=c["x"], y=c["y"], gfx=None, facing="down", trigger=True)
+            self._scripts[id(entry)] = (bank, self.rom.offset(bank, c["script"]), standing)
             out.append(entry)
         return out
 
@@ -433,11 +508,13 @@ def read_roamers(rom: GbcRom, maps: dict[str, MapInfo], species_names: dict[int,
     level, and the routes they move between (RoamMaps: map, count, neighbours; -1 ends)."""
     d = rom.data
     o = rom.at("InitRoamMons")
-    loads = []
-    for i in range(o, o + 64):
-        if d[i] == 0x3E and d[i + 2] == 0xEA:  # ld a, n / ld [nn], a
-            loads.append(d[i + 1])
-    who, level = loads[:3], loads[3] if len(loads) > 3 else 40
+    who, level = [], 40
+    for i in range(o, o + 64):  # ld a, n / ld [nn], a: the species, then the level stored for each
+        if d[i] == 0x3E and d[i + 2] == 0xEA:
+            if d[i + 5] == 0xEA:  # stored twice or more: the level (Crystal has two dogs, Gold and Silver three)
+                level = d[i + 1]
+                break
+            who.append(d[i + 1])
     routes, o = [], rom.at("RoamMaps")
     while d[o] != 0xFF and len(routes) < 64:
         key = f"{d[o]}.{d[o + 1]}"

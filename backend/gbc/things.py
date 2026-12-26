@@ -31,10 +31,6 @@ BIG_ASYMMETRIC = [(0, 0, False, 0), (0, 8, False, 1), (8, 0, False, 4), (8, 8, F
                   (16, 24, False, 9), (16, 16, False, 8), (24, 24, True, 4), (24, 16, False, 0xB)]
 BIG_SPRITES = {0x33: BIG_SYMMETRIC, 0x47: BIG_SYMMETRIC, 0x50: BIG_ASYMMETRIC}  # Snorlax, Lapras doll, Onix doll  # a person's movement: a rock Rock Smash breaks  # a sprite number + this: the same Pokémon in its shiny colours (the Red Gyarados)
 OBJ_SCRIPT, OBJ_ITEMBALL, OBJ_TRAINER = 0, 1, 2
-# A swarm call: getmonname STRING_BUFFER_4, mon; getstring STRING_BUFFER_5, place; then `swarm map` or
-# `setval n` + `special ActivateFishingSwarm`. The caller's gettrainername STRING_BUFFER_3 comes before.
-SWARM_CALL = re.compile(rb"\x40(.)\x01\x44..\x02(?:\x9e(..)|\x15([\x01\x02])\x0f)", re.S)
-GETTRAINERNAME = 0x43
 # wFishingSwarmFlag -> (the fish group it changes, the one fished there instead): Qwilfish, Remoraid
 FISH_SWARMS = {1: (11, 6), 2: (12, 7)}
 BG_READ, BG_ITEM = 0, 7
@@ -80,7 +76,7 @@ def _char(b: int) -> str:
 
 def nice_name(s: str) -> str:
     """"BUG CATCHER" -> "Bug Catcher"; "POTION" -> "Potion"; "HO-OH" -> "Ho-Oh"; "MR.MIME" -> "Mr. Mime"."""
-    keep = {"TM", "HM", "PP", "HP", "S.S.", "PC"}
+    keep = {"TM", "HM", "PP", "HP", "S.S.", "PC", "GS"}
     words = []
     for w in s.replace("POKé", "Poké").split(" "):
         if w in keep or (w[:2] in ("TM", "HM") and w[2:].isdigit()):
@@ -98,14 +94,13 @@ class GbcThings:
         self.species_names = {i + 1: nice_name(n) for i, n in enumerate(
             [rom.text(rom.at("PokemonNames") + 10 * i, 10) for i in range(251)])}
         self.item_names = {i + 1: nice_name(n) for i, n in enumerate(names_list(rom, rom.at("ItemNames"), 255))}
-        self.class_names = [nice_name(n) for n in names_list(rom, rom.at("TrainerClassNames"), 66)]
+        self.class_names = [nice_name(n) for n in names_list(rom, rom.at("TrainerClassNames"), rom.layout["TrainerClasses"])]
         self.move_names = [nice_name(n) for n in names_list(rom, rom.at("MoveNames"), 251)]
         self.events = {k: read_events(rom, m) for k, m in maps.items()}
         self.by_map = self._wild()
         self.trainers_by_map, self.items_by_map, self.npcs_by_map = {}, {}, {}
         for k, m in maps.items():
             self._people(m)
-        self._swarms()
 
     # ----- wild Pokémon -----
     def _grass(self, at: int, label_of) -> dict[str, list]:
@@ -212,41 +207,31 @@ class GbcThings:
             return cls or "a trainer"
         return cls if name.lower() == cls.lower() else f"{cls} {name}".strip()
 
-    def _swarms(self):
+    def add_swarms(self, calls: list[dict]):
         """Swarms: a trainer whose number you have calls to say a Pokémon is swarming somewhere, and
         until the day ends that place uses another table (SwarmGrassWildMons, SwarmWaterWildMons, or
-        a swarm fish group). The calls are found in the phone scripts; a table no call starts isn't
-        added."""
-        rom, d = self.rom, self.rom.data
+        a swarm fish group). `calls` are the phone calls that start one (GbcEvents.swarm_calls); a
+        table no call starts isn't added."""
+        rom = self.rom
         grass = self._grass(rom.at("SwarmGrassWildMons"), lambda key: "Swarm")
         water = self._water(rom.at("SwarmWaterWildMons"))
-        for call in SWARM_CALL.finditer(d):
-            o, mon = call.start(), d[call.start() + 1]
-            starts = [i for i in range(o - 120, o) if d[i] == GETTRAINERNAME and d[i + 3] == 0]
-            if not starts:
-                continue
-            k = starts[-1]
-            group, tid = d[k + 1], d[k + 2]
-            try:
-                who = self._trainer_party(group, tid)["name"]
-            except (ValueError, IndexError):
-                continue
-            cls = self.class_names[group - 1] if 0 < group <= len(self.class_names) else ""
-            home = next((key for key, ts in self.trainers_by_map.items()
-                         if any(t["class"] == cls and t["name"] == who for t in ts)), None)
-            caller = f"{cls} {who}" + (f" ({self.maps[home].name})" if home in self.maps else "")
-            note = (f"Only on a day {caller} phones to say {self.species_names.get(mon, '')} are swarming here. "
-                    f"Those calls come at random once you've registered the number.")
-            if call.group(2):  # grass, caves and water
-                key = f"{call.group(2)[0]}.{call.group(2)[1]}"
+        for call in calls:
+            home = self.maps.get(call["home"])
+            caller = self.trainer_label(*call["caller"]) + (f" ({home.name})" if home and home.name else "")
+            note = (f"Only on a day {caller} phones to say {self.species_names.get(call['species'], '')} are swarming "
+                    f"here. Those calls come at random once you've registered the number.")
+            if "map" in call:  # grass, caves and water
+                key = call["map"]
                 tables = grass.get(key, []) + [{**t, "label": "Surfing (swarm)"} for t in water.get(key, [])]
                 places = [key]
-            else:
-                normal, swarm = FISH_SWARMS[call.group(3)[0]]
+            elif call["fish"] in FISH_SWARMS:
+                normal, swarm = FISH_SWARMS[call["fish"]]
                 tables = [{**t, "label": f"{t['label']} (swarm)"} for t in self._fishing(swarm)]
                 places = [key for key, e in self.by_map.items()
                           if self.maps.get(key) and self.maps[key].fish_group == normal
                           and any(t["method"] == "old_rod" for t in e["methods"])]
+            else:
+                continue
             for key in places:
                 if key in self.maps and tables:
                     self.by_map.setdefault(key, {"methods": []})["methods"].extend(
@@ -594,7 +579,9 @@ class GbcThings:
         """The text of the simplest scripts: jumptext, jumptextfaceplayer, or opentext + writetext."""
         d, rom = self.rom.data, self.rom
         for _ in range(4):
-            op = d[o]
+            op = rom.op(o)[0]
+            if rom.crystal and d[o] == 0x52:  # Crystal's farjumptext: the text is in another bank
+                return [text_at(rom, rom.far(o + 1))]
             if op in (0x51, 0x52):  # jumptextfaceplayer, jumptext
                 return [text_at(rom, rom.offset(m.scripts_bank, rom.u16(o + 1)))]
             if op == 0x4C:  # writetext
@@ -611,9 +598,7 @@ class GbcThings:
         if not 1 <= group <= len(self.class_names):
             return None
         e = rom.at("TrainerPicPointers") + 3 * (group - 1)
-        fix = rom.at("FixPicBankTable")
-        banks = {d[fix + 2 * i]: d[fix + 2 * i + 1] for i in range(3)}
-        bank = banks.get(d[e], d[e])
+        bank = rom.pic_bank(d[e])
         tiles = decode_tiles(rom.lz(rom.offset(bank, rom.u16(e + 1)))[:49 * 16])
         img = np.zeros((56, 56), dtype=np.uint8)
         for i in range(min(49, len(tiles))):  # tiles go down the columns
@@ -658,7 +643,7 @@ class GbcThings:
                 frames.append(img)
             self._sprite_pal[sprite + (SHINY_SPRITE if shiny else 0)] = -(species + (SHINY_SPRITE if shiny else 0))
             return [frames[0], frames[0], frames[0], frames[1], frames[1], frames[1]]
-        if not 1 <= sprite < 0x66:
+        if not 1 <= sprite <= rom.layout["OverworldSpriteCount"]:
             return None  # the Day Care's two and the ones the story swaps in
         o = rom.at("OverworldSprites") + 6 * (sprite - 1)
         ptr, length, bank, kind, pal = rom.u16(o), rom.data[o + 2], rom.data[o + 3], rom.data[o + 4], rom.data[o + 5]

@@ -1,4 +1,4 @@
-"""A loaded Game Boy Color game (Gold and Silver): its maps as worlds, with their doors, what's on
+"""A loaded Game Boy Color game (Gold, Silver and Crystal): its maps as worlds, with their doors, what's on
 them (wild Pokémon, trainers, items, people) and the Pokédex. The map works without the rest."""
 from __future__ import annotations
 
@@ -18,16 +18,14 @@ from web.images import LRU, png_bytes
 
 
 # The GBA games' map types, which the page goes by: town, route, underground, indoor. Caves and
-# dungeons (environments 4 and 7) are underground only with a cave's tileset: Sprout Tower and the
-# lighthouse are dungeons too, Ilex Forest is one outdoors.
+# dungeons (environments 4 and 7) are underground only with a cave's tileset (the layout's
+# CaveTilesets): Sprout Tower and the lighthouse are dungeons too, Ilex Forest is one outdoors.
 GBA_MAP_TYPE = {1: 1, 2: 3, 3: 8, 4: 4, 5: 8, 6: 8, 7: 4}
-CAVE_TILESETS = {0x15, 0x17, 0x19, 0x1A, 0x1B}  # cave, Ruins of Alph, underground, Ice Path, dark cave
-OUTDOOR_TILESETS = {0x01, 0x02, 0x03, 0x16, 0x1C}  # Johto, Johto (modern), Kanto, park, forest
 
 
-def map_type(m) -> int:
+def map_type(rom, m) -> int:
     if m.environment in (4, 7):
-        return 4 if m.tileset in CAVE_TILESETS else 3 if m.tileset in OUTDOOR_TILESETS else 8
+        return 4 if m.tileset in rom.layout["CaveTilesets"] else 3 if m.tileset in rom.layout["OutdoorTilesets"] else 8
     return GBA_MAP_TYPE.get(m.environment, 0)
 
 
@@ -56,6 +54,7 @@ class GbcGame(Game):
             self.dex = GbcDex(self.rom, t.species_names, t.item_names, t.move_names)
             self.events = GbcEvents(self.rom, self.maps, t.species_names, t.item_names, t.trainer_label)
             self.roamers = read_roamers(self.rom, self.maps, t.species_names)
+            t.add_swarms(self.events.swarm_calls())
             t.add_script_trainers(self.events.script_trainers)
             t.pick_variable_sprites(self.events.sprite_sets, self.events.by_map)
             self._weekday_people(t)
@@ -133,7 +132,7 @@ class GbcGame(Game):
                                  destX=dx + tx, destY=dy + ty)
                 warps.append(entry)
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width, "h": m.height,
-                         "weatherAreas": {}, "spawns": self._spawns(m, p), "mapType": map_type(m), "weather": 0, "warps": warps})
+                         "weatherAreas": {}, "spawns": self._spawns(m, p), "mapType": map_type(self.rom, m), "weather": 0, "warps": warps})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                 "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": self._anim_step_ms(w), "maps": maps,
                 "escape": self.escape(w)}
