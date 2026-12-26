@@ -157,7 +157,7 @@ fn in_box(px: &[u8], w: usize, h: usize) -> Vec<u8> {
 }
 
 /// The blank pixels joined to the picture's edge (common/images.py: outside).
-fn outside(blank: &[bool], w: usize, h: usize) -> Vec<bool> {
+pub fn outside(blank: &[bool], w: usize, h: usize) -> Vec<bool> {
     let mut seen = vec![false; w * h];
     for x in 0..w {
         seen[x] = blank[x];

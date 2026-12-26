@@ -124,12 +124,12 @@ for gid, g in lib_py.games.items():
     if '--all' in sys.argv:
         for name in ("encounters", "trainers", "npcs", "events", "items", "dex", "savelayout", "itemball.png", "itemicon/4.png"):
             check(f"{gid}/{name}")
-        for sp in range(0, 153):
+        for sp in range(0, 253):
             check(f"{gid}/dex/{sp}")
             for k in ("pokepic", "icon", "iconsheet"):
                 check(f"{gid}/{k}/{sp}.png")
             check(f"{gid}/pokepic/{sp}-shiny.png")
-        for pic in range(0, 49):
+        for pic in range(0, 70):
             check(f"{gid}/trainerpic/{pic}.png")
         gfxs = set()
         for name in ("trainers", "npcs", "events"):
@@ -145,9 +145,12 @@ for gid, g in lib_py.games.items():
             check(f"{gid}/terrain/{key}.png")
             check(f"{gid}/tileinfo/{key}")
         for key in list(g.maps)[:40]:
-            for group in ("land", "water", "fishing", "rock_smash"):
+            for group in ("land", "water", "fishing", "rock_smash", "headbutt"):
                 check(f"{gid}/encmask/{key}/{group}.png?c=3366ff")
-        check(f"{gid}/encmask/12/land.png")
+        check(f"{gid}/encmask/1.1/land.png")
+        for path in ("door/1.1/1/1.png", "arrow.png", "battle", "battleart/bg0.png", "summaryart/info.png", "mirage", "mirage.png",
+                     "secretbases", "secretbase/1"):
+            check(f"{gid}/{path}")
         for path in ("door/12/1/1.png", "arrow.png", "battle", "battleart/bg0.png", "summaryart/info.png", "mirage", "mirage.png",
                      "secretbases", "secretbase/1"):
             check(f"{gid}/{path}")
