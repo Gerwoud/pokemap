@@ -10,6 +10,7 @@ pub mod gb1;
 pub mod png;
 pub mod pyrandom;
 pub mod spawns;
+pub mod terrain;
 pub mod tiles;
 
 fn hand_out(mut v: Vec<u8>, out_len: *mut usize) -> *mut u8 {

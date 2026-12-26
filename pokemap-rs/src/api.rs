@@ -74,15 +74,20 @@ impl Library {
         json!({"roms": self.games.iter().map(|g| g.inner.summary(&g.id, &g.file, self.counterpart(g))).collect::<Vec<_>>(), "errors": []})
     }
 
+    /// `path` is what follows "api/", with its query ("?c=...") if any.
     pub fn answer(&mut self, path: &str) -> Reply {
+        let (path, query) = path.split_once('?').map(|(p, q)| (p, q)).unwrap_or((path, ""));
         let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
         if parts == ["roms"] {
             return Reply::Json(self.roms());
         }
+        if parts == ["writer"] {
+            return Reply::Json(json!({"model": null})); // the story's writer is a model on the server
+        }
         let Some(g) = parts.first().and_then(|id| self.games.iter_mut().find(|g| g.id == *id)) else {
             return Reply::NotFound("unknown rom".into());
         };
-        g.inner.answer(&parts[1..]).unwrap_or(Reply::NotPorted)
+        g.inner.answer(&parts[1..], query).unwrap_or(Reply::NotPorted)
     }
 }
 

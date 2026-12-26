@@ -40,7 +40,7 @@ self.onmessage = async (e) => {
     }
     self.postMessage({ type: "added", taken, roms: taken.length ? JSON.parse(new TextDecoder().decode(request("roms").body)).roms : [] });
   } else if (m.type === "api") {
-    const r = rs ? request(m.path) : { status: 501, ctype: "application/json", body: new ArrayBuffer(0) };
+    const r = rs ? request(m.path + (m.query || "")) : { status: 501, ctype: "application/json", body: new ArrayBuffer(0) };
     e.ports[0].postMessage(r, [r.body]);
   }
 };

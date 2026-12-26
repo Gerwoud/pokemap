@@ -1,7 +1,9 @@
 //! Red, Blue and Yellow, read from the ROM: a port of backend/gb1/ and web/gb1_game.py.
 
+pub mod dex;
 pub mod game;
 pub mod maps;
+pub mod pics;
 pub mod render;
 pub mod rom;
 pub mod tables;
