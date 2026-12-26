@@ -253,6 +253,10 @@ also have per-game layouts.
 
 ## How it works
 
+[ARCHITECTURE.md](ARCHITECTURE.md) has the layers and the rules that keep the code in shape, and
+`backend/web/contract.py` the shape of every JSON answer. `python3 -m pytest backend/tests`
+(install with `pip install -r requirements-dev.txt`) checks every ROM in `roms/` against it.
+
 ```
 backend/
   server.py        starts everything
