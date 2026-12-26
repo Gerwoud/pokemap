@@ -138,7 +138,9 @@ async function byoStart() {
     if (first === "roms") {
       const lists = [ask(rsWorker, e.data), byoWorker && ask(byoWorker, e.data)].filter(Boolean);
       const parsed = (await Promise.all(lists)).map((r) => JSON.parse(new TextDecoder().decode(r.body)));
-      const roms = parsed.flatMap((p) => p.roms).filter((r, i, all) => all.findIndex((o) => o.id === r.id) === i); // read by both: once
+      // Rust's entry for the games it reads in full, Python's for the rest (read by both: once)
+      parsed[0].roms = parsed[0].roms.filter((r) => added.complete.includes(r.id));
+      const roms = parsed.flatMap((p) => p.roms).filter((r, i, all) => all.findIndex((o) => o.id === r.id) === i);
       return reply(toSw, json({ roms, errors: parsed.flatMap((p) => p.errors) }));
     }
     if (!rsIds.has(first) && first !== "writer") {

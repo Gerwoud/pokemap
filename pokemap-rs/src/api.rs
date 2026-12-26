@@ -5,12 +5,14 @@
 use serde_json::{json, Value};
 
 use crate::gb1::game::Gb1Game;
+use crate::gba::game::GbaGame;
 use crate::gbc::game::GbcGame;
 
 /// A game the Rust engine reads.
 pub enum Engine {
     Gb1(Gb1Game),
     Gbc(GbcGame),
+    Gba(GbaGame),
 }
 
 impl Engine {
@@ -18,18 +20,21 @@ impl Engine {
         match self {
             Engine::Gb1(g) => g.summary(id, file, counterpart),
             Engine::Gbc(g) => g.summary(id, file, counterpart),
+            Engine::Gba(_) => json!({"id": id, "file": file, "partial": true}), // the page takes Python's
         }
     }
     fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
         match self {
             Engine::Gb1(g) => g.answer(parts, query),
             Engine::Gbc(g) => g.answer(parts, query),
+            Engine::Gba(g) => g.answer(parts, query),
         }
     }
     fn code(&self) -> &str {
         match self {
             Engine::Gb1(g) => g.rom.code,
             Engine::Gbc(g) => g.rom.code,
+            Engine::Gba(g) => &g.rom.code,
         }
     }
 }
@@ -80,6 +85,8 @@ impl Library {
             Gb1Game::new(data).map(Engine::Gb1)
         } else if crate::gbc::rom::known(&data) {
             GbcGame::new(data).map(Engine::Gbc)
+        } else if data.len() >= 0xB0 && matches!(&data[0xAC..0xAF], b"BPR" | b"BPG" | b"BPE" | b"AXV" | b"AXP") {
+            GbaGame::new(data).map(Engine::Gba)
         } else {
             return false;
         };
