@@ -105,7 +105,7 @@ def first_diff(a, b, path=""):
                 return first_diff(x, y, f"{path}[{i}]")
     return f"{path}: {json.dumps(a)[:200]} | {json.dumps(b)[:200]}"
 
-JSON_ROUTES = ["trainers", "items", "events"]
+JSON_ROUTES = ["trainers", "items", "events", "npcs"]
 PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400))]
 roms = {r["id"]: r for r in json.loads(ask_rs("roms")[1])["roms"]} if part("routes") else {}
 for gid, g in games.items() if part("routes") else []:

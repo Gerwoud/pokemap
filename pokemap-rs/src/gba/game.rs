@@ -10,7 +10,7 @@ use super::encounters::{self, Encounters};
 use super::events::MapEvents;
 use super::buildings::{read_warps, Warp};
 use super::items::Items;
-use super::places::{dive_spots, weather_areas, Doors};
+use super::places::{dive_spots, find_fly_spots, find_roamer_routes, roamer_notes, weather_areas, Doors};
 use crate::escape::{self, WorldView};
 use super::npcs::Npcs;
 use super::trainers::Trainers;
@@ -126,6 +126,7 @@ pub struct GbaGame {
     pub events: MapEvents,
     doors: Doors,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
+    fly_roamers: Option<(Vec<Value>, Value)>,
 }
 
 impl GbaGame {
@@ -158,7 +159,7 @@ impl GbaGame {
         let doors = Doors::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None })
+                     doors, escapes: None, fly_roamers: None })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -301,6 +302,42 @@ impl GbaGame {
         let w = &self.worlds[wi];
         json!({"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": 16 * 1000 / 60, "maps": maps, "escape": esc})
+    }
+
+    /// People, signs and obstacles; a copied town's onto the map the routes join (gba_game.py: npcs_json).
+    fn npcs_json(&mut self) -> Value {
+        if self.fly_roamers.is_none() {
+            let routes = find_roamer_routes(&self.rom);
+            let (notes, level) = roamer_notes(&self.rom, &|s| self.enc.name(s));
+            let who: serde_json::Map<String, Value> = if routes.is_empty() { Default::default() } else { notes.into_iter().map(|(k, v)| (k.to_string(), json!(v))).collect() };
+            self.fly_roamers = Some((find_fly_spots(&self.rom), json!({"routes": routes, "who": who, "level": level})));
+        }
+        let mut maps = self.npcs.by_map.clone();
+        for (src, dst, ax, ay) in &self.copies {
+            let Some(things) = maps.shift_remove(src) else { continue };
+            let t = self.rom.map(dst).unwrap();
+            let (ax, ay) = (*ax as i64, *ay as i64);
+            let mut mine = maps.get(dst).cloned().unwrap_or_else(|| json!({}));
+            for (kind, list) in things.as_object().unwrap() {
+                let Some(list) = list.as_array() else {
+                    continue;
+                };
+                let mut all: Vec<Value> = mine.get(kind).and_then(|v| v.as_array()).cloned().unwrap_or_default();
+                for e in list {
+                    let (Some(x), Some(y)) = (e.get("x").and_then(|v| v.as_i64()), e["y"].as_i64()) else { continue };
+                    if 0 <= x - ax && x - ax < t.width as i64 && 0 <= y - ay && y - ay < t.height as i64 {
+                        let mut e = e.clone();
+                        e["x"] = json!(x - ax);
+                        e["y"] = json!(y - ay);
+                        all.push(e);
+                    }
+                }
+                mine[kind.as_str()] = json!(all);
+            }
+            maps.insert(dst.clone(), mine);
+        }
+        let (fly, roamers) = self.fly_roamers.clone().unwrap();
+        json!({"maps": maps, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref()), "fly": fly, "roamers": roamers})
     }
 
     fn world(&self, id: &str) -> Option<usize> {
@@ -463,6 +500,7 @@ impl GbaGame {
                 };
                 Some(png64(self.doors.sheet(&self.rom, &mut self.drawing, &m, x, y)))
             }
+            ["npcs"] => Some(Reply::Json(self.npcs_json())),
             ["events"] => Some(Reply::Json(json!({"maps": self.events.by_map}))),
             ["debug", "npcs"] => Some(Reply::Json(json!({"maps": self.npcs.by_map, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref())}))),
             ["items"] => {

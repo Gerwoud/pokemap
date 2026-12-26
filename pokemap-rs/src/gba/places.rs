@@ -356,3 +356,161 @@ pub fn weather_areas(rom: &Rom, walker: &mut ScriptWalker, m: &MapInfo) -> Value
     }
     json!(out.into_iter().map(|(k, v)| (k.to_string(), json!(v))).collect::<serde_json::Map<String, Value>>())
 }
+
+// ---------- Fly ----------
+fn outdoor(t: u8) -> bool {
+    matches!(t, 1..=3)
+}
+
+/// Fly destinations: the heal location table, the longest run of entries on distinct outdoor
+/// maps with positions inside them (FRLG entries are 8 bytes, RSE 6).
+pub fn find_fly_spots(rom: &Rom) -> Vec<Value> {
+    let keys: HashMap<(u8, u8), &MapInfo> = rom.maps_in_order().filter(|m| m.group < 256 && m.num < 256).map(|m| ((m.group as u8, m.num as u8), m)).collect();
+    let mut size_of = vec![None::<(i32, i32)>; 65536];
+    for (&(g, n), m) in &keys {
+        if outdoor(m.map_type) {
+            size_of[g as usize | (n as usize) << 8] = Some((m.width, m.height));
+        }
+    }
+    let arr: Vec<u16> = rom.data.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
+    let town: Vec<bool> = arr.iter().map(|&v| size_of[v as usize].is_some()).collect();
+    let mut best = Vec::new();
+    for size in [8usize, 6] {
+        let found = fly_spots(rom, size, &keys, &size_of, &arr, &town);
+        if found.len() > best.len() {
+            best = found;
+        }
+    }
+    best
+}
+
+fn fly_spots(rom: &Rom, entry: usize, keys: &HashMap<(u8, u8), &MapInfo>, size_of: &[Option<(i32, i32)>], arr: &[u16], town: &[bool]) -> Vec<Value> {
+    let d = &rom.data;
+    let n = arr.len();
+    let (town, arr) = (|i: usize| town[i], |i: usize| arr[i]);
+    let step = entry / 2;
+    let differs = |i: usize| arr(i) != arr(i + step);
+    let mut best: Vec<Value> = Vec::new();
+    for i in 0..n.saturating_sub(step + 2) {
+        if !(town(i) && town(i + step) && (differs(i) || differs(i + 1) || differs(i + 2))) {
+            continue;
+        }
+        if i * 2 >= d.len().saturating_sub(entry * 8) || !(2..=4).all(|k| town(i + step * k)) {
+            continue;
+        }
+        let (w, h) = size_of[arr(i) as usize].unwrap();
+        if !((arr(i + 1) as i32) < w && (arr(i + 2) as i32) < h) {
+            continue;
+        }
+        let o = i * 2;
+        let mut run: Vec<(String, String, i64, i64)> = Vec::new();
+        let mut seen: HashSet<String> = HashSet::new();
+        loop {
+            let p = o + entry * run.len();
+            if p + 6 > d.len() {
+                break;
+            }
+            let Some(m) = keys.get(&(d[p], d[p + 1])).filter(|m| outdoor(m.map_type)) else { break };
+            let key = m.key();
+            if seen.contains(&key) {
+                let repeats = run.windows(2).filter(|ab| ab[0].0 == ab[1].0).count();
+                if run.last().unwrap().0 != key || repeats >= 2 || (run.len() > 1 && run[run.len() - 2].0 == key) {
+                    break;
+                }
+            }
+            let (x, y) = (rom.u16(p + 2) as i16 as i64, rom.u16(p + 4) as i16 as i64);
+            if !(0 <= x && x < m.width as i64 && 0 <= y && y < m.height as i64) {
+                break;
+            }
+            if run.last().is_some_and(|l| l.0 == key && (l.2, l.3) == (x, y)) {
+                break;
+            }
+            seen.insert(key.clone());
+            run.push((key, m.name.clone(), x, y));
+        }
+        if run.len() > best.len() {
+            best = run.into_iter().map(|(k, name, x, y)| json!({"map": k, "name": name, "x": x, "y": y})).collect();
+        }
+    }
+    if best.len() >= 5 { best } else { vec![] }
+}
+
+// ---------- roamers ----------
+/// ({roaming species: when it's the one that roams}, its level).
+pub fn roamer_notes(rom: &Rom, species: &dyn Fn(i64) -> String) -> (Vec<(i64, String)>, i64) {
+    let code = rom.code.get(..3).unwrap_or("");
+    if rom.frlg {
+        return ([(243, 7), (244, 1), (245, 4)].iter().map(|&(sp, st)| (sp, format!("if you picked {}", species(st)))).collect(), 50);
+    }
+    match code {
+        "BPE" => (vec![(407, "if you told your mom the Pokémon on TV was red".into()), (408, "if you told your mom the Pokémon on TV was blue".into())], 40),
+        "AXV" => (vec![(408, "in Ruby".into())], 40),
+        _ => (vec![(407, "in Sapphire".into())], 40),
+    }
+}
+
+/// The routes a roaming legendary moves between: the first column of the roamer location
+/// table (rows of a route and its neighbours, padded with 0xFF; FRLG rows are 7, RSE 6).
+/// Python looks group by group (in order), then offset by offset, keeping a longer run only:
+/// here every group at once, each byte's groups as bits, the longest run, the first on ties.
+pub fn find_roamer_routes(rom: &Rom) -> Vec<String> {
+    let mut routes: HashMap<(usize, u8), String> = HashMap::new();
+    for m in rom.maps_in_order() {
+        if (m.map_type == 3 || m.map_type == 6) && m.num < 256 && m.group < 64 {
+            routes.insert((m.group, m.num as u8), m.key());
+        }
+    }
+    let mut mask = [0u64; 256]; // byte -> the groups in which it's a route
+    for &(g, n) in routes.keys() {
+        mask[n as usize] |= 1 << g;
+    }
+    let mut pad = mask;
+    pad[0xFF] = u64::MAX;
+    let d = &rom.data;
+    let mut best: Vec<String> = Vec::new();
+    for row in [7usize, 6] {
+        let row_ok = |o: usize, g: usize| -> bool {
+            let Some(r) = d.get(o..o + row) else { return false };
+            let k = r.iter().take_while(|&&b| b != 0xFF).count();
+            if k < 2 || r[k..].iter().any(|&b| b != 0xFF) || !r[..k].iter().all(|&b| mask[b as usize] >> g & 1 == 1) {
+                return false;
+            }
+            (0..k).all(|i| !r[..i].contains(&r[i]))
+        };
+        let mut found: Option<(usize, usize, usize)> = None; // (n, group, offset)
+        for o in 0..d.len().saturating_sub(row * 2 - 1) {
+            let (a, b, after) = (d[o], d[o + 1], d[o + row]);
+            if a == b || after == a {
+                continue;
+            }
+            let mut m = mask[a as usize] & mask[b as usize] & mask[after as usize];
+            if m == 0 {
+                continue;
+            }
+            for k in 0..row * 2 {
+                m &= pad[d[o + k] as usize];
+            }
+            while m != 0 {
+                let g = m.trailing_zeros() as usize;
+                m &= m - 1;
+                let mut n = 0;
+                while row_ok(o + row * n, g) {
+                    n += 1;
+                }
+                let end = o + row * n;
+                if n > 0 && d.get(end..end + row).is_some_and(|r| r.iter().all(|&b| b == 0xFF))
+                    && found.is_none_or(|f| n > f.0 || (n == f.0 && (g, o) < (f.1, f.2))) {
+                    found = Some((n, g, o));
+                }
+            }
+        }
+        let found: Vec<String> = match found {
+            Some((n, g, o)) if n >= 5 => (0..n).map(|i| routes[&(g, d[o + row * i])].clone()).collect(),
+            _ => vec![],
+        };
+        if found.len() > best.len() {
+            best = found;
+        }
+    }
+    best
+}
