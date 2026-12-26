@@ -109,7 +109,9 @@ async function byoStart() {
     rsWorker.postMessage({ type: "add", files });
   });
   const rsIds = new Set(added.roms.map((r) => r.id));
-  const rest = files.filter((f) => !added.taken.includes(f.name));
+  // Python reads what Rust didn't, and the games Rust doesn't answer in full yet (for the rest)
+  const complete = new Set(added.roms.filter((r) => added.complete.includes(r.id)).map((r) => r.file));
+  const rest = files.filter((f) => !complete.has(f.name));
   let ok = true;
   if (rest.length) {
     byoWorker = new Worker("js/byo/pyworker.js");
@@ -136,7 +138,8 @@ async function byoStart() {
     if (first === "roms") {
       const lists = [ask(rsWorker, e.data), byoWorker && ask(byoWorker, e.data)].filter(Boolean);
       const parsed = (await Promise.all(lists)).map((r) => JSON.parse(new TextDecoder().decode(r.body)));
-      return reply(toSw, json({ roms: parsed.flatMap((p) => p.roms), errors: parsed.flatMap((p) => p.errors) }));
+      const roms = parsed.flatMap((p) => p.roms).filter((r, i, all) => all.findIndex((o) => o.id === r.id) === i); // read by both: once
+      return reply(toSw, json({ roms, errors: parsed.flatMap((p) => p.errors) }));
     }
     if (!rsIds.has(first) && first !== "writer") {
       return byoWorker ? byoWorker.postMessage(e.data, [toSw]) : reply(toSw, json({ error: "unknown rom" }, 404));

@@ -38,7 +38,8 @@ self.onmessage = async (e) => {
       if (rs.pk_add(lib, n, name.length, d, data.length)) taken.push(f.name);
       rs.tiles_free(n, name.length); rs.tiles_free(d, data.length);
     }
-    self.postMessage({ type: "added", taken, roms: taken.length ? JSON.parse(new TextDecoder().decode(request("roms").body)).roms : [] });
+    const read = (path) => JSON.parse(new TextDecoder().decode(request(path).body));
+    self.postMessage({ type: "added", taken, roms: taken.length ? read("roms").roms : [], complete: taken.length ? read("engine").complete : [] });
   } else if (m.type === "api") {
     const r = rs ? request(m.path + (m.query || "")) : { status: 501, ctype: "application/json", body: new ArrayBuffer(0) };
     e.ports[0].postMessage(r, [r.body]);
