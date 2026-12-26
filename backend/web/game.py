@@ -17,6 +17,26 @@ from web.images import LRU, png_bytes
 UNAVAILABLE = "not available for this game"
 
 
+class Later:
+    """A part of a game read the first time it's asked for, not at start: the map opens without
+    it (the team simulator's data, the roaming Pokémon). `make(game)` reads it, through
+    game._read, so a failure leaves None like any other part."""
+
+    def __init__(self, what: str, make):
+        self.what, self.make = what, make
+
+    def __set_name__(self, owner, name):
+        self.name = name
+
+    def __get__(self, game, owner=None):
+        if game is None:
+            return self
+        with game.lock:  # the server's threads may ask at once
+            if self.name not in game.__dict__:
+                game.__dict__[self.name] = game._read(self.what, lambda: self.make(game))
+        return game.__dict__[self.name]
+
+
 class NotFound(Exception):
     """The ROM has nothing for this request; the message goes to the browser."""
 
@@ -30,12 +50,12 @@ class Game:
     renderer = doors = field_effects = None
     encounters = items = trainers = events = dex = battle = battle_art = summary_art = npcs = sprites = None
     secret_bases = None  # Emerald
+    fly: list = []  # where Fly lands (replaced, never changed in place)
+    roamers: dict = {"routes": [], "who": {}, "level": 0}
 
     def __init__(self, rid: str, path: Path):
         self.id = rid
         self.path = path
-        self.fly: list = []
-        self.roamers = {"routes": [], "who": {}, "level": 0}
         self.tiles = LRU(20000)  # (world, z, x, y) -> png bytes | None (empty)
         self.pngs: dict[tuple, bytes | None] = {}  # sprites, icons and overlays
         self.lock = threading.RLock()  # the tile caches and the renderers' caches are shared
@@ -83,7 +103,7 @@ class Game:
             for flag, b in sorted(self.npcs.badges.by_flag.items()):
                 leader = self.trainers.trainer(b["leader"])["name"] if self.trainers else ""
                 badges.append({"flag": flag, "badge": b["badge"], "leader": leader})
-        return {"maps": self.npcs.by_map if self.npcs else {}, "badges": badges, "fly": self.fly, "roamers": self.roamers}
+        return {"maps": self.npcs.by_map if self.npcs else {}, "badges": badges, "fly": self.fly or [], "roamers": self.roamers or Game.roamers}
 
     def npc_sprite(self, gfx: int, facing: str) -> np.ndarray | None:
         return self._need(self.sprites).render(gfx, facing)
@@ -175,10 +195,14 @@ class Game:
         """What the page turns on for this game, sent with its summary: the region its Pokédex is
         named after, and the parts only some games have."""
         out = {"region": self.region, "secretBases": self.secret_bases is not None, "mirage": self.has_mirage(),
-               "battle": self.battle is not None, "worldPicture": type(self).world_png is not Game.world_png}
+               "battle": self.has_battle(), "worldPicture": type(self).world_png is not Game.world_png}
         if self.player_sprites():
             out["player"] = self.player_sprites()
         return out
+
+    def has_battle(self) -> bool:
+        """Whether the team simulator works here (without reading its data just to say so)."""
+        return self.battle is not None
 
     def player_sprites(self) -> list[int] | None:
         """The player's overworld sprites (the boy's, then the girl's where there is one), for
