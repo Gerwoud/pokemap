@@ -1,8 +1,8 @@
-"""A Game Boy Color Pokémon ROM (Gold and Silver): banked addresses, the games' LZ compression,
+"""A Game Boy Color Pokémon ROM (Gold, Silver and Crystal): banked addresses, the games' LZ compression,
 their text encoding, and where the tables are.
 
 Tables are looked up by the ROM's checksum. The addresses come from pret's disassembly
-(github.com/pret/pokegold), which rebuilds these exact ROMs; only the addresses are used here, all
+(github.com/pret/pokegold, github.com/pret/pokecrystal), which rebuild these exact ROMs; only the addresses are used here, all
 data is read from your own ROM."""
 from __future__ import annotations
 
@@ -13,7 +13,9 @@ from pathlib import Path
 LAYOUTS = {
     "49b163f7e57702bc939d642a18f591de55d92dae": {  # Silver (USA, Europe)
         "game": "Silver", "code": "AAXE", "MapNames": "pokegold",
-        "MapGroupPointers": (0x25, 0x40ED), "Tilesets": (0x05, 0x56BE),
+        "MapGroupPointers": (0x25, 0x40ED), "Tilesets": (0x05, 0x56BE), "RoofTilesets": {1, 2},
+        "CaveTilesets": {0x15, 0x17, 0x19, 0x1A, 0x1B}, "OutdoorTilesets": {0x01, 0x02, 0x03, 0x16, 0x1C},
+        "TrainerClasses": 66, "OverworldSpriteCount": 0x65,
         "TilesetBGPalette": (0x02, 0x775E), "EnvironmentColorsPointers": (0x02, 0x76CE),
         "RoofPals": (0x02, 0x79AE), "MapGroupPalettes": (0x02, 0x45D7),
         "MapGroupRoofs": (0x07, 0x4021), "PalMapBank": 0x02,
@@ -32,6 +34,7 @@ LAYOUTS = {
         "SpecialsPointers": (0x03, 0x4239), "TreeMonMaps": (0x2E, 0x63E6), "RockMonMaps": (0x2E, 0x644D),
         "TreeMons": (0x2E, 0x6470), "TrainerPalettes": (0x02, 0x753D), "GiveShuckle": (0x01, 0x73A7), "Version": 1,
         "SnorlaxAwake": (0x03, 0x45D4), "SpecialPhoneCallList": (0x24, 0x45F6), "SpecialPhoneCalls": 8,
+        "PhoneContacts": (0x24, 0x443A), "PhoneContactCount": 37, "ActivateFishingSwarm": (0x03, 0x4554),
         # The tileset animation routines (engine/tilesets/tileset_anims.asm), all in this bank
         "TileAnimBank": 0x3F, "TileAnims": {
             0x42A2: "done", 0x42A5: "wait", 0x42A6: "tick8", 0x448E: "tick", 0x42B0: "scroll_right_left",
@@ -48,7 +51,58 @@ LAYOUTS["d8b8a3600a465308c9953dfa04f0081c05bdcb94"] = {  # Gold (USA, Europe)
     **LAYOUTS["49b163f7e57702bc939d642a18f591de55d92dae"],
     "game": "Gold", "code": "AAUE", "Version": 0,
     "MonMenuIcons": (0x23, 0x6975), "IconPointers": (0x23, 0x6A70), "Icons": (0x23, 0x6ABE),
-    "GiveShuckle": (0x01, 0x73E1), "SnorlaxAwake": (0x03, 0x45D6),
+    "GiveShuckle": (0x01, 0x73E1), "SnorlaxAwake": (0x03, 0x45D6), "ActivateFishingSwarm": (0x03, 0x4556),
+}
+
+# Crystal (Rev 1): pret's pokecrystal (pokecrystal11). The same engine, grown: 0x60 + 0x60 tileset
+# tiles in the two VRAM banks, special palettes for some tilesets, picture and dex entry banks from
+# tables, a few more script commands (see script_ops), sprites and trainer classes.
+LAYOUTS["f2f52230b536214ef7c9924f483392993e226cfb"] = {  # Crystal (USA, Europe) (Rev 1)
+    "game": "Crystal", "code": "BYTE", "MapNames": "pokecrystal", "Version": 0, "Crystal": True,
+    "MapGroupPointers": (0x25, 0x4000), "Tilesets": (0x13, 0x5596), "TilesetBGPalette": (0x02, 0x7319),
+    "EnvironmentColorsPointers": (0x02, 0x7279), "RoofPals": (0x02, 0x7569),
+    "MapGroupPalettes": (0x13, 0x4E05), "MapGroupRoofs": (0x07, 0x4021),
+    "PokemonNames": (0x14, 0x7384), "ItemNames": (0x72, 0x4000), "TrainerClassNames": (0x0B, 0x41EF),
+    "MoveNames": (0x72, 0x5F29), "TrainerGroups": (0x0E, 0x5999), "OverworldSprites": (0x05, 0x4736),
+    "InitializeEventsScript": (0x2F, 0x43DB), "SpriteMons": (0x05, 0x4495),
+    "MapObjectPals": (0x02, 0x7469), "MonMenuIcons": (0x23, 0x6AC4), "IconPointers": (0x23, 0x6BBF),
+    "Icons": (0x23, 0x6C0D), "TrainerPicPointers": (0x4A, 0x4000), "FishGroups": (0x24, 0x6488),
+    "TimeFishGroups": (0x24, 0x666F), "JohtoGrassWildMons": (0x0A, 0x65E9),
+    "JohtoWaterWildMons": (0x0A, 0x711D), "KantoGrassWildMons": (0x0A, 0x7274),
+    "KantoWaterWildMons": (0x0A, 0x77F7), "SwarmGrassWildMons": (0x0A, 0x78D0),
+    "SwarmWaterWildMons": (0x0A, 0x792F), "Roofs": (0x07, 0x403C), "Landmarks": (0x72, 0x68C3),
+    "BaseData": (0x14, 0x5424), "EvosAttacksPointers": (0x10, 0x65B1),
+    "EggMovePointers": (0x08, 0x7B11), "Moves": (0x10, 0x5AFB), "TMHMMoves": (0x04, 0x567A),
+    "TypeNames": (0x14, 0x497B), "PokedexDataPointerTable": (0x11, 0x4378),
+    "NewPokedexOrder": (0x10, 0x4D60), "PokemonPicPointers": (0x48, 0x4000),
+    "UnownPicPointers": (0x49, 0x4000), "PokemonPalettes": (0x02, 0x68CE),
+    "InitRoamMons": (0x0A, 0x62A0), "RoamMaps": (0x0A, 0x640F), "SpecialsPointers": (0x03, 0x4029),
+    "TreeMonMaps": (0x2E, 0x425E), "RockMonMaps": (0x2E, 0x42C5), "TreeMons": (0x2E, 0x42E8),
+    "TrainerPalettes": (0x02, 0x70CE), "GiveShuckle": (0x01, 0x7305), "SnorlaxAwake": (0x03, 0x443D),
+    "SpecialPhoneCallList": (0x24, 0x4627), "WaterTileFrames": (0x3F, 0x441C),
+    "FlowerTileFrames": (0x3F, 0x458C), "LavaBubbleTileFrames": (0x3F, 0x4605),
+    "TowerPillarTileFrameOffsets": (0x3F, 0x466B),
+    "PalMapBank": 0x13, "SpecialPhoneCalls": 8, "TrainerClasses": 67, "OverworldSpriteCount": 0x66,
+    "PicsBanks": (0x14, 0x51D4), "FixPicBank": (0x14, 0x51C5), "DexEntryBanks": (0x11, 0x4351),
+    # tileset numbers (as the map headers store them: the constant + 1)
+    "RoofTilesets": {1, 2, 4}, "CaveTilesets": {0x18, 0x1A, 0x1C, 0x1D, 0x1E},
+    "OutdoorTilesets": {0x01, 0x02, 0x03, 0x04, 0x19, 0x1F},
+    # LoadSpecialMapPalette: these tilesets' 8 palettes come from their own table (not in the Hall of
+    # Fame, an indoor map on the Ice Path's tileset); the mansion's also take three from elsewhere
+    "SpecialPals": {0x15: (0x12, 0x5501), 0x16: (0x12, 0x5550), 0x1D: (0x12, 0x559F), 0x05: (0x12, 0x55EE),
+                    0x1B: (0x12, 0x563D), 0x0D: (0x12, 0x567D)},
+    "IcePathTileset": 0x1D, "MansionTileset": 0x0D,
+    "PhoneContacts": (0x24, 0x445F), "PhoneContactCount": 38, "ActivateFishingSwarm": (0x03, 0x43FC),
+    "GiveOddEgg": (0x45, 0x7656), "OddEggProbabilities": (0x7E, 0x7552), "OddEggs": (0x7E, 0x756E), "OddEggCount": 14,
+    "MansionPals": {4: (0x12, 0x56FE), 3: (0x12, 0x567D + 6 * 8), 6: (0x12, 0x567D + 8 * 8)},
+    "TileAnimBank": 0x3F, "TileAnims": {
+        0x42FB: 'done', 0x42FE: 'wait', 0x42FF: 'tick8', 0x4673: 'tick', 0x4309: 'scroll_right_left',
+        0x436A: 'scroll_down', 0x46A2: 'read_buffer', 0x4696: 'write_buffer', 0x4402: 'water',
+        0x456D: 'flower', 0x45CC: 'lava1', 0x45EB: 'lava2', 0x4645: 'pillar', 0x4678: 'whirlpool',
+        0x46D7: 'water_palette', 0x471E: 'cave_palette', 0x4387: 'fountain', 0x445C: 'tree_left',
+        0x44C4: 'tree_right', 0x44F2: 'tree_left', 0x451C: 'tree_right',},
+    "FountainTileFramePointers": (0x3F, 0x43A2), "ForestTreeLeftFrames": (0x3F, 0x4484),
+    "ForestTreeRightFrames": (0x3F, 0x44A4),
 }
 
 # The games' character set, as far as names use it
@@ -60,6 +114,47 @@ CHARS.update({0xA0 + i: chr(97 + i) for i in range(26)})
 CHARS.update({0xF6 + i: str(i) for i in range(10)})
 
 
+# Bytes after each script command, by Gold and Silver's numbers (pokegold's
+# macros/scripts/events.asm); givepoke is longer when its "trainer" byte is set.
+SCRIPT_ARGS = [2, 3, 2, 2, 3, 2, 3, 3, 2, 2, 3, 3, 2, 2, 3, 2, 2, 2, 3, 0, 1, 1, 1, 1, 0, 2, 2, 3, 1, 1, 2, 2,
+               2, 1, 4, 4, 4, 2, 2, 2, 1, 1, 1, 1, 1, 4, 2, 2, 2, 2, 2, 2, 2, 2, 2, 0, 0, 2, 3, 2, 4, 2, 1, 1,
+               2, 2, 1, 3, 3, 0, 0, 0, 1, 0, 1, 3, 2, 2, 0, 2, 0, 2, 2, 0, 0, 1, 0, 0, 0, 0, 0, 0, 2, 2, 0, 0,
+               1, 1, 1, 4, 0, 0, 0, 1, 3, 2, 0, 2, 2, 1, 1, 2, 0, 3, 1, 1, 3, 2, 2, 1, 3, 3, 0, 0, 2, 1, 2, 0,
+               3, 0, 0, 2, 2, 0, 0, 0, 3, 1, 1, 1, 2, 0, 2, 0, 0, 1, 0, 3, 2, 1, 1, 2, 0, 1, 1, 2, 0, 2, 2, 0,
+               0, 5]
+GS_JUMPTEXT, GS_WAITBUTTON, GS_VERBOSEGIVEITEM, GS_SWARM = 0x52, 0x53, 0x9D, 0x9E
+
+
+def script_ops(crystal: bool) -> tuple[list[int], list[int]]:
+    """For each command byte: the Gold/Silver command it is, and how many bytes follow it. Crystal
+    inserts farjumptext at $52 and verbosegiveitemvar at $9F, gives swarm a flag byte, and adds
+    six commands at the end (Battle Tower text and such, here no-ops)."""
+    if not crystal:
+        n = len(SCRIPT_ARGS)
+        return list(range(n)) + [0xFF] * (256 - n), SCRIPT_ARGS + [0] * (256 - n)
+    norm, args = [], []
+    for raw in range(256):
+        if raw < 0x52:
+            g, a = raw, SCRIPT_ARGS[raw]
+        elif raw == 0x52:  # farjumptext: ends the script, like jumptext
+            g, a = GS_JUMPTEXT, 3
+        elif raw <= 0x9E:
+            g, a = raw - 1, SCRIPT_ARGS[raw - 1]
+        elif raw == 0x9F:  # verbosegiveitemvar
+            g, a = GS_VERBOSEGIVEITEM, 2
+        elif raw == 0xA0:  # swarm flag, map
+            g, a = GS_SWARM, 3
+        elif raw <= 0xA3:
+            g, a = raw - 2, SCRIPT_ARGS[raw - 2]
+        elif raw <= 0xA9:  # battletowertext, getlandmarkname, gettrainerclassname, getname, wait, checksave
+            g, a = GS_WAITBUTTON, [1, 2, 2, 3, 1, 0][raw - 0xA4]
+        else:
+            g, a = 0xFF, 0
+        norm.append(g)
+        args.append(a)
+    return norm, args
+
+
 class GbcRom:
     def __init__(self, path: str):
         self.path = Path(path)
@@ -67,11 +162,34 @@ class GbcRom:
         self.sha1 = hashlib.sha1(self.data).hexdigest()
         self.layout = LAYOUTS.get(self.sha1)
         if self.layout is None:
-            raise ValueError(f"unknown Game Boy Color ROM (sha1 {self.sha1}); only Pokémon Gold and Silver (USA, Europe) for now")
+            raise ValueError(f"unknown Game Boy Color ROM (sha1 {self.sha1}); only Pokémon Gold, Silver and Crystal (USA, Europe) for now")
         self.title = self.data[0x134:0x143].split(b"\0")[0].decode("ascii", "replace").strip()
         self.code = self.layout["code"]
         self.version = self.data[0x14C]
         self.game = self.layout["game"]
+        self.crystal = bool(self.layout.get("Crystal"))
+        self.ops, self.op_args = script_ops(self.crystal)
+
+    def op(self, o: int) -> tuple[int, int]:
+        """The script command at o, as Gold and Silver number it, and how many bytes follow it
+        (0xFF: not a command)."""
+        b = self.data[o]
+        return self.ops[b], self.op_args[b]
+
+    def pic_bank(self, stored: int) -> int:
+        """A Pokémon or trainer picture's real bank from the one its pointer stores (FixPicBank)."""
+        if "PicsBanks" in self.layout:  # Crystal: a table, after `sub n`
+            base = self.data[self.at("FixPicBank") + 3]
+            return self.data[self.at("PicsBanks") + stored - base]
+        fix = self.at("FixPicBankTable")
+        banks = {self.data[fix + 2 * i]: self.data[fix + 2 * i + 1] for i in range(3)}
+        return banks.get(stored, stored)
+
+    def dex_entry_bank(self, sp: int) -> int:
+        """The bank of a Pokémon's dex entry: 64 entries a bank."""
+        if "DexEntryBanks" in self.layout:
+            return self.data[self.at("DexEntryBanks") + ((sp - 1) >> 6)]
+        return self.layout["DexEntryBank"] + ((sp - 1) >> 6)
 
     # ----- addresses -----
     @staticmethod

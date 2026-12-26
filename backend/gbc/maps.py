@@ -16,7 +16,6 @@ from gbc.rom import GbcRom
 TOWN, ROUTE, INDOOR, CAVE, ENV5, GATE, DUNGEON = range(1, 8)
 PALETTE_AUTO, PALETTE_DAY, PALETTE_NITE, PALETTE_MORN, PALETTE_DARK = range(5)
 NORTH, SOUTH, WEST, EAST = 8, 4, 2, 1  # the connection bits, in the order the connections follow
-ROOF_TILESETS = {1, 2}  # Johto and Johto (modern): each town group has its own roof tiles
 ROOF_FIRST_TILE, ROOF_TILES = 0x0A, 9
 PAL_ROOF = 6
 # The tilesets' animations (_AnimateTileset): each frame runs one step of the tileset's script; a
@@ -150,19 +149,19 @@ def _new_game(rom: GbcRom) -> tuple[dict[int, int], set[int]]:
     (Sudowoodo, the rival at Olivine, the Rocket in Azalea, Fuchsia Gym's trainers disguised as
     Janine) and the event flags (people hidden until the story shows them)."""
     if getattr(rom, "_new_game", None) is None:
-        from gbc.events import ARGS, ENDS  # events imports this module
+        from gbc.events import ENDS  # events imports this module
         d, sprites, flags = rom.data, {}, set()
         if "InitializeEventsScript" in rom.layout:
             o = rom.at("InitializeEventsScript")
             for _ in range(400):
-                op = d[o]
+                op, size = rom.op(o)
                 if op == VARIABLESPRITE:
                     sprites[SPRITE_VARS + d[o + 1]] = d[o + 2]
                 elif op == SETEVENT:
                     flags.add(rom.u16(o + 1))
-                if op in ENDS or op >= len(ARGS):
+                if op in ENDS or op == 0xFF:
                     break
-                o += 1 + ARGS[op]
+                o += 1 + size
         rom._new_game = (sprites, flags)
     return rom._new_game
 
@@ -232,10 +231,11 @@ def name_maps(rom: GbcRom, maps: dict[str, MapInfo]):
         owned = len(outside) == 1
         for i, m in enumerate(rest):
             m.name = name if len(rest) == 1 and not owned else f"{name} ({i + 1 + owned})"
-    if rom.layout.get("MapNames") == "pokegold":  # Gold and Silver's maps have names: floors, gates, houses
-        from gbc.map_names import MAP_NAMES
+    if rom.layout.get("MapNames") in ("pokegold", "pokecrystal"):  # the maps have names: floors, gates, houses
+        from gbc.map_names import CRYSTAL_MAP_NAMES, MAP_NAMES
+        names = CRYSTAL_MAP_NAMES if rom.layout["MapNames"] == "pokecrystal" else MAP_NAMES
         for key, m in maps.items():
-            m.name = MAP_NAMES.get(key, m.name)
+            m.name = names.get(key, m.name)
 
 
 def build_worlds(maps: dict[str, MapInfo]) -> list[World]:
@@ -309,16 +309,23 @@ class Renderer:
         return self.rom.far(o), self.rom.far(o + 3), self.rom.offset(self.rom.layout["PalMapBank"], self.rom.u16(o + 13))
 
     def _roof(self, ts: int, group: int) -> int:
-        if ts not in ROOF_TILESETS:
+        if ts not in self.rom.layout["RoofTilesets"]:  # Johto's (and the Battle Tower's): each town its own
             return -1
         r = self.rom.data[self.rom.at("MapGroupRoofs") + group]
         return -1 if r == 0xFF else r
 
     def gfx(self, ts: int, group: int) -> bytes:
-        """The tileset's 128 tiles as the game loads them (2bpp), with the town's roof."""
+        """The tileset's tiles as the game loads them (2bpp), with the town's roof, by tile number:
+        Gold and Silver load 128 into VRAM; Crystal 0x60 into each bank, the second half being
+        tiles 0x80-0xDF (in bank 1, which the tile's palette entry chooses)."""
         roof = self._roof(ts, group)
-        gfx = bytearray(self.rom.lz(self._tileset(ts)[0]))
-        gfx = gfx.ljust(GFX_TILES * TILE_BYTES, b"\0")[:GFX_TILES * TILE_BYTES]
+        raw = self.rom.lz(self._tileset(ts)[0])
+        if self.rom.crystal:
+            half = 0x60 * TILE_BYTES
+            gfx = bytearray(raw[:half].ljust(half, b"\0") + bytes(0x20 * TILE_BYTES)
+                            + raw[half:2 * half].ljust(half, b"\0") + bytes(0x20 * TILE_BYTES))
+        else:
+            gfx = bytearray(raw).ljust(GFX_TILES * TILE_BYTES, b"\0")[:GFX_TILES * TILE_BYTES]
         if roof >= 0:
             src = self.rom.at("Roofs") + roof * ROOF_TILES * 16
             gfx[ROOF_FIRST_TILE * 16:(ROOF_FIRST_TILE + ROOF_TILES) * 16] = self.rom.data[src:src + ROOF_TILES * 16]
@@ -346,9 +353,17 @@ class Renderer:
         a = self.anim(ts)
         return a.steps * FRAME_MS if a else 0
 
-    def palettes(self, environment: int, palette: int, group: int) -> np.ndarray:
+    def palettes(self, environment: int, palette: int, group: int, tileset: int = 0) -> np.ndarray:
         """The 8 background palettes (8, 4, 3) as the game sets them for this map in the daytime."""
         rom = self.rom
+        special = rom.layout.get("SpecialPals", {}).get(tileset)
+        # Crystal: some tilesets have their own (but the Hall of Fame, indoors on the Ice Path's, doesn't)
+        if special and not (tileset == rom.layout["IcePathTileset"] and environment == INDOOR):
+            pals = self._pals_at(rom.offset(*special))
+            if tileset == rom.layout["MansionTileset"]:  # the mansion takes three from elsewhere
+                for p, at in rom.layout["MansionPals"].items():
+                    pals[p] = self._pals_at(rom.offset(*at), 1)[0]
+            return self._roof_pals(pals, environment, group, 1)
         # Caves that need Flash are black until you use it; drawn as with Flash, in the night colours
         time = {PALETTE_AUTO: 1, PALETTE_DAY: 1, PALETTE_NITE: 2, PALETTE_MORN: 0, PALETTE_DARK: 2}.get(palette, 1)
         ptrs = rom.at("EnvironmentColorsPointers")
@@ -360,10 +375,17 @@ class Renderer:
             idx = rom.data[row + p]
             for c in range(4):
                 pals[p, c] = _rgb(rom.u16(base + idx * 8 + c * 2))
+        return self._roof_pals(pals, environment, group, time)
+
+    def _pals_at(self, o: int, n: int = 8) -> np.ndarray:
+        rom = self.rom
+        return np.array([[_rgb(rom.u16(o + p * 8 + c * 2)) for c in range(4)] for p in range(n)], dtype=np.uint8)
+
+    def _roof_pals(self, pals: np.ndarray, environment: int, group: int, time: int) -> np.ndarray:
         if environment in (TOWN, ROUTE):  # the roof's two middle colors are the map group's
-            roof = rom.at("RoofPals") + group * 8 + (4 if time >= 2 else 0)
+            roof = self.rom.at("RoofPals") + group * 8 + (4 if time >= 2 else 0)
             for c in range(2):
-                pals[PAL_ROOF, c + 1] = _rgb(rom.u16(roof + c * 2))
+                pals[PAL_ROOF, c + 1] = _rgb(self.rom.u16(roof + c * 2))
         return pals
 
     def tile_pals(self, m: MapInfo) -> np.ndarray:
@@ -377,7 +399,10 @@ class Renderer:
             for t in range(256):
                 b = rom.data[palmap + t // 2]
                 v = (b >> 4 if t & 1 else b) & 0x0F
-                tile_pal[t] = (group_pal if v & 0x08 else v) & 0x07
+                if rom.crystal:  # the bit is the tile's VRAM bank
+                    tile_pal[t] = v & 0x07
+                else:
+                    tile_pal[t] = (group_pal if v & 0x08 else v) & 0x07
             self._tile_pals[key] = tile_pal
         return self._tile_pals[key]
 
@@ -391,7 +416,7 @@ class Renderer:
         key = (m.tileset, m.group, m.environment, m.palette, frame)
         if key not in self._blocks:
             tiles = self.tiles(m.tileset, m.group, frame)
-            pals = self.palettes(m.environment, m.palette, m.group).copy()
+            pals = self.palettes(m.environment, m.palette, m.group, m.tileset).copy()
             if anim and anim.water_pal:
                 pals[PAL_WATER, 0] = pals[PAL_WATER, anim.water_pal[frame]]
             tile_pal = self.tile_pals(m)
@@ -565,6 +590,12 @@ class TileAnim:
                     else:
                         off = (timer & 3) * 16
                     put(dest, self._src(src, off))
+                elif kind == "fountain":  # National Park's fountain: 8 frames by pointer
+                    o = rom.at("FountainTileFramePointers") + 2 * (timer & 7)
+                    put(arg, self._src(rom.u16(o)))
+                elif kind in ("tree_left", "tree_right"):  # Ilex Forest's trees: still unless Celebi stirs it
+                    src = rom.layout["ForestTreeLeftFrames" if kind == "tree_left" else "ForestTreeRightFrames"][1]
+                    put(VTILES2 + (0x0C if kind == "tree_left" else 0x0F) * TILE_BYTES, self._src(src))
                 elif kind == "water_palette" and not timer & 1:
                     pal = WATER_PAL_COLOR[timer & 6]
             out.append(bytes(vram))

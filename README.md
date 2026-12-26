@@ -5,7 +5,7 @@ its maps, tilesets and game data, and serves a zoomable map with a Leaflet front
 DS games (`.nds`: Platinum, HeartGold, SoulSilver, Black, White) get their map too, drawn
 from the games' 3D models seen from above at the games' camera angle, with their doors, exits
 and wild Pokémon. Platinum, HeartGold and SoulSilver also have their trainers and items.
-Pokémon Gold and Silver (`.gbc`) have their maps, what's on them and its Pokédex. The rest of the list below
+Pokémon Gold, Silver and Crystal (`.gbc`) have their maps, what's on them and their Pokédex. The rest of the list below
 is Gen 3 only for now.
 
 - **Seamless world map**: connected maps are stitched together (all of Kanto or Hoenn in one
@@ -205,7 +205,7 @@ moves, the entries). Catch odds follow pokered's ItemUseBall, with its byte quir
 
 Every game has its own colours on the page: the cartridge's colour for the Game Boy games.
 
-Game Boy Color: Pokémon Gold and Silver (USA, Europe), each with the other's exclusives marked. Johto and Kanto are laid out from the maps'
+Game Boy Color: Pokémon Gold and Silver (USA, Europe), each with the other's exclusives marked, and Crystal (USA, Europe, Rev 1). Johto and Kanto are laid out from the maps'
 connections, with every interior and the doors between them, in the day colours and each town's
 roofs. Wild Pokémon by morning, day and night, surfing and the three rods; trainers with their
 parties and what they say; items and hidden items; people and signs. The Pokédex has base
@@ -228,7 +228,12 @@ the script or the map checks (the Silver and Rainbow Wings, the SquirtBottle, th
 Snorlax's radio, a battle first (Kiyo's Tyrogue), or, for people a new game hides, the script that
 shows them, followed through special phone calls (Elm's aide with Togepi's egg appears after you
 beat Falkner; Bill after the Ecruteak Pokémon Center). Gold is the same game
-built from the same source: only a few tables sit elsewhere.
+built from the same source: only a few tables sit elsewhere. Crystal's addresses come from pret's
+pokecrystal; it is the same engine, grown: tilesets fill both of the Game Boy Color's video banks,
+some tilesets have their own palettes, a few script commands are new (the rest shift up one), and
+the phone contacts' scripts show which calls start its swarms (Dunsparce, Yanma, Qwilfish). It
+has its own special Pokémon too: Suicune in Tin Tower, Celebi (with the GS Ball), the Dragon
+Shrine's Dratini and the Odd Egg with each Pokémon's odds.
 
 DS maps are 3D: a grid of 32×32-tile chunks, each with a terrain model, and buildings placed
 on top. The backend decodes the models and their textures and rasterizes each chunk from

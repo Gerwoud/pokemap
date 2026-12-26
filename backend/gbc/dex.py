@@ -43,8 +43,6 @@ class GbcDex:
         self.tmhm_moves = list(d[o:o + NUM_TMS + NUM_HMS])
         o = rom.at("NewPokedexOrder")
         self.johto = {d[o + i]: i + 1 for i in range(COUNT)}
-        fix = rom.at("FixPicBankTable")
-        self.pic_banks = {d[fix + 2 * i]: d[fix + 2 * i + 1] for i in range(3)}
         self._evos = {sp: self._read_evos_attacks(sp) for sp in range(1, COUNT + 1)}
         self._pre: dict[int, dict] = {}
         for sp in range(1, COUNT + 1):
@@ -217,7 +215,7 @@ class GbcDex:
         """Category, height and weight (feet and inches, and pounds, in the game; metres and
         kilograms here) and the entry's two pages."""
         rom, d = self.rom, self.rom.data
-        bank = rom.layout["DexEntryBank"] + ((sp - 1) >> 6)  # 64 entries a bank
+        bank = rom.dex_entry_bank(sp)
         o = rom.ptr(bank, rom.at("PokedexDataPointerTable") + 2 * (sp - 1))
         end = d.index(END, o)
         category = nice_name(rom.text(o, end - o + 1))
@@ -250,7 +248,7 @@ class GbcDex:
             return None
         rom, d = self.rom, self.rom.data
         e = rom.at("UnownPicPointers") if sp == UNOWN else rom.at("PokemonPicPointers") + 6 * (sp - 1)
-        bank = self.pic_banks.get(d[e], d[e])
+        bank = rom.pic_bank(d[e])
         size = d[self._b(sp) + 17]
         w, h = size >> 4, size & 15
         tiles = decode_tiles(rom.lz(rom.offset(bank, rom.u16(e + 1)))[:w * h * 16])
