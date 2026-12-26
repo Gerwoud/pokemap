@@ -16,26 +16,34 @@ Read `ARCHITECTURE.md` first, every time: the rules and the *Known drift* table 
 
 ## How to check
 
-Go through the rules in `ARCHITECTURE.md` one by one against the changed code. Check them in
-code, not by impression:
+Start with the checks a machine already does, then the ones that need judgement:
+
+```
+python3 -m pytest backend/tests -q -p no:cacheprovider   # test_architecture.py: imports, file sizes,
+                                                          # docstrings, frontend name checks; the contract
+python3 -m pyflakes backend
+```
+
+Report their result first. Then go through the rules in `ARCHITECTURE.md` one by one against the
+changed code, in code, not by impression. The tests catch imports and sizes; you catch what they
+can't:
 
 - **Rule 1 (data from the ROM):** new literal tables of species, moves, items, text or pixels in
   Python or JS. Addresses and constants belong in the generation's `rom.py` layout or a named
   constant.
 - **Rule 2 (versions are data):** new `if game == ...` / `rom.game ==` / version-name checks;
   per-version numbers written in code instead of the layout.
-- **Rules 3 and 4 (layers):** `grep -rnE "^\s*(from|import) (gb1|gbc|gba|ds|web)" backend/<pkg>`
-  for each package the change touches. A generation importing another generation or `web/`, or
-  `routes.py` importing a generation, is a violation unless the *Known drift* table lists it.
+- **Rules 3 and 4 (layers):** the tests check imports. You check the spirit: a helper copied into
+  a second generation instead of moved to `backend/common/`; a route reaching into a game object
+  instead of calling a `Game` method; a generation's reader shaped to look like another's.
 - **Rule 5 (contract):** every new or renamed key in a dict that a route returns must be in
   `backend/web/contract.py`, with a comment saying what it means. Watch for one name used with two
-  meanings or types (an event's `needs` once was a list, a Pokémon's a string). Run
-  `python3 -m pytest backend/tests -q -p no:cacheprovider` from the repository root and report
-  the result. If it's skipped because there are no ROMs, say so: that isn't a pass.
+  meanings or types (an event's `needs` once was a list, a Pokémon's a string). If the contract
+  tests were skipped because there are no ROMs, say so: that isn't a pass.
 - **Rule 6 (frontend by data):** new `state.rom.game` comparisons or game-name regexes in
   `frontend/js`.
-- **Rule 7 (one subject per file):** `wc -l` on the changed files; a file pushed past ~600 lines,
-  or a change that drops an unrelated subject into a file.
+- **Rule 7 (one subject per file):** the tests cap the length; you check the subject: a change
+  that drops something unrelated into a file (wild Pokémon code in `people.py`).
 - **Rules 8 and 9:** new modules without a docstring saying what they read; the tests not run.
 - **Frontend load order:** a script using a top-level name defined only in a file loaded after
   it in `frontend/index.html`, outside a function that runs later.
