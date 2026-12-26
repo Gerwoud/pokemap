@@ -235,6 +235,19 @@ impl Wild<'_> {
         }
     }
 
+    /// The swarm grass tables (labelled "Swarm") and surfing tables, by map, in table order.
+    pub fn swarm_grass(&self) -> Vec<(String, Vec<Value>)> {
+        let mut by = Vec::new();
+        self.grass(self.rom.at("SwarmGrassWildMons"), &|_| "Swarm", &mut by);
+        by
+    }
+
+    pub fn swarm_water(&self) -> Vec<(String, Vec<Value>)> {
+        let mut by = Vec::new();
+        self.water(self.rom.at("SwarmWaterWildMons"), &mut by);
+        by
+    }
+
     /// Every map's tables, in the Python dict's order: {key: {"methods": [...]}}.
     pub fn read(&self, grids: &std::collections::HashMap<String, Grid>) -> Map<String, Value> {
         let rom = self.rom;
