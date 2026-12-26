@@ -4,14 +4,16 @@ from __future__ import annotations
 
 from common.names import nice_name
 from gbc.maps import MapInfo, read_events
+from gbc.obstacles import Obstacles
 from gbc.people import People
 from gbc.rom import GbcRom
 from gbc.sprites import Sprites
+from gbc.terrain import Terrain
 from gbc.text import names_list
 from gbc.wild import Wild
 
 
-class GbcThings(Wild, People, Sprites):
+class GbcThings(Wild, People, Sprites, Obstacles, Terrain):
     ball_sprite = 0x54  # SPRITE_POKE_BALL: items on the ground
 
     def __init__(self, rom: GbcRom, maps: dict[str, MapInfo], drawing):
@@ -27,3 +29,4 @@ class GbcThings(Wild, People, Sprites):
         self.trainers_by_map, self.items_by_map, self.npcs_by_map = {}, {}, {}
         for k, m in maps.items():
             self._people(m)
+        self._obstacles()

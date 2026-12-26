@@ -119,6 +119,17 @@ class GameBoyGame(Game):
         t = self._t()
         return None if t.ball_sprite is None else t.sprite_rgba(t.ball_sprite)
 
+    def terrain_rgba(self, key: str) -> np.ndarray | None:
+        return self._t().terrain_rgba(self._map(key))
+
+    def tile_info(self, key: str) -> dict:
+        return self._t().tile_info(self._map(key))
+
+    def _map(self, key: str):
+        if key not in self.maps:
+            raise NotFound("unknown map")
+        return self.maps[key]
+
     # ----- the way outside -----
     def is_outside(self, w) -> bool:
         return w is self.worlds[0] or (w.kind == "overworld" and len(w.placed) > 1)

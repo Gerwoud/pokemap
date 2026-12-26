@@ -85,6 +85,21 @@ def test_dex_entries(library, gid):
 
 
 @pytest.mark.parametrize("gid", _games())
+def test_terrain(library, gid):
+    """The tile inspector's data, and the terrain overlay, for the first maps of the main world."""
+    game = library.games.get(gid) or pytest.skip("not loaded")
+    keys = [p.map.key for p in game.worlds[0].placed[:5]]
+    for key in keys:
+        info = _call(game, "tileinfo", key)
+        if info is None:
+            pytest.skip("no terrain for this game")
+        _check(info, "tileinfo/{map}")
+        assert all(len(info[k]) == info["w"] * info["h"] for k in ("metatile", "collision", "behavior", "encounter"))
+        png = _call(game, "terrain", f"{key}.png")
+        assert isinstance(png, bytes) and png[:8] == b"\x89PNG\r\n\x1a\n", f"terrain {key}: not a PNG"
+
+
+@pytest.mark.parametrize("gid", _games())
 def test_images(library, gid):
     """The pictures the page asks for every game are PNGs."""
     game = library.games.get(gid) or pytest.skip("not loaded")

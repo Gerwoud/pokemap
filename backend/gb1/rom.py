@@ -11,7 +11,7 @@ from pathlib import Path
 
 _RED_BLUE = {
     "MapHeaderPointers": (0x00, 0x01AE), "MapHeaderBanks": (0x03, 0x423D), "Tilesets": (0x03, 0x47BE),
-    "SuperPalettes": (0x1C, 0x6660), "maps": 248,
+    "SuperPalettes": (0x1C, 0x6660), "maps": 248, "LedgeTiles": (0x06, 0x66CF),
     # what's on the maps
     "WildDataPointers": (0x03, 0x4EEB), "ItemUseOldRod": (0x03, 0x624C), "GoodRodMons": (0x03, 0x627F),
     "SuperRodData": (0x03, 0x6919), "WaterTilesets": (0x03, 0x68E0), "ToggleableObjectStates": (0x03, 0x4AEA),
@@ -38,7 +38,7 @@ LAYOUTS = {
     "d7037c83e1ae5b39bde3c30787637ba1d4c48ce2": {"game": "Blue", "code": "BLUE", **_RED_BLUE,  # Blue (USA, Europe)
                                                  "HiddenItems": (0x1D, 0x6689), "HiddenCoins": (0x1D, 0x679A)},
     "cc7d03262ebfaf2f06772c1a480c7d9d5f4a38e1": {  # Yellow (USA, Europe)
-        "game": "Yellow", "code": "YELLOW",
+        "game": "Yellow", "code": "YELLOW", "LedgeTiles": (0x06, 0x6851),
         "MapHeaderPointers": (0x3F, 0x41F2), "MapHeaderBanks": (0x3F, 0x43E4), "Tilesets": (0x03, 0x4558),
         "SuperPalettes": (0x1C, 0x69B9), "CGBBasePalettes": (0x1C, 0x6AF9), "maps": 249,
         "WildDataPointers": (0x03, 0x4B95), "ItemUseOldRod": (0x03, 0x60F9), "GoodRodMons": (0x03, 0x612C),
