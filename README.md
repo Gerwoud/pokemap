@@ -14,9 +14,10 @@ A "Google Maps" for Pokémon games. Point it at your own game files and it reads
 graphics and data, and serves the whole world as one zoomable map in your browser: every route,
 building and cave, with the wild Pokémon, trainers, items and people where they really are.
 
-[![A tour of PokéMap: FireRed, Crystal, Red and Emerald](demos/tour.gif)](demos/tour.mp4)
+[![PokéMap in FireRed: Kanto, a trainer's team, wild Pokémon and the Pokédex](demos/firered.gif)](demos/firered.mp4)
 
-*A tour of FireRed, Crystal, Red and Emerald. [Watch the full video](demos/tour.mp4).*
+*FireRed: from all of Kanto down to Nugget Bridge, a trainer's team, Route 24's wild Pokémon and
+Pikachu's Pokédex page. [Watch the video](demos/firered.mp4), or see every generation [below](#games).*
 
 ## What it does
 
@@ -36,17 +37,63 @@ Everything is read from your ROM while it runs. More in [Using PokéMap](docs/us
 
 ## Games
 
-| Console | Games |
-|---|---|
-| Game Boy | Red, Blue, Yellow |
-| Game Boy Color | Gold, Silver, Crystal |
-| Game Boy Advance | FireRed, LeafGreen, Emerald (Ruby and Sapphire recognised, untested) |
-| DS | Platinum, HeartGold, SoulSilver, Black, White (maps, wild Pokémon; trainers and items in Gen 4) |
+Click a generation to see it in action.
 
-What works in each: [Supported games](docs/user/supported-games.md). Short tours of each game:
-[FireRed](demos/firered.mp4) · [LeafGreen](demos/leafgreen.mp4) · [Emerald](demos/emerald.mp4) ·
-[Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4) ·
-[SoulSilver](demos/soulsilver.mp4) · [Black](demos/black.mp4) · [White](demos/white.mp4)
+<details>
+<summary><b>Generation 1</b> · Red, Blue, Yellow (Game Boy)</summary>
+<br>
+
+[![PokéMap in Red: Kanto in Super Game Boy colours, Route 1 and Oak's Lab](demos/red.gif)](demos/red.mp4)
+
+Kanto in each game's own colours, every trainer and their teams, items, people, the starters, the
+Game Corner, fossils and trades, and the Pokédex. [Video](demos/red.mp4)
+</details>
+
+<details>
+<summary><b>Generation 2</b> · Gold, Silver, Crystal (Game Boy Color)</summary>
+<br>
+
+[![PokéMap in Crystal: moving water, Sudowoodo and what it waits for, a swarm](demos/crystal.gif)](demos/crystal.mp4)
+
+Johto and Kanto, wild Pokémon by morning, day and night, swarms and the phone call that starts each,
+and the special Pokémon with what they wait for (here: Sudowoodo needs the SquirtBottle).
+[Video](demos/crystal.mp4)
+</details>
+
+<details>
+<summary><b>Generation 3</b> · FireRed, LeafGreen, Emerald (Game Boy Advance)</summary>
+<br>
+
+[![PokéMap in Emerald: ash on Route 113, diving at Sootopolis](demos/emerald.gif)](demos/emerald.mp4)
+
+Everything PokéMap does, including your save file and the team simulator. Here Emerald: the ash on
+Route 113 and diving into Sootopolis. Videos: [FireRed](demos/firered.mp4) ·
+[Emerald](demos/emerald.mp4) · [LeafGreen](demos/leafgreen.mp4) (an earlier version)
+</details>
+
+<details>
+<summary><b>Generation 4</b> · Platinum, HeartGold, SoulSilver (DS)</summary>
+<br>
+
+[![PokéMap in Platinum: Sinnoh drawn from the game's 3D models](demos/platinum.gif)](demos/platinum.mp4)
+
+The whole map drawn from the games' 3D models at their own camera angle, wild Pokémon, trainers and
+items. Videos: [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4) ·
+[SoulSilver](demos/soulsilver.mp4)
+</details>
+
+<details>
+<summary><b>Generation 5</b> · Black, White (DS)</summary>
+<br>
+
+[![PokéMap in Black: Unova](demos/black.gif)](demos/black.mp4)
+
+Unova's map and wild Pokémon, by season where they differ. Videos: [Black](demos/black.mp4) ·
+[White](demos/white.mp4)
+</details>
+
+Ruby and Sapphire are recognised but untested. What works in each game:
+[Supported games](docs/user/supported-games.md).
 
 ## Quick start
 
