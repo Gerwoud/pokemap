@@ -15,7 +15,7 @@ _RED_BLUE = {
     "ToggleableObjectStates": (0x03, 0x4AEA), "HiddenItemCoords": (0x1D, 0x66B8), "HiddenCoinCoords": (0x1D, 0x6822),
     # where the save file keeps things (ram/sram.asm: what the game copies from memory, and where)
     "Save": {
-        "PlayerID": 0x2605, "PlayerMoney": 0x25F3, "ObtainedBadges": 0x2602, "PokedexOwned": 0x25A3,
+        "PlayerID": 0x2605, "PlayerFacing": 0x2D35, "PlayerMoney": 0x25F3, "ObtainedBadges": 0x2602, "PokedexOwned": 0x25A3,
         "PokedexSeen": 0x25B6, "NumBagItems": 0x25C9, "BagItems": 0x25CA, "NumBoxItems": 0x27E6,
         "BoxItems": 0x27E7, "CurMap": 0x260A, "YCoord": 0x260D, "XCoord": 0x260E, "PlayTimeHours": 0x2CED,
         "PlayTimeMinutes": 0x2CEF, "EventFlags": 0x29F3, "ToggleableObjectFlags": 0x2852,
@@ -55,7 +55,7 @@ LAYOUTS = {
         "game": "Yellow", "code": "YELLOW", "LedgeTiles": (0x06, 0x6851),
         "ToggleableObjectStates": (0x03, 0x4892), "HiddenItemCoords": (0x1D, 0x5FAA), "HiddenCoinCoords": (0x1D, 0x611E),
         "Save": {
-            "PlayerID": 0x2605, "PlayerMoney": 0x25F3, "ObtainedBadges": 0x2602, "PokedexOwned": 0x25A3,
+            "PlayerID": 0x2605, "PlayerFacing": 0x2D35, "PlayerMoney": 0x25F3, "ObtainedBadges": 0x2602, "PokedexOwned": 0x25A3,
             "PokedexSeen": 0x25B6, "NumBagItems": 0x25C9, "BagItems": 0x25CA, "NumBoxItems": 0x27E6,
             "BoxItems": 0x27E7, "CurMap": 0x260A, "YCoord": 0x260D, "XCoord": 0x260E,
             "PlayTimeHours": 0x2CED, "PlayTimeMinutes": 0x2CEF, "EventFlags": 0x29F3,

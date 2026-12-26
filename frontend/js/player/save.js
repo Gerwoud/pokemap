@@ -258,10 +258,15 @@ function drawPlayer(w) {
   if (!s || !w) return;
   const m = w.maps.find((mm) => mm.key === s.map);
   if (!m) return;
+  // The game's own player sprite, facing the way you saved, with the name above; a pin if the
+  // game has no sprite to show.
+  const sprites = state.rom.player;
+  const gfx = sprites && (s.gender === "female" && sprites[1] !== undefined ? sprites[1] : sprites[0]);
+  const sprite = sprites ? `<img src="/api/${state.rom.id}/npc/${gfx}/${s.facing || "down"}.png" alt="" onload="this.parentNode.style.setProperty('--h',this.naturalHeight)">` : "";
   L.marker(ll((m.x + s.x) * MT + MT / 2, (m.y + s.y + 1) * MT), {
     zIndexOffset: 1000,
-    icon: L.divIcon({ className: "player-pin", html: `<div class="pin"><span>${esc(s.name)}</span></div>`, iconSize: [0, 0] }),
-  }).bindTooltip(`${esc(s.name)} saved here`, { direction: "top", offset: [0, -34] }).addTo(playerLayer);
+    icon: L.divIcon({ className: `player-pin${sprites ? " npc has-sprite" : ""}`, html: `${sprite}<div class="pin"><span>${esc(s.name)}</span></div>`, iconSize: [0, 0] }),
+  }).bindTooltip(`${esc(s.name)} saved here`, { direction: "top", offset: [0, -40] }).addTo(playerLayer);
 }
 
 $("#save-file").addEventListener("change", async (e) => {

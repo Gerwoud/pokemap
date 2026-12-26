@@ -279,6 +279,15 @@ class GbaGame(Game):
             self.anim_tiles.put(key, png)
             return png
 
+    def player_sprites(self) -> list[int] | None:
+        if self.sprites is None:
+            return None
+        if self.rom.frlg:
+            return [0, 7]  # OBJ_EVENT_GFX_RED_NORMAL, OBJ_EVENT_GFX_GREEN_NORMAL
+        if self.rom.emerald:
+            return [0, 89]  # OBJ_EVENT_GFX_BRENDAN_NORMAL, OBJ_EVENT_GFX_MAY_NORMAL
+        return None  # Ruby and Sapphire number theirs differently, and aren't tested
+
     # ----- overlays -----
     def has_mirage(self) -> bool:
         if not hasattr(self, "_has_mirage"):

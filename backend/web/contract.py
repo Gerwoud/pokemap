@@ -43,6 +43,7 @@ ROMS = {
         "people?": BOOL,  # DS: whether its people are read
         "region": STR,  # what its regional Pokédex is called (Kanto, Johto, Hoenn...)
         "secretBases": BOOL, "mirage": BOOL,  # parts only some games have (Emerald; Ruby, Sapphire, Emerald)
+        "player?": [INT],  # the player's overworld sprite: the boy's, then the girl's where there is one
         "worlds": [{"id": STR, "name": STR, "kind": STR, "width": INT, "height": INT, "base?": STR,
                     "maps": [{"key": STR, "name": STR}]}],
     }],

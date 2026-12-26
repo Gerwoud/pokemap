@@ -23,6 +23,7 @@ const be16 = (u8, o) => (u8[o] << 8) | u8[o + 1];
 const be24 = (u8, o) => (u8[o] << 16) | (u8[o + 1] << 8) | u8[o + 2];
 const bcd = (u8, o, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 100 + (u8[o + i] >> 4) * 10 + (u8[o + i] & 15); return v; };
 const bitsSet = (u8, o, n) => { const out = []; for (let i = 1; i <= n; i++) if ((u8[o + ((i - 1) >> 3)] >> ((i - 1) & 7)) & 1) out.push(i); return out; };
+const GB_FACING = { 0: "down", 4: "up", 8: "left", 12: "right" }; // how both generations keep the way you face
 const popcount = (b) => { let n = 0; for (; b; b >>= 1) n += b & 1; return n; };
 
 // DVs (two bytes: Attack/Defense, Speed/Special) as the page's six IVs: HP, Atk, Def, Spe, SpA, SpD.
@@ -107,7 +108,8 @@ function parseSaveGb(buf, L) {
     name: gbText(u8, O.PlayerName, 8) || "Player",
     party, money: gen === 1 ? bcd(u8, O.PlayerMoney, 3) : be24(u8, O.Money), bag,
     boxes: box.length ? [{ name: "Current box", mons: box }] : [],
-    gender: "male", trainerId: be16(u8, O.PlayerID),
+    gender: O.PlayerGender !== undefined && u8[O.PlayerGender] & 1 ? "female" : "male", // Crystal only
+    facing: GB_FACING[u8[gen === 1 ? O.PlayerFacing : O.PlayerDirection] & 12] || "down", trainerId: be16(u8, O.PlayerID),
     hours: gen === 1 ? u8[O.PlayTimeHours] : be16(u8, O.GameTimeHours),
     minutes: u8[gen === 1 ? O.PlayTimeMinutes : O.GameTimeMinutes],
     owned: bitsSet(u8, gen === 1 ? O.PokedexOwned : O.PokedexCaught, dexCount), seen: bitsSet(u8, O.PokedexSeen, dexCount),
