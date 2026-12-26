@@ -66,6 +66,13 @@ python3 -m http.server -d dist 8130
 
 Then open <http://localhost:8130>. Service workers need `localhost` or HTTPS.
 
+## Publishing it
+
+`.github/workflows/pages.yml` builds the site and publishes it to GitHub Pages on every push to
+`main`, at `https://<user>.github.io/<repo>/`. It has to be turned on once in the repository:
+**Settings → Pages → Source: GitHub Actions**. Any other static host works the same way: build,
+then upload `dist/`.
+
 ## Changing it
 
 Any change to `backend/` reaches the static site on the next build: there's nothing to port. Keep
