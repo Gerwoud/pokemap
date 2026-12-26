@@ -8,6 +8,7 @@ pub mod items;
 pub mod game;
 pub mod mirage;
 pub mod npcs;
+pub mod places;
 pub mod render;
 pub mod rom;
 pub mod scripts;

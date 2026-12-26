@@ -8,7 +8,10 @@ use serde_json::{json, Value};
 
 use super::encounters::{self, Encounters};
 use super::events::MapEvents;
+use super::buildings::{read_warps, Warp};
 use super::items::Items;
+use super::places::{dive_spots, weather_areas, Doors};
+use crate::escape::{self, WorldView};
 use super::npcs::Npcs;
 use super::trainers::Trainers;
 use super::render::{cycle, Renderer};
@@ -121,6 +124,8 @@ pub struct GbaGame {
     pub trainers: Option<Trainers>,
     pub npcs: Npcs,
     pub events: MapEvents,
+    doors: Doors,
+    escapes: Option<HashMap<String, (String, i32, i32)>>,
 }
 
 impl GbaGame {
@@ -150,8 +155,10 @@ impl GbaGame {
         let species = |s: i64| enc.name(s);
         let events = MapEvents::new(&rom, &mut walker, &species, &items.items);
         let npcs = Npcs::new(&rom, walker, items.ball_gfx_id, items.move_names_base, trainers.as_ref(), &item_names, &species);
+        let doors = Doors::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
-        Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events })
+        Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
+                     doors, escapes: None })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -171,6 +178,129 @@ impl GbaGame {
         }
         out["worlds"] = json!(worlds);
         out
+    }
+
+    fn is_outside(&self, wi: usize) -> bool {
+        let w = &self.worlds[wi];
+        wi == 0 || (w.kind == "overworld" && w.placed.iter().any(|p| matches!(self.rom.map(&p.map).unwrap().map_type, 1 | 2)))
+    }
+
+    fn views(&self) -> Vec<WorldView> {
+        (0..self.worlds.len()).map(|i| {
+            let w = &self.worlds[i];
+            WorldView { id: w.id.clone(), name: w.name.clone(), outside: self.is_outside(i),
+                        placed: w.placed.iter().map(|p| { let m = self.rom.map(&p.map).unwrap(); (m.name.clone(), p.x, p.y, m.width, m.height) }).collect() }
+        }).collect()
+    }
+
+    /// Where a warp into map `key` lands.
+    fn arrival(&self, key: &str, warp_id: u8) -> (i32, i32) {
+        let dm = self.rom.map(key).unwrap();
+        let there = read_warps(&self.rom, dm);
+        match there.get(warp_id as usize) {
+            Some(t) => (t.x as i32, t.y as i32),
+            None => (dm.width / 2, dm.height / 2),
+        }
+    }
+
+    fn links(&self) -> Vec<(String, i32, i32, String, i32, i32)> {
+        let mut out = Vec::new();
+        for key in &self.world_of_map.order {
+            let (w, px, py) = self.world_of_map.get(key).unwrap().clone();
+            for wp in read_warps(&self.rom, self.rom.map(key).unwrap()) {
+                let Some((dw, dx, dy)) = self.world_of_map.get(&wp.dest).cloned() else { continue };
+                if dw == w {
+                    continue;
+                }
+                let (tx, ty) = self.arrival(&wp.dest, wp.warp_id);
+                out.push((w.clone(), px + wp.x as i32, py + wp.y as i32, dw, dx + tx, dy + ty));
+            }
+        }
+        out
+    }
+
+    fn world_name(&self, id: &str) -> (&str, usize) {
+        let w = self.worlds.iter().find(|w| w.id == id).unwrap();
+        (&w.name, w.placed.len())
+    }
+
+    /// A map's doors and exits, placed at (px, py) in its world.
+    fn warps(&self, m: &MapInfo, px: i32, py: i32) -> Vec<Value> {
+        let all: Vec<Warp> = read_warps(&self.rom, m);
+        let dead = self.doors.dead_warps(&self.rom, m, &all);
+        let mut out = Vec::new();
+        for (i, wp) in all.iter().enumerate() {
+            if dead.contains(&i) {
+                continue;
+            }
+            let mut e = json!({"x": px as i64 + wp.x, "y": py as i64 + wp.y, "destMap": wp.dest});
+            if let Some(door) = self.doors.door_at(&self.rom, m, wp.x, wp.y) {
+                e["door"] = json!(door);
+                e["doorUrl"] = json!(format!("door/{}/{}/{}.png", m.key(), wp.x, wp.y));
+            }
+            if let Some(a) = self.doors.arrow_at(&self.rom, m, wp.x, wp.y) {
+                e["arrow"] = json!(a);
+            }
+            if let Some((dw, dx, dy)) = self.world_of_map.get(&wp.dest) {
+                let (tx, ty) = self.arrival(&wp.dest, wp.warp_id);
+                let (wname, n) = self.world_name(dw);
+                let name = if n > 1 { self.rom.map(&wp.dest).unwrap().name.clone() } else { wname.to_string() };
+                e["destWorld"] = json!(dw);
+                e["destName"] = json!(name);
+                e["destX"] = json!(dx + tx);
+                e["destY"] = json!(dy + ty);
+            }
+            out.push(e);
+        }
+        out
+    }
+
+    fn world_detail(&mut self, wi: usize) -> Value {
+        let placed: Vec<(String, i32, i32)> = self.worlds[wi].placed.iter().map(|p| (p.map.clone(), p.x, p.y)).collect();
+        let mut maps = Vec::new();
+        for (key, px, py) in placed {
+            let m = self.rom.map(&key).unwrap().clone();
+            let mut warps = self.warps(&m, px, py);
+            for (src, dst, ax, ay) in &self.copies {
+                if *dst == key {
+                    let sm = self.rom.map(src).unwrap();
+                    warps.extend(self.warps(sm, px - ax, py - ay));
+                }
+            }
+            let mut dives = Vec::new();
+            for sp in dive_spots(&self.rom, &m) {
+                let dest = sp["dest"].as_str().unwrap().to_string();
+                let Some((dw, dx, dy)) = self.world_of_map.get(&dest).cloned() else { continue };
+                let (wname, n) = self.world_name(&dw);
+                let name = if n > 1 { self.rom.map(&dest).unwrap().name.clone() } else { wname.to_string() };
+                let (sx, sy) = (sp["x"].as_i64().unwrap(), sp["y"].as_i64().unwrap());
+                dives.push(json!({"x": px as i64 + sx, "y": py as i64 + sy, "kind": sp["kind"], "destWorld": dw, "destName": name,
+                                  "destX": dx as i64 + sp.get("destX").and_then(|v| v.as_i64()).unwrap_or(sx),
+                                  "destY": dy as i64 + sp.get("destY").and_then(|v| v.as_i64()).unwrap_or(sy)}));
+            }
+            let mut spawns = Vec::new();
+            if let Some(e) = self.enc.by_map.get(&key).cloned() {
+                for mut sp in encounters::spawns(&mut self.rom, &key, &e) {
+                    sp["x"] = json!(px as i64 + sp["x"].as_i64().unwrap());
+                    sp["y"] = json!(py as i64 + sp["y"].as_i64().unwrap());
+                    sp["map"] = json!(key);
+                    spawns.push(sp);
+                }
+            }
+            let areas = weather_areas(&self.rom, &mut self.npcs.walker, &m);
+            maps.push(json!({"key": key, "name": m.name, "x": px, "y": py, "w": m.width, "weatherAreas": areas,
+                             "spawns": spawns, "dives": dives, "h": m.height, "mapType": m.map_type,
+                             "weather": self.rom.data[m.header_offset + 22], "warps": warps,
+                             "primaryTileset": format!("{:#010x}", m.primary + 0x0800_0000),
+                             "secondaryTileset": format!("{:#010x}", m.secondary + 0x0800_0000)}));
+        }
+        if self.escapes.is_none() {
+            self.escapes = Some(escape::find(&self.links(), &self.views()));
+        }
+        let esc = escape::escape(self.escapes.as_ref().unwrap(), &self.views(), wi);
+        let w = &self.worlds[wi];
+        json!({"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
+               "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": 16 * 1000 / 60, "maps": maps, "escape": esc})
     }
 
     fn world(&self, id: &str) -> Option<usize> {
@@ -322,6 +452,16 @@ impl GbaGame {
             ["trainerpic", name] => {
                 let pic = name.trim_end_matches(".png").parse::<i64>().ok();
                 Some(png64(pic.and_then(|p| self.trainers.as_ref()?.pic_rgba(&self.rom, p)).map(|px| (64, 64, px))))
+            }
+            ["world", wid] if !wid.ends_with(".png") => Some(match self.world(wid) {
+                Some(wi) => Reply::Json(self.world_detail(wi)),
+                None => Reply::NotFound("unknown world".into()),
+            }),
+            ["door", key, x, y] => {
+                let (Some(m), Ok(x), Ok(y)) = (self.rom.map(key).cloned(), x.parse::<i64>(), y.trim_end_matches(".png").parse::<i64>()) else {
+                    return Some(Reply::NotFound("not a door".into()));
+                };
+                Some(png64(self.doors.sheet(&self.rom, &mut self.drawing, &m, x, y)))
             }
             ["events"] => Some(Reply::Json(json!({"maps": self.events.by_map}))),
             ["debug", "npcs"] => Some(Reply::Json(json!({"maps": self.npcs.by_map, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref())}))),

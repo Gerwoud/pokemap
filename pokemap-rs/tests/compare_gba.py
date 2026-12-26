@@ -129,3 +129,23 @@ for gid, g in games.items() if part("routes") else []:
             if s1 != s2 or (s1 == 200 and (px(a).shape != px(b).shape or (px(a) != px(b)).any())):
                 bad.append((i, s1, s2))
         print(f"{gid[:10]} {r}: {len(ids) - len(bad)} same, {len(bad)} differ {bad[:5]}")
+
+# every world's detail, and every door's frames
+for gid, g in games.items() if part("worlds") else []:
+    bad, t1, t2 = [], 0.0, 0.0
+    for w in g.worlds:
+        t = time.perf_counter(); s1, a = ask_rs(f"{gid}/world/{w.id}"); t1 += time.perf_counter() - t
+        t = time.perf_counter(); s2, b = ask_py(gid, "world", w.id); t2 += time.perf_counter() - t
+        a, b = json.loads(a) if s1 == 200 else None, json.loads(json.dumps(b)) if s2 == 200 else None
+        if (s1, a) != (s2, b):
+            bad.append(w.id)
+            if len(bad) <= 3:
+                print("  world", w.id, s1, s2, first_diff(a, b) if a and b else "")
+    print(f"{gid[:10]} worlds: {len(g.worlds) - len(bad)} same, {len(bad)} differ (Rust {t1:.2f}s, Python {t2:.2f}s)")
+    doors = {(d["doorUrl"]) for w in g.worlds for m in json.loads(ask_rs(f"{gid}/world/{w.id}")[1])["maps"] for d in m["warps"] if "doorUrl" in d}
+    bad = 0
+    for u in sorted(doors):
+        s1, a = ask_rs(f"{gid}/{u}"); s2, b = ask_py(gid, *u.split("/"))
+        if s1 != s2 or (s1 == 200 and (px(a).shape != px(b).shape or (px(a) != px(b)).any())):
+            bad += 1
+    print(f"{gid[:10]} doors: {len(doors) - bad} same, {bad} differ")

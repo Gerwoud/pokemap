@@ -115,6 +115,7 @@ pub struct Connection {
     pub num: u8,
 }
 
+#[derive(Clone)]
 pub struct MapInfo {
     pub group: usize,
     pub num: usize,
