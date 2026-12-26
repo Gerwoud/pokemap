@@ -49,15 +49,15 @@ pub struct Dex {
     pub stats: Option<usize>,
     types: Option<usize>,
     abilities: Option<usize>,
-    moves: Option<usize>,
+    pub(crate) moves: Option<usize>,
     learnsets: Option<usize>,
     tmhm_compat: Option<usize>,
-    tmhm_moves: Vec<u16>,
+    pub(crate) tmhm_moves: Vec<u16>,
     egg_moves: BTreeMap<i64, Vec<i64>>,
-    evolutions: Option<usize>,
+    pub(crate) evolutions: Option<usize>,
     national: Option<usize>,
-    entry_size: usize,
-    entries: Option<usize>,
+    pub(crate) entry_size: usize,
+    pub(crate) entries: Option<usize>,
     pics: Option<usize>,
     pals: Option<usize>,
     shiny_pals: Option<usize>,
@@ -264,7 +264,7 @@ impl Dex {
         self.items.get(&i).cloned().unwrap_or_else(|| format!("Item {i}"))
     }
 
-    fn type_name(&self, rom: &Rom, t: u8) -> String {
+    pub(crate) fn type_name(&self, rom: &Rom, t: u8) -> String {
         let Some(base) = self.types.filter(|_| t <= 17) else { return "???".into() };
         let n = decode_text(&rom.data, base + t as usize * TYPE_NAME_LEN, TYPE_NAME_LEN, false).filter(|n| !n.is_empty()).unwrap_or_else(|| "???".into());
         match n.as_str() {
@@ -278,7 +278,7 @@ impl Dex {
         }
     }
 
-    fn ability_name(&self, rom: &Rom, a: u8) -> String {
+    pub(crate) fn ability_name(&self, rom: &Rom, a: u8) -> String {
         let Some(base) = self.abilities.filter(|_| a != 0) else { return String::new() };
         title_words(&decode_text(&rom.data, base + a as usize * ABILITY_NAME_LEN, ABILITY_NAME_LEN, true).unwrap_or_default().to_lowercase())
     }
@@ -300,7 +300,7 @@ impl Dex {
         out
     }
 
-    fn national_no(&self, rom: &Rom, sp: i64) -> i64 {
+    pub(crate) fn national_no(&self, rom: &Rom, sp: i64) -> i64 {
         match self.national {
             Some(n) if sp >= 1 => rom.u16(n + (sp as usize - 1) * 2) as i64,
             _ => sp,
@@ -390,7 +390,7 @@ impl Dex {
         }
     }
 
-    fn evo_list(&self, rom: &Rom, sp: i64) -> Vec<Value> {
+    pub(crate) fn evo_list(&self, rom: &Rom, sp: i64) -> Vec<Value> {
         let Some(base) = self.evolutions else { return vec![] };
         (0..5).filter_map(|k| {
             let o = base + sp as usize * EVO_SIZE + k * 8;
@@ -428,7 +428,7 @@ impl Dex {
         stages
     }
 
-    fn learnset(&self, rom: &Rom, sp: i64) -> Vec<Value> {
+    pub(crate) fn learnset(&self, rom: &Rom, sp: i64) -> Vec<Value> {
         let Some(ptr) = self.learnsets.and_then(|l| rom.ptr(l + sp as usize * 4)) else { return vec![] };
         let mut out = Vec::new();
         for k in 0..64 {
@@ -445,7 +445,7 @@ impl Dex {
         out
     }
 
-    fn tmhm(&self, rom: &Rom, sp: i64) -> Vec<Value> {
+    pub(crate) fn tmhm(&self, rom: &Rom, sp: i64) -> Vec<Value> {
         let Some(compat) = self.tmhm_compat.filter(|_| !self.tmhm_moves.is_empty()) else { return vec![] };
         let o = compat + sp as usize * 8;
         let bits = u64::from_le_bytes(rom.data[o..o + 8].try_into().unwrap());

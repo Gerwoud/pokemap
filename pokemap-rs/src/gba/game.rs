@@ -131,6 +131,7 @@ pub struct GbaGame {
     fly_roamers: Option<(Vec<Value>, Value)>,
     sprites: ObjectSprites,
     pub dex: Option<Dex>,
+    battle: Option<Option<Value>>,
 }
 
 impl GbaGame {
@@ -165,7 +166,7 @@ impl GbaGame {
         let sprites = ObjectSprites::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None, fly_roamers: None, sprites, dex })
+                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -658,6 +659,18 @@ impl GbaGame {
                 None => Reply::NotFound("no Mirage Island".into()),
             }),
             ["mirage.png"] => Some(png64(self.mirage_parts().map(|((x0, y0, x1, y1), img, _)| ((x1 - x0) * 16, (y1 - y0) * 16, img)))),
+            ["battle"] => {
+                if self.battle.is_none() {
+                    self.battle = Some(match (self.dex.as_mut(), self.trainers.as_ref()) {
+                        (Some(dex), Some(t)) => super::battle::battle_json(&self.rom, dex, t, &self.items.items),
+                        _ => None,
+                    });
+                }
+                Some(match self.battle.clone().flatten() {
+                    Some(v) => Reply::Json(v),
+                    None => Reply::NotFound("no battle data".into()),
+                })
+            }
             ["encounters"] => {
                 let mut enc = self.enc.to_json();
                 if let Some(dex) = &self.dex {

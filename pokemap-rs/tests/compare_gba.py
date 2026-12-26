@@ -105,7 +105,7 @@ def first_diff(a, b, path=""):
                 return first_diff(x, y, f"{path}[{i}]")
     return f"{path}: {json.dumps(a)[:200]} | {json.dumps(b)[:200]}"
 
-JSON_ROUTES = ["trainers", "items", "events", "npcs", "encounters", "dex"] + [f"dex/{sp}" for sp in range(0, 420)]
+JSON_ROUTES = ["battle", "trainers", "items", "events", "npcs", "encounters", "dex"] + [f"dex/{sp}" for sp in range(0, 420)]
 PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400)), ("npcsheet", range(0, 260)), ("pokepic", range(0, 420))]
 PNG_SHINY = [f"pokepic/{sp}-shiny.png" for sp in range(0, 420, 3)]
 PNG_ONE = PNG_SHINY + ["arrow.png", "itemball.png"] + [f"npc/{g}/{f}.png" for g in range(0, 260, 7) for f in ("down", "up", "left", "right")]

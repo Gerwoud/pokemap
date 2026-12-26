@@ -91,7 +91,7 @@ impl Trainers {
     }
 
     // ---------- tables ----------
-    fn entry_ok(rom: &Rom, o: usize) -> bool {
+    pub(crate) fn entry_ok(rom: &Rom, o: usize) -> bool {
         let d = &rom.data;
         if o + TRAINER_SIZE > rom.size() || d[o] > 3 {
             return false;
