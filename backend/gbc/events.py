@@ -8,7 +8,7 @@ The scripts are walked command by command from each person's script and each ste
 down every branch, so a Pokémon is only found where a script really gives or battles it."""
 from __future__ import annotations
 
-from gbc.maps import SPRITE_VARS, VARIABLESPRITE, MapInfo, read_events
+from gbc.maps import SPRITE_VARS, VARIABLESPRITE, MapInfo, hidden_at_start, read_events
 from gbc.rom import GbcRom
 from gbc.things import SHINY_SPRITE
 
@@ -29,6 +29,9 @@ IFFALSE, IFTRUE = 0x08, 0x09
 WRITETEXT, WINLOSSTEXT = 0x4C, 0x63
 APPLYMOVEMENT, APPEAR, SETLASTTALKED, DISAPPEAR, READVAR = 0x68, 0x6E, 0x67, 0x6D, 0x1C
 VAR_WEEKDAY = 0x0B
+CHECKITEM, CHECKEVENT, CLEAREVENT = 0x21, 0x31, 0x32
+SPECIALPHONECALL, VAR_SPECIALPHONECALL, IFEQUAL, IFNOTEQUAL = 0x9B, 0x14, 0x06, 0x07
+NO_FLAG = 0xFFFF
 DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
 
 
@@ -45,8 +48,11 @@ MAX_STEPS = 2000
 
 
 class GbcEvents:
-    def __init__(self, rom: GbcRom, maps: dict[str, MapInfo], species_names: dict[int, str], item_names: dict[int, str]):
+    def __init__(self, rom: GbcRom, maps: dict[str, MapInfo], species_names: dict[int, str], item_names: dict[int, str],
+                 trainer_name=None, map_name=None):
         self.rom, self.species_names, self.item_names = rom, species_names, item_names
+        self.maps = maps
+        self.trainer_name = trainer_name or (lambda group, tid: "a trainer")
         self.version = rom.layout["Version"]  # what `checkver` gives: Gold 0, Silver 1
         self.specials = self._gift_specials()
         self.by_map: dict[str, list[dict]] = {}
@@ -55,7 +61,11 @@ class GbcEvents:
             found = self._map_events(m)
             if found:
                 self.by_map[key] = found
+        self._callers: dict[int, list[tuple]] = {}  # special phone call -> the scripts that ask for it
+        self.reveals: dict[int, list[tuple]] = {}  # flag -> how the story clears it: ("beat", trainer) / ("visit", map)
         self.sprite_sets = self._sprite_sets(maps)
+        self._phone_reveals()
+        self._add_story(maps)
 
     def _sprite_sets(self, maps: dict[str, MapInfo]) -> dict[int, list[tuple[str, int]]]:
         """{variable sprite: [(map, sprite)]} for every variablesprite in the maps' scripts: their
@@ -63,23 +73,129 @@ class GbcEvents:
         rom, d = self.rom, self.rom.data
         out: dict[int, list] = {}
         for key, m in maps.items():
-            bank, starts = m.scripts_bank, []
+            bank, starts = m.scripts_bank, []  # (where, what running it means, is it a callback)
+            visit = ("visit", key)
             if m.scripts and d[m.scripts] <= 15:
                 n = d[m.scripts]
-                starts += [rom.offset(bank, rom.u16(m.scripts + 1 + 4 * i)) for i in range(n)]
+                starts += [(rom.offset(bank, rom.u16(m.scripts + 1 + 4 * i)), visit, False) for i in range(n)]
                 o = m.scripts + 1 + 4 * n
-                starts += [rom.offset(bank, rom.u16(o + 2 + 3 * i)) for i in range(min(d[o], 8))]
+                starts += [(rom.offset(bank, rom.u16(o + 2 + 3 * i)), visit, True) for i in range(min(d[o], 8))]
             ev = read_events(rom, m)
-            starts += [p["script"] for p in ev["people"] if p["type"] == OBJECT_SCRIPT]
+            people = ev["people"]
+            starts += [(p["script"], ("talk", key), False) for p in people if p["type"] == OBJECT_SCRIPT]
             # a trainer's header: flag, class, number, three texts, then the script after the battle
-            starts += [rom.offset(bank, rom.u16(p["script"] + 10)) for p in ev["people"] if p["type"] == OBJECT_TRAINER]
-            starts += [s["script"] for s in ev["signs"] if s["kind"] in READ_SIGNS]
-            starts += [rom.offset(bank, c["script"]) for c in ev["coords"]]
-            for start in starts:
-                for f in self.walk(bank, start):
+            starts += [(rom.offset(bank, rom.u16(p["script"] + 10)), ("beat", (d[p["script"] + 2], d[p["script"] + 3])), False)
+                       for p in people if p["type"] == OBJECT_TRAINER]
+            starts += [(s["script"], visit, False) for s in ev["signs"] if s["kind"] in READ_SIGNS]
+            starts += [(rom.offset(bank, c["script"]), visit, False) for c in ev["coords"]]
+            for start, ctx, callback in starts:
+                walked = self.walk(bank, start)
+                if ctx[0] == "talk":  # a person who battles you first: after you beat them
+                    tr = next((f for f in walked if f["kind"] == "trainer"), None)
+                    ctx = ("beat", (tr["group"], tr["id"])) if tr else visit
+                for f in walked:
                     if f["kind"] == "varsprite" and (key, f["sprite"]) not in out.get(f["var"], []):
                         out.setdefault(f["var"], []).append((key, f["sprite"]))
+                    elif f["kind"] == "call":
+                        self._callers.setdefault(f["id"], []).append(ctx)
+                    elif callback:  # a callback's appear depends on what it checks: not the story
+                        continue
+                    elif f["kind"] == "clearevent":
+                        self.reveals.setdefault(f["flag"], []).append(ctx)
+                    elif f["kind"] == "appear" and 2 <= f["id"] < len(people) + 2:
+                        self.reveals.setdefault(people[f["id"] - 2]["flag"], []).append(ctx)
         return out
+
+    def _phone_reveals(self):
+        """Flags cleared by a special phone call (Elm calling about his aide): the call script
+        (SpecialPhoneCallList: condition, contact, script) is followed down the branch for its
+        own number, and the flags it clears are revealed by whatever script asks for the call."""
+        rom, d = self.rom, self.rom.data
+        if "SpecialPhoneCallList" not in rom.layout:
+            return
+        base = rom.at("SpecialPhoneCallList")
+        for n in range(1, rom.layout["SpecialPhoneCalls"] + 1):
+            o = rom.far(base + 6 * (n - 1) + 3)
+            bank = d[base + 6 * (n - 1) + 3]
+            for _ in range(16):  # readvar VAR_SPECIALPHONECALL, then ifequal / ifnotequal on it
+                op = d[o]
+                if op == READVAR and d[o + 1] == VAR_SPECIALPHONECALL:
+                    o += 2
+                elif op in (IFEQUAL, IFNOTEQUAL):
+                    if (d[o + 1] == n) == (op == IFEQUAL):
+                        o = rom.offset(bank, rom.u16(o + 2))
+                    else:
+                        o += 4
+                else:
+                    break
+            for f in self.walk(bank, o):
+                if f["kind"] == "clearevent":
+                    self.reveals.setdefault(f["flag"], []).extend(self._callers.get(n, []))
+
+    def _context_text(self, ctx: tuple) -> str:
+        kind, what = ctx
+        if kind == "beat":
+            return f"after you beat {self.trainer_name(*what)}"
+        m = self.maps.get(what)
+        return f"after you've been to {m.name}" if m and m.name else ""
+
+    def _add_story(self, maps: dict[str, MapInfo]):
+        """What each special Pokémon or gift waits for: an item its script or the map's callback
+        checks (the wings, the SquirtBottle), the radio for Snorlax, a battle its script starts
+        first (Kiyo), or, for people hidden when a new game starts, the script that shows them."""
+        rom = self.rom
+        hidden = hidden_at_start(rom)
+        snorlax = self._special_number("SnorlaxAwake")
+        for key, found in self.by_map.items():
+            m = maps[key]
+            ev = read_events(rom, m)
+            gated = self._callback_items(m)
+            for e in found:
+                if e.get("trigger"):
+                    continue
+                k, p = next(((k, p) for k, p in enumerate(ev["people"]) if p["x"] == e["x"] and p["y"] == e["y"]), (None, None))
+                if p is None:
+                    continue
+                walked = self.walk(m.scripts_bank, p["script"])
+                notes = []
+                items = [f["item"] for f in walked if f["kind"] == "checkitem"] + gated.get(k + 2, [])
+                for it in dict.fromkeys(items):
+                    notes.append(f"Needs the {self.item_names.get(it, f'item {it}')}")
+                if snorlax is not None and any(f["kind"] == "special" and f["id"] == snorlax for f in walked):
+                    notes.append("Wakes up to the Poké Flute channel on the radio (Expansion Card)")
+                tr = next((f for f in walked if f["kind"] == "trainer"), None)
+                if tr and e["kind"] != "wild":
+                    notes.append(f"After you beat {self.trainer_name(tr['group'], tr['id'])}")
+                if p["flag"] != NO_FLAG and p["flag"] in hidden and not gated.get(k + 2):
+                    texts = [t for t in dict.fromkeys(self._context_text(c) for c in self.reveals.get(p["flag"], [])) if t]
+                    if texts:
+                        notes.append("Appears " + " or ".join(texts[:2]))
+                if notes:
+                    e["needs"] = notes
+                    e["when"] = " · ".join(([e["when"]] if e.get("when") else []) + notes)
+
+    def _callback_items(self, m: MapInfo) -> dict[int, list[int]]:
+        """{object: items} for objects a map's callbacks show or hide after checking an item."""
+        rom, d = self.rom, self.rom.data
+        if not m.scripts or d[m.scripts] > 15:
+            return {}
+        o = m.scripts + 1 + 4 * d[m.scripts]
+        out: dict[int, list[int]] = {}
+        for i in range(min(d[o], 8)):
+            walked = self.walk(m.scripts_bank, rom.offset(m.scripts_bank, rom.u16(o + 2 + 3 * i)))
+            items = [f["item"] for f in walked if f["kind"] == "checkitem"]
+            for f in walked:
+                if items and f["kind"] in ("appear", "hide"):
+                    out.setdefault(f["id"], []).extend(x for x in items if x not in out.get(f["id"], []))
+        return out
+
+    def _special_number(self, name: str) -> int | None:
+        rom, d = self.rom, self.rom.data
+        if name not in rom.layout:
+            return None
+        bank, addr = rom.layout[name]
+        table = rom.at("SpecialsPointers")
+        return next((i for i in range(256) if d[table + 3 * i] == bank and rom.u16(table + 3 * i + 1) == addr), None)
 
     def _gift_specials(self) -> dict[int, dict]:
         """Specials that give a Pokémon in code (Kirk's Shuckle): {special number: the gift}, the
@@ -142,12 +258,24 @@ class GbcEvents:
                     out.append({"kind": "text", "at": rom.offset(b, rom.u16(o + 1))})
                 elif op in (APPEAR, APPLYMOVEMENT):
                     out.append({"kind": "actor", "id": d[o + 1]})
+                    if op == APPEAR:
+                        out.append({"kind": "appear", "id": d[o + 1]})
+                elif op == DISAPPEAR:
+                    out.append({"kind": "hide", "id": d[o + 1]})
                 elif op == SETLASTTALKED:  # who the battle is with, set just before it
                     out.append({"kind": "talked", "id": d[o + 1]})
                 elif op == WINLOSSTEXT:
                     out.append({"kind": "win", "at": rom.offset(b, rom.u16(o + 1))})
                 elif op == LOADVAR and d[o + 1] == VAR_BATTLETYPE and d[o + 2] == BATTLETYPE_SHINY:
                     out.append({"kind": "shiny"})
+                elif op == CHECKITEM:
+                    out.append({"kind": "checkitem", "item": d[o + 1]})
+                elif op == CLEAREVENT:
+                    out.append({"kind": "clearevent", "flag": rom.u16(o + 1)})
+                elif op == SPECIAL:
+                    out.append({"kind": "special", "id": rom.u16(o + 1)})
+                elif op == SPECIALPHONECALL:
+                    out.append({"kind": "call", "id": rom.u16(o + 1)})
                 elif op == VARIABLESPRITE:
                     out.append({"kind": "varsprite", "var": SPRITE_VARS + d[o + 1], "sprite": d[o + 2]})
                 nxt = o + 1 + size

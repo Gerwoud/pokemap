@@ -54,7 +54,7 @@ class GbcGame(Game):
             self.field_effects = self.sprites  # the walking sheets
             self.things = t
             self.dex = GbcDex(self.rom, t.species_names, t.item_names, t.move_names)
-            self.events = GbcEvents(self.rom, self.maps, t.species_names, t.item_names)
+            self.events = GbcEvents(self.rom, self.maps, t.species_names, t.item_names, t.trainer_label)
             self.roamers = read_roamers(self.rom, self.maps, t.species_names)
             t.add_script_trainers(self.events.script_trainers)
             t.pick_variable_sprites(self.events.sprite_sets, self.events.by_map)
