@@ -32,18 +32,18 @@ def build(out: Path) -> None:
     wasm = _tiles_wasm()
     if wasm:
         (out / "wasm").mkdir()
-        shutil.copy(wasm, out / "wasm" / "tiles.wasm")
+        shutil.copy(wasm, out / "wasm" / "pokemap.wasm")
     else:
-        print("No tiles-rs WebAssembly (needs Rust with the wasm32-unknown-unknown target): Pillow writes the pictures.")
+        print("No pokemap-rs WebAssembly (needs Rust with the wasm32-unknown-unknown target): Python does all the work.")
     (out / ".nojekyll").write_text("")  # GitHub Pages: serve every file as it is
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"Built {out} ({size / 1e6:.1f} MB)")
 
 
 def _tiles_wasm() -> Path | None:
-    """tiles-rs built for WebAssembly: built now if cargo is there, else whatever was built before."""
-    crate = ROOT / "tiles-rs"
-    built = crate / "target" / "wasm32-unknown-unknown" / "release" / "pokemap_tiles.wasm"
+    """pokemap-rs built for WebAssembly: built now if cargo is there, else whatever was built before."""
+    crate = ROOT / "pokemap-rs"
+    built = crate / "target" / "wasm32-unknown-unknown" / "release" / "pokemap.wasm"
     cargo = shutil.which("cargo") or str(Path.home() / ".cargo" / "bin" / "cargo")
     if Path(cargo).exists():
         subprocess.run([cargo, "build", "--release", "--target", "wasm32-unknown-unknown"], cwd=crate, check=False)

@@ -1,0 +1,102 @@
+//! The games the visitor chose and the answers to /api/...: the same JSON and pictures as
+//! backend/web/routes.py and library.py, for the games the Rust engine reads (Red, Blue, Yellow).
+//! A request it doesn't answer yet comes back as NotPorted, and the page asks Python instead.
+
+use serde_json::{json, Value};
+
+use crate::gb1::game::Gb1Game;
+
+pub enum Reply {
+    Json(Value),
+    Png(Vec<u8>),
+    NotFound(String),
+    NotPorted,
+}
+
+pub struct Game {
+    pub id: String,
+    pub file: String,
+    pub inner: Gb1Game,
+}
+
+#[derive(Default)]
+pub struct Library {
+    pub games: Vec<Game>,
+}
+
+/// The game's id: its file name without the extension, lower case, runs of other characters as "-".
+pub fn rom_id(file: &str) -> String {
+    let stem = file.rsplit_once('.').map(|(s, _)| s).unwrap_or(file).to_lowercase();
+    let mut out = String::new();
+    let mut dash = false;
+    for c in stem.chars() {
+        if c.is_ascii_lowercase() || c.is_ascii_digit() {
+            out.push(c);
+            dash = false;
+        } else if !dash {
+            out.push('-');
+            dash = true;
+        }
+    }
+    out.trim_matches('-').to_string()
+}
+
+impl Library {
+    /// Read a game file; false if it isn't one the Rust engine reads (or the id is taken).
+    pub fn add(&mut self, file: &str, data: Vec<u8>) -> bool {
+        if !crate::gb1::rom::known(&data) {
+            return false;
+        }
+        let id = rom_id(file);
+        if self.games.iter().any(|g| g.id == id) {
+            return false;
+        }
+        match Gb1Game::new(data) {
+            Ok(inner) => {
+                self.games.push(Game { id, file: file.to_string(), inner });
+                true
+            }
+            Err(_) => false,
+        }
+    }
+
+    /// The other version of the same game, if loaded (Red <-> Blue).
+    fn counterpart(&self, g: &Game) -> Option<&str> {
+        let other = match g.inner.rom.code {
+            "RED" => "BLU",
+            "BLU" => "RED",
+            _ => return None,
+        };
+        self.games.iter().find(|o| o.inner.rom.code == other).map(|o| o.id.as_str())
+    }
+
+    pub fn roms(&self) -> Value {
+        json!({"roms": self.games.iter().map(|g| g.inner.summary(&g.id, &g.file, self.counterpart(g))).collect::<Vec<_>>(), "errors": []})
+    }
+
+    pub fn answer(&mut self, path: &str) -> Reply {
+        let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
+        if parts == ["roms"] {
+            return Reply::Json(self.roms());
+        }
+        let Some(g) = parts.first().and_then(|id| self.games.iter_mut().find(|g| g.id == *id)) else {
+            return Reply::NotFound("unknown rom".into());
+        };
+        g.inner.answer(&parts[1..]).unwrap_or(Reply::NotPorted)
+    }
+}
+
+/// A reply as bytes: status (2 bytes, little end first), kind (0 JSON, 1 PNG), then the body.
+pub fn pack(reply: Reply) -> Vec<u8> {
+    let (status, kind, body): (u16, u8, Vec<u8>) = match reply {
+        Reply::Json(v) => (200, 0, serde_json::to_vec(&v).unwrap()),
+        Reply::Png(b) => (200, 1, b),
+        Reply::NotFound(msg) => (404, 0, serde_json::to_vec(&json!({"error": msg})).unwrap()),
+        Reply::NotPorted => (501, 0, b"{\"error\":\"not in the Rust engine yet\"}".to_vec()),
+    };
+    let mut out = Vec::with_capacity(body.len() + 3);
+    out.extend_from_slice(&status.to_le_bytes());
+    out.push(kind);
+    out.extend_from_slice(&body);
+    out
+}

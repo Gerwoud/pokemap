@@ -92,8 +92,10 @@ async function byoStart() {
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
-  // Python starts loading now, while you read the welcome window and choose your file.
+  // Python starts loading now, while you read the welcome window and choose your file; the Rust
+  // engine (a fraction of the size) reads Red, Blue and Yellow itself.
   byoWorker = new Worker("js/byo/pyworker.js");
+  const rsWorker = new Worker("js/byo/rsworker.js");
   let files = await byoFiles();
   let box = null;
   if (!files.length) ({ box, files } = await byoWelcome());
@@ -102,8 +104,22 @@ async function byoStart() {
   // The service worker must control the page before the map asks for anything.
   await sw;
   if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  // Which games the Rust engine read: their requests go to it first, and to Python only for what
+  // it doesn't answer yet (501).
+  const rsIds = await new Promise((done) => {
+    rsWorker.onmessage = (e) => { if (e.data.type === "added") done(new Set(e.data.roms.map((r) => r.id))); };
+    rsWorker.postMessage({ type: "add", files });
+  });
   navigator.serviceWorker.addEventListener("message", (e) => {
-    if (e.data && e.data.type === "api") byoWorker.postMessage(e.data, [e.ports[0]]);
+    if (!e.data || e.data.type !== "api") return;
+    const toSw = e.ports[0];
+    if (!rsIds.has(e.data.path.split("/")[0])) return byoWorker.postMessage(e.data, [toSw]);
+    const channel = new MessageChannel();
+    channel.port1.onmessage = (r) => {
+      if (r.data.status === 501) byoWorker.postMessage(e.data, [toSw]);
+      else toSw.postMessage(r.data, [r.data.body]);
+    };
+    rsWorker.postMessage(e.data, [channel.port2]);
   });
   const ok = await new Promise((done) => {
     byoWorker.onmessage = (e) => {

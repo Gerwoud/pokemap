@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Rust for WebAssembly (the PNG writer, tiles-rs)
+      - name: Rust for WebAssembly (pokemap-rs, the engine)
         run: rustup target add wasm32-unknown-unknown
       - name: Build the static site
         run: python tools/build_site.py dist

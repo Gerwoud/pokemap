@@ -1,0 +1,25 @@
+[package]
+name = "pokemap"
+version = "0.1.0"
+edition = "2021"
+description = "PokéMap's engine in Rust: reads your own Pokémon ROM and answers PokéMap's API (JSON and PNG), for the static site (WebAssembly) and the server (a native library through ctypes). Red, Blue and Yellow so far; the PNG writer for every game."
+license = "MIT"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+miniz_oxide = "0.8"
+crc32fast = "1"
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+sha2 = "0.10"
+sha1_smol = "1"
+
+[dev-dependencies]
+png = "0.17"  # the tests read the PNGs back with it
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+panic = "abort"
