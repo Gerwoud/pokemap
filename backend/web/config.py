@@ -16,4 +16,4 @@ MIN_ZOOM, MAX_ZOOM = -6, 3
 GAMES = {"BPR": "FireRed", "BPG": "LeafGreen", "BPE": "Emerald", "AXV": "Ruby", "AXP": "Sapphire",
          "CPU": "Platinum", "IPK": "HeartGold", "IPG": "SoulSilver", "IRB": "Black", "IRA": "White"}
 COUNTERPART = {"BPR": "BPG", "BPG": "BPR", "AXV": "AXP", "AXP": "AXV", "IPK": "IPG", "IPG": "IPK",
-               "IRB": "IRA", "IRA": "IRB"}
+               "IRB": "IRA", "IRA": "IRB", "AAU": "AAX", "AAX": "AAU"}

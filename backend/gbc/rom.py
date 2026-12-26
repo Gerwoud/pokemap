@@ -43,6 +43,14 @@ LAYOUTS = {
     },
 }
 
+# Gold: the same game, built from the same source; a few tables sit a little further on
+LAYOUTS["d8b8a3600a465308c9953dfa04f0081c05bdcb94"] = {  # Gold (USA, Europe)
+    **LAYOUTS["49b163f7e57702bc939d642a18f591de55d92dae"],
+    "game": "Gold", "code": "AAUE", "Version": 0,
+    "MonMenuIcons": (0x23, 0x6975), "IconPointers": (0x23, 0x6A70), "Icons": (0x23, 0x6ABE),
+    "GiveShuckle": (0x01, 0x73E1), "SnorlaxAwake": (0x03, 0x45D6),
+}
+
 # The games' character set, as far as names use it
 CHARS = {0x7F: " ", 0x1F: " ", 0xE0: "'", 0xE1: "Pk", 0xE2: "Mn", 0xE3: "-", 0xE6: "?", 0xE7: "!", 0xE8: ".",
          0xE9: "&", 0xEA: "é", 0xEF: "♂", 0xF2: ".", 0xF3: "/", 0xF4: ",", 0xF5: "♀", 0x9C: ":", 0x9A: "(", 0x9B: ")", 0x9D: ";",
@@ -59,7 +67,7 @@ class GbcRom:
         self.sha1 = hashlib.sha1(self.data).hexdigest()
         self.layout = LAYOUTS.get(self.sha1)
         if self.layout is None:
-            raise ValueError(f"unknown Game Boy Color ROM (sha1 {self.sha1}); only Pokémon Silver (USA, Europe) for now")
+            raise ValueError(f"unknown Game Boy Color ROM (sha1 {self.sha1}); only Pokémon Gold and Silver (USA, Europe) for now")
         self.title = self.data[0x134:0x143].split(b"\0")[0].decode("ascii", "replace").strip()
         self.code = self.layout["code"]
         self.version = self.data[0x14C]
