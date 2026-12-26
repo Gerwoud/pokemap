@@ -30,7 +30,22 @@ $("#layers-btn").addEventListener("click", () => {
   const open = document.body.classList.toggle("layers-open");
   if (!narrow()) localStorage.setItem("pokemap-layers", open ? "open" : "closed");
 });
-if (!narrow() && localStorage.getItem("pokemap-layers") !== "closed") document.body.classList.add("layers-open");
+if (!narrow() && localStorage.getItem("pokemap-layers") === "open") document.body.classList.add("layers-open");
+
+// The place panel: in the sidebar, or on a phone a sheet over the bottom of the map (the drawer
+// slides away, and what's inside it can't stay on screen). Folded it shows the place's name
+// and what's there; a tap opens it.
+function placeSheet() {
+  const on = narrow(), panel = $("#details");
+  (on ? $("#map-wrap") : $("#sidebar")).appendChild(panel);
+  if (!on) document.body.classList.remove("sheet-open");
+}
+window.matchMedia("(max-width: 760px)").addEventListener("change", placeSheet);
+placeSheet();
+$("#details").addEventListener("click", (e) => {
+  if (narrow() && e.target.closest("#details > h3, .sheet-sum")) document.body.classList.toggle("sheet-open");
+});
+map.on("dragstart", () => document.body.classList.remove("sheet-open"));
 // Tell screen readers whether the drawer and the Show menu are open, whatever opened or closed them.
 $("#menu-btn").setAttribute("aria-controls", "sidebar");
 $("#layers-btn").setAttribute("aria-controls", "layers");
@@ -108,8 +123,19 @@ $("#hint button").addEventListener("click", () => {
 });
 
 $("#world-list").addEventListener("click", (e) => {
-  // Picking a place in the list shows it: close the drawer so the map is visible.
+  // Picking a place in the list shows it: close the drawer so the map is visible, and open the
+  // place's sheet, since that's what you asked to see.
   if (narrow() && e.target.closest("[data-world], [data-map], [data-item-map], [data-world-id]")) {
     setTimeout(() => document.body.classList.remove("sidebar-open"), 50);
+    if (e.target.closest("[data-map], [data-world], [data-world-id]")) document.body.classList.add("sheet-open");
   }
+});
+// The game's name on the title: tap it for the menu, where the game picker is.
+$("#chip-game").addEventListener("click", () => { if (narrow()) $("#menu-btn").click(); });
+// Enter in the search box opens the first result; the down arrow moves into the results.
+$("#search").addEventListener("keydown", (e) => {
+  const first = $("#world-list").querySelector("[data-world], [data-map], [data-item-map], [data-world-id], [data-dex], [data-battle-map], a[href], button");
+  if (!first) return;
+  if (e.key === "Enter") { e.preventDefault(); first.click(); }
+  if (e.key === "ArrowDown") { e.preventDefault(); first.focus(); }
 });

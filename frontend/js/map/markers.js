@@ -117,7 +117,9 @@ function drawOverlays(w) {
         ? sp.rods.map((r) => `${esc(r.label)} · ${r.chance}% · ${lv(r)}`).join("<br>")
         : `${esc(sp.label)} · ${sp.chance}% · ${lv(sp)}`;
       mk.bindTooltip(`<b>${esc(sp.name)}</b><br>${odds}${heldLine(sp.species)}`, { direction: "top", offset: [0, -28] });
-      mk.on("click", () => { selectMap(sp.map); openDex(sp.species); });
+      // On a phone the tap already showed its tooltip: open the place's table (the Pokédex is a tap
+      // away from there); with a mouse, a click opens the Pokédex.
+      mk.on("click", () => { selectMap(sp.map); if (narrow()) document.body.classList.add("sheet-open"); else openDex(sp.species); });
       mk.addTo(spawnsLayer);
     }
     for (const it of state.items.maps[m.key] || []) {
