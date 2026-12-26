@@ -201,7 +201,6 @@ class GbcEvents:
                     if texts:
                         notes.append("Appears " + " or ".join(texts[:2]))
                 if notes:
-                    e["needs"] = notes
                     e["when"] = " · ".join(([e["when"]] if e.get("when") else []) + notes)
 
     def _callback_items(self, m: MapInfo) -> dict[int, list[int]]:
