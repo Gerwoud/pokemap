@@ -7,6 +7,23 @@
 importScripts("https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js");
 
 const CODE = new URL("../../py/pokemap.zip", self.location.href).href; // packed by tools/build_site.py
+const WASM = new URL("../../wasm/tiles.wasm", self.location.href).href; // tiles-rs: the PNG writer
+
+// The Rust PNG writer, if the site has it (the build skips it without Rust): Python hands each
+// picture's RGBA pixels here instead of to Pillow.
+let tiles = null;
+async function loadTiles() {
+  try { tiles = (await WebAssembly.instantiateStreaming(fetch(WASM))).instance.exports; } catch { tiles = null; }
+}
+self.encodePng = (rgba, width, height) => {
+  const n = rgba.length, at = tiles.tiles_alloc(n), lenAt = tiles.tiles_alloc(4);
+  new Uint8Array(tiles.memory.buffer, at, n).set(rgba);
+  const out = tiles.tiles_encode_png(at, width, height, lenAt);
+  const len = new DataView(tiles.memory.buffer).getUint32(lenAt, true);
+  const png = new Uint8Array(tiles.memory.buffer, out, len).slice();
+  tiles.tiles_free(at, n); tiles.tiles_free(out, len); tiles.tiles_free(lenAt, 4);
+  return png;
+};
 let python = null; // the loaded interpreter, with PokéMap imported
 let ready = null; // the games read
 let started = null; // set to ready once "start" comes
@@ -16,6 +33,7 @@ let handle = null;
 const say = (text) => self.postMessage({ type: "progress", text });
 
 async function boot() {
+  const wasm = loadTiles();
   const py = await loadPyodide();
   await py.loadPackage(["numpy", "pillow"]);
   py.unpackArchive(await (await fetch(CODE)).arrayBuffer(), "zip", { extractDir: "/app" });
@@ -26,6 +44,13 @@ os.environ["POKEMAP_ROM_DIR"] = "/roms"
 os.environ["POKEMAP_CACHE_DIR"] = "/tmp/cache"
 sys.path.insert(0, "/app")
 import web.browser  # PokéMap and what it uses (numpy, Pillow): a few seconds, done before the files come
+`);
+  await wasm;
+  if (tiles) py.runPython(`
+from js import encodePng
+from pyodide.ffi import to_js
+import web.images
+web.images.use_encoder(lambda rgba, w, h: encodePng(to_js(rgba), w, h).to_bytes())
 `);
   return py;
 }
