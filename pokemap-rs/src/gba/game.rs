@@ -343,6 +343,131 @@ impl GbaGame {
         json!({"maps": maps, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref()), "fly": fly, "roamers": roamers})
     }
 
+    fn terrain(&mut self, key: &str) -> (usize, usize, Vec<u8>) {
+        let (w, h, enc, _) = encounters::map_grids(&mut self.rom, key);
+        let m = self.rom.map(key).unwrap();
+        let beh = super::npcs::tile_behaviors(&self.rom, m);
+        let blocked: Vec<bool> = (0..w * h).map(|k| (self.rom.u16(m.blocks_ptr + k * 2) >> 10) & 3 != 0).collect();
+        let water: Vec<bool> = enc.iter().map(|&e| e == 2).collect();
+        let grass: Vec<bool> = (0..w * h).map(|i| enc[i] == 1 && beh[i] == 0x02).collect();
+        let mut ledges = Vec::new();
+        for (b, d) in [(0x38, "right"), (0x39, "left"), (0x3A, "up"), (0x3B, "down")] {
+            ledges.extend((0..w * h).filter(|&i| beh[i] == b).map(|i| (i / w, i % w, d)));
+        }
+        crate::terrain::paint(w, h, &blocked, &water, &grass, &ledges)
+    }
+
+    fn tile_info(&mut self, key: &str) -> Value {
+        let (w, h, enc, _) = encounters::map_grids(&mut self.rom, key);
+        let m = self.rom.map(key).unwrap();
+        let beh = super::npcs::tile_behaviors(&self.rom, m);
+        let blocks: Vec<u16> = (0..w * h).map(|k| self.rom.u16(m.blocks_ptr + k * 2)).collect();
+        let mut kinds = beh.clone();
+        kinds.sort();
+        kinds.dedup();
+        let names: serde_json::Map<String, Value> = kinds.iter().map(|&b| (b.to_string(), json!(match b {
+            0x00 => "normal".to_string(), 0x02 => "tall grass".into(), 0x13 => "waterfall".into(),
+            0x38 => "ledge (jump right)".into(), 0x39 => "ledge (jump left)".into(), 0x3A => "ledge (jump up)".into(), 0x3B => "ledge (jump down)".into(),
+            b => format!("behavior {b:#04x}"),
+        }))).collect();
+        json!({"w": w, "h": h, "metatile": blocks.iter().map(|b| b & 0x3FF).collect::<Vec<_>>(),
+               "collision": blocks.iter().map(|b| (b >> 10) & 3).collect::<Vec<_>>(), "elevation": blocks.iter().map(|b| b >> 12).collect::<Vec<_>>(),
+               "behavior": beh, "encounter": enc, "behaviorNames": names})
+    }
+
+    fn encounter_mask(&mut self, key: &str, group: &str, colour: &str) -> Option<(usize, usize, Vec<u8>)> {
+        let m = self.rom.map(key).unwrap();
+        let (w, h) = (m.width as usize, m.height as usize);
+        let mask = if group == "rock_smash" {
+            let mut mask = vec![false; w * h];
+            for ob in self.npcs.by_map.get(key).and_then(|e| e["obstacles"].as_array()).into_iter().flatten() {
+                let (x, y) = (ob["x"].as_i64().unwrap_or(-1), ob["y"].as_i64().unwrap_or(-1));
+                if ob.get("move") == Some(&json!(249)) && 0 <= y && y < h as i64 && 0 <= x && x < w as i64 {
+                    mask[y as usize * w + x as usize] = true;
+                }
+            }
+            mask
+        } else {
+            encounters::tile_mask(&mut self.rom, key, group)?
+        };
+        // bytes.fromhex: pairs of hex digits (spaces allowed between them), else yellow
+        let hex: String = colour.chars().filter(|c| *c != ' ').collect();
+        let rgb: Vec<u8> = (hex.len() % 2 == 0 && hex.is_ascii()).then(|| (0..hex.len() / 2).map(|k| u8::from_str_radix(&hex[k * 2..k * 2 + 2], 16).ok()).collect::<Option<Vec<u8>>>()).flatten()
+            .unwrap_or(vec![0xf2, 0xc9, 0x4c]);
+        let mut out = vec![0u8; w * h * 4];
+        for i in (0..w * h).filter(|&i| mask[i]) {
+            for (c, v) in rgb.iter().take(3).enumerate() {
+                out[i * 4 + c] = *v;
+            }
+            out[i * 4 + 3] = 255;
+        }
+        Some((w, h, out))
+    }
+
+    /// Mirage Island as an overlay: the box of blocks that differ, its picture, its grass cells.
+    fn mirage_parts(&mut self) -> Option<((usize, usize, usize, usize), Vec<u8>, Vec<(i64, i64)>)> {
+        let (key, ptr) = super::mirage::find_mirage(&self.rom)?;
+        let m = self.rom.map(&key).unwrap().clone();
+        let (w, h) = (m.width as usize, m.height as usize);
+        let cur: Vec<u16> = (0..w * h).map(|k| self.rom.u16(m.blocks_ptr + k * 2) & 0x3FF).collect();
+        let alt: Vec<u16> = (0..w * h).map(|k| self.rom.u16(ptr + k * 2) & 0x3FF).collect();
+        let diff: Vec<bool> = (0..w * h).map(|i| cur[i] != alt[i]).collect();
+        let xs = (0..w * h).filter(|&i| diff[i]).map(|i| i % w);
+        let ys = (0..w * h).filter(|&i| diff[i]).map(|i| i / w);
+        let (x0, x1, y0, y1) = (xs.clone().min()?, xs.max()? + 1, ys.clone().min()?, ys.max()? + 1);
+        let (pw, ph) = (x1 - x0, y1 - y0);
+        let part: Vec<u16> = (y0..y1).flat_map(|y| (x0..x1).map(move |x| (y, x))).map(|(y, x)| alt[y * w + x]).collect();
+        let mt = self.drawing.metatiles(&self.rom, m.primary, m.secondary, None);
+        let rgb = Renderer::compose(&mt, &part, pw, ph);
+        let mut img = vec![0u8; pw * 16 * ph * 16 * 4];
+        for y in 0..ph * 16 {
+            for x in 0..pw * 16 {
+                let (i, o) = (y * pw * 16 + x, (y * pw * 16 + x) * 4);
+                img[o..o + 3].copy_from_slice(&rgb[i * 3..i * 3 + 3]);
+                img[o + 3] = if diff[(y0 + y / 16) * w + x0 + x / 16] { 255 } else { 0 };
+            }
+        }
+        let beh = self.rom.metatile_behaviors(&m);
+        let grass = (0..w * h).filter(|&i| diff[i] && beh.get(alt[i] as usize) == Some(&0x02)).map(|i| ((i % w) as i64, (i / w) as i64)).collect();
+        Some(((x0, y0, x1, y1), img, grass))
+    }
+
+    fn mirage(&mut self) -> Option<Value> {
+        let (key, _) = super::mirage::find_mirage(&self.rom)?;
+        let ((x0, y0, x1, y1), _, grass) = self.mirage_parts()?;
+        let mut out = json!({"map": key, "x": x0, "y": y0, "w": x1 - x0, "h": y1 - y0, "spawns": []});
+        if let Some(e) = self.enc.by_map.get(&key) {
+            if !grass.is_empty() {
+                let land: Vec<Value> = e["methods"].as_array().into_iter().flatten().filter(|x| x["method"] == "land").cloned().collect();
+                out["spawns"] = json!(crate::spawns::place_spawns(&key, &json!({"methods": land}), &grass, &[], &[]));
+            }
+        }
+        Some(out)
+    }
+
+    /// The whole world as one picture; smaller maps drawn last win any overlap.
+    fn world_png(&mut self, wi: usize) -> (usize, usize, Vec<u8>) {
+        let w = &self.worlds[wi];
+        let (iw, ih) = (w.width as usize * 16, w.height as usize * 16);
+        let mut img = vec![0u8; iw * ih * 4];
+        let mut placed: Vec<(String, i32, i32)> = w.placed.iter().map(|p| (p.map.clone(), p.x, p.y)).collect();
+        placed.sort_by_key(|p| { let m = self.rom.map(&p.0).unwrap(); -(m.width * m.height) });
+        for (key, px, py) in placed {
+            let m = self.rom.map(&key).unwrap();
+            let pic = self.drawing.render_map(&self.rom, m);
+            let (mw, mh) = (m.width as usize * 16, m.height as usize * 16);
+            for y in 0..mh {
+                let row = (py as usize * 16 + y) * iw + px as usize * 16;
+                for x in 0..mw {
+                    let (o, i) = ((row + x) * 4, (y * mw + x) * 3);
+                    img[o..o + 3].copy_from_slice(&pic[i..i + 3]);
+                    img[o + 3] = 255;
+                }
+            }
+        }
+        (iw, ih, img)
+    }
+
     fn world(&self, id: &str) -> Option<usize> {
         self.worlds.iter().position(|w| w.id == id)
     }
@@ -478,7 +603,7 @@ impl GbaGame {
         png
     }
 
-    pub fn answer(&mut self, parts: &[&str], _query: &str) -> Option<Reply> {
+    pub fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
         match parts {
             [kind @ ("icon" | "iconsheet"), name] => {
                 let sp = name.trim_end_matches(".png").parse::<i64>().ok();
@@ -507,6 +632,29 @@ impl GbaGame {
             ["npcsheet", name] => Some(png64(name.trim_end_matches(".png").parse::<i64>().ok().and_then(|g| self.sprites.sheet(&self.rom, g)))),
             ["arrow.png"] => Some(png64(self.sprites.arrow_sheet(&self.rom))),
             ["itemball.png"] => Some(png64(self.items.ball_gfx_id.and_then(|g| self.sprites.render(&self.rom, g, "down")))),
+            ["world", wid] => Some(match self.world(wid.trim_end_matches(".png")) {
+                Some(wi) => png64(Some(self.world_png(wi))),
+                None => Reply::NotFound("unknown world".into()),
+            }),
+            ["terrain", name] => Some(match self.rom.map(name.trim_end_matches(".png")).map(|m| m.key()) {
+                Some(k) => png64(Some(self.terrain(&k))),
+                None => Reply::NotFound("unknown map".into()),
+            }),
+            ["tileinfo", key] => Some(match self.rom.map(key).map(|m| m.key()) {
+                Some(k) => Reply::Json(self.tile_info(&k)),
+                None => Reply::NotFound("unknown map".into()),
+            }),
+            ["encmask", key, name] => {
+                let Some(k) = self.rom.map(key).map(|m| m.key()) else { return Some(Reply::NotFound("unknown map".into())) };
+                let colour = query.trim_start_matches('?').split('&').find_map(|kv| kv.strip_prefix("c=")).unwrap_or("f2c94c");
+                let colour: String = colour.chars().take(6).collect();
+                Some(png64(self.encounter_mask(&k, name.trim_end_matches(".png"), &colour)))
+            }
+            ["mirage"] => Some(match self.mirage() {
+                Some(v) => Reply::Json(v),
+                None => Reply::NotFound("no Mirage Island".into()),
+            }),
+            ["mirage.png"] => Some(png64(self.mirage_parts().map(|((x0, y0, x1, y1), img, _)| ((x1 - x0) * 16, (y1 - y0) * 16, img)))),
             ["npcs"] => Some(Reply::Json(self.npcs_json())),
             ["events"] => Some(Reply::Json(json!({"maps": self.events.by_map}))),
             ["debug", "npcs"] => Some(Reply::Json(json!({"maps": self.npcs.by_map, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref())}))),

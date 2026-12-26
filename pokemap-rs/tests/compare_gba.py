@@ -156,3 +156,30 @@ for gid, g in games.items() if part("worlds") else []:
         if s1 != s2 or (s1 == 200 and (px(a).shape != px(b).shape or (px(a) != px(b)).any())):
             bad += 1
     print(f"{gid[:10]} doors: {len(doors) - bad} same, {bad} differ")
+
+# per-map pictures and tables, Mirage Island, whole-world pictures
+def same_png(gid, path, *parts):
+    s1, a = ask_rs(f"{gid}/{path}"); s2, b = ask_py(gid, *parts)
+    return s1 == s2 and (s1 != 200 or (px(a).shape == px(b).shape and not (px(a) != px(b)).any()))
+
+for gid, g in games.items() if part("maps") else []:
+    bad = []
+    for k in g.rom.maps:
+        if not same_png(gid, f"terrain/{k}.png", "terrain", f"{k}.png"):
+            bad.append(("terrain", k))
+        s1, a = ask_rs(f"{gid}/tileinfo/{k}")
+        if json.loads(a) != json.loads(json.dumps(ask_py(gid, "tileinfo", k)[1])):
+            bad.append(("tileinfo", k))
+        for grp in ("land", "water", "fishing", "rock_smash", "nope"):
+            s1, a = ask_rs(f"{gid}/encmask/{k}/{grp}.png?c=3366ff")
+            try:
+                b = answer(g, {"c": ["3366ff"]}, "encmask", k, f"{grp}.png"); s2 = 200
+            except NotFound:
+                s2 = 404
+            if s1 != s2 or (s1 == 200 and (px(a) != px(b)).any()):
+                bad.append((grp, k))
+    print(f"{gid[:10]} terrain, tileinfo, encmask: {len(bad)} differ {bad[:5]}")
+    s1, a = ask_rs(f"{gid}/mirage"); s2, b = ask_py(gid, "mirage")
+    print(f"{gid[:10]} mirage: {'same' if s1 == s2 and (s1 != 200 or json.loads(a) == json.loads(json.dumps(b))) else 'DIFFER'}, picture {'same' if same_png(gid, 'mirage.png', 'mirage.png') else 'DIFFER'}")
+    ws = g.worlds[:3] + g.worlds[-3:]
+    print(f"{gid[:10]} world pictures: {sum(not same_png(gid, f'world/{w.id}.png', 'world', f'{w.id}.png') for w in ws)} of {len(ws)} differ")
