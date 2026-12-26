@@ -173,10 +173,20 @@ DEX_ENTRY = {
     "description": STR,
 }
 
+# ----- /api/{rom}/tileinfo/{map}: what each step is, for the tile inspector -----
+TILEINFO = {
+    "w": INT, "h": INT,  # in steps; each list below has w × h entries, row by row
+    "metatile": [INT],  # the step's metatile (GBA) or block (Game Boy)
+    "collision": [INT],  # 0 you can walk there, else blocked
+    "elevation": [INT],  # GBA; 0 on the Game Boy
+    "behavior": [INT], "behaviorNames": Map(STR),  # what the step is, and a name for each value
+    "encounter": [INT],  # 1 land encounters, 2 water, 0 none
+}
+
 # Route name (as in routes.py, with its path parts) -> schema
 ROUTES = {
     "roms": ROMS, "world": WORLD, "encounters": ENCOUNTERS, "trainers": TRAINERS, "npcs": NPCS,
-    "events": EVENTS, "items": ITEMS, "dex": DEX, "dex/{species}": DEX_ENTRY,
+    "events": EVENTS, "items": ITEMS, "dex": DEX, "dex/{species}": DEX_ENTRY, "tileinfo/{map}": TILEINFO,
 }
 
 
