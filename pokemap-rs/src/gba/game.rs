@@ -4,7 +4,11 @@
 
 use std::collections::{HashMap, VecDeque};
 
+use serde_json::json;
+
 use super::encounters::{self, Encounters};
+use super::items::Items;
+use super::trainers::Trainers;
 use super::render::{cycle, Renderer};
 use super::rom::{MapInfo, Rom};
 use crate::api::Reply;
@@ -85,6 +89,8 @@ pub struct GbaGame {
     pyramid: Pyramid,
     anim_tiles: HashMap<(String, i32, i64, i64), Option<Vec<u8>>>,
     pub enc: Encounters,
+    pub items: Items,
+    pub trainers: Option<Trainers>,
 }
 
 impl GbaGame {
@@ -101,7 +107,10 @@ impl GbaGame {
                 }
             }
         }
-        Ok(GbaGame { rom, worlds, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc })
+        let items = Items::new(&rom);
+        let item_names = items.items.iter().map(|(&k, v)| (k, v.name.clone())).collect();
+        let trainers = Trainers::new(&rom, enc.species_names.clone(), item_names, items.move_names_base);
+        Ok(GbaGame { rom, worlds, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers })
     }
 
     fn world(&self, id: &str) -> Option<usize> {
@@ -249,6 +258,19 @@ impl GbaGame {
                     None => Reply::NotFound("no icon".into()),
                 })
             }
+            ["trainers"] => Some(Reply::Json(json!({"maps": self.trainers.as_ref().map(|t| t.by_map.clone()).unwrap_or_default()}))),
+            ["trainerpic", name] => {
+                let pic = name.trim_end_matches(".png").parse::<i64>().ok();
+                Some(png64(pic.and_then(|p| self.trainers.as_ref()?.pic_rgba(&self.rom, p)).map(|px| (64, 64, px))))
+            }
+            ["items"] => {
+                let rope = self.items.items.iter().find(|(_, v)| v.name == "Escape Rope").map(|(&k, _)| k);
+                Some(Reply::Json(json!({"maps": self.items.by_map, "rope": rope})))
+            }
+            ["itemicon", name] => {
+                let item = name.trim_end_matches(".png").parse::<i64>().ok();
+                Some(png64(item.and_then(|i| self.items.icon(&self.rom, i))))
+            }
             // for the comparison tests only: the tables without what wild Pokémon hold
             ["debug", "wild"] => Some(Reply::Json(self.enc.to_json())),
             ["debug", "spawns", key] => {
@@ -300,5 +322,12 @@ fn join_copies(rom: &Rom, worlds: &mut Vec<World>) {
     }
     for wi in gone.into_iter().rev() {
         worlds.remove(wi);
+    }
+}
+
+fn png64(img: Option<(usize, usize, Vec<u8>)>) -> Reply {
+    match img {
+        Some((w, h, px)) => Reply::Png(crate::png::encode_png(&px, w as u32, h as u32)),
+        None => Reply::NotFound("no image".into()),
     }
 }

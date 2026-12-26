@@ -8,7 +8,10 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
-ROMS = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "roms"
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+ROMS = Path(ARGS[0]) if ARGS else ROOT / "roms"
+ONLY = next((a[7:].split(",") for a in sys.argv[1:] if a.startswith("--only=")), None)  # e.g. --only=routes
+part = lambda name: ONLY is None or name in ONLY
 lib = ctypes.CDLL(str(ROOT / "pokemap-rs" / "target" / "release" / "libpokemap.so"))
 lib.pk_new.restype = ctypes.c_void_p
 lib.pk_add.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t]
@@ -47,7 +50,7 @@ def ask_py(gid, *parts):
 px = lambda b: np.asarray(Image.open(io.BytesIO(b)).convert("RGBA"))
 checked = failed = 0
 times = {"rs": 0.0, "py": 0.0}
-for gid, g in games.items():
+for gid, g in games.items() if part("tiles") else []:
     g.renderer.anims.by_tileset  # both find the animations before timing
     ask_rs(f"{gid}/atiles/{g.worlds[0].id}/0/0/0.png")
     for w in g.worlds[:6] + g.worlds[-4:]:
@@ -67,7 +70,7 @@ print(f"{checked} answers compared, {failed} differ; tiles took Rust {times['rs'
 
 # encounter tables, icons and where wild Pokémon are drawn
 import json  # noqa: E402
-for gid, g in games.items():
+for gid, g in games.items() if part("wild") else []:
     s, raw = ask_rs(f"{gid}/debug/wild")
     want = json.loads(json.dumps(g.encounters.to_json()))
     print("wild tables:", "same" if json.loads(raw) == want else "DIFFER")
@@ -80,8 +83,42 @@ for gid, g in games.items():
             if s1 != s2 or (s1 == 200 and (px(a) != px(b)).any()):
                 bad += 1
     print("icons:", bad, "differ")
-for gid, g in games.items():
+for gid, g in games.items() if part("wild") else []:
     a = json.loads(ask_rs(f"{gid}/debug/wild")[1]); b = json.loads(json.dumps(g.encounters.to_json()))
     for k in set(a["maps"]) | set(b["maps"]):
         if a["maps"].get(k) != b["maps"].get(k):
             print("differ at", gid[:10], k, json.dumps(a["maps"].get(k))[:300], "|", json.dumps(b["maps"].get(k))[:300]); break
+
+# routes answered the same: JSON equal, pictures pixel-equal
+def first_diff(a, b, path=""):
+    if type(a) != type(b):
+        return f"{path}: {json.dumps(a)[:200]} | {json.dumps(b)[:200]}"
+    if isinstance(a, dict):
+        for k in list(a) + [k for k in b if k not in a]:
+            if a.get(k, "<missing>") != b.get(k, "<missing>"):
+                return first_diff(a.get(k, "<missing>"), b.get(k, "<missing>"), f"{path}.{k}")
+    if isinstance(a, list):
+        if len(a) != len(b):
+            return f"{path}: {len(a)} vs {len(b)} items: {json.dumps(a)[:300]} | {json.dumps(b)[:300]}"
+        for i, (x, y) in enumerate(zip(a, b)):
+            if x != y:
+                return first_diff(x, y, f"{path}[{i}]")
+    return f"{path}: {json.dumps(a)[:200]} | {json.dumps(b)[:200]}"
+
+JSON_ROUTES = ["trainers", "items"]
+PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400))]
+for gid, g in games.items() if part("routes") else []:
+    for r in JSON_ROUTES:
+        t = time.perf_counter(); s1, a = ask_rs(f"{gid}/{r}"); t1 = time.perf_counter() - t
+        t = time.perf_counter(); s2, b = ask_py(gid, *r.split("/")); t2 = time.perf_counter() - t
+        b = json.loads(json.dumps(b)) if s2 == 200 else None
+        a = json.loads(a) if s1 == 200 else None
+        print(f"{gid[:10]} {r}: {'same' if (s1, a) == (s2, b) else 'DIFFER ' + str((s1, s2)) + ' ' + (first_diff(a, b) if s1 == s2 == 200 else '')}"
+              f" (Rust {t1 * 1000:.0f} ms, Python {t2 * 1000:.0f} ms)")
+    for r, ids in PNG_ROUTES:
+        bad = []
+        for i in ids:
+            s1, a = ask_rs(f"{gid}/{r}/{i}.png"); s2, b = ask_py(gid, r, f"{i}.png")
+            if s1 != s2 or (s1 == 200 and (px(a).shape != px(b).shape or (px(a) != px(b)).any())):
+                bad.append((i, s1, s2))
+        print(f"{gid[:10]} {r}: {len(ids) - len(bad)} same, {len(bad)} differ {bad[:5]}")
