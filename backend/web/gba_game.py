@@ -138,7 +138,7 @@ class GbaGame(Game):
                     dw, dx, dy = dest
                     dives.append({"x": p.x + sp["x"], "y": p.y + sp["y"], "kind": sp["kind"], "destWorld": dw.id,
                                   "destName": self.rom.maps[sp["dest"]].name if len(dw.placed) > 1 else dw.name,
-                                  "destX": dx + sp["x"], "destY": dy + sp["y"]})
+                                  "destX": dx + sp.get("destX", sp["x"]), "destY": dy + sp.get("destY", sp["y"])})
             spawns = []
             if self.encounters:
                 for sp in self.encounters.spawns(m):
