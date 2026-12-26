@@ -75,14 +75,13 @@ impl Ctx<'_> {
 }
 
 impl MapEvents {
-    pub fn new(rom: &Rom, species: &dyn Fn(i64) -> String, items: &BTreeMap<i64, ItemInfo>) -> Self {
-        let mut walker = ScriptWalker::new(411, 400);
+    pub fn new(rom: &Rom, walker: &mut ScriptWalker, species: &dyn Fn(i64) -> String, items: &BTreeMap<i64, ItemInfo>) -> Self {
         let table: Vec<u8> = RSE_STARTERS.iter().flat_map(|&s| (s as u16).to_le_bytes()).collect();
-        let starter_flag = rse_pokemon_get(&rom.code).filter(|_| rom.data.windows(6).any(|w| w == table.as_slice()));
+        let starter_flag = rse_pokemon_get(&rom.code).filter(|_| super::rom::find(&rom.data, &table, 0).is_some());
         let ctx = Ctx { species, items };
         let mut by_map = Map::new();
         for m in rom.maps_in_order() {
-            let found = Self::map_events(rom, &mut walker, &ctx, starter_flag, m);
+            let found = Self::map_events(rom, walker, &ctx, starter_flag, m);
             if !found.is_empty() {
                 by_map.insert(m.key(), Value::Array(found));
             }

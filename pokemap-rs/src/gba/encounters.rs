@@ -5,7 +5,7 @@ use std::collections::HashSet;
 
 use serde_json::{json, Map, Value};
 
-use super::rom::{decode_text, py_title, MapInfo, Rom, ROM_BASE};
+use super::rom::{find, decode_text, py_title, MapInfo, Rom, ROM_BASE};
 
 const NAME_LEN: usize = 11;
 pub const MAX_SPECIES: usize = 411;
@@ -26,9 +26,6 @@ pub struct Encounters {
     pub by_map: Map<String, Value>,
 }
 
-fn find(data: &[u8], needle: &[u8], from: usize) -> Option<usize> {
-    data.get(from..)?.windows(needle.len()).position(|w| w == needle).map(|p| p + from)
-}
 
 impl Encounters {
     pub fn new(rom: &Rom) -> Self {

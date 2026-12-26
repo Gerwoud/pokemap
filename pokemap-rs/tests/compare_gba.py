@@ -107,7 +107,10 @@ def first_diff(a, b, path=""):
 
 JSON_ROUTES = ["trainers", "items", "events"]
 PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400))]
+roms = {r["id"]: r for r in json.loads(ask_rs("roms")[1])["roms"]} if part("routes") else {}
 for gid, g in games.items() if part("routes") else []:
+    a, b = roms[gid], json.loads(json.dumps(g.summary(None)))
+    print(f"{gid[:10]} summary: {'same' if a == b else 'DIFFER ' + first_diff(a, b)}")
     for r in JSON_ROUTES:
         t = time.perf_counter(); s1, a = ask_rs(f"{gid}/{r}"); t1 = time.perf_counter() - t
         t = time.perf_counter(); s2, b = ask_py(gid, *r.split("/")); t2 = time.perf_counter() - t

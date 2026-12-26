@@ -42,6 +42,11 @@ pub fn decode_text(data: &[u8], start: usize, limit: usize, lenient: bool) -> Op
     None
 }
 
+/// The first `needle` in `data` at or after `from` (Python's bytes.find).
+pub fn find(data: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+    memchr::memmem::find(data.get(from..)?, needle).map(|p| p + from)
+}
+
 pub fn encode_text(s: &str) -> Vec<u8> {
     let mut out: Vec<u8> = s.chars().map(|c| {
         let cs = c.to_string();
@@ -318,7 +323,7 @@ impl Rom {
         if from >= self.size() {
             return None;
         }
-        self.data[from..].windows(needle.len()).position(|w| w == needle).map(|p| p + from)
+        find(&self.data, needle, from)
     }
 
     /// The region map's section names, found by their first two names.

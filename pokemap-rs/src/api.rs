@@ -20,7 +20,7 @@ impl Engine {
         match self {
             Engine::Gb1(g) => g.summary(id, file, counterpart),
             Engine::Gbc(g) => g.summary(id, file, counterpart),
-            Engine::Gba(_) => json!({"id": id, "file": file, "partial": true}), // the page takes Python's
+            Engine::Gba(g) => g.summary(id, file, counterpart),
         }
     }
     fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
