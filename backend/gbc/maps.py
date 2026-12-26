@@ -19,6 +19,15 @@ NORTH, SOUTH, WEST, EAST = 8, 4, 2, 1  # the connection bits, in the order the c
 ROOF_TILESETS = {1, 2}  # Johto and Johto (modern): each town group has its own roof tiles
 ROOF_FIRST_TILE, ROOF_TILES = 0x0A, 9
 PAL_ROOF = 6
+# The tilesets' animations (_AnimateTileset): each frame runs one step of the tileset's script; a
+# round of the script is one tick, and everything repeats every 8 ticks. The water palette's
+# color 0 takes its colours 0, 1, 2, 1 in turn (even ticks only).
+ANIM_FRAMES = 8
+FRAME_MS = 1000 / 59.7275  # a Game Boy frame
+PAL_WATER = 3
+VTILES2, TILE_BYTES, GFX_TILES = 0x9000, 16, 0x80
+WATER_PAL_COLOR = {0: 0, 2: 1, 4: 2, 6: 1}  # by the tick's bits 1-2
+PILLAR_OFFSETS = 8
 # What an indoor map is, by its tileset (a name for it after the town's)
 KIND = {4: "house", 5: "Player's house", 6: "Pokémon Center", 7: "gate", 8: "port", 9: "lab", 10: "",
         11: "Poké Mart", 12: "mansion", 13: "Game Corner", 14: "", 15: "house", 16: "station", 17: "",
@@ -291,7 +300,9 @@ class Renderer:
         self.rom = rom
         self._tiles: dict[tuple, np.ndarray] = {}   # (tileset, roof) -> tile pixels (n, 8, 8) of color 0-3
         self._blocks: dict[tuple, np.ndarray] = {}  # (tileset, group, environment, palette) -> (n, 32, 32, 3)
-        self._maps: dict[str, np.ndarray] = {}
+        self._maps: dict[tuple, np.ndarray] = {}
+        self._anims: dict[int, TileAnim | None] = {}
+        self._tile_pals: dict[tuple, np.ndarray] = {}
 
     def _tileset(self, ts: int) -> tuple[int, int, int]:
         o = self.rom.at("Tilesets") + 15 * ts
@@ -303,21 +314,37 @@ class Renderer:
         r = self.rom.data[self.rom.at("MapGroupRoofs") + group]
         return -1 if r == 0xFF else r
 
-    def tiles(self, ts: int, group: int) -> np.ndarray:
+    def gfx(self, ts: int, group: int) -> bytes:
+        """The tileset's 128 tiles as the game loads them (2bpp), with the town's roof."""
         roof = self._roof(ts, group)
-        key = (ts, roof)
+        gfx = bytearray(self.rom.lz(self._tileset(ts)[0]))
+        gfx = gfx.ljust(GFX_TILES * TILE_BYTES, b"\0")[:GFX_TILES * TILE_BYTES]
+        if roof >= 0:
+            src = self.rom.at("Roofs") + roof * ROOF_TILES * 16
+            gfx[ROOF_FIRST_TILE * 16:(ROOF_FIRST_TILE + ROOF_TILES) * 16] = self.rom.data[src:src + ROOF_TILES * 16]
+        return bytes(gfx)
+
+    def tiles(self, ts: int, group: int, frame: int = 0) -> np.ndarray:
+        """The tiles' pixels (n, 8, 8) of color 0-3, at a frame of the animation."""
+        roof = self._roof(ts, group)
+        anim = self.anim(ts)
+        frame = frame % ANIM_FRAMES if anim else 0
+        key = (ts, roof, frame)
         if key not in self._tiles:
-            gfx = bytearray(self.rom.lz(self._tileset(ts)[0]))
-            gfx = gfx.ljust(0x80 * 16, b"\0")[:0x80 * 16]
-            if roof >= 0:
-                src = self.rom.at("Roofs") + roof * ROOF_TILES * 16
-                gfx[ROOF_FIRST_TILE * 16:(ROOF_FIRST_TILE + ROOF_TILES) * 16] = self.rom.data[src:src + ROOF_TILES * 16]
-            raw = np.frombuffer(bytes(gfx), dtype=np.uint8).reshape(-1, 8, 2)
-            bits = np.arange(7, -1, -1)
-            lo = (raw[:, :, 0:1] >> bits) & 1
-            hi = (raw[:, :, 1:2] >> bits) & 1
-            self._tiles[key] = (lo | (hi << 1)).astype(np.uint8)  # (n, 8, 8)
+            gfx = anim.frame_gfx(self.gfx(ts, group), frame) if anim else self.gfx(ts, group)
+            self._tiles[key] = decode_tiles(gfx)
         return self._tiles[key]
+
+    def anim(self, ts: int) -> "TileAnim | None":
+        """The tileset's animation, None when nothing moves."""
+        if ts not in self._anims:
+            a = TileAnim(self.rom, self.rom.u16(self.rom.at("Tilesets") + 15 * ts + 9))
+            self._anims[ts] = a if a.moves else None
+        return self._anims[ts]
+
+    def step_ms(self, ts: int) -> float:
+        a = self.anim(ts)
+        return a.steps * FRAME_MS if a else 0
 
     def palettes(self, environment: int, palette: int, group: int) -> np.ndarray:
         """The 8 background palettes (8, 4, 3) as the game sets them for this map in the daytime."""
@@ -339,22 +366,38 @@ class Renderer:
                 pals[PAL_ROOF, c + 1] = _rgb(rom.u16(roof + c * 2))
         return pals
 
-    def blocks(self, m: MapInfo) -> np.ndarray:
-        key = (m.tileset, m.group, m.environment, m.palette)
-        if key not in self._blocks:
+    def tile_pals(self, m: MapInfo) -> np.ndarray:
+        """Each tile's palette (256,)."""
+        key = (m.tileset, m.group)
+        if key not in self._tile_pals:
             rom = self.rom
-            _, meta, palmap = self._tileset(m.tileset)
-            tiles = self.tiles(m.tileset, m.group)
-            pals = self.palettes(m.environment, m.palette, m.group)
+            palmap = self._tileset(m.tileset)[2]
             group_pal = rom.data[rom.at("MapGroupPalettes") + m.group - 1]
-            n = 256
-            ids = np.frombuffer(rom.data[meta:meta + n * 16], dtype=np.uint8).reshape(n, 4, 4)
-            out = np.zeros((n, 32, 32, 3), dtype=np.uint8)
             tile_pal = np.zeros(256, dtype=np.uint8)
             for t in range(256):
                 b = rom.data[palmap + t // 2]
                 v = (b >> 4 if t & 1 else b) & 0x0F
                 tile_pal[t] = (group_pal if v & 0x08 else v) & 0x07
+            self._tile_pals[key] = tile_pal
+        return self._tile_pals[key]
+
+    def _block_ids(self, m: MapInfo) -> np.ndarray:
+        meta = self._tileset(m.tileset)[1]
+        return np.frombuffer(self.rom.data[meta:meta + 256 * 16], dtype=np.uint8).reshape(256, 4, 4)
+
+    def blocks(self, m: MapInfo, frame: int = 0) -> np.ndarray:
+        anim = self.anim(m.tileset)
+        frame = frame % ANIM_FRAMES if anim else 0
+        key = (m.tileset, m.group, m.environment, m.palette, frame)
+        if key not in self._blocks:
+            tiles = self.tiles(m.tileset, m.group, frame)
+            pals = self.palettes(m.environment, m.palette, m.group).copy()
+            if anim and anim.water_pal:
+                pals[PAL_WATER, 0] = pals[PAL_WATER, anim.water_pal[frame]]
+            tile_pal = self.tile_pals(m)
+            ids = self._block_ids(m)
+            n = len(ids)
+            out = np.zeros((n, 32, 32, 3), dtype=np.uint8)
             for ty in range(4):
                 for tx in range(4):
                     t = ids[:, ty, tx]
@@ -363,17 +406,49 @@ class Renderer:
             self._blocks[key] = out
         return self._blocks[key]
 
-    def map_image(self, m: MapInfo) -> np.ndarray:
+    def animated_blocks(self, m: MapInfo) -> np.ndarray:
+        """Which blocks change as the tileset animates (bool by block id): those with a tile the
+        script rewrites, or in the water palette when that one changes."""
+        anim = self.anim(m.tileset)
+        ids = self._block_ids(m).reshape(256, 16)
+        if not anim:
+            return np.zeros(256, dtype=bool)
+        moving = np.zeros(256, dtype=bool)
+        moving[list(anim.tiles)] = True
+        if anim.water_pal:
+            moving |= self.tile_pals(m) == PAL_WATER
+        return moving[ids].any(axis=1)
+
+    def map_image(self, m: MapInfo, frame: int = 0) -> np.ndarray:
         """The whole map, (H*32, W*32, 4) RGBA."""
-        if m.key not in self._maps:
-            blocks = self.blocks(m)
+        key = (m.key, frame % ANIM_FRAMES if self.anim(m.tileset) else 0)
+        if key not in self._maps:
+            blocks = self.blocks(m, key[1])
             ids = np.frombuffer(m.blocks, dtype=np.uint8).reshape(m.blocks_h, m.blocks_w)
             img = blocks[ids]  # (h, w, 32, 32, 3)
             img = img.transpose(0, 2, 1, 3, 4).reshape(m.blocks_h * 32, m.blocks_w * 32, 3)
-            self._maps[m.key] = np.dstack([img, np.full(img.shape[:2], 255, np.uint8)])
-        return self._maps[m.key]
+            self._maps[key] = np.dstack([img, np.full(img.shape[:2], 255, np.uint8)])
+        return self._maps[key]
 
-    def world_tile(self, w: World, tx: int, ty: int, size: int = 256) -> np.ndarray | None:
+    def animates(self, w: World, tx: int, ty: int, size: int) -> bool:
+        """Whether anything in this piece of the world moves."""
+        x0, y0 = tx * size, ty * size
+        for p in w.placed:
+            m = p.map
+            if not self.anim(m.tileset):
+                continue
+            px, py = p.x * 16, p.y * 16
+            ax, ay = max(x0, px), max(y0, py)
+            bx, by = min(x0 + size, px + m.width * 16), min(y0 + size, py + m.height * 16)
+            if ax >= bx or ay >= by:
+                continue
+            ids = np.frombuffer(m.blocks, dtype=np.uint8).reshape(m.blocks_h, m.blocks_w)
+            cells = ids[(ay - py) // 32:(by - py + 31) // 32, (ax - px) // 32:(bx - px + 31) // 32]
+            if self.animated_blocks(m)[cells].any():
+                return True
+        return False
+
+    def world_tile(self, w: World, tx: int, ty: int, size: int = 256, frame: int = 0) -> np.ndarray | None:
         """size×size pixels of a world at (tx, ty) in tiles of that size."""
         x0, y0 = tx * size, ty * size
         out = np.zeros((size, size, 4), dtype=np.uint8)
@@ -385,7 +460,114 @@ class Renderer:
             ix1, iy1 = min(x0 + size, px + pw), min(y0 + size, py + ph)
             if ix0 >= ix1 or iy0 >= iy1:
                 continue
-            img = self.map_image(p.map)
+            img = self.map_image(p.map, frame)
             out[iy0 - y0:iy1 - y0, ix0 - x0:ix1 - x0] = img[iy0 - py:iy1 - py, ix0 - px:ix1 - px]
             any_ = True
         return out if any_ else None
+
+
+def decode_tiles(gfx: bytes) -> np.ndarray:
+    raw = np.frombuffer(gfx, dtype=np.uint8).reshape(-1, 8, 2)
+    bits = np.arange(7, -1, -1)
+    lo = (raw[:, :, 0:1] >> bits) & 1
+    hi = (raw[:, :, 1:2] >> bits) & 1
+    return (lo | (hi << 1)).astype(np.uint8)  # (n, 8, 8)
+
+
+class TileAnim:
+    """A tileset's animation script, run as the game runs it: (parameter, routine) pairs, one a
+    frame, until DoneTileAnimation starts it over. The routines are known by their addresses;
+    `frame_gfx` gives the tiles after each of the 8 rounds."""
+
+    def __init__(self, rom: GbcRom, script: int):
+        self.rom = rom
+        self.bank = rom.layout["TileAnimBank"]
+        kinds = rom.layout["TileAnims"]
+        self.ops: list[tuple[str, int]] = []
+        o = rom.offset(self.bank, script)
+        while len(self.ops) < 64:
+            arg, fn = rom.u16(o), rom.u16(o + 2)
+            self.ops.append((kinds.get(fn, "wait"), arg))
+            o += 4
+            if kinds.get(fn) == "done":
+                break
+        self.steps = len(self.ops)  # frames a round
+        names = {k for k, _ in self.ops}
+        self.water_pal = [None] * ANIM_FRAMES if "water_palette" in names else None
+        self.tiles: set[int] = set()
+        self._frames: dict[bytes, list[bytes]] = {}
+        self.moves = bool(names - {"wait", "done", "tick", "tick8", "cave_palette"})
+        if self.moves:  # which tiles it touches (and the water palette's colour each round)
+            self._run(bytes(GFX_TILES * TILE_BYTES), record=True)
+
+    def _tile(self, addr: int) -> int | None:
+        return (addr - VTILES2) // TILE_BYTES if VTILES2 <= addr < VTILES2 + GFX_TILES * TILE_BYTES else None
+
+    def _src(self, addr: int, offset: int = 0) -> bytes:
+        o = self.rom.offset(self.bank, addr) + offset
+        return self.rom.data[o:o + TILE_BYTES]
+
+    def frame_gfx(self, gfx: bytes, frame: int) -> bytes:
+        if gfx not in self._frames:
+            self._frames[gfx] = self._run(gfx)
+        return self._frames[gfx][frame % ANIM_FRAMES]
+
+    def _run(self, gfx: bytes, record: bool = False) -> list[bytes]:
+        rom, d = self.rom, self.rom.data
+        vram = bytearray(gfx)
+        buf = bytearray(TILE_BYTES)
+        timer, pal, out = 0, 0, []
+
+        def put(addr, data):
+            t = self._tile(addr)
+            if t is None:
+                buf[:] = data
+            else:
+                vram[t * TILE_BYTES:(t + 1) * TILE_BYTES] = data
+                if record:
+                    self.tiles.add(t)
+
+        def get(addr):
+            t = self._tile(addr)
+            return bytes(buf) if t is None else bytes(vram[t * TILE_BYTES:(t + 1) * TILE_BYTES])
+
+        for _round in range(ANIM_FRAMES):
+            for kind, arg in self.ops:
+                if kind == "tick8":
+                    timer = (timer + 1) & 7
+                elif kind == "tick":
+                    timer = (timer + 1) & 0xFF
+                elif kind == "scroll_right_left":
+                    timer = (timer + 1) & 7
+                    left = timer & 4
+                    put(arg, bytes(((b << 1 | b >> 7) if left else (b >> 1 | b << 7)) & 0xFF for b in get(arg)))
+                elif kind == "scroll_down":
+                    t = get(arg)
+                    put(arg, t[-2:] + t[:-2])
+                elif kind == "read_buffer":
+                    buf[:] = get(arg)
+                elif kind == "write_buffer":
+                    put(arg, bytes(buf))
+                elif kind == "water":
+                    put(arg, self._src(rom.layout["WaterTileFrames"][1], (timer & 6) * 8))
+                elif kind == "flower":  # the Game Boy Color's flowers
+                    put(VTILES2 + 3 * TILE_BYTES, self._src(rom.layout["FlowerTileFrames"][1], ((timer & 2) + 1) * 16))
+                elif kind == "lava1":
+                    a = (((timer & 6) >> 1) + 2) & 3
+                    put(VTILES2 + 0x5B * TILE_BYTES, self._src(rom.layout["LavaBubbleTileFrames"][1], a * 16))
+                elif kind == "lava2":
+                    put(VTILES2 + 0x38 * TILE_BYTES, self._src(rom.layout["LavaBubbleTileFrames"][1], (timer & 6) * 8))
+                elif kind in ("pillar", "whirlpool"):
+                    o = rom.offset(self.bank, arg)
+                    dest, src = rom.u16(o), rom.u16(o + 2)
+                    if kind == "pillar":
+                        off = d[rom.at("TowerPillarTileFrameOffsets") + (timer & 7)]
+                    else:
+                        off = (timer & 3) * 16
+                    put(dest, self._src(src, off))
+                elif kind == "water_palette" and not timer & 1:
+                    pal = WATER_PAL_COLOR[timer & 6]
+            out.append(bytes(vram))
+            if record and self.water_pal is not None:
+                self.water_pal[_round] = pal
+        return out

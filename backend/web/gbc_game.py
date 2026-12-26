@@ -2,17 +2,19 @@
 them (wild Pokémon, trainers, items, people) and the Pokédex. The map works without the rest."""
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
 
 from gbc.dex import GbcDex
 from gbc.events import GbcEvents, read_roamers
-from gbc.maps import Renderer, World, build_worlds, name_maps, read_events, read_maps
+from gbc.maps import ANIM_FRAMES, Renderer, World, build_worlds, name_maps, read_events, read_maps
 from gbc.rom import GbcRom
 from gbc.things import GbcThings
 from web.config import MAX_ZOOM, MIN_ZOOM, TILE
 from web.game import Game
+from web.images import LRU, png_bytes
 
 
 # The GBA games' map types, which the page goes by: town, route, underground, indoor. Caves and
@@ -42,6 +44,7 @@ class GbcGame(Game):
             for p in w.placed:
                 self.world_of_map[p.map.key] = (w, p.x, p.y)
         self.drawing = Renderer(self.rom)  # not `renderer`: that name means the GBA one to the routes
+        self.anim_tiles = LRU(3000)  # (world, z, x, y) -> png strip of animation frames
         self._events: dict[str, dict] = {}
         self.things = None
         try:  # the map works without them
@@ -132,7 +135,14 @@ class GbcGame(Game):
             maps.append({"key": m.key, "name": m.name, "x": p.x, "y": p.y, "w": m.width, "h": m.height,
                          "weatherAreas": {}, "spawns": self._spawns(m, p), "mapType": map_type(m), "weather": 0, "warps": warps})
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
-                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": 0, "maps": maps, "escape": self.escape(w)}
+                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": self._anim_step_ms(w), "maps": maps,
+                "escape": self.escape(w)}
+
+    def _anim_step_ms(self, w: World) -> float:
+        """A round of the tileset's animation script: one step a frame. Where a world mixes
+        tilesets, the one most of its maps use."""
+        moving = Counter(p.map.tileset for p in w.placed if self.drawing.anim(p.map.tileset))
+        return round(self.drawing.step_ms(moving.most_common(1)[0][0])) if moving else 0
 
     def _spawns(self, m, p) -> list[dict]:
         if not self.encounters:
@@ -175,6 +185,38 @@ class GbcGame(Game):
     # ----- tiles -----
     def _native_tile(self, w: World, tx: int, ty: int) -> np.ndarray | None:
         return self.drawing.world_tile(w, tx, ty, TILE)
+
+    def anim_tile_png(self, w: World, z: int, x: int, y: int) -> bytes | None:
+        """A tile as a vertical strip of the animation's frames (one where nothing moves).
+        Zoomed-out tiles are still."""
+        if z < 0:
+            return self.tile_png(w, z, x, y)
+        key = (w.id, z, x, y)
+        f = 2 ** z
+        bx, by = x // f, y // f
+        with self.lock:
+            if key in self.anim_tiles:
+                return self.anim_tiles.get(key)
+            moving = self.drawing.animates(w, bx, by, TILE)
+        if not moving:  # outside self.lock: tile_png may wait for another thread's tile
+            png = self.tile_png(w, z, x, y)
+            with self.lock:
+                self.anim_tiles.put(key, png)
+            return png
+        with self.lock:
+            frames = []
+            for step in range(ANIM_FRAMES):
+                base = self.drawing.world_tile(w, bx, by, TILE, step)
+                if base is None:
+                    break
+                if z > 0:
+                    sz = TILE // f
+                    base = base[(y % f) * sz:(y % f + 1) * sz, (x % f) * sz:(x % f + 1) * sz]
+                    base = base.repeat(f, axis=0).repeat(f, axis=1)
+                frames.append(base)
+            png = png_bytes(np.concatenate(frames)) if frames else None
+            self.anim_tiles.put(key, png)
+            return png
 
 
 # ----- what the routes ask of encounters, trainers, items, people and sprites -----

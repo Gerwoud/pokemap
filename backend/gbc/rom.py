@@ -22,7 +22,8 @@ LAYOUTS = {
         "MapObjectPals": (0x02, 0x78AE), "MonMenuIcons": (0x23, 0x695B), "IconPointers": (0x23, 0x6A56),
         "Icons": (0x23, 0x6AA4), "TrainerPicPointers": (0x20, 0x4000), "FixPicBankTable": (0x14, 0x5878), "FishGroups": (0x24, 0x69F7), "TimeFishGroups": (0x24, 0x6BDE),
         "JohtoGrassWildMons": (0x0A, 0x6B35), "JohtoWaterWildMons": (0x0A, 0x7669),
-        "KantoGrassWildMons": (0x0A, 0x77C0), "KantoWaterWildMons": (0x0A, 0x7D43), "Roofs": (0x07, 0x403C), "Landmarks": (0x24, 0x6382),
+        "KantoGrassWildMons": (0x0A, 0x77C0), "KantoWaterWildMons": (0x0A, 0x7D43), "SwarmGrassWildMons": (0x0A, 0x7E1C),
+        "SwarmWaterWildMons": (0x0A, 0x7ED9), "Roofs": (0x07, 0x403C), "Landmarks": (0x24, 0x6382),
         "BaseData": (0x14, 0x5B0B), "EvosAttacksPointers": (0x10, 0x67BD), "EggMovePointers": (0x08, 0x79FE),
         "Moves": (0x10, 0x5AFE), "TMHMMoves": (0x04, 0x5A66), "TypeNames": (0x14, 0x49AE),
         "PokedexDataPointerTable": (0x11, 0x4360), "DexEntryBank": 0x68, "NewPokedexOrder": (0x10, 0x4D60),
@@ -30,6 +31,14 @@ LAYOUTS = {
         "InitRoamMons": (0x0A, 0x67D7), "RoamMaps": (0x0A, 0x695B),
         "SpecialsPointers": (0x03, 0x4239), "TreeMonMaps": (0x2E, 0x63E6), "RockMonMaps": (0x2E, 0x644D),
         "TreeMons": (0x2E, 0x6470), "TrainerPalettes": (0x02, 0x753D), "GiveShuckle": (0x01, 0x73A7), "Version": 1,
+        # The tileset animation routines (engine/tilesets/tileset_anims.asm), all in this bank
+        "TileAnimBank": 0x3F, "TileAnims": {
+            0x42A2: "done", 0x42A5: "wait", 0x42A6: "tick8", 0x448E: "tick", 0x42B0: "scroll_right_left",
+            0x4311: "scroll_down", 0x44BD: "read_buffer", 0x44B1: "write_buffer", 0x432E: "water",
+            0x4388: "flower", 0x43E7: "lava1", 0x4406: "lava2", 0x4460: "pillar", 0x4493: "whirlpool",
+            0x44F2: "water_palette", 0x452D: "cave_palette"},
+        "WaterTileFrames": (0x3F, 0x4348), "FlowerTileFrames": (0x3F, 0x43A7),
+        "LavaBubbleTileFrames": (0x3F, 0x4420), "TowerPillarTileFrameOffsets": (0x3F, 0x4486),
     },
 }
 
