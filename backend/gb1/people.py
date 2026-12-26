@@ -119,6 +119,7 @@ class People:
                 sight = 0
                 if h is not None:
                     sight = d[h + 1] >> 4
+                    t["flag"] = self.trainer_flag(h)
                     t["intro"] = text_at(rom, rom.offset(m.bank, rom.u16(h + 4)))
                     t["defeat"] = text_at(rom, rom.offset(m.bank, rom.u16(h + 8)))
                     t["after"] = text_at(rom, rom.offset(m.bank, rom.u16(h + 6)))

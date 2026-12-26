@@ -119,6 +119,9 @@ class GameBoyGame(Game):
         t = self._t()
         return None if t.ball_sprite is None else t.sprite_rgba(t.ball_sprite)
 
+    def save_layout(self) -> dict:
+        return self._t().save_layout()
+
     def terrain_rgba(self, key: str) -> np.ndarray | None:
         return self._t().terrain_rgba(self._map(key))
 

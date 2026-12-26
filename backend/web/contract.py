@@ -103,6 +103,7 @@ TRAINERS = {
         "rematches?": [TEAM],
         "variants?": [{**TEAM, "label": STR, "intro": STR, "defeat": STR}],  # teams by your starter
         "scripted?": BOOL, "trigger?": [INT],  # a battle a script starts as you step on [x, y]
+        "flag?": INT,  # Game Boy: the save's flag set once you've beaten them
     }]),
 }
 
@@ -173,6 +174,15 @@ DEX_ENTRY = {
     "description": STR,
 }
 
+# ----- /api/{rom}/savelayout: reading a Game Boy save file in the browser -----
+SAVE_LAYOUT = {
+    "format": STR,  # "gb1" or "gbc": which reader
+    "offsets": Map(INT),  # where each thing is in the file, by name (wPlayerName as PlayerName...)
+    "flagBlocks": [[INT]],  # [offset, bytes] of each set of flags, laid end to end as the flags' numbering
+    "species": [INT],  # Gen 1: the Pokédex number for each of the games' own species numbers
+    "tmItems": [INT],  # Gen 2: the item number of each TM and HM, in the order the save counts them
+}
+
 # ----- /api/{rom}/tileinfo/{map}: what each step is, for the tile inspector -----
 TILEINFO = {
     "w": INT, "h": INT,  # in steps; each list below has w × h entries, row by row
@@ -186,7 +196,7 @@ TILEINFO = {
 # Route name (as in routes.py, with its path parts) -> schema
 ROUTES = {
     "roms": ROMS, "world": WORLD, "encounters": ENCOUNTERS, "trainers": TRAINERS, "npcs": NPCS,
-    "events": EVENTS, "items": ITEMS, "dex": DEX, "dex/{species}": DEX_ENTRY, "tileinfo/{map}": TILEINFO,
+    "events": EVENTS, "items": ITEMS, "dex": DEX, "dex/{species}": DEX_ENTRY, "tileinfo/{map}": TILEINFO, "savelayout": SAVE_LAYOUT,
 }
 
 

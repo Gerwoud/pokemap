@@ -12,6 +12,7 @@ from gb1.maps import MapInfo
 from gb1.obstacles import Obstacles
 from gb1.people import People
 from gb1.rom import Gb1Rom
+from gb1.savedata import SaveData
 from gb1.scripts import Scripts
 from gb1.sprites import Sprites
 from gb1.terrain import Terrain
@@ -22,7 +23,7 @@ from gb1.wild import Wild
 TM01, HM01 = 0xC9, 0xC4
 
 
-class Gb1Things(Wild, People, Scripts, Sprites, Obstacles, Terrain):
+class Gb1Things(Wild, People, Scripts, Sprites, Obstacles, Terrain, SaveData):
     def __init__(self, rom: Gb1Rom, maps: dict[str, MapInfo], drawing):
         self.rom, self.maps, self.drawing = rom, maps, drawing
         d = rom.data
@@ -68,6 +69,7 @@ class Gb1Things(Wild, People, Scripts, Sprites, Obstacles, Terrain):
         balls = [p["sprite"] for m in maps.values() for p in m.people if p["kind"] == "item"]
         self.ball_sprite = max(set(balls), key=balls.count) if balls else None
         self._obstacles()
+        self._save_flags()
 
 
 

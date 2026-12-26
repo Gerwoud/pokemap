@@ -7,13 +7,14 @@ from gbc.maps import MapInfo, read_events
 from gbc.obstacles import Obstacles
 from gbc.people import People
 from gbc.rom import GbcRom
+from gbc.savedata import SaveData
 from gbc.sprites import Sprites
 from gbc.terrain import Terrain
 from gbc.text import names_list
 from gbc.wild import Wild
 
 
-class GbcThings(Wild, People, Sprites, Obstacles, Terrain):
+class GbcThings(Wild, People, Sprites, Obstacles, Terrain, SaveData):
     ball_sprite = 0x54  # SPRITE_POKE_BALL: items on the ground
 
     def __init__(self, rom: GbcRom, maps: dict[str, MapInfo], drawing):

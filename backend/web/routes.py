@@ -182,6 +182,12 @@ def pokepic(game, query, name):
 
 
 # ---------- people and things ----------
+@route("savelayout")
+def savelayout(game, query):
+    """Where the save file keeps things, so the page can read one without sending it anywhere."""
+    return game.save_layout()
+
+
 @route("trainers")
 def trainers(game, query):
     return game.trainers_json()
