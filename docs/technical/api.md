@@ -42,6 +42,7 @@ of data answers **404** with a message ("not available for this game").
 | `GET /api/{rom}/icon/{species}.png`, `/iconsheet/{species}.png` | A menu icon, or both its frames |
 | `GET /api/{rom}/dex` | The Pokédex list, move names and item names |
 | `GET /api/{rom}/dex/{species}` | One Pokémon's whole entry |
+| `GET /api/{rom}/move/{id}` | One move: type, power, accuracy, PP, physical/special/status, and where the game has them what it does, its effect's chance and its priority |
 | `GET /api/{rom}/pokepic/{species}.png`, `/pokepic/{species}-shiny.png` | Its front picture |
 | `GET /api/{rom}/events` | Special Pokémon and gifts by map: one-time battles, gifts, eggs, prizes, trades, shops; what each waits for |
 

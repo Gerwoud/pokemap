@@ -58,6 +58,8 @@ LAYOUTS = {
         # channel's shapes and the drum kits
         "Music": (0x3A, 0x506E), "FrequencyTable": (0x3A, 0x4D80), "WaveSamples": (0x3A, 0x4DB2),
         "Drumkits": (0x3A, 0x4E52),
+        # what each move does, for the move's window (data/moves/descriptions.asm)
+        "MoveDescriptions": (0x6D, 0x4000),
     },
 }
 
@@ -111,6 +113,7 @@ LAYOUTS["f2f52230b536214ef7c9924f483392993e226cfb"] = {  # Crystal (USA, Europe)
     # the music: the same sound engine at the same addresses as Gold and Silver
     "Music": (0x3A, 0x506E), "FrequencyTable": (0x3A, 0x4D80), "WaveSamples": (0x3A, 0x4DB2),
     "Drumkits": (0x3A, 0x4E52),
+    "MoveDescriptions": (0x0B, 0x4B52),
     "Save": {
         "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DC, "PlayerDirection": 0x206C, "PlayerGender": 0x3E3D, "JohtoBadges": 0x23E5,
         "KantoBadges": 0x23E6, "PokedexCaught": 0x2A27, "PokedexSeen": 0x2A47, "NumItems": 0x2420,

@@ -9,7 +9,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from common.names import nice_name
+from common.moves import category
+from common.names import nice_name, unjoin
 from gb1.text import chars, text_at
 from gb1.things import Gb1Things
 
@@ -33,7 +34,7 @@ class Gb1Dex:
         self.rom, self.t = rom, things
         self.species_names, self.item_names = things.species_names, things.item_names
         d = rom.data
-        self.move_names = [nice_name(n) for n in _names(rom, rom.at("MoveNames"), NUM_MOVES)]
+        self.move_names = [unjoin(nice_name(n)) for n in _names(rom, rom.at("MoveNames"), NUM_MOVES)]
         self.move_count = NUM_MOVES + 1
         bank, tn = rom.layout["TypeNames"][0], rom.at("TypeNames")
         self.type_names = [nice_name(chars(rom, rom.ptr(bank, tn + 2 * t), 12)) for t in range(NUM_TYPES)]
@@ -70,6 +71,14 @@ class Gb1Dex:
         _anim, _effect, power, mtype, acc, pp = self.rom.data[o:o + MOVE_SIZE]
         return {"id": mv, "name": self.move_name(mv), "type": self.type_name(mtype), "power": power,
                 "accuracy": round(acc * 100 / 255), "pp": pp}
+
+    def move_detail(self, mv: int) -> dict | None:
+        """A move for its own window: no descriptions in Red, Blue and Yellow."""
+        if not 1 <= mv <= NUM_MOVES:
+            return None
+        out = self.move(mv)
+        out["category"] = category(out["type"], out["power"])
+        return out
 
     def valid(self, sp: int) -> bool:
         return 1 <= sp <= COUNT and self.rom.data[self._b(sp)] == sp

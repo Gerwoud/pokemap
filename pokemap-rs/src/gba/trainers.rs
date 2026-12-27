@@ -246,7 +246,7 @@ impl Trainers {
             return String::new();
         }
         match decode_text(&rom.data, base + mv as usize * MOVE_NAME_LEN, MOVE_NAME_LEN, false) {
-            Some(n) if !n.is_empty() => py_title(&n),
+            Some(n) if !n.is_empty() => crate::names::unjoin(&py_title(&n)),
             _ => format!("Move {mv}"),
         }
     }

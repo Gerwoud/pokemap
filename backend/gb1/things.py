@@ -7,7 +7,7 @@ Formats follow pret's pokered and pokeyellow. Species are given by Pokédex numb
 them in their own order inside (PokedexOrder turns one into the other)."""
 from __future__ import annotations
 
-from common.names import nice_name
+from common.names import nice_name, unjoin
 from gb1.maps import MapInfo
 from gb1.obstacles import Obstacles
 from gb1.people import People
@@ -35,7 +35,7 @@ class Gb1Things(Wild, People, Scripts, Sprites, Obstacles, Terrain, SaveData):
                 self.species_names[dex] = nice_name(chars(rom, rom.at("MonsterNames") + 10 * (i - 1), 10))
         self.item_names = {i + 1: nice_name(n) for i, n in enumerate(names(rom, rom.at("ItemNames"), 97))}
         # "TM23 Dragon Rage": TechnicalMachines has the move of TM01-TM50, then HM01-HM05
-        moves = self.move_names = [nice_name(n) for n in names(rom, rom.at("MoveNames"), 165)]
+        moves = self.move_names = [unjoin(nice_name(n)) for n in names(rom, rom.at("MoveNames"), 165)]
         tms = d[rom.at("TechnicalMachines"):rom.at("TechnicalMachines") + 55]
         self.hm_moves = list(tms[50:55])
         move = lambda k: f" {moves[tms[k] - 1]}" if 1 <= tms[k] <= len(moves) else ""

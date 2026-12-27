@@ -139,6 +139,15 @@ def dex_entry(game, query, species):
     return detail
 
 
+@route("move", needs="dex")
+def move(game, query, mv):
+    """One move for its own window: its numbers and, where the game has them, what it does."""
+    detail = game.dex.move_detail(int(mv)) if mv.isdigit() else None
+    if not detail:
+        raise NotFound("unknown move")
+    return detail
+
+
 @route("battle", needs="battle")
 def battle(game, query):
     """Everything the team simulator needs: moves, type chart, species and trainer teams."""

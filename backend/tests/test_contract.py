@@ -85,6 +85,17 @@ def test_dex_entries(library, gid):
 
 
 @pytest.mark.parametrize("gid", _games())
+def test_moves(library, gid):
+    game = library.games.get(gid) or pytest.skip("not loaded")
+    if game.dex is None:
+        pytest.skip("no Pokédex")
+    for mv in (1, 33, 85, 98, 165, 251, 354):
+        value = _call(game, "move", str(mv))
+        if value is not None:
+            _check(value, "move/{id}")
+
+
+@pytest.mark.parametrize("gid", _games())
 def test_save_layout(library, gid):
     game = library.games.get(gid) or pytest.skip("not loaded")
     value = _call(game, "savelayout")

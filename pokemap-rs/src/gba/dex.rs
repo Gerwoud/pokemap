@@ -12,6 +12,7 @@ use crate::gbc::dex::fmt_g;
 const STATS_SIZE: usize = 28;
 const EVO_SIZE: usize = 40;
 const MOVE_SIZE: usize = 12;
+const MOVES_COUNT: usize = 355; // move 0 (none) to Psycho Boost
 const TYPE_NAME_LEN: usize = 7;
 const ABILITY_NAME_LEN: usize = 13;
 const NATIONAL_DEX_MAX: i64 = 386;
@@ -63,6 +64,7 @@ pub struct Dex {
     shiny_pals: Option<usize>,
     pub count: i64,
     pre: Option<BTreeMap<i64, Value>>,
+    descriptions: Option<Option<usize>>, // found when a move's window first asks
 }
 
 impl Dex {
@@ -81,6 +83,7 @@ impl Dex {
         };
         let count = species.len() as i64; // names 1..=411 and the unused 0: max + 1
         let mut dex = Dex {
+            descriptions: None,
             stats: find(d, &[45, 49, 49, 45, 65, 65, 12, 3], 0).and_then(|i| i.checked_sub(STATS_SIZE)),
             types: names(&["NORMAL", "FIGHT"], TYPE_NAME_LEN),
             abilities: names(&["-------", "STENCH", "DRIZZLE"], ABILITY_NAME_LEN),
@@ -280,7 +283,7 @@ impl Dex {
 
     pub(crate) fn ability_name(&self, rom: &Rom, a: u8) -> String {
         let Some(base) = self.abilities.filter(|_| a != 0) else { return String::new() };
-        title_words(&decode_text(&rom.data, base + a as usize * ABILITY_NAME_LEN, ABILITY_NAME_LEN, true).unwrap_or_default().to_lowercase())
+        crate::names::unjoin(&title_words(&decode_text(&rom.data, base + a as usize * ABILITY_NAME_LEN, ABILITY_NAME_LEN, true).unwrap_or_default().to_lowercase()))
     }
 
     pub fn move_name(&self, rom: &Rom, mv: i64) -> String {
@@ -298,6 +301,64 @@ impl Dex {
             out["pp"] = json!(b[4]);
         }
         out
+    }
+
+    /// A move for its own window: what it does, its effect's chance and its priority.
+    pub fn move_detail(&mut self, rom: &Rom, mv: i64) -> Option<Value> {
+        let moves = self.moves?;
+        if !(1..MOVES_COUNT as i64).contains(&mv) {
+            return None;
+        }
+        let mut out = self.mv(rom, mv);
+        let cat = crate::moves::category(out["type"].as_str().unwrap_or(""), out["power"].as_i64().unwrap_or(0));
+        out["category"] = json!(cat);
+        let o = moves + mv as usize * MOVE_SIZE;
+        let (chance, priority) = (rom.data[o + 5], rom.data[o + 7] as i8);
+        if chance != 0 {
+            out["chance"] = json!(chance);
+        }
+        if priority != 0 {
+            out["priority"] = json!(priority);
+        }
+        if self.descriptions.is_none() {
+            self.descriptions = Some(Self::find_move_descriptions(rom));
+        }
+        if let Some(Some(t)) = self.descriptions {
+            let text = rom.ptr(t + (mv as usize - 1) * 4).and_then(|p| decode_text(&rom.data, p, 200, true));
+            if let Some(text) = text.filter(|s| !s.is_empty()) {
+                out["description"] = json!(Self::clean_text(&text));
+            }
+        }
+        Some(out)
+    }
+
+    /// gMoveDescriptionPointers: a pointer for every move but the first to what it does. The texts
+    /// sit one after the other just before the table, so each pointer is a short text past the one
+    /// before, and the last text ends where the table starts.
+    fn find_move_descriptions(rom: &Rom) -> Option<usize> {
+        let n = MOVES_COUNT - 1;
+        let words = rom.size() / 4;
+        let mut run = 0usize;
+        for j in 0..words.saturating_sub(1) {
+            let (a, b) = (rom.word(j), rom.word(j + 1));
+            let step = b as i64 - a as i64;
+            if !(rom.is_ptr(a) && rom.is_ptr(b) && (2..=120).contains(&step)) {
+                run = 0;
+                continue;
+            }
+            run += 1;
+            if run < n - 1 {
+                continue;
+            }
+            let i = j + 2 - n;
+            let t = i * 4;
+            let last = (rom.word(i + n - 1) - ROM_BASE) as usize;
+            if last < t && t <= last + 124 && rom.data[last..t].contains(&0xFF)
+                && (1..n).all(|k| rom.data[(rom.word(i + k) - ROM_BASE) as usize - 1] == 0xFF) {
+                return Some(t);
+            }
+        }
+        None
     }
 
     pub(crate) fn national_no(&self, rom: &Rom, sp: i64) -> i64 {

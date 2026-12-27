@@ -146,7 +146,7 @@ function dexHtml(d) {
   ];
   if (!gb) facts.push(["EV yield", Object.entries(d.evYield).map(([k, v]) => `${v} ${k}`).join(", ") || "—"]); // Gen 2 has stat experience
   if (d.items.length) facts.push(["Held items", d.items.map((i) => `${esc(i.name)} (${i.chance}%)`).join(", ")]);
-  const moveRow = (first, m, note = "") => `<tr>${first === null ? "" : `<td>${first}</td>`}<td>${esc(m.name)}${note}</td><td>${typeTag(m.type)}</td>
+  const moveRow = (first, m, note = "") => `<tr>${first === null ? "" : `<td>${first}</td>`}<td><button type="button" class="move-name" data-move="${m.id}" title="What it does">${esc(m.name)}</button>${note}</td><td>${typeTag(m.type)}</td>
     <td>${m.power > 1 ? m.power : "—"}</td><td>${m.accuracy ? m.accuracy : "—"}</td><td>${m.pp}</td></tr>`;
   const moveTable = (head, rows) => `<table class="moves"><thead><tr>${head === null ? "" : `<th>${head}</th>`}<th>Move</th><th>Type</th><th>Pow</th><th>Acc</th><th>PP</th></tr></thead><tbody>${rows}</tbody></table>`;
   const moves = d.learnset.map((m) => moveRow(m.level, m)).join("");
@@ -173,7 +173,32 @@ function dexHtml(d) {
     ${egg ? `<div class="dex-sec">Egg moves <small>bred from a parent that knows them</small></div>${moveTable(null, egg)}` : ""}`;
 }
 
+// A move's window, under its row: what it does (api/{rom}/move/{id}), opened and closed by its name.
+const moveCache = new Map();
+async function toggleMoveInfo(btn) {
+  const row = btn.closest("tr"), open = row.nextElementSibling;
+  if (open && open.classList.contains("move-info")) {
+    open.remove();
+    btn.classList.remove("open");
+    return;
+  }
+  const key = `${state.rom.id}/${btn.dataset.move}`;
+  if (!moveCache.has(key)) moveCache.set(key, api(`api/${key.replace("/", "/move/")}`).catch(() => null));
+  const m = await moveCache.get(key);
+  if (!m || !row.isConnected || (row.nextElementSibling && row.nextElementSibling.classList.contains("move-info"))) return;
+  const bits = [`<span class="move-cat">${esc(m.category)}</span>`];
+  if (m.chance) bits.push(`${m.chance}% chance of its effect`);
+  if (m.priority) bits.push(m.priority > 0 ? `goes first (priority +${m.priority})` : `goes last (priority ${m.priority})`);
+  const info = document.createElement("tr");
+  info.className = "move-info";
+  info.innerHTML = `<td colspan="${row.children.length}"><div>${bits.join(" · ")}</div>${m.description ? `<p>${esc(m.description)}</p>` : ""}</td>`;
+  row.after(info);
+  btn.classList.add("open");
+}
+
 $("#dex").addEventListener("click", (e) => {
+  const mv = e.target.closest(".move-name");
+  if (mv) return toggleMoveInfo(mv);
   const sh = e.target.closest(".shiny-btn");
   if (sh) {
     const img = sh.parentNode.querySelector("img");

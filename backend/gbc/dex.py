@@ -9,11 +9,14 @@ import numpy as np
 
 from common.gameboy import decode_tiles
 from common.images import outside as _outside
+from common.moves import category
 from common.names import nice_name
 from gbc.rom import CHARS, GbcRom
+from gbc.text import description_at
 
 
 COUNT = 251
+NUM_MOVES = 251
 BASE_SIZE = 32
 MOVE_SIZE = 7
 NUM_TMS, NUM_HMS = 50, 7
@@ -76,6 +79,20 @@ class GbcDex:
         _anim, _effect, power, mtype, acc, pp, _chance = self.rom.data[o:o + MOVE_SIZE]
         return {"id": mv, "name": self.move_name(mv), "type": self.type_name(mtype), "power": power,
                 "accuracy": round(acc * 100 / 255), "pp": pp}
+
+    def move_detail(self, mv: int) -> dict | None:
+        """A move for its own window: what it does (MoveDescriptions) and its effect's chance."""
+        if not 1 <= mv <= NUM_MOVES:
+            return None
+        out = self.move(mv)
+        out["category"] = category(out["type"], out["power"])
+        chance = self.rom.data[self.rom.at("Moves") + (mv - 1) * MOVE_SIZE + 6]
+        if chance:
+            out["chance"] = round(chance * 100 / 255)
+        if "MoveDescriptions" in self.rom.layout:
+            t = self.rom.at("MoveDescriptions")
+            out["description"] = description_at(self.rom, self.rom.ptr(self.rom.layout["MoveDescriptions"][0], t + 2 * (mv - 1)))
+        return out
 
     def valid(self, sp: int) -> bool:
         return 1 <= sp <= COUNT

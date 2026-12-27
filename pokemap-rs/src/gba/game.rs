@@ -756,6 +756,13 @@ impl GbaGame {
                 }
                 None => Reply::NotFound("no Pokédex data".into()),
             }),
+            ["move", mv] => Some(match (self.dex.as_mut(), mv.parse::<i64>()) {
+                (Some(dex), Ok(mv)) => match dex.move_detail(&self.rom, mv) {
+                    Some(v) => Reply::Json(v),
+                    None => Reply::NotFound("unknown move".into()),
+                },
+                _ => Reply::NotFound("unknown move".into()),
+            }),
             ["dex", sp] => Some(match (self.dex.as_mut(), sp.parse::<i64>()) {
                 (Some(dex), Ok(sp)) => match dex.detail(&self.rom, sp) {
                     Some(v) => Reply::Json(v),

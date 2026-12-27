@@ -79,6 +79,13 @@ table.moves { width: 100%; border-collapse: collapse; }
 table.moves th { text-align: left; font-size: var(--text-s); color: var(--ink-2); background: var(--inset); padding: 4px 6px; }
 table.moves td { padding: 4px 6px; border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
 table.moves td:nth-last-child(-n+3), table.moves th:nth-last-child(-n+3) { text-align: right; }
+/* a move's name opens what it does, under its row */
+table.moves .move-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
+  text-decoration: underline dotted var(--ink-2); text-underline-offset: 3px; }
+table.moves .move-name:hover, table.moves .move-name.open { text-decoration-style: solid; }
+table.moves tr.move-info td { text-align: left; border-top: 0; padding: 2px 6px 8px; font-size: var(--text-s); color: var(--ink-2); font-variant-numeric: normal; }
+table.moves tr.move-info p { margin: 4px 0 0; color: var(--ink); }
+table.moves .move-cat { font-weight: 600; color: var(--ink); }
 
 #dex-filter { margin: 2px 0 6px; }
 .dex-missing { display: flex; gap: 8px; align-items: center; min-height: var(--row); cursor: pointer; }

@@ -546,7 +546,7 @@ impl Things {
     pub fn new(rom: &GbcRom, maps: &Maps, grids: &HashMap<String, Grid>, wild: Map<String, Value>, species_names: Vec<String>, var_sprites: &BTreeMap<u8, u8>) -> Self {
         let item_names: Vec<String> = names_list(rom, rom.at("ItemNames"), 255).iter().map(|n| nice_name(n)).collect();
         let class_names = names_list(rom, rom.at("TrainerClassNames"), rom.int("TrainerClasses").unwrap() as usize).iter().map(|n| nice_name(n)).collect();
-        let move_names = names_list(rom, rom.at("MoveNames"), 251).iter().map(|n| nice_name(n)).collect();
+        let move_names = names_list(rom, rom.at("MoveNames"), 251).iter().map(|n| crate::names::unjoin(&nice_name(n))).collect();
         let events = maps.values().map(|m| (m.key.clone(), maps::read_events(rom, m, var_sprites))).collect();
         let mut t = Things {
             species_names, item_names, class_names, move_names, events, tmhm_moves: vec![], trainers_by_map: Map::new(),

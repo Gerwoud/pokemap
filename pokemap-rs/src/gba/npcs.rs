@@ -239,10 +239,10 @@ pub struct Npcs {
 pub fn move_name(rom: &Rom, base: Option<usize>, mv: i64) -> String {
     let Some(base) = base else { return format!("Move {mv}") };
     match decode_text(&rom.data, base + mv as usize * 13, 13, true) {
-        Some(n) if !n.is_empty() => n.to_lowercase().split(' ').map(|w| {
+        Some(n) if !n.is_empty() => crate::names::unjoin(&n.to_lowercase().split(' ').map(|w| {
             let mut c = w.chars();
             c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
-        }).collect::<Vec<_>>().join(" "),
+        }).collect::<Vec<_>>().join(" ")),
         _ => format!("Move {mv}"),
     }
 }

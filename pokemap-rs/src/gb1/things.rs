@@ -60,7 +60,7 @@ impl Things {
     pub fn new(rom: &Gb1Rom, maps: &Maps, drawing: &Renderer, dex_of: [u8; 191], species_names: HashMap<u8, String>) -> Self {
         let d = &rom.data;
         let mut item_names: Vec<(u8, String)> = names(rom, rom.at("ItemNames"), 97).iter().enumerate().map(|(k, n)| ((k + 1) as u8, nice_name(n))).collect();
-        let move_names: Vec<String> = names(rom, rom.at("MoveNames"), 165).iter().map(|n| nice_name(n)).collect();
+        let move_names: Vec<String> = names(rom, rom.at("MoveNames"), 165).iter().map(|n| crate::names::unjoin(&nice_name(n))).collect();
         let tms = &d[rom.at("TechnicalMachines")..rom.at("TechnicalMachines") + 55];
         let hm_moves = tms[50..55].to_vec();
         let mv = |k: usize| if 1 <= tms[k] as usize && tms[k] as usize <= move_names.len() { format!(" {}", move_names[tms[k] as usize - 1]) } else { String::new() };

@@ -11,6 +11,7 @@ use crate::gb1::text::nice_name;
 use crate::pyrandom::round1;
 
 const COUNT: i64 = 251;
+const NUM_MOVES: i64 = 251;
 const BASE_SIZE: usize = 32;
 const MOVE_SIZE: usize = 7;
 const NUM_TMS: usize = 50;
@@ -107,6 +108,25 @@ impl Dex {
         let (power, mtype, acc, pp) = (d[o + 2], d[o + 3], d[o + 4], d[o + 5]);
         json!({"id": mv, "name": Self::move_name(t, mv as usize), "type": self.type_name(mtype), "power": power,
                "accuracy": crate::gb1::dex::py_round(acc as f64 * 100.0 / 255.0), "pp": pp}).as_object().unwrap().clone()
+    }
+
+    /// A move for its own window: what it does (MoveDescriptions) and its effect's chance.
+    pub fn move_detail(&self, rom: &GbcRom, t: &Things, mv: i64) -> Option<Value> {
+        if !(1..=NUM_MOVES).contains(&mv) {
+            return None;
+        }
+        let mut out = self.mv(rom, t, mv as u8);
+        let cat = crate::moves::category(out["type"].as_str().unwrap_or(""), out["power"].as_i64().unwrap_or(0));
+        out.insert("category".into(), json!(cat));
+        let chance = rom.data[rom.at("Moves") + (mv as usize - 1) * MOVE_SIZE + 6];
+        if chance != 0 {
+            out.insert("chance".into(), json!(crate::gb1::dex::py_round(chance as f64 * 100.0 / 255.0)));
+        }
+        if rom.has("MoveDescriptions") {
+            let o = rom.ptr(rom.bank("MoveDescriptions"), rom.at("MoveDescriptions") + 2 * (mv as usize - 1));
+            out.insert("description".into(), json!(description_at(rom, o)));
+        }
+        Some(Value::Object(out))
     }
 
     pub fn valid(sp: i64) -> bool {
@@ -310,4 +330,35 @@ impl Dex {
         let px = (0..56 * 56).flat_map(|i| { let mut c = pal[img[i] as usize]; if clear[i] { c[3] = 0; } c }).collect();
         Some((56, 56, px))
     }
+}
+
+/// A move's description: lines ended by "next", the whole by "@". A word broken over two lines
+/// ("fore-" / "legs") is joined again (description_at in backend/gbc/text.py).
+fn description_at(rom: &GbcRom, mut o: usize) -> String {
+    let d = &rom.data;
+    let mut lines = Vec::new();
+    while lines.len() < 8 && o < d.len() {
+        let mut end = o;
+        while end < d.len() && d[end] != NEXT_LINE && d[end] != END {
+            end += 1;
+        }
+        lines.push(rom.text(o, end - o));
+        if end >= d.len() || d[end] == END {
+            break;
+        }
+        o = end + 1;
+    }
+    let mut out = String::new();
+    for line in lines {
+        let c: Vec<char> = out.chars().collect();
+        if out.ends_with('-') && c.len() > 1 && c[c.len() - 2].is_alphabetic() {
+            out.pop();
+            out.push_str(&line);
+        } else if out.is_empty() {
+            out = line;
+        } else {
+            out = format!("{out} {line}");
+        }
+    }
+    out.split_whitespace().collect::<Vec<_>>().join(" ").replace("POKéMON", "Pokémon")
 }

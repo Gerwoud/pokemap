@@ -86,6 +86,8 @@ game is in [Supported games](supported-games.md).
 Click any Pokémon: its picture (with a ✦ button for its shiny colours), types, base stats,
 abilities, dex entry, evolution chain, level-up, TM/HM and egg moves (with where to get each TM),
 and every place to find it. Switch between the regional and national order.
+Click a move's name to see what it does: physical, special or status, and from Gold and Silver on
+the game's own description, its effect's chance and (on the GBA) whether it goes first.
 
 - **Checklist.** Tick off what you've caught (kept in your browser, per game), filter the dex to
   what you still need, and "Still to catch" outlines every area with a Pokémon you're missing.

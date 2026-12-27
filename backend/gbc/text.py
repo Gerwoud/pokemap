@@ -36,6 +36,27 @@ def text_at(rom: GbcRom, o: int, limit: int = 600) -> str:
     return " ".join("".join(out).replace("\n\n", "\x00").replace("\n", " ").split()).replace("\x00", "\n")
 
 
+def description_at(rom: GbcRom, o: int) -> str:
+    """A move's description: lines ended by "next", the whole by "@". A word broken over two lines
+    ("fore-" / "legs") is joined again."""
+    lines = []
+    while len(lines) < 8 and o < len(rom.data):
+        end = o
+        while end < len(rom.data) and rom.data[end] not in (0x4E, 0x50):
+            end += 1
+        lines.append(rom.text(o, end - o))
+        if end >= len(rom.data) or rom.data[end] == 0x50:
+            break
+        o = end + 1
+    out = ""
+    for line in lines:
+        if out.endswith("-") and len(out) > 1 and out[-2].isalpha():
+            out = out[:-1] + line
+        else:
+            out = f"{out} {line}" if out else line
+    return " ".join(out.split()).replace("POKéMON", "Pokémon")
+
+
 def _char(b: int) -> str:
     from gbc.rom import CHARS
     return CHARS.get(b, "")

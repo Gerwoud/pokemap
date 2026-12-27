@@ -2,7 +2,7 @@
 Pokémon (wild.py), the people (people.py), and the pictures they're drawn with (sprites.py)."""
 from __future__ import annotations
 
-from common.names import nice_name
+from common.names import nice_name, unjoin
 from gbc.maps import MapInfo, read_events
 from gbc.obstacles import Obstacles
 from gbc.people import People
@@ -24,7 +24,7 @@ class GbcThings(Wild, People, Sprites, Obstacles, Terrain, SaveData):
             [rom.text(rom.at("PokemonNames") + 10 * i, 10) for i in range(251)])}
         self.item_names = {i + 1: nice_name(n) for i, n in enumerate(names_list(rom, rom.at("ItemNames"), 255))}
         self.class_names = [nice_name(n) for n in names_list(rom, rom.at("TrainerClassNames"), rom.layout["TrainerClasses"])]
-        self.move_names = [nice_name(n) for n in names_list(rom, rom.at("MoveNames"), 251)]
+        self.move_names = [unjoin(nice_name(n)) for n in names_list(rom, rom.at("MoveNames"), 251)]
         self.events = {k: read_events(rom, m) for k, m in maps.items()}
         self.by_map = self._wild()
         self.trainers_by_map, self.items_by_map, self.npcs_by_map = {}, {}, {}

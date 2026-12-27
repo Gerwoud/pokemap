@@ -29,6 +29,13 @@ class Map:
 
 # ----- shared pieces -----
 MOVE = {"id": INT, "name": STR, "type": STR, "power": INT, "accuracy": INT, "pp": INT}
+# ----- /api/{rom}/move/{id}: one move, for its window -----
+MOVE_DETAIL = {
+    **MOVE, "category": STR,  # "Physical", "Special" (by its type, before the DS games) or "Status"
+    "description?": STR,  # what it does, in the game's words (Gold, Silver and Crystal on)
+    "chance?": INT,  # its side effect's chance in percent (Gold, Silver and Crystal on)
+    "priority?": INT,  # when it isn't 0: it goes before (+) or after (-) other moves (GBA)
+}
 PARTY_MON = {"species": INT, "name": STR, "level": INT, "item?": STR, "moves?": [STR]}
 GIVE = {"item": INT, "name": STR, "qty": INT, "price?": INT, "coins?": INT}  # what a person or sign hands you
 TEAM = {"class": STR, "name": STR, "pic": INT, "double": BOOL, "items": [STR], "party": [PARTY_MON],
@@ -205,7 +212,7 @@ MUSIC = {"maps": Map(STR)}  # map key -> song (a map without music is left out)
 ROUTES = {
     "roms": ROMS, "world": WORLD, "encounters": ENCOUNTERS, "trainers": TRAINERS, "npcs": NPCS,
     "events": EVENTS, "items": ITEMS, "dex": DEX, "dex/{species}": DEX_ENTRY, "tileinfo/{map}": TILEINFO, "savelayout": SAVE_LAYOUT,
-    "music": MUSIC,
+    "music": MUSIC, "move/{id}": MOVE_DETAIL,
 }
 
 

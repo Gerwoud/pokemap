@@ -9,6 +9,7 @@ import struct
 
 import numpy as np
 
+from common.names import unjoin
 from gba.rom import ROM_BASE, MapInfo, Rom, decode_text, encode_text, lz77_decompress
 from gba.scripts import ScriptWalker
 from gba.maps.sprites import bgr555, decode_sprite
@@ -198,7 +199,7 @@ class Trainers:
         if not move or self.move_names_base is None:
             return ""
         n = decode_text(self.rom.data, self.move_names_base + move * MOVE_NAME_LEN, MOVE_NAME_LEN)
-        return n.title() if n else f"Move {move}"
+        return unjoin(n.title()) if n else f"Move {move}"
 
     def trainer(self, tid: int) -> dict:
         rom, d = self.rom, self.rom.data

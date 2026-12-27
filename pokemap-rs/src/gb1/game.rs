@@ -385,6 +385,10 @@ impl Gb1Game {
                 let c = self.ctx(&item_name);
                 return Some(Reply::Json(self.dex.detail(&c, sp as u8)));
             }
+            ["move", mv] => return Some(match mv.parse::<i64>().ok().and_then(|m| self.dex.move_detail(&self.rom, m)) {
+                Some(v) => Reply::Json(v),
+                None => Reply::NotFound("unknown move".into()),
+            }),
             ["pokepic", name] => {
                 let sp = name.trim_end_matches(".png").trim_end_matches("-shiny").parse::<i64>().ok();
                 return Some(Self::png(sp.and_then(|s| self.mon_pic(s)), "no image")); // no shinies before Gold and Silver

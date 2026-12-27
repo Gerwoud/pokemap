@@ -20,3 +20,22 @@ def nice_name(s: str) -> str:
 def title_name(name: str) -> str:
     """"FARFETCH'D" -> "Farfetch'd": title case that leaves the letter after an apostrophe small."""
     return name.title().replace("'D", "'d").replace("'S", "'s")
+
+
+# The cartridges fit a move or ability into 12 letters by running words together ("POISONPOWDER",
+# "COMPOUNDEYES"); these get back the space or hyphen they lost. Names that are one word stay.
+JOINED = {
+    "ancientpower": "Ancient Power", "bubblebeam": "Bubble Beam", "conversion2": "Conversion 2",
+    "doubleslap": "Double Slap", "dragonbreath": "Dragon Breath", "dynamicpunch": "Dynamic Punch",
+    "extremespeed": "Extreme Speed", "featherdance": "Feather Dance", "grasswhistle": "Grass Whistle",
+    "poisonpowder": "Poison Powder", "selfdestruct": "Self-Destruct", "smellingsalt": "Smelling Salt",
+    "softboiled": "Soft-Boiled", "solarbeam": "Solar Beam", "sonicboom": "Sonic Boom",
+    "thunderpunch": "Thunder Punch", "thundershock": "Thunder Shock", "vicegrip": "Vice Grip",
+    "compoundeyes": "Compound Eyes", "lightningrod": "Lightning Rod",
+}
+
+
+def unjoin(name: str) -> str:
+    """A move or ability as it reads: "Poisonpowder" -> "Poison Powder", "Will-o-wisp" -> "Will-O-Wisp"."""
+    name = JOINED.get(name.lower(), name)
+    return re.sub(r"(?<=-)[a-z]", lambda m: m.group().upper(), name)

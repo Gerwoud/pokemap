@@ -329,6 +329,10 @@ impl GbcGame {
                 Some(s) => Reply::Json(self.dex.detail(r, &self.things, s)),
                 None => Reply::NotFound("unknown species".into()),
             }),
+            ["move", mv] => return Some(match mv.parse::<i64>().ok().and_then(|m| self.dex.move_detail(r, &self.things, m)) {
+                Some(v) => Reply::Json(v),
+                None => Reply::NotFound("unknown move".into()),
+            }),
             ["pokepic", name] => {
                 let n = name.trim_end_matches(".png");
                 let shiny = n.ends_with("-shiny");

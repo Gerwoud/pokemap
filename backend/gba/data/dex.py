@@ -10,6 +10,8 @@ import struct
 
 import numpy as np
 
+from common.moves import category
+from common.names import unjoin
 from gba.rom import ROM_BASE, Rom, decode_text, encode_text, lz77_decompress
 from gba.maps.sprites import bgr555, decode_sprite
 
@@ -17,6 +19,7 @@ STATS_SIZE = 28
 EVO_SIZE = 40  # 5 evolutions of {u16 method, u16 param, u16 target, u16 pad}
 DEX_ENTRY_SIZE = 36
 MOVE_SIZE = 12
+MOVES_COUNT = 355  # move 0 (none) to Psycho Boost
 TYPE_NAME_LEN = 7
 ABILITY_NAME_LEN = 13
 NATIONAL_DEX_MAX = 386
@@ -72,6 +75,7 @@ class Dex:
         self.count = max(species_names, default=0) + 1
         self._pics: dict[int, np.ndarray | None] = {}
         self._detail: dict[int, dict] = {}
+        self._descriptions: int | None | bool = False  # found when a move's window first asks
 
     # ---------- finding tables ----------
     @staticmethod
@@ -225,13 +229,13 @@ class Dex:
         if self.abilities is None or not a:
             return ""
         n = decode_text(self.rom.data, self.abilities + a * ABILITY_NAME_LEN, ABILITY_NAME_LEN) or ""
-        return _title(n.lower())
+        return unjoin(_title(n.lower()))
 
     def move_name(self, mv: int) -> str:
         if self.move_names_base is None:
             return f"Move {mv}"
         n = decode_text(self.rom.data, self.move_names_base + mv * 13, 13, lenient=True)
-        return _title(n.lower()) if n else f"Move {mv}"
+        return unjoin(_title(n.lower())) if n else f"Move {mv}"
 
     def move(self, mv: int) -> dict:
         out = {"id": mv, "name": self.move_name(mv)}
@@ -239,6 +243,42 @@ class Dex:
             _eff, power, mtype, acc, pp = self.rom.data[self.moves + mv * MOVE_SIZE:self.moves + mv * MOVE_SIZE + 5]
             out.update(type=self.type_name(mtype), power=power, accuracy=acc, pp=pp)
         return out
+
+    def move_detail(self, mv: int) -> dict | None:
+        """A move for its own window: what it does, its effect's chance and its priority."""
+        if self.moves is None or not 1 <= mv < MOVES_COUNT:
+            return None
+        out = self.move(mv)
+        out["category"] = category(out["type"], out["power"])
+        o = self.moves + mv * MOVE_SIZE
+        chance, priority = self.rom.data[o + 5], struct.unpack_from("<b", self.rom.data, o + 7)[0]
+        if chance:
+            out["chance"] = chance
+        if priority:
+            out["priority"] = priority
+        if self._descriptions is False:
+            self._descriptions = self._find_move_descriptions()
+        if self._descriptions is not None:
+            p = self.rom.ptr(self._descriptions + (mv - 1) * 4)
+            text = decode_text(self.rom.data, p, 200, lenient=True) if p is not None else None
+            if text:
+                out["description"] = self._clean_text(text)
+        return out
+
+    def _find_move_descriptions(self) -> int | None:
+        """gMoveDescriptionPointers: a pointer for every move but the first to what it does. The
+        texts sit one after the other just before the table, so each pointer is a short text past
+        the one before, and the last text ends where the table starts."""
+        rom, n = self.rom, MOVES_COUNT - 1
+        w = rom.words.astype(np.int64)
+        step = np.diff(w)
+        good = rom.ptrs[:-1] & rom.ptrs[1:] & (step >= 2) & (step <= 120)
+        runs = np.concatenate([[0], np.cumsum(good)])
+        for i in np.flatnonzero(runs[n - 1:] - runs[:len(runs) - n + 1] == n - 1):
+            t, p = int(i) * 4, w[i:i + n] - ROM_BASE
+            if p[-1] < t <= p[-1] + 124 and 0xFF in rom.data[p[-1]:t] and all(rom.data[int(q) - 1] == 0xFF for q in p[1:]):
+                return t
+        return None
 
     def national_no(self, species: int) -> int:
         if self.national is None or species < 1:

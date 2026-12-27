@@ -46,7 +46,7 @@ pub struct Ctx<'a> {
 impl Dex {
     pub fn new(c: &Ctx) -> Self {
         let rom = c.rom;
-        let move_names = names(rom, rom.at("MoveNames"), NUM_MOVES).iter().map(|n| nice_name(n)).collect();
+        let move_names = names(rom, rom.at("MoveNames"), NUM_MOVES).iter().map(|n| crate::names::unjoin(&nice_name(n))).collect();
         let (bank, tn) = (rom.bank("TypeNames"), rom.at("TypeNames"));
         let type_names = (0..NUM_TYPES).map(|t| nice_name(&chars(rom, rom.ptr(bank, tn + 2 * t), 12))).collect();
         let o = rom.at("TechnicalMachines");
@@ -104,6 +104,17 @@ impl Dex {
         let v = json!({"id": mv, "name": self.move_name(mv as usize), "type": self.type_name(mtype), "power": power,
                        "accuracy": py_round(acc as f64 * 100.0 / 255.0), "pp": pp});
         v.as_object().unwrap().clone()
+    }
+
+    /// A move for its own window: no descriptions in Red, Blue and Yellow.
+    pub fn move_detail(&self, rom: &Gb1Rom, mv: i64) -> Option<Value> {
+        if !(1..=NUM_MOVES as i64).contains(&mv) {
+            return None;
+        }
+        let mut out = self.mv(rom, mv as u8);
+        let cat = crate::moves::category(out["type"].as_str().unwrap_or(""), out["power"].as_i64().unwrap_or(0));
+        out.insert("category".into(), json!(cat));
+        Some(Value::Object(out))
     }
 
     pub fn valid(rom: &Gb1Rom, sp: i64) -> bool {
