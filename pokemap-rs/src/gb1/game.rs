@@ -406,6 +406,8 @@ impl Gb1Game {
                 let img = self.things.ball_sprite.and_then(|b| self.sprites.sprite(&self.rom, b as i64, "down"));
                 return Some(Self::png(img, "no image"));
             }
+            ["music"] => return Some(Reply::Json(serde_json::json!({"maps": super::songs::map_songs(&self.rom, &self.maps)}))),
+            ["music", name] => return Some(super::songs::song(&self.rom, &self.maps, name)),
             ["savelayout"] => return Some(Reply::Json(self.save_layout())),
             // what only the GBA games have, answered as the Python server does
             ["door", ..] | ["arrow.png"] | ["battle"] | ["battleart", _] | ["summaryart", _] | ["secretbases"] | ["secretbase", _] => {

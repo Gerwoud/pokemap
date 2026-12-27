@@ -113,6 +113,10 @@ and every place to find it. Switch between the regional and national order.
 - **Walls & ledges**: tints walls, water and tall grass and shows each ledge's jump direction;
   hovering a tile shows what it is.
 - **Each game in its own colours**: the page takes the colour of the cartridge.
+- **Music** (Red to Crystal, on the site you open in your browser): tick "Music" in the layers and
+  zoom in on a town, route or building, and its song plays, read from your game and played as
+  its sound chip would. It fades into the next place's song as you move and out when you zoom
+  out. It starts off, and a shared link never turns it on.
 - **Works on phones**: the sidebar becomes a drawer (the game's name on the title opens it), layers
   fold behind a button, and tapping anything shows its tooltip. The place you tap or pick shows in a
   sheet at the bottom, folded to its name and what's there; tap it for the whole panel.

@@ -54,6 +54,10 @@ LAYOUTS = {
             0x44F2: "water_palette", 0x452D: "cave_palette"},
         "WaterTileFrames": (0x3F, 0x4348), "FlowerTileFrames": (0x3F, 0x43A7),
         "LavaBubbleTileFrames": (0x3F, 0x4420), "TowerPillarTileFrameOffsets": (0x3F, 0x4486),
+        # the music (audio/engine.asm): the songs' headers, the notes' frequencies, the wave
+        # channel's shapes and the drum kits
+        "Music": (0x3A, 0x506E), "FrequencyTable": (0x3A, 0x4D80), "WaveSamples": (0x3A, 0x4DB2),
+        "Drumkits": (0x3A, 0x4E52),
     },
 }
 
@@ -104,6 +108,9 @@ LAYOUTS["f2f52230b536214ef7c9924f483392993e226cfb"] = {  # Crystal (USA, Europe)
                     0x1B: (0x12, 0x563D), 0x0D: (0x12, 0x567D)},
     "IcePathTileset": 0x1D, "MansionTileset": 0x0D,
     "PhoneContacts": (0x24, 0x445F), "PhoneContactCount": 38, "ActivateFishingSwarm": (0x03, 0x43FC),
+    # the music: the same sound engine at the same addresses as Gold and Silver
+    "Music": (0x3A, 0x506E), "FrequencyTable": (0x3A, 0x4D80), "WaveSamples": (0x3A, 0x4DB2),
+    "Drumkits": (0x3A, 0x4E52),
     "Save": {
         "PlayerName": 0x200B, "PlayerID": 0x2009, "Money": 0x23DC, "PlayerDirection": 0x206C, "PlayerGender": 0x3E3D, "JohtoBadges": 0x23E5,
         "KantoBadges": 0x23E6, "PokedexCaught": 0x2A27, "PokedexSeen": 0x2A47, "NumItems": 0x2420,

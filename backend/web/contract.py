@@ -197,10 +197,15 @@ TILEINFO = {
     "encounter": [INT],  # 1 land encounters, 2 water, 0 none
 }
 
+# ----- /api/{rom}/music: the song each map plays (the Rust engine, Red to Crystal; 404 elsewhere) -----
+# /api/{rom}/music/{song}.wav is the song itself, looping from the "smpl" chunk's loop
+MUSIC = {"maps": Map(STR)}  # map key -> song (a map without music is left out)
+
 # Route name (as in routes.py, with its path parts) -> schema
 ROUTES = {
     "roms": ROMS, "world": WORLD, "encounters": ENCOUNTERS, "trainers": TRAINERS, "npcs": NPCS,
     "events": EVENTS, "items": ITEMS, "dex": DEX, "dex/{species}": DEX_ENTRY, "tileinfo/{map}": TILEINFO, "savelayout": SAVE_LAYOUT,
+    "music": MUSIC,
 }
 
 

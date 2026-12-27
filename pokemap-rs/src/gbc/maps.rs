@@ -68,6 +68,7 @@ pub struct MapInfo {
     pub tileset: u8,
     pub environment: u8,
     pub location: u8,
+    pub music: u8, // the header's song (GetMapMusic)
     pub palette: u8,
     pub fish_group: u8,
     pub border: u8,
@@ -146,7 +147,7 @@ pub fn read_maps(rom: &GbcRom) -> Maps {
             let key = format!("{}.{}", g + 1, n + 1);
             let name = if location != 0 { nice(&rom.text(GbcRom::offset(lm_bank, rom.u16(lm + 4 * location as usize + 2)), 64)) } else { String::new() };
             let m = MapInfo {
-                key: key.clone(), group: (g + 1) as u8, num: (n + 1) as u8, tileset: d[h + 1], environment: d[h + 2], location,
+                key: key.clone(), group: (g + 1) as u8, num: (n + 1) as u8, tileset: d[h + 1], environment: d[h + 2], location, music: d[h + 6],
                 palette: d[h + 7] & 0x0F, fish_group: d[h + 8], border: d[attr], blocks_w: bw, blocks_h: bh,
                 blocks: d[blocks..blocks + bw * bh].to_vec(), scripts_bank, events, connections: conns, name,
                 scripts: GbcRom::offset(scripts_bank, rom.u16(attr + 7)),

@@ -737,7 +737,7 @@ impl GbaGame {
                 })
             }
             // the GBA games' save layouts are in the page itself
-            ["savelayout"] => Some(Reply::NotFound("not available for this game".into())),
+            ["savelayout"] | ["music", ..] => Some(Reply::NotFound("not available for this game".into())),
             ["encounters"] => {
                 let mut enc = self.enc.to_json();
                 if let Some(dex) = &self.dex {

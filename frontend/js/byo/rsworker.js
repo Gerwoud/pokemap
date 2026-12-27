@@ -24,7 +24,7 @@ function request(path) {
   const len = new DataView(rs.memory.buffer).getUint32(lenAt, true);
   const raw = new Uint8Array(rs.memory.buffer, out, len).slice();
   rs.tiles_free(at, p.length); rs.tiles_free(out, len); rs.tiles_free(lenAt, 4);
-  return { status: raw[0] | (raw[1] << 8), ctype: raw[2] === 1 ? "image/png" : "application/json", body: raw.slice(3).buffer };
+  return { status: raw[0] | (raw[1] << 8), ctype: ["application/json", "image/png", "audio/wav"][raw[2]] || "application/json", body: raw.slice(3).buffer };
 }
 
 self.onmessage = async (e) => {

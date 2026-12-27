@@ -342,6 +342,8 @@ impl GbcGame {
             ["npc", gfx, facing] => return Some(Self::png(gfx.parse::<i64>().ok().and_then(|g| sprites::sprite(r, g, facing.trim_end_matches(".png"))), "no image")),
             ["npcsheet", name] => return Some(Self::png(num(name).and_then(|g| sprites::sheet(r, g)), "no image")),
             ["itemball.png"] | ["itemicon", _] => return Some(Self::png(sprites::sprite(r, 0x54, "down"), "no image")),
+            ["music"] => return Some(Reply::Json(serde_json::json!({"maps": super::songs::map_songs(&self.rom, &self.maps)}))),
+            ["music", name] => return Some(super::songs::song(&self.rom, &self.maps, name)),
             ["savelayout"] => return Some(Reply::Json(self.save_layout())),
             ["terrain", name] => {
                 let Some(m) = self.maps.get(name.trim_end_matches(".png")) else { return Some(Reply::NotFound("unknown map".into())) };

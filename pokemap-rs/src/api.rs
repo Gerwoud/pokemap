@@ -42,6 +42,7 @@ impl Engine {
 pub enum Reply {
     Json(Value),
     Png(Vec<u8>),
+    Wav(Vec<u8>),
     NotFound(String),
     NotPorted,
 }
@@ -142,11 +143,12 @@ impl Library {
     }
 }
 
-/// A reply as bytes: status (2 bytes, little end first), kind (0 JSON, 1 PNG), then the body.
+/// A reply as bytes: status (2 bytes, little end first), kind (0 JSON, 1 PNG, 2 WAV), then the body.
 pub fn pack(reply: Reply) -> Vec<u8> {
     let (status, kind, body): (u16, u8, Vec<u8>) = match reply {
         Reply::Json(v) => (200, 0, serde_json::to_vec(&v).unwrap()),
         Reply::Png(b) => (200, 1, b),
+        Reply::Wav(b) => (200, 2, b),
         Reply::NotFound(msg) => (404, 0, serde_json::to_vec(&json!({"error": msg})).unwrap()),
         Reply::NotPorted => (501, 0, b"{\"error\":\"not in the Rust engine yet\"}".to_vec()),
     };

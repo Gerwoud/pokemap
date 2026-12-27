@@ -10,6 +10,7 @@ pub mod escape;
 pub mod gb1;
 pub mod gba;
 pub mod gbc;
+pub mod music;
 pub mod png;
 pub mod pyrandom;
 pub mod spawns;

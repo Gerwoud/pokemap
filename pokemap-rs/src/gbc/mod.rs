@@ -6,6 +6,7 @@ pub mod game;
 pub mod maps;
 pub mod render;
 pub mod rom;
+pub mod songs;
 pub mod sprites;
 pub mod tables;
 pub mod things;

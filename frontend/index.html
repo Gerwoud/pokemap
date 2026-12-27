@@ -19,7 +19,7 @@
   <link rel="stylesheet" href="css/bases.css">
   <link rel="stylesheet" href="css/phones.css">
 </head>
-<body>
+<body class="no-music">
   <aside id="sidebar">
     <header>
       <h1><img class="logo" src="logo.svg" alt="" width="24" height="24">PokéMap <button id="sim-open" type="button" title="Try your team against any trainer">My team</button><button id="dex-open" type="button" title="Browse the Pokédex">Pokédex</button></h1>
@@ -47,6 +47,7 @@
       <label class="gamedata ds-too has-people"><input type="checkbox" id="opt-items" checked> Items</label>
       <label class="gamedata ds-too has-people"><input type="checkbox" id="opt-hidden"> Hidden items</label>
       <label><input type="checkbox" id="opt-labels" checked> Place names</label>
+      <label class="has-music" title="Plays the music of the town or route you're zoomed in on, from your game"><input type="checkbox" id="music-on"> Music</label>
       <a id="share" href="#" title="Copy a link to exactly this view">Copy link to this view</a>
       <details id="layers-more">
         <summary>More</summary>
@@ -97,6 +98,7 @@
   <script src="js/map/walkers.js"></script>
   <script src="js/map/terrain.js"></script>
   <script src="js/map/view.js"></script>
+  <script src="js/map/music.js"></script>
   <script src="js/things/wild.js"></script>
   <script src="js/things/catching.js"></script>
   <script src="js/things/events.js"></script>

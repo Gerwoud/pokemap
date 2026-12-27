@@ -45,6 +45,10 @@ _RED_BLUE = {
     "wWhichTrade": (0x00, 0xCD3D), "wFossilMon": (0x00, 0xD710), "wCurPartySpecies": (0x00, 0xCF91),
     "FlowerTile1": (0x00, 0x1F19), "InGameTradeTextPointers": (0x1C, 0x5D64), "wInGameTradeGiveMonName": (0x00, 0xCD13),
     "wInGameTradeReceiveMonName": (0x00, 0xCD1E),
+    # the music (audio/engine_*.asm): each map's song and its bank, and the wave channel's shapes,
+    # which each of the three audio banks keeps for its own copy of the sound engine
+    "MapSongBanks": (0x03, 0x404D), "Audio1_WavePointers": (0x02, 0x4361),
+    "Audio2_WavePointers": (0x08, 0x4361), "Audio3_WavePointers": (0x1F, 0x4361),
 }
 LAYOUTS = {
     "ea9bcae617fdf159b045185467ae58b2e4a48b9a": {"game": "Red", "code": "RED", **_RED_BLUE},   # Red (USA, Europe)
@@ -85,6 +89,8 @@ LAYOUTS = {
         "wWhichTrade": (0x00, 0xCD3D), "wFossilMon": (0x00, 0xD70F), "wCurPartySpecies": (0x00, 0xCF90),
         "FlowerTile1": (0x00, 0x1CD5), "InGameTradeTextPointers": (0x1C, 0x5E38), "wInGameTradeGiveMonName": (0x00, 0xCD13),
         "wInGameTradeReceiveMonName": (0x00, 0xCD1E),
+        # Yellow plays every song with the first sound engine, so one set of wave shapes
+        "MapSongBanks": (0x3F, 0x4000), "Audio1_WavePointers": (0x02, 0x5A16),
     },
 }
 

@@ -41,6 +41,11 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
   downloads Python. The page gives Python (`pyworker.js`) only the files Rust
   doesn't read, and only starts it then; the game list merges both. The Python worker writes its
   PNGs with the Rust engine too. See [pokemap-rs/README.md](../../pokemap-rs/README.md).
+- **Music** (Red to Crystal) exists only here, in the Rust engine: `api/{rom}/music` and
+  `music/{song}.wav` (a WAV with its loop in a `smpl` chunk; the worker answers it as
+  `audio/wav`). `frontend/js/map/music.js` plays the song of the map in the middle of the view
+  with the Web Audio API, fading between songs. A game without music answers 404 and the option
+  hides, as it does on the Python server.
 
 Because the page asks for relative addresses (`api/...`, never `/api/...`), the site works in a
 subfolder, such as GitHub Pages' `user.github.io/pokemap/`.
@@ -57,6 +62,9 @@ Python, numpy, Pillow and PokéMap's code (about 9 s the first time) load only f
 engine doesn't read (Ruby and Sapphire are untested there). Each worker answers one request at
 a time, so requests wait their turn. The first view's tiles take 2 to 3 s more on a first visit
 and are instant afterwards (kept by the service worker).
+
+A song takes 0.1 to 0.5 s to play through to its loop in `pokemap.wasm` (Node), then the
+browser decodes it; the page keeps the last four decoded.
 
 ## Trying it
 
