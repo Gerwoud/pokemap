@@ -5,6 +5,7 @@
 
 pub mod apu;
 pub mod gb1;
+pub mod gba;
 pub mod gbc;
 
 use apu::Apu;
@@ -27,6 +28,9 @@ pub trait Engine {
     /// One frame of the sound engine.
     fn frame(&mut self, apu: &mut Apu, frame: u32);
     fn progress(&self) -> &[Progress];
+    /// Add what the engine makes besides the sound chip (the GBA's sampled sound) to this
+    /// frame's samples, which start at output sample `first`.
+    fn add(&mut self, _out: &mut [i16], _first: usize) {}
 }
 
 pub struct Song {
@@ -51,7 +55,9 @@ pub fn render(engine: &mut dyn Engine, apu: &mut Apu) -> Song {
         engine.frame(apu, frame);
         frame += 1;
         let upto = (frame as u64 * FRAME_CYCLES / (apu::CPU_HZ / apu::RATE) as u64) as usize;
-        apu.render(upto - pcm.len() / 2, &mut pcm);
+        let first = pcm.len() / 2;
+        apu.render(upto - first, &mut pcm);
+        engine.add(&mut pcm[first * 2..], first);
         frame_start.push(pcm.len() / 2);
         if end.is_none() && !engine.progress().contains(&Progress::Playing) {
             let loops: Vec<(u32, u32)> = engine.progress().iter().filter_map(|p| match *p {

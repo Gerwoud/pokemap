@@ -35,12 +35,12 @@ for p in files:
     assert lib.pk_add(rs, name, len(name), data, len(data)) == 1, p.name
 print(f"Rust read {len(files)} games in {time.perf_counter() - t:.2f}s")
 t = time.perf_counter()
-lib_py = Library.__new__(Library)
-lib_py.games, lib_py.errors = {}, []
+games = {}
 import re  # noqa: E402
 for p in files:
     rid = re.sub(r"[^a-z0-9]+", "-", p.stem.lower()).strip("-")
-    lib_py.games[rid] = Gb1Game(rid, p)
+    games[rid] = Gb1Game(rid, p)
+lib_py = Library.of(games)
 print(f"Python read them in {time.perf_counter() - t:.2f}s")
 
 

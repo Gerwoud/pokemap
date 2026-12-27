@@ -30,8 +30,8 @@ of data answers **404** with a message ("not available for this game").
 | `GET /api/{rom}/terrain/{map}.png` | Walls, water, grass and ledges, a pixel a step |
 | `GET /api/{rom}/tileinfo/{map}` | Each step's metatile (or block), behaviour, collision and elevation |
 | `GET /api/{rom}/mirage`, `/mirage.png` | Mirage Island's overlay and its Pokémon (Ruby, Sapphire, Emerald) |
-| `GET /api/{rom}/music` | Each map's song (Red to Crystal; the Rust engine only: a server without it answers 404) |
-| `GET /api/{rom}/music/{song}.wav` | The song, played by the game's own sound engine on an emulated Game Boy sound chip: 16-bit stereo at 32768 Hz, up to where it starts over; its `smpl` chunk gives the loop |
+| `GET /api/{rom}/music` | Each map's song (Red to Emerald; the Rust engine only: a server without it answers 404) |
+| `GET /api/{rom}/music/{song}.wav` | The song, played by the game's own sound engine (on the GBA with its sampled instruments and reverb, plus the Game Boy channels): 16-bit stereo at 32768 Hz, up to where it starts over; its `smpl` chunk gives the loop |
 
 ## Pokémon
 

@@ -16,6 +16,7 @@ pub mod places;
 pub mod render;
 pub mod rom;
 pub mod scripts;
+pub mod songs;
 pub mod tables;
 pub mod sprites;
 pub mod text;

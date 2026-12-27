@@ -41,7 +41,7 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
   downloads Python. The page gives Python (`pyworker.js`) only the files Rust
   doesn't read, and only starts it then; the game list merges both. The Python worker writes its
   PNGs with the Rust engine too. See [pokemap-rs/README.md](../../pokemap-rs/README.md).
-- **Music** (Red to Crystal) exists only here, in the Rust engine: `api/{rom}/music` and
+- **Music** (Red to Emerald) exists only in the Rust engine: `api/{rom}/music` and
   `music/{song}.wav` (a WAV with its loop in a `smpl` chunk; the worker answers it as
   `audio/wav`). `frontend/js/map/music.js` plays the song of the map in the middle of the view
   with the Web Audio API, fading between songs. A game without music answers 404 and the option

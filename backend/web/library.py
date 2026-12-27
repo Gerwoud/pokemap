@@ -47,6 +47,14 @@ class Library:
             self.order.append(rid)
             print(f"Loaded {path.name}: {len(game.worlds)} worlds")
 
+    @classmethod
+    def of(cls, games: dict[str, Game]) -> Library:
+        """A library of games already read (the comparison scripts in pokemap-rs/tests)."""
+        lib = cls.__new__(cls)
+        lib.games, lib.engine, lib.rust, lib.order, lib.errors = dict(games), None, {}, list(games), []
+        lib._rust_roms, lib._fallback = None, {}
+        return lib
+
     @staticmethod
     def _python_game(rid: str, path: Path) -> Game:
         kind = KINDS[path.suffix.lower()]

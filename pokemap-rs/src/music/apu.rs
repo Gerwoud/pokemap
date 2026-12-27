@@ -88,13 +88,15 @@ pub struct Apu {
     cap: [f32; 2],
     /// Every register write, when set (for tests).
     pub log: Option<Vec<(u16, u8)>>,
+    /// One channel at full volume, as a share of the 16-bit range.
+    pub gain: f32,
 }
 
 impl Default for Apu {
     fn default() -> Self {
         let mut regs = [0u8; 0x30];
         regs[0x16] = 0x80; // NR52: sound on
-        Apu { regs, sq: Default::default(), wave: Wave::default(), noise: Noise { lfsr: 0x7FFF, ..Default::default() }, seq_timer: SEQ_CYCLES, seq_step: 0, cap: [0.0; 2], log: None }
+        Apu { regs, sq: Default::default(), wave: Wave::default(), noise: Noise { lfsr: 0x7FFF, ..Default::default() }, seq_timer: SEQ_CYCLES, seq_step: 0, cap: [0.0; 2], log: None, gain: 0.25 * 0.7 }
     }
 }
 
@@ -302,7 +304,9 @@ impl Apu {
             out[i] = Some(acc as f32 * ch.env.volume as f32 / CYCLES as f32);
         }
         if self.regs[0x0A] & 0x80 != 0 {
-            let shift = match (self.regs[0x0C] >> 5) & 3 { 0 => 4, 1 => 0, 2 => 1, _ => 2 };
+            let level = self.regs[0x0C];
+            let shift = match (level >> 5) & 3 { 0 => 4, 1 => 0, 2 => 1, _ => 2 };
+            let three_quarters = level & 0x80 != 0; // the GBA's "75%" bit (m4a's gCgb3Vol)
             let w = &mut self.wave;
             if !w.on {
                 out[2] = Some(0.0);
@@ -313,7 +317,7 @@ impl Apu {
                     let n = w.timer.min(left);
                     let b = self.regs[0x20 + (w.pos / 2) as usize];
                     let s = if w.pos % 2 == 0 { b >> 4 } else { b & 0xF };
-                    acc += (s >> shift) as u32 * n;
+                    acc += if three_quarters { (s as u32 * 3 / 4) * n } else { (s >> shift) as u32 * n };
                     w.timer -= n;
                     left -= n;
                     if w.timer == 0 {
@@ -377,7 +381,7 @@ impl Apu {
             for s in 0..2 {
                 let v = mix[s] - self.cap[s];
                 self.cap[s] = mix[s] - v * charge;
-                out.push((v * 0.25 * 0.7 * 32767.0).clamp(-32768.0, 32767.0) as i16);
+                out.push((v * self.gain * 32767.0).clamp(-32768.0, 32767.0) as i16);
             }
             self.seq_timer -= CYCLES;
             if self.seq_timer == 0 {

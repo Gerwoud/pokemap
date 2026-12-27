@@ -134,6 +134,7 @@ pub struct GbaGame {
     battle_art: Option<Option<super::art::BattleArt>>,
     summary_art: Option<Option<super::art::SummaryArt>>,
     bases: Option<super::bases::SecretBases>,
+    songs: Option<Option<usize>>, // gSongTable, found when the music is first asked for
 }
 
 impl GbaGame {
@@ -169,7 +170,7 @@ impl GbaGame {
         let sprites = ObjectSprites::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None, battle_art: None, summary_art: None, bases })
+                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None, battle_art: None, summary_art: None, bases, songs: None })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -737,7 +738,15 @@ impl GbaGame {
                 })
             }
             // the GBA games' save layouts are in the page itself
-            ["savelayout"] | ["music", ..] => Some(Reply::NotFound("not available for this game".into())),
+            ["savelayout"] => Some(Reply::NotFound("not available for this game".into())),
+            ["music"] => {
+                let t = *self.songs.get_or_insert_with(|| super::songs::find_song_table(&self.rom));
+                Some(Reply::Json(json!({"maps": super::songs::map_songs(&self.rom, t)})))
+            }
+            ["music", name] => {
+                let t = *self.songs.get_or_insert_with(|| super::songs::find_song_table(&self.rom));
+                Some(super::songs::song(&self.rom, t, name))
+            }
             ["encounters"] => {
                 let mut enc = self.enc.to_json();
                 if let Some(dex) = &self.dex {

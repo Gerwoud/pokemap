@@ -1,5 +1,5 @@
 // The music of the town or route you're zoomed in on, played from the game itself (api/{rom}/music,
-// Red to Crystal). Off until you tick "Music" (and never turned on by a shared link); it fades from one place's song to the next and out
+// Red to Emerald). Off until you tick "Music" (and never turned on by a shared link); it fades from one place's song to the next and out
 // when you zoom out. Each song is a WAV whose "smpl" chunk says where it starts over.
 "use strict";
 
