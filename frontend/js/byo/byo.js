@@ -86,6 +86,21 @@ function byoWelcome(stored = []) {
 // ---------- starting: files, the Python worker, the service worker ----------
 let byoWorker = null;
 
+// A page the service worker doesn't control yet: a first visit, before the new worker takes over,
+// or a hard reload (Ctrl+Shift+R), which loads the page past an active worker that won't claim it
+// by itself. Ask it to; should that not happen, a normal reload always comes back controlled.
+async function byoClaim() {
+  const claimed = new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  const reg = await navigator.serviceWorker.ready;
+  if (navigator.serviceWorker.controller) return;
+  reg.active.postMessage("claim");
+  const late = new Promise((ok) => setTimeout(() => ok("late"), 4000));
+  if ((await Promise.race([claimed, late])) === "late" && !navigator.serviceWorker.controller) {
+    location.reload();
+    await new Promise(() => {}); // the page is going away
+  }
+}
+
 async function byoStart() {
   if (!("serviceWorker" in navigator)) {
     showEmpty("This browser can't run PokéMap", "It needs a browser that supports service workers: a recent Chrome, Edge, Firefox or Safari, outside a private window.");
@@ -103,7 +118,7 @@ async function byoStart() {
   status.textContent = `Reading your game${files.length > 1 ? "s" : ""}…`;
   // The service worker must control the page before the map asks for anything.
   await sw;
-  if (!navigator.serviceWorker.controller) await new Promise((ok) => navigator.serviceWorker.addEventListener("controllerchange", ok, { once: true }));
+  if (!navigator.serviceWorker.controller) await byoClaim();
   const added = await new Promise((done) => {
     rsWorker.onmessage = (e) => { if (e.data.type === "added") done(e.data); };
     rsWorker.postMessage({ type: "add", files });

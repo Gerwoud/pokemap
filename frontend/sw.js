@@ -5,6 +5,8 @@
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+// A page loaded past this worker (a hard reload) asks to be taken over.
+self.addEventListener("message", (e) => { if (e.data === "claim") e.waitUntil(self.clients.claim()); });
 
 const API = new URL("api/", self.registration.scope).pathname;
 
