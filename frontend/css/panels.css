@@ -80,9 +80,10 @@ table.moves th { text-align: left; font-size: var(--text-s); color: var(--ink-2)
 table.moves td { padding: 4px 6px; border-top: 1px solid var(--rule); font-variant-numeric: tabular-nums; }
 table.moves td:nth-last-child(-n+3), table.moves th:nth-last-child(-n+3) { text-align: right; }
 /* a move's name opens what it does, under its row */
-table.moves .move-name { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
-  text-decoration: underline dotted var(--ink-2); text-underline-offset: 3px; }
-table.moves .move-name:hover, table.moves .move-name.open { text-decoration-style: solid; }
+table.moves .move-name { display: inline; min-height: 0; margin: 0; padding: 0; font: inherit; color: inherit; background: none; border: 0; box-shadow: none;
+  cursor: pointer; text-align: left; text-decoration: underline dotted var(--ink-2); text-underline-offset: 3px; }
+table.moves .move-name:hover, table.moves .move-name.open { background: none; text-decoration-style: solid; text-decoration-color: var(--ink); }
+table.moves .move-name:active { transform: none; }
 table.moves tr.move-info td { text-align: left; border-top: 0; padding: 2px 6px 8px; font-size: var(--text-s); color: var(--ink-2); font-variant-numeric: normal; }
 table.moves tr.move-info p { margin: 4px 0 0; color: var(--ink); }
 table.moves .move-cat { font-weight: 600; color: var(--ink); }
