@@ -5,9 +5,8 @@ Each visitor chooses their own game file; PokéMap reads it in their browser: wi
 WebAssembly, which gives the same answers as the Python code the server runs, or with that Python
 code itself. The site holds no game data, and nothing a visitor chooses is uploaded.
 
-Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen and Emerald work. DS games don't
-(their files are large and their 3D maps slow), and the story's writer (a language model on the
-server) isn't there.
+Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Emerald, Platinum, HeartGold,
+SoulSilver, Black and White work. The story's writer (a language model on the server) isn't there.
 
 ## How it works
 
@@ -37,8 +36,9 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
   packed by the build) and writes the files to `/roms`.
 - **`backend/web/browser.py`** is the HTTP server's `api()` without HTTP.
 - **`frontend/js/byo/rsworker.js`** runs PokéMap's Rust engine (`pokemap-rs/`, built to
-  `wasm/pokemap.wasm`). It reads Red to Emerald completely, so a visitor with only those never
-  downloads Python. The page gives Python (`pyworker.js`) only the files Rust
+  `wasm/pokemap.wasm`). It reads Red to Emerald and the DS games completely, so a visitor with
+  only those never downloads Python. A DS game is 128 to 256 MB: the worker hands it to the engine
+  with `pk_take`, which keeps the bytes where they are instead of copying them. The page gives Python (`pyworker.js`) only the files Rust
   doesn't read, and only starts it then; the game list merges both. The Python worker writes its
   PNGs with the Rust engine too. See [pokemap-rs/README.md](../../pokemap-rs/README.md).
 - **Music** (Red to Emerald) exists only in the Rust engine: `api/{rom}/music` and
@@ -52,7 +52,9 @@ subfolder, such as GitHub Pages' `user.github.io/pokemap/`.
 
 ## Speed
 
-Red to Emerald need no Python. Red to Crystal's map shows under a second after the file is
+Red to Emerald and the DS games need no Python. A DS map is drawn as it's looked at: about 8 ms
+for each 32×32-step part of it natively (the Python reader takes about 110 ms), and Platinum's
+whole overworld in about 4 s. Red to Crystal's map shows under a second after the file is
 chosen (measured in headless Chrome on a desktop). The Rust engine reads FireRed or Emerald in
 1.2 to 1.5 s (measured running `pokemap.wasm` in Node); the parts the map doesn't need to open
 (the team simulator's data and art, Fly spots and roamers, Mirage Island) are read when first

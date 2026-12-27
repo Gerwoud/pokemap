@@ -17,8 +17,8 @@ KINDS = {".gba": GbaGame, ".nds": DsGame, ".gbc": GbcGame, ".gb": GbcGame}
 
 
 class Library:
-    """The games in the ROM folder. With the Rust engine, it reads every game it can (Red to Emerald)
-    and the Python readers the rest (the DS games); without it, Python reads them all."""
+    """The games in the ROM folder. With the Rust engine, it reads every game it can (Red to Emerald
+    and the DS games) and the Python readers the rest; without it, Python reads them all."""
 
     def __init__(self, engine: RustEngine | None = None):
         self.games: dict[str, Game] = {}  # those the Python readers read

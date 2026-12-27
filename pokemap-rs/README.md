@@ -2,8 +2,9 @@
 
 It reads your own Pokémon ROM and answers PokéMap's API with **the same JSON and pictures** as the
 Python backend. Built to WebAssembly it lets the static site skip Python (about 10 MB) for the
-games it reads; built as a native library it serves the server. The plan: Red, Blue and Yellow
-first, then Gold, Silver and Crystal, then the GBA games, until the static site needs no Python.
+games it reads; built as a native library it serves the server. It reads Red to Emerald and
+the DS games (Platinum, HeartGold, SoulSilver, Black, White), so the static site needs no Python for
+them.
 
 ## What it does so far
 
@@ -19,9 +20,11 @@ first, then Gold, Silver and Crystal, then the GBA games, until the static site 
 | FireRed, LeafGreen, Emerald: the map | Done: worlds (FireRed's two Saffron Cities joined), building names (Gym, Poké Mart, Silph Co. 3F), doors and their animations, Dive spots, weather areas, Escape Rope, wild Pokémon drawn on the map, tiles with the tile animations |
 | FireRed, LeafGreen, Emerald: what's on the map | Done: encounter tables (Mirage Island, Feebas), trainers (rival variants, VS Seeker rematches, how far they see), people and signs (the script walker), items and hidden items, HM obstacles with their badge, trades, gifts, shops, prizes, Fly spots, roamers |
 | FireRed, LeafGreen, Emerald: the rest | Done: Pokédex (egg moves, TMs, held items), pictures with shinies, menu icons, sprites and walking sheets, the battle simulator's data and trainer AI scripts, battle and summary screen art, Emerald's secret bases, walls & ledges, encounter masks |
+| Platinum, HeartGold, SoulSilver, Black, White: the map (`ds/`) | Done: the cartridge's file system and NARC archives (the main program unpacked from its backwards LZ), map headers and matrices, worlds (Platinum's Great Marsh in areas), the 3D models and their textures (every Nitro texture format, the 4×4 compressed ones too) drawn by a port of the Python reader's software rasterizer, seen from the south at the games' angle; doors, the Escape Rope, how high the ground is under each marker |
+| Platinum, HeartGold, SoulSilver, Black, White: what's on the map | Done: encounter tables (time of day, radio, swarms, Poké Radar, the GBA slot, Black and White's seasons, dark grass, rustling grass, dust clouds and flying shadows, Turnback Cave's deeper rooms), wild Pokémon drawn on the map, encounter masks and menu icons; in Platinum, HeartGold and SoulSilver the trainers (script battles, the rival by your starter, rematches, how far they see), items and hidden items, overworld sprites, trainer portraits and item icons |
 | Music (`music/`) | Red to Emerald, which the Python backend doesn't have: each map's song, played by a port of the game's sound engine (pokered's and pokecrystal's on an emulated Game Boy sound chip; on the GBA, m4a from pokeemerald: its sequencer, sampled instruments mixed at 13379 Hz with reverb, and the Game Boy channels), as a WAV that loops where the song starts over. `tests/music_trace.rs` checks the Game Boy notes against pret's music sources; the GBA songs' loops match the length of pokeemerald's MIDI sources |
 
-Red to Emerald are complete: the static site reads them with no Python at all. Ruby and Sapphire
+Red to Emerald and the DS games are complete: the static site reads them with no Python at all. Ruby and Sapphire
 go through the same code but aren't tested.
 
 ## Proving it's the same
@@ -34,6 +37,11 @@ JSON must be equal and pictures equal pixel for pixel. Last run: 10238 answers f
 Emerald: tiles at every zoom, every world, door, map's terrain and encounter mask, the Pokédex,
 battle data and art, every route; 0 differ (`--only=tiles,wild,routes,worlds,maps` picks parts).
 Wild Pokémon are placed with CPython's own random numbers (`pyrandom.rs`), so even they match.
+`tests/compare_ds.py` does the same for Platinum, HeartGold, SoulSilver, Black and White: the
+summary, tiles at every zoom, every world, the encounter tables, icons and masks, trainers, items
+and every picture; 4206 answers, 0 differ. The DS rasterizer keeps numpy's arithmetic (float64 for
+positions, float32 for the picture), and even the way numpy's 8-bit numbers wrap in two texture
+formats, so its pictures match pixel for pixel.
 
 ```sh
 cargo test --release                                   # the engine's own tests
@@ -44,6 +52,7 @@ cargo build --release --target wasm32-unknown-unknown  # for the static site
 ## How it's used
 
 The same C functions for both (`lib.rs`): `pk_new`, `pk_add` (a game file: 1 if it reads it),
+`pk_take` (the same, keeping bytes put in room from `tiles_alloc`: the static site's DS games),
 `pk_request` (an API path: status, kind and body), `tiles_encode_png`, `tiles_alloc`, `tiles_free`.
 
 - **The static site**: `js/byo/rsworker.js` loads `wasm/pokemap.wasm`; the page sends it the

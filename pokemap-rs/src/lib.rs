@@ -1,11 +1,12 @@
 //! PokéMap's engine in Rust. It reads your own Pokémon ROM and answers PokéMap's API with the same
 //! JSON and pictures as the Python backend: for the static site as WebAssembly (no Python to
-//! download), and for the server as a native library. Red to Emerald; the PNG writer (png.rs)
+//! download), and for the server as a native library. Red to Emerald and the DS games; the PNG writer (png.rs)
 //! serves every game.
 //!
 //! Everything goes through the C functions below, the same for WebAssembly and the native library.
 
 pub mod api;
+pub mod ds;
 pub mod escape;
 pub mod gb1;
 pub mod gba;
@@ -70,6 +71,18 @@ pub extern "C" fn pk_new() -> *mut api::Library {
 pub unsafe extern "C" fn pk_add(lib: *mut api::Library, name: *const u8, name_len: usize, data: *const u8, data_len: usize) -> i32 {
     let name = std::str::from_utf8(std::slice::from_raw_parts(name, name_len)).unwrap_or("game");
     let data = std::slice::from_raw_parts(data, data_len).to_vec();
+    (*lib).add(name, data) as i32
+}
+
+/// pk_add for bytes the caller put in room from tiles_alloc(data_len): the set takes them over
+/// instead of copying them (a DS game is 128 to 256 MB), so the caller doesn't free them.
+///
+/// # Safety
+/// `lib` from pk_new; `name` readable UTF-8; `data` exactly what tiles_alloc(data_len) returned, filled.
+#[no_mangle]
+pub unsafe extern "C" fn pk_take(lib: *mut api::Library, name: *const u8, name_len: usize, data: *mut u8, data_len: usize) -> i32 {
+    let name = std::str::from_utf8(std::slice::from_raw_parts(name, name_len)).unwrap_or("game");
+    let data = Vec::from_raw_parts(data, data_len, data_len);
     (*lib).add(name, data) as i32
 }
 

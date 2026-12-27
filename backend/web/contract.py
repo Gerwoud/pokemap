@@ -111,10 +111,11 @@ TRAINERS = {
         "reach?": {"down?": INT, "up?": INT, "left?": INT, "right?": INT},  # sight in each direction it looks
         "after?": STR, "battles?": INT, "obj?": INT,
         "gives?": [GIVE],
-        "rematches?": [TEAM],
+        "rematches?": [{**TEAM, "intro?": STR, "defeat?": STR}],  # DS: what each later team says
         "variants?": [{**TEAM, "label": STR, "intro": STR, "defeat": STR}],  # teams by your starter
         "scripted?": BOOL, "trigger?": [INT],  # a battle a script starts as you step on [x, y]
         "flag?": INT,  # Game Boy: the save's flag set once you've beaten them
+        "lift?": NUM,  # DS: how high the ground is there, in tiles
     }]),
 }
 
@@ -158,7 +159,8 @@ EVENTS = {
 # ----- /api/{rom}/items -----
 ITEMS = {
     "maps": Map([{"x": INT, "y": INT, "item": INT, "name": STR, "qty": INT, "hidden": BOOL, "desc": STR,
-                  "flag": (INT, NULL)}]),
+                  "flag": (INT, NULL),
+                  "lift?": NUM}]),  # DS: how high the ground is there, in tiles
     "rope": (INT, NULL),  # the Escape Rope's item number
 }
 

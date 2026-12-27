@@ -47,12 +47,20 @@ pub fn pick(cells: &[(i64, i64)], n: usize, rng: &mut PyRandom) -> Vec<(i64, i64
 
 /// The spawns of one area: `e` is its {"methods": [...]}; cells are (x, y) steps in row order.
 pub fn place_spawns(key: &str, e: &Value, land: &[(i64, i64)], water: &[(i64, i64)], shore: &[(i64, i64)]) -> Vec<Value> {
+    place_spawns_dark(key, e, land, water, shore, &[])
+}
+
+/// place_spawns with Black/White's dark grass too.
+pub fn place_spawns_dark(key: &str, e: &Value, land: &[(i64, i64)], water: &[(i64, i64)], shore: &[(i64, i64)], dark: &[(i64, i64)]) -> Vec<Value> {
     let methods_list = e["methods"].as_array().unwrap();
     let first = |kind: &str| methods_list.iter().find(|m| m["method"] == kind);
     let fishing: Vec<&Value> = ["old_rod", "good_rod", "super_rod"].iter().filter_map(|k| first(k)).collect();
     let mut plan: Vec<(&str, Vec<(i64, i64)>, Value, usize)> = Vec::new();
     if let Some(m) = first("land") {
         plan.push(("land", land.to_vec(), m.clone(), 18));
+    }
+    if let Some(m) = first("dark") {
+        plan.push(("dark", dark.to_vec(), m.clone(), 18));
     }
     if let Some(m) = first("water") {
         plan.push(("water", water.to_vec(), m.clone(), 45));

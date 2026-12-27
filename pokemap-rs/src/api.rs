@@ -1,9 +1,11 @@
 //! The games the visitor chose and the answers to /api/...: the same JSON and pictures as
-//! backend/web/routes.py and library.py, for the games the Rust engine reads (Red to Emerald).
+//! backend/web/routes.py and library.py, for the games the Rust engine reads (Red to Emerald, and
+//! Platinum, HeartGold, SoulSilver, Black and White).
 //! A request it doesn't answer yet comes back as NotPorted, and the page asks Python instead.
 
 use serde_json::{json, Value};
 
+use crate::ds::game::DsGame;
 use crate::gb1::game::Gb1Game;
 use crate::gba::game::GbaGame;
 use crate::gbc::game::GbcGame;
@@ -13,6 +15,7 @@ pub enum Engine {
     Gb1(Gb1Game),
     Gbc(GbcGame),
     Gba(GbaGame),
+    Ds(Box<DsGame>),
 }
 
 impl Engine {
@@ -21,6 +24,7 @@ impl Engine {
             Engine::Gb1(g) => g.summary(id, file, counterpart),
             Engine::Gbc(g) => g.summary(id, file, counterpart),
             Engine::Gba(g) => g.summary(id, file, counterpart),
+            Engine::Ds(g) => g.summary(id, file, counterpart),
         }
     }
     fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
@@ -28,6 +32,7 @@ impl Engine {
             Engine::Gb1(g) => g.answer(parts, query),
             Engine::Gbc(g) => g.answer(parts, query),
             Engine::Gba(g) => g.answer(parts, query),
+            Engine::Ds(g) => g.answer(parts, query),
         }
     }
     fn code(&self) -> &str {
@@ -35,6 +40,7 @@ impl Engine {
             Engine::Gb1(g) => g.rom.code,
             Engine::Gbc(g) => g.rom.code,
             Engine::Gba(g) => &g.rom.code,
+            Engine::Ds(g) => g.code(),
         }
     }
 }
@@ -88,6 +94,8 @@ impl Library {
             GbcGame::new(data).map(Engine::Gbc)
         } else if data.len() >= 0xB0 && matches!(&data[0xAC..0xAF], b"BPR" | b"BPG" | b"BPE" | b"AXV" | b"AXP") {
             GbaGame::new(data).map(Engine::Gba)
+        } else if crate::ds::nds::known(&data) {
+            DsGame::new(data).map(|g| Engine::Ds(Box::new(g)))
         } else {
             return false;
         };
@@ -109,6 +117,14 @@ impl Library {
             "BLU" => "RED",
             "AAU" => "AAX",
             "AAX" => "AAU",
+            "BPR" => "BPG",
+            "BPG" => "BPR",
+            "AXV" => "AXP",
+            "AXP" => "AXV",
+            "IPK" => "IPG",
+            "IPG" => "IPK",
+            "IRB" => "IRA",
+            "IRA" => "IRB",
             _ => return None,
         };
         self.games.iter().find(|o| {
@@ -130,7 +146,7 @@ impl Library {
         }
         if parts == ["engine"] {
             // the static site's question, not the server's API: which games Rust answers in full
-            let complete: Vec<&str> = self.games.iter().filter(|g| matches!(g.inner, Engine::Gb1(_) | Engine::Gbc(_) | Engine::Gba(_))).map(|g| g.id.as_str()).collect();
+            let complete: Vec<&str> = self.games.iter().filter(|g| matches!(g.inner, Engine::Gb1(_) | Engine::Gbc(_) | Engine::Gba(_) | Engine::Ds(_))).map(|g| g.id.as_str()).collect();
             return Reply::Json(json!({"complete": complete}));
         }
         if parts == ["writer"] {

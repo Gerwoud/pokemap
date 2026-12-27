@@ -35,8 +35,10 @@ self.onmessage = async (e) => {
     for (const f of rs ? m.files : []) {
       const name = utf8.encode(f.name), data = new Uint8Array(f.data);
       const n = put(name), d = put(data);
-      if (rs.pk_add(lib, n, name.length, d, data.length)) taken.push(f.name);
-      rs.tiles_free(n, name.length); rs.tiles_free(d, data.length);
+      // pk_take keeps the game's bytes where they are (a DS game is 128 to 256 MB); pk_add copies them
+      if (rs.pk_take) { if (rs.pk_take(lib, n, name.length, d, data.length)) taken.push(f.name); }
+      else { if (rs.pk_add(lib, n, name.length, d, data.length)) taken.push(f.name); rs.tiles_free(d, data.length); }
+      rs.tiles_free(n, name.length);
     }
     const read = (path) => JSON.parse(new TextDecoder().decode(request(path).body));
     self.postMessage({ type: "added", taken, roms: taken.length ? read("roms").roms : [], complete: taken.length ? read("engine").complete : [] });

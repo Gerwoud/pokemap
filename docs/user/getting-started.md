@@ -22,7 +22,7 @@ uploaded anywhere.
 4. Open <http://localhost:8000>.
 
 The image builds PokéMap's Rust engine too (the first build takes a few minutes longer), which
-reads Red to Emerald and plays the Game Boy games' music.
+reads Red to Emerald and the DS games and plays the Game Boy games' music.
 
 The `roms` folder is only read, never copied into the image. To update after downloading a new
 version, run the same command again.
@@ -39,15 +39,16 @@ docker run -d -p 8000:8000 -v "$(pwd)/roms:/app/roms:ro" pokemap
 1. Install the two dependencies: `pip install -r requirements.txt`
 2. Make a `roms` folder next to `backend/` and put your game files in it.
 3. Optional but faster: with [Rust](https://rustup.rs) installed, run `cargo build --release` in
-   `pokemap-rs/`. The server then reads Red to Emerald with PokéMap's Rust engine (a few times
-   faster, and with the Game Boy games' music); without it, Python reads every game.
+   `pokemap-rs/`. The server then reads Red to Emerald and the DS games with PokéMap's Rust engine
+   (a few times faster, and with the Game Boy games' music); without it, Python reads every game.
 4. Start it: `python backend/server.py` (on Windows you can double-click `start.bat`).
 5. Open <http://localhost:8000>.
 
 ## The first start
 
-Games load in a few seconds. DS games draw their whole overworld once on the first start (a minute
-or two per game) and keep it in `cache/`; after that they start at once.
+Games load in a few seconds. With the Rust engine, DS games draw their maps as you look at them.
+Without it, Python draws a DS game's whole overworld once on the first start (a minute or two per
+game) and keeps it in `cache/`; after that they start at once.
 
 Games PokéMap can't read are skipped. The page lists them, and so does `/api/roms`.
 

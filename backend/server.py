@@ -2,8 +2,8 @@
 
 Run:  python backend/server.py   then open http://localhost:8000
 
-The Rust engine (pokemap-rs/, when built) reads Red to Emerald; Python reads the DS games
-(ds/) and anything the engine doesn't. web/ turns them into the API.
+The Rust engine (pokemap-rs/, when built) reads Red to Emerald and the DS games; Python reads
+anything the engine doesn't. web/ turns them into the API.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ def main():
     # Only this machine by default; Docker sets POKEMAP_HOST=0.0.0.0 to accept connections
     # forwarded into the container.
     host = os.environ.get("POKEMAP_HOST", "127.0.0.1")
-    engine = RustEngine.load()  # Red to Emerald in Rust, when it's built (pokemap-rs/)
+    engine = RustEngine.load()  # Red to Emerald and the DS games in Rust, when it's built (pokemap-rs/)
     print("Reading games with the Rust engine and Python" if engine else "Reading games with Python (no Rust engine built)")
     library = Library(engine)
     if not library.order:

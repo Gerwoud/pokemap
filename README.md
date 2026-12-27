@@ -108,7 +108,7 @@ Then open <http://localhost:8000>. Without Docker: `pip install -r requirements.
 `python backend/server.py`. Settings, sharing and more: [Getting started](docs/user/getting-started.md).
 
 **No server at all:** `python3 tools/build_site.py` builds a static site in `dist/` where each
-visitor chooses their own game file and PokéMap reads it in their browser (Red to Emerald). Serve
+visitor chooses their own game file and PokéMap reads it in their browser (Red to Emerald, Platinum, HeartGold, SoulSilver, Black and White). Serve
 it with any static host, or try it with `python3 -m http.server -d dist`.
 
 ## Documentation

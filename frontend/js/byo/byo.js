@@ -3,8 +3,8 @@
 // A service worker (sw.js) hands the page's api/... requests to it. Nothing is uploaded.
 "use strict";
 
-const BYO_KINDS = /\.(gba|gbc|gb)$/i;
-const BYO_MAX = 32 * 1024 * 1024; // the biggest GBA cartridge
+const BYO_KINDS = /\.(nds|gba|gbc|gb)$/i;
+const BYO_MAX = 512 * 1024 * 1024; // the biggest DS cartridge
 
 // ---------- the files, kept in this browser ----------
 function byoDb() {
@@ -38,7 +38,7 @@ function byoWelcome(stored = []) {
       <b id="byo-title">PokéMap</b>
       <p>The whole world of your Pokémon game as one map: every route, cave and building, with its
         wild Pokémon, trainers, items and people.</p>
-      <label class="byo-pick"><input type="file" multiple accept=".gb,.gbc,.gba" hidden>Choose your game file</label>
+      <label class="byo-pick"><input type="file" multiple accept=".gb,.gbc,.gba,.nds" hidden>Choose your game file</label>
       <small class="byo-drop">or drop it here</small>
       ${stored.length ? `<div class="byo-list"><small>Your games in this browser</small>${stored.map((f) => `
         <div><span>${esc(f.name)}</span><button type="button" data-remove="${esc(f.name)}" title="Forget this file">Remove</button></div>`).join("")}
@@ -46,7 +46,8 @@ function byoWelcome(stored = []) {
       <p class="byo-note"><b>Your file stays on your device.</b> PokéMap reads it right here in your
         browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.</p>
       <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
-        Crystal</b> (.gbc), <b>FireRed, LeafGreen</b> and <b>Emerald</b> (.gba). Unzip it first if
+        Crystal</b> (.gbc), <b>FireRed, LeafGreen, Emerald</b> (.gba), <b>Platinum, HeartGold, SoulSilver,
+        Black</b> and <b>White</b> (.nds). Unzip it first if
         it's a .zip. On a phone, your emulator keeps its games in a folder (often "ROMs"): pick it from there.</p>
       <p class="byo-note">Why your own? The games belong to Nintendo, Game Freak and The Pokémon
         Company. PokéMap contains none of them, so it can only show a game you have.</p>
@@ -57,12 +58,12 @@ function byoWelcome(stored = []) {
     const take = async (list) => {
       const files = [...list].filter((f) => BYO_KINDS.test(f.name) && f.size <= BYO_MAX);
       const skipped = [...list].length - files.length;
-      if (!files.length) { status.textContent = "That isn't a game file PokéMap reads: choose a .gb, .gbc or .gba file."; return; }
+      if (!files.length) { status.textContent = "That isn't a game file PokéMap reads: choose a .gb, .gbc, .gba or .nds file."; return; }
       status.textContent = "Keeping your file in this browser…";
       const read = await Promise.all(files.map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
       caches.delete("pokemap-pictures").catch(() => {}); // pictures drawn from the old files
       try { await byoSave(read); } catch { status.textContent = "This browser won't keep the file (private window?): it works until you close the page."; }
-      if (skipped) status.textContent = `${skipped} file${skipped > 1 ? "s" : ""} skipped: not a .gb, .gbc or .gba game.`;
+      if (skipped) status.textContent = `${skipped} file${skipped > 1 ? "s" : ""} skipped: not a .gb, .gbc, .gba or .nds game.`;
       resolve({ box, files: [...stored.filter((s) => !read.some((r) => r.name === s.name)), ...read] });
     };
     box.querySelector("input").addEventListener("change", (e) => take(e.target.files));
@@ -107,7 +108,7 @@ async function byoStart() {
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
-  // The Rust engine (about 1 MB compressed) reads Red to Emerald itself; Python (about 10 MB) is
+  // The Rust engine (about 1 MB compressed) reads Red to Emerald and the DS games itself; Python (about 10 MB) is
   // only fetched for the games it doesn't read yet.
   const rsWorker = new Worker("js/byo/rsworker.js");
   let files = await byoFiles();

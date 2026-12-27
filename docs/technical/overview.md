@@ -30,8 +30,8 @@ research/          data analysis on top of the app
 ## From ROM to game
 
 `web/library.py` looks in `roms/` when the server starts. When the Rust engine is built
-(`pokemap-rs/`, loaded by `web/engine.py`), it offers each file to it first: Red to Emerald are read
-there, and their requests go straight to it (`http_server.py`). Every other file gets a `Game` class
+(`pokemap-rs/`, loaded by `web/engine.py`), it offers each file to it first: Red to Emerald and the DS games are
+read there, and their requests go straight to it (`http_server.py`). Every other file gets a `Game` class
 by file type (a `.gb` file is a Gen 1 game when its checksum is one `gb1/rom.py` knows). A request
 the engine answers 501 (not in Rust yet) is answered by the Python reader, made for that game when
 first needed. A game that fails to load is skipped and listed in `/api/roms` with the reason.
