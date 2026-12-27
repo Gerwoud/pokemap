@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 from web.config import COUNTERPART, ROM_DIR
 from web.ds_game import DsGame
+from web.engine import RustEngine
 from web.game import Game
 from web.gba_game import GbaGame
 from web.gbc_game import GbcGame
@@ -15,24 +17,48 @@ KINDS = {".gba": GbaGame, ".nds": DsGame, ".gbc": GbcGame, ".gb": GbcGame}
 
 
 class Library:
-    def __init__(self):
-        self.games: dict[str, Game] = {}
+    """The games in the ROM folder. With the Rust engine, it reads every game it can (Red to Emerald)
+    and the Python readers the rest (the DS games); without it, Python reads them all."""
+
+    def __init__(self, engine: RustEngine | None = None):
+        self.games: dict[str, Game] = {}  # those the Python readers read
+        self.engine = engine
+        self.rust: dict[str, Path] = {}  # those the engine reads, and their files
+        self.order: list[str] = []  # every game, in file order
         self.errors: list[dict] = []
+        self._rust_roms: dict[str, dict] | None = None
+        self._fallback: dict[str, Game] = {}
         for path in sorted(p for p in ROM_DIR.iterdir() if p.suffix.lower() in KINDS):
             rid = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-")
-            if rid in self.games:
+            if rid in self.games or rid in self.rust:
+                continue
+            if engine is not None and engine.add(path):
+                self.rust[rid] = path
+                self.order.append(rid)
+                print(f"Loaded {path.name} (Rust engine)")
                 continue
             try:
-                kind = KINDS[path.suffix.lower()]
-                if path.suffix.lower() == ".gb" and is_gen1(path):  # Red, Blue, Yellow
-                    kind = Gb1Game
-                game = kind(rid, path)
+                game = self._python_game(rid, path)
             except Exception as e:  # unsupported or corrupt ROM
                 self.errors.append({"file": path.name, "error": str(e)})
                 print(f"Skipped {path.name}: {e}")
                 continue
             self.games[rid] = game
+            self.order.append(rid)
             print(f"Loaded {path.name}: {len(game.worlds)} worlds")
+
+    @staticmethod
+    def _python_game(rid: str, path: Path) -> Game:
+        kind = KINDS[path.suffix.lower()]
+        if path.suffix.lower() == ".gb" and is_gen1(path):  # Red, Blue, Yellow
+            kind = Gb1Game
+        return kind(rid, path)
+
+    def fallback(self, rid: str) -> Game:
+        """The Python reader for a game the engine reads, for a request it doesn't answer (501)."""
+        if rid not in self._fallback:
+            self._fallback[rid] = self._python_game(rid, self.rust[rid])
+        return self._fallback[rid]
 
     def counterpart(self, game: Game) -> str | None:
         """The other version of the same game and language (FireRed <-> LeafGreen), if loaded."""
@@ -43,4 +69,13 @@ class Library:
         return None
 
     def to_json(self) -> dict:
-        return {"roms": [g.summary(self.counterpart(g)) for g in self.games.values()], "errors": self.errors}
+        if self.rust and self._rust_roms is None:
+            self._rust_roms = self.engine.summaries()
+        roms = []
+        for rid in self.order:
+            if rid in self.rust:
+                if rid in self._rust_roms:
+                    roms.append(self._rust_roms[rid])
+            else:
+                roms.append(self.games[rid].summary(self.counterpart(self.games[rid])))
+        return {"roms": roms, "errors": self.errors}

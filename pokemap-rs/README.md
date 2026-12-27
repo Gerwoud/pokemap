@@ -48,8 +48,11 @@ The same C functions for both (`lib.rs`): `pk_new`, `pk_add` (a game file: 1 if 
 
 - **The static site**: `js/byo/rsworker.js` loads `wasm/pokemap.wasm`; the page sends it the
   visitor's files and asks it first for the games it took. The Python worker uses its PNG writer.
-- **The server**: `backend/web/images.py` loads `target/release/libpokemap.so` with ctypes for
-  the PNG writer (or Pillow without it).
+- **The server**: `backend/web/engine.py` loads `target/release/libpokemap.so` with ctypes. The
+  library gives the engine every game file first and sends the requests for the games it took
+  straight to it; Python reads the rest, and answers a 501 for the engine. `POKEMAP_ENGINE=python`
+  turns it off. `backend/web/images.py` uses its PNG writer for Python's pictures (or Pillow
+  without it). The Docker image builds it in a first stage.
 
 `src/gb1/tables.rs` (ROM addresses, map names) is generated from the Python files by
 `tools/gen_gb1_tables.py`, and likewise `src/gbc/tables.rs`, and `src/gba/tables.rs` (map names

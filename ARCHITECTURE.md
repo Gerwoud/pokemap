@@ -28,8 +28,10 @@ The static site runs the same layers in the browser: Pyodide (Python built for W
 `backend/` in a worker, `backend/web/browser.py` answers each request, and a service worker
 (`frontend/sw.js`) hands the page's `api/...` requests to it instead of a server. The frontend
 can't tell the difference. See [docs/technical/static-site.md](docs/technical/static-site.md).
-`pokemap-rs/` is the same engine being ported to Rust (Red, Blue and Yellow's map so far), proven
-answer for answer against the Python one; the static site asks it first.
+`pokemap-rs/` is the same engine in Rust for Red to Emerald, proven answer for answer against the
+Python one. The server (`web/engine.py`, when it's built) and the static site both ask it first;
+the Python readers answer the DS games and anything it doesn't (a 501). It also has what Python
+doesn't: the Game Boy games' music.
 
 Each layer only talks to the one right below it. The frontend never knows which generation's
 reader made the data; the routes never know how a generation reads its ROM.

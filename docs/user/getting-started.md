@@ -21,6 +21,9 @@ uploaded anywhere.
 
 4. Open <http://localhost:8000>.
 
+The image builds PokéMap's Rust engine too (the first build takes a few minutes longer), which
+reads Red to Emerald and plays the Game Boy games' music.
+
 The `roms` folder is only read, never copied into the image. To update after downloading a new
 version, run the same command again.
 
@@ -35,8 +38,11 @@ docker run -d -p 8000:8000 -v "$(pwd)/roms:/app/roms:ro" pokemap
 
 1. Install the two dependencies: `pip install -r requirements.txt`
 2. Make a `roms` folder next to `backend/` and put your game files in it.
-3. Start it: `python backend/server.py` (on Windows you can double-click `start.bat`).
-4. Open <http://localhost:8000>.
+3. Optional but faster: with [Rust](https://rustup.rs) installed, run `cargo build --release` in
+   `pokemap-rs/`. The server then reads Red to Emerald with PokéMap's Rust engine (a few times
+   faster, and with the Game Boy games' music); without it, Python reads every game.
+4. Start it: `python backend/server.py` (on Windows you can double-click `start.bat`).
+5. Open <http://localhost:8000>.
 
 ## The first start
 
@@ -55,6 +61,7 @@ Set these as environment variables (in Docker, under `environment:` in `docker-c
 | `POKEMAP_HOST` | `127.0.0.1` | Who can reach it: only this computer. Docker uses `0.0.0.0` inside the container. |
 | `POKEMAP_ROM_DIR` | `./roms` | Where your games are |
 | `POKEMAP_ANIMATE` | `1` | `0` turns the moving water and flowers off |
+| `POKEMAP_ENGINE` | (Rust when built) | `python` reads every game with Python, even when the Rust engine is built |
 | `POKEMAP_WRITER_MODEL` | (off) | A language model to write the story book, see below |
 | `POKEMAP_WRITER_URL` | `http://127.0.0.1:11434` | Where that model runs |
 

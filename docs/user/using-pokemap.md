@@ -115,7 +115,7 @@ the game's own description, its effect's chance and (on the GBA) whether it goes
 - **Walls & ledges**: tints walls, water and tall grass and shows each ledge's jump direction;
   hovering a tile shows what it is.
 - **Each game in its own colours**: the page takes the colour of the cartridge.
-- **Music** (Red to Crystal, on the site you open in your browser): tick "Music" in the layers and
+- **Music** (Red to Crystal; on your own server, when its Rust engine is built): tick "Music" in the layers and
   zoom in on a town, route or building, and its song plays, read from your game and played as
   its sound chip would. It fades into the next place's song as you move and out when you zoom
   out. It starts off, and a shared link never turns it on.

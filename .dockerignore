@@ -16,3 +16,7 @@ cache/
 
 # Demo videos (only for the README)
 demos/
+
+# Build output: the engine is built inside the image, the static site isn't part of it
+pokemap-rs/target/
+dist/

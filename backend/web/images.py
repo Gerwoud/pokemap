@@ -5,11 +5,12 @@ import ctypes
 import io
 import os
 import sys
-from pathlib import Path
 from collections import OrderedDict
 
 import numpy as np
 from PIL import Image
+
+from web.engine import lib_path as engine_lib_path
 
 
 def _pillow_png(arr: np.ndarray) -> bytes:
@@ -32,8 +33,7 @@ def use_encoder(fn) -> None:
 
 
 def _load_native() -> None:
-    lib_path = os.environ.get("POKEMAP_TILES_LIB") or str(
-        Path(__file__).resolve().parents[2] / "pokemap-rs" / "target" / "release" / "libpokemap.so")
+    lib_path = engine_lib_path()
     if not os.path.exists(lib_path):
         return
     try:

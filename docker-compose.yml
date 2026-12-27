@@ -4,7 +4,7 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # Put your own .gba/.nds ROM(s) in ./roms; mounted read-only.
+      # Put your own game files (.gb, .gbc, .gba, .nds) in ./roms; mounted read-only.
       - ./roms:/app/roms:ro
       # Rendered DS map chunks, kept between restarts.
       - pokemap-cache:/app/cache

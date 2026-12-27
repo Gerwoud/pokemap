@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 from web.config import FRONTEND_DIR
 from web.game import NotFound
 from web.library import Library
-from web.routes import answer
+from web.routes import ROUTES, answer
 from web import writer
 
 mimetypes.add_type("font/woff2", ".woff2")  # not known to every Python version
@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             parts = [p for p in path.split("/") if p]
             if parts[:1] == ["api"]:
-                self.api(parts[1:], parse_qs(url.query))
+                self.api(parts[1:], parse_qs(url.query), url)
             else:
                 self.static(path)
         except ConnectionError:  # the browser went away or no longer wants this tile
@@ -84,14 +84,26 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, AttributeError):
             self.json({"error": "bad request"}, 400)
 
-    def api(self, parts: list[str], query: dict):
+    def api(self, parts: list[str], query: dict, url):
+        lib = self.library
         if parts == ["roms"]:
-            return self.json(self.library.to_json())
+            return self.json(lib.to_json())
         if parts == ["writer"]:
             return self.json(writer.available())
-        if len(parts) < 2 or parts[0] not in self.library.games:
+        if len(parts) >= 2 and parts[0] in lib.rust:
+            # the Rust engine's game: its answer as it is (the path as sent, as on the static site)
+            path = url.path.split("/api/", 1)[1] + (f"?{url.query}" if url.query else "")
+            status, ctype, body = lib.engine.request(path)
+            if status != 501:
+                return self.send(status, body, ctype, cache=status == 200 and ctype != "application/json")
+            if (parts[1], len(parts) - 2) not in ROUTES:
+                raise NotFound("not found")
+            game = lib.fallback(parts[0])  # not in Rust yet: the Python reader answers
+        elif len(parts) >= 2 and parts[0] in lib.games:
+            game = lib.games[parts[0]]
+        else:
             raise NotFound("unknown rom")
-        reply = answer(self.library.games[parts[0]], query, *parts[1:])
+        reply = answer(game, query, *parts[1:])
         if isinstance(reply, bytes):
             self.send(200, reply, "image/png", cache=True)
         else:
