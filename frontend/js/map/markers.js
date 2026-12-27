@@ -106,7 +106,7 @@ function drawOverlays(w) {
       // Anchor at the bottom-centre of the tile so the Pokémon stands on it.
       const mk = L.marker(ll(sp.x * MT + MT / 2, (sp.y - (sp.lift || 0)) * MT + MT * 0.8), {
         icon: L.divIcon({
-          className: `spawn ${sp.method}`,
+          className: `spawn ${sp.method} sp-${sp.species}`,
           html: `<div class="spawn-shadow"></div><div class="spawn-sprite" style="background-image:url(${iconSheetUrl(sp.species)});animation-delay:-${(sp.x * 7 + sp.y * 13) % 10 / 10}s"></div>`,
           iconSize: [0, 0],
         }),

@@ -60,7 +60,7 @@
 .fly-spot div { bottom: auto; transform: translate(-50%, -50%); color: #fff; background: var(--fly); box-shadow: calc(var(--p) * -1) 0 var(--fly-deep), var(--p) 0 var(--fly-deep), 0 calc(var(--p) * -1) var(--fly-deep), 0 var(--p) var(--fly-deep); }
 
 /* Show on map: tiles in the odds colours, the rest darker, the odds as text on every area */
-.heat-mask { image-rendering: pixelated; opacity: .8; }
+.heat-mask { image-rendering: pixelated; opacity: .4; }
 .leaflet-container.heat-on .spawn { opacity: .35; }
 .heat-on .map-label.minor { display: none; }
 .heat-badge div { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 4px; padding: 0 8px 0 2px; cursor: pointer; white-space: nowrap;

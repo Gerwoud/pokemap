@@ -41,8 +41,12 @@ function roamerInfo(sp) {
   return { routes: r.routes, note: r.who[sp], level: r.level, when: r.when };
 }
 
+// The chosen Pokémon's own sprites stay bright and on top while the others fade.
+const heatMonStyle = document.head.appendChild(document.createElement("style"));
 function drawHeat(w) {
   heatLayer.clearLayers();
+  heatMonStyle.textContent = state.heat
+    ? `.leaflet-container.heat-on .spawn.sp-${+state.heat} { opacity: 1; z-index: 1000 !important; }` : "";
   const chip = $("#heat-chip");
   if (!state.heat || !w) { chip.hidden = true; map.getContainer().classList.remove("heat-on"); return; }
   const places = heatPlaces(state.heat);
