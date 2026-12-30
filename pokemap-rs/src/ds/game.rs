@@ -214,7 +214,8 @@ impl DsGame {
     }
 
     /// Doors, stairs and exits of a placed map, with where each one leads. An interior world
-    /// shows the warps of every header that uses its matrix.
+    /// shows the warps of every header that uses its matrix, its own first; there each warp
+    /// names its header, since one Pokémon Center room is every town's.
     fn warps_json(&self, wi: usize, pi: usize) -> Vec<Value> {
         let g = &self.maps;
         let w = &g.worlds[wi];
@@ -222,18 +223,22 @@ impl DsGame {
         let mut hids = vec![p.map.header];
         if w.placed.len() == 1 {
             let mid = g.headers[p.map.header as usize].matrix;
-            hids = (0..g.headers.len()).filter(|&h| g.headers[h].matrix == mid).map(|h| h as i64).collect();
+            let own = p.map.header;
+            hids.extend((0..g.headers.len()).filter(|&h| g.headers[h].matrix == mid && h as i64 != own).map(|h| h as i64));
         }
         let mut out = Vec::new();
         let mut seen = std::collections::HashSet::new();
-        for hid in hids {
+        for &hid in &hids {
             for wp in g.warps(hid).iter() {
                 let (x, y) = (wp.x, wp.y);
-                if seen.contains(&(x, y)) || !(p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height) {
+                if seen.contains(&(hid, x, y)) || !(p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height) {
                     continue;
                 }
-                seen.insert((x, y));
+                seen.insert((hid, x, y));
                 let mut entry = json!({"x": x, "y": y, "destMap": format!("h{}", wp.dest), "lift": g.lift(w, x, y, false)});
+                if hids.len() > 1 {
+                    entry["header"] = json!(format!("h{hid}"));
+                }
                 if let Some(dwi) = g.world_of_header(wp.dest) {
                     let dw = &g.worlds[dwi];
                     let there = g.warps(wp.dest);

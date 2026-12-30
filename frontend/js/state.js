@@ -14,6 +14,8 @@ const state = {
   roms: [],
   rom: null,          // rom summary
   world: null,        // world detail
+  header: null,       // DS: the map header the last door led to (which town's Pokémon Center)
+  worldName: null,    // the world's name as shown: a shared room is named after that town
   save: null,         // what we read from a loaded save file (save.js)
   detailCache: new Map(),
   selected: null,     // selected map key

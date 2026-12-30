@@ -128,20 +128,23 @@ class DsGame(Game):
     def _warps(self, w, p) -> list[dict]:
         """Doors, stairs and exits of a placed map, with where each one leads. Warp tiles are
         on the map's matrix, which is also the world's grid. An interior world shows the warps
-        of every header that uses its matrix."""
+        of every header that uses its matrix, its own first; there each warp names its header
+        (h<id>), since one Pokémon Center room is every town's, with each town's way out."""
         g = self.maps4
         hids = [p.map.header]
         if len(w.placed) == 1:
             mid = g.headers[p.map.header]["matrix"]
-            hids = [h for h, hd in enumerate(g.headers) if hd["matrix"] == mid]
+            hids += [h for h, hd in enumerate(g.headers) if hd["matrix"] == mid and h != p.map.header]
         out, seen = [], set()
         for hid in hids:
             for wp in g.warps(hid):
                 x, y = wp["x"], wp["y"]
-                if (x, y) in seen or not (p.x <= x < p.x + p.map.width and p.y <= y < p.y + p.map.height):
+                if (hid, x, y) in seen or not (p.x <= x < p.x + p.map.width and p.y <= y < p.y + p.map.height):
                     continue
-                seen.add((x, y))
+                seen.add((hid, x, y))
                 entry = {"x": x, "y": y, "destMap": f"h{wp['dest']}", "lift": g.lift(w, x, y)}
+                if len(hids) > 1:
+                    entry["header"] = f"h{hid}"
                 dw = g.world_of_header(wp["dest"])
                 dest_world = self.world_by_id.get(dw) if dw else None
                 if dest_world is not None:

@@ -71,6 +71,7 @@ WARP = {
     "destWorld?": STR, "destName?": STR, "destX?": INT, "destY?": INT,  # when the other end is drawn
     "door?": INT, "doorUrl?": STR, "arrow?": STR,  # GBA: an animated door, or an exit arrow's facing
     "lift?": NUM,  # DS
+    "header?": STR,  # DS: in a room many towns share, the town's header this way out belongs to
 }
 DIVE = {"x": INT, "y": INT, "kind": STR, "destWorld": STR, "destName": STR, "destX": INT, "destY": INT}
 WORLD = {

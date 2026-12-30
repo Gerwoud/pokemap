@@ -1,5 +1,12 @@
 // Everything standing on the map: doors, wild Pokémon, items, trainers, people and signs.
 "use strict";
+// A DS room many towns share (every Pokémon Center is one room) has each town's way out:
+// show those of the town you came in from, else the room's own.
+function shownWarps(m) {
+  if (!m.warps.some((wp) => wp.header)) return m.warps;
+  const h = m.warps.some((wp) => wp.header === state.header) ? state.header : m.warps[0].header;
+  return m.warps.filter((wp) => wp.header === h);
+}
 const warpAt = new Map(); // "x,y" world tile -> going through the door or exit there
 
 // A gift giver's speech bubble: every Pokémon they offer (Birch's bag holds three starters).
@@ -68,7 +75,7 @@ function drawOverlays(w) {
         interactive: false,
       }).addTo(labelsLayer);
     }
-    for (const wp of m.warps) {
+    for (const wp of shownWarps(m)) {
       // An invisible hotspot on the warp tile. Doors play their real opening animation on
       // hover (tall doors also cover the tile above); other warps light up.
       const h = wp.door || 1;
@@ -84,7 +91,7 @@ function drawOverlays(w) {
       mk.on("mouseover", (e) => animateDoor(e.target, true));
       mk.on("mouseout", (e) => animateDoor(e.target, false));
       if (wp.destWorld) {
-        const go = () => openWorld(wp.destWorld, { x: wp.destX, y: wp.destY, zoom: 1, through: { world: w, x: wp.x, y: wp.y } });
+        const go = () => openWorld(wp.destWorld, { x: wp.destX, y: wp.destY, zoom: 1, header: wp.destMap, name: wp.destName, through: { world: w, x: wp.x, y: wp.y } });
         mk.on("click", go);
         for (let y = top; y <= wp.y; y++) warpAt.set(`${wp.x},${y}`, go); // someone standing in the door still lets you in
       }

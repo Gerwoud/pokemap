@@ -12,6 +12,7 @@ async function openWorld(id, view = {}) {
     state.entrance = { world: from.world.id, name: mapNameAt(from.world, from.x, from.y), x: from.x, y: from.y };
   }
   state.world = w;
+  state.header = view.header || null; // the DS map header a door led to: which town's room this is
   map.getContainer().classList.toggle("indoors", !!w.escape); // caves and buildings get black around them
   $("#cursor-info").innerHTML = "";
   state.selected = null;
@@ -40,8 +41,12 @@ async function openWorld(id, view = {}) {
   map.options.minZoom = Math.max(-6, Math.floor(fit) - 1);
 
   drawOverlays(w);
-  $("#title-text").textContent = w.name;
-  document.title = `${w.name} · PokéMap`; // tabs and bookmarks say where you are
+  // A room many towns share takes the name of the town you came in from.
+  const own = w.maps.length === 1 && w.maps[0].warps.some((wp) => wp.header && wp.header === state.header);
+  const name = own && view.name ? view.name : w.name;
+  state.worldName = name;
+  $("#title-text").textContent = name;
+  document.title = `${name} · PokéMap`; // tabs and bookmarks say where you are
   updateEscape();
   $("#download").href = `api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`;
   $("#download").download = `${w.name}.png`;
