@@ -312,6 +312,8 @@ fn sx(v: u32, bits: u32) -> i64 {
 #[derive(Clone)]
 pub struct Material {
     pub color: [f64; 3],
+    /// A light is on: each NORMAL command sets the vertex colour to `color`, whatever COLOR said.
+    pub lit: bool,
     pub alpha: f64,
     pub repeat: (u32, u32),
     pub flip: (u32, u32),
@@ -356,7 +358,7 @@ pub struct Model {
     pub materials: Vec<Material>,
     pub shapes: Vec<usize>,
     pub draws: Vec<(usize, usize, usize)>, // (material, shape, node)
-    tri_cache: RefCell<HashMap<(usize, [u64; 3]), Rc<Tris>>>,
+    tri_cache: RefCell<HashMap<(usize, [u64; 3], bool), Rc<Tris>>>,
 }
 
 impl Model {
@@ -450,6 +452,7 @@ impl Model {
             };
             out.push(Material {
                 color,
+                lit: poly_attr & 15 != 0,
                 alpha: if poly_attr != 0 { ((poly_attr >> 16) & 31) as f64 / 31.0 } else { 1.0 },
                 repeat: ((tex_params >> 16) & 1, (tex_params >> 17) & 1),
                 flip: ((tex_params >> 18) & 1, (tex_params >> 19) & 1),
@@ -508,18 +511,19 @@ impl Model {
         Some(draws)
     }
 
-    /// The triangles of one shape, drawn in `color` until the display list sets another.
-    pub fn triangles(&self, shape: usize, color: [f64; 3]) -> Rc<Tris> {
-        let key = (shape, color.map(|c| c.to_bits()));
+    /// The triangles of one shape, drawn in `color` until the display list sets another
+    /// (with `lit`, a NORMAL command sets `color` again).
+    pub fn triangles(&self, shape: usize, color: [f64; 3], lit: bool) -> Rc<Tris> {
+        let key = (shape, color.map(|c| c.to_bits()), lit);
         if let Some(t) = self.tri_cache.borrow().get(&key) {
             return t.clone();
         }
-        let t = Rc::new(self.read_triangles(shape, color).unwrap_or_default());
+        let t = Rc::new(self.read_triangles(shape, color, lit).unwrap_or_default());
         self.tri_cache.borrow_mut().insert(key, t.clone());
         t
     }
 
-    fn read_triangles(&self, shape: usize, color: [f64; 3]) -> Option<Tris> {
+    fn read_triangles(&self, shape: usize, color: [f64; 3], lit: bool) -> Option<Tris> {
         let p = self.shapes[shape];
         let d = &self.d[..];
         let dl = p + d.u32_at(p + 8)? as usize;
@@ -599,6 +603,7 @@ impl Model {
                         let x = w[0];
                         cur_c = [(x & 31) as f64 / 31.0, ((x >> 5) & 31) as f64 / 31.0, ((x >> 10) & 31) as f64 / 31.0];
                     }
+                    0x21 if lit => cur_c = color,
                     0x22 => cur_uv = [sx(w[0] & 0xFFFF, 16) as f64 / 16.0, sx(w[0] >> 16, 16) as f64 / 16.0],
                     0x23..=0x28 => {
                         v = match c {

@@ -21,8 +21,8 @@ pub struct DsGame {
     pub maps: Maps,
     pyramid: Pyramid,
     /// Rendered grid cells by what they depend on, the last ones drawn (64 MB at most).
-    cells: HashMap<Vec<(i64, i64, i64, usize, usize)>, Option<std::rc::Rc<Vec<u8>>>>,
-    cell_order: VecDeque<Vec<(i64, i64, i64, usize, usize)>>,
+    cells: HashMap<Vec<(i64, i64, i64, usize, usize, u64)>, Option<std::rc::Rc<Vec<u8>>>>,
+    cell_order: VecDeque<Vec<(i64, i64, i64, usize, usize, u64)>>,
     pub enc: Option<DsEncounters>,
     masks: HashMap<String, std::rc::Rc<Masks>>,
     escapes: Option<HashMap<i64, (i64, i64, i64)>>,
@@ -49,7 +49,7 @@ impl DsGame {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
         let mut maps = Maps::new(NdsRom::new(data)?)?;
         let enc = DsEncounters::new(&mut maps);
-        Ok(DsGame { maps, pyramid: Pyramid::default(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None })
+        Ok(DsGame { maps, pyramid: Pyramid::with_top(crate::ds::maps::TOP), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None })
     }
 
     pub fn code(&self) -> &str {
@@ -209,7 +209,7 @@ impl DsGame {
         let esc = self.escape(wi);
         let w = &self.maps.worlds[wi];
         json!({"id": w.id, "name": w.name, "kind": w.kind, "width": w.width(), "height": w.height(), "tile": TILE,
-               "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": ANIM_STEP_MS, "maps": maps_out, "escape": esc})
+               "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": ANIM_STEP_MS, "maps": maps_out, "escape": esc, "top": crate::ds::maps::TOP})
     }
 
     /// Doors, stairs and exits of a placed map, with where each one leads. An interior world

@@ -173,6 +173,9 @@ class Material:
         self.color = tuple(min(1.0, (c + a) / 255) for c, a in zip(diffuse, ambient)) if dif_as_color \
             else (1.0, 1.0, 1.0)
         self.alpha = ((poly_attr >> 16) & 31) / 31 if poly_attr else 1.0
+        # With a light on, each NORMAL command lights the vertex: its colour is then the lit
+        # colour, whatever COLOR said before (the Ruins of Alph's paving sets black first).
+        self.lit = bool(poly_attr & 15)
         self.repeat = ((tex_params >> 16) & 1, (tex_params >> 17) & 1)
         self.flip = ((tex_params >> 18) & 1, (tex_params >> 19) & 1)
         self.diffuse = diffuse
@@ -275,15 +278,16 @@ class Model:
             o += n
         return draws
 
-    def triangles(self, shape: int, color=(1.0, 1.0, 1.0)):
-        """(positions (n,3,3), texcoords (n,3,2) in texels, colours (n,3,3) 0-1) of one shape."""
-        key = (shape, tuple(color))
+    def triangles(self, shape: int, color=(1.0, 1.0, 1.0), lit: bool = False):
+        """(positions (n,3,3), texcoords (n,3,2) in texels, colours (n,3,3) 0-1) of one shape.
+        lit: the material has a light on, so NORMAL sets the vertex colour to `color`."""
+        key = (shape, tuple(color), lit)
         cache = self.__dict__.setdefault("_tri_cache", {})
         if key not in cache:
-            cache[key] = self._triangles(shape, color)
+            cache[key] = self._triangles(shape, color, lit)
         return cache[key]
 
-    def _triangles(self, shape: int, color):
+    def _triangles(self, shape: int, color, lit: bool = False):
         name, p = self.shapes[shape]
         d = self.d
         dl, dl_size = p + _u32(d, p + 8), _u32(d, p + 12)
@@ -336,6 +340,8 @@ class Model:
                 elif c == 0x20:
                     x = w[0]
                     cur_c = ((x & 31) / 31, ((x >> 5) & 31) / 31, ((x >> 10) & 31) / 31)
+                elif c == 0x21 and lit:
+                    cur_c = tuple(color)
                 elif c == 0x22:
                     cur_uv = (_s(w[0] & 0xFFFF, 16) / 16, _s(w[0] >> 16, 16) / 16)
                 elif c == 0x23:

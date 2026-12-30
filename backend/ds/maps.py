@@ -1,4 +1,5 @@
 """Gen 4 DS maps (Platinum, HeartGold, SoulSilver): map matrices, chunks and their 3D models.
+Black and White build on it in maps5.py.
 
 The world is a grid (map matrix) of 32x32-tile chunks. Each chunk file in land_data holds
 its collision, building placements, a terrain model and height data. Terrain textures come
@@ -21,10 +22,11 @@ from ds.raster import Canvas
 
 SEASON = 2  # Black/White outdoor texture set within its group of four; 2 is the one headers name
 TILT = 0.7  # 0: straight down; > 0: seen from the south at an angle, like the games' camera
-RENDER_VERSION = 6  # bump when the renderer changes, to refresh cached chunk images
+RENDER_VERSION = 11  # bump when the renderer changes, to refresh cached chunk images
 CHUNK = 32  # tiles per chunk side
 UNITS = 16  # model units per tile
 HEADER_SIZE = 24
+TOP = 192  # pixels above a world's first row its tall things can reach, seen at the TILT angle
 
 # Gen 4 character codes (the common part of the table).
 _CHARS = {0x1DE: " ", 0x188: "é", 0x1AB: "!", 0x1AC: "?", 0x1AD: ",", 0x1AE: ".", 0x1AF: "…", 0x1B1: "/",
@@ -124,7 +126,9 @@ _PT = {"region": "Sinnoh", "headers": 0xE601C, "count": 593, "names": ("msgdata/
 _HGSS = {"region": "Johto & Kanto", "headers": 0xF6BE0, "count": 540, "names": ("a/0/2/7", 279),
          "events": "a/0/3/2",
          "matrix": "a/0/4/1", "land": "a/0/6/5", "areas": "a/0/4/2", "map_tex": "a/0/4/4", "build_tex": "a/0/7/0",
-         "build_models": "a/0/4/0", "fields": (1, 4, 0, 16, 18, None), "land_extra": True}
+         "build_models": "a/0/4/0", "fields": (1, 4, 0, 16, 18, None), "land_extra": True,
+         # Rooms number their furniture in a list of their own; byte 6 of an area says which list.
+         "indoor_models": "a/1/4/8"}
 PROFILES = {"CPUE": _PT, "IPKE": _HGSS, "IPGE": _HGSS}
 _BW = {"region": "Unova", "headers": "a/0/1/2", "names": ("a/0/0/2", 89), "matrix": "a/0/0/9", "land": "a/0/0/8",
        "events": "a/1/2/5",
@@ -134,6 +138,8 @@ PROFILES5 = {"IRBO": _BW, "IRAO": _BW}
 
 
 class Gen4:
+    indoor_models = None  # the rooms' own list of buildings, where a game has one
+
     def __init__(self, rom: NdsRom):
         self.rom = rom
         code = rom.code
@@ -159,6 +165,7 @@ class Gen4:
         self.map_tex = rom.narc(pf["map_tex"])
         self.build_tex = rom.narc(pf["build_tex"])
         self.build_models = rom.narc(pf["build_models"])
+        self.indoor_models = rom.narc(pf["indoor_models"]) if "indoor_models" in pf else None
         self._texsets: dict[tuple[str, int], object] = {}
         self._buildings: dict[int, tuple] = {}
         self._chunks: dict[int, tuple] = {}
@@ -218,7 +225,9 @@ class Gen4:
             if not (mx.chunks >= 0).any():
                 continue
             hid = hids[0]
-            name = self.header_name(hid)
+            # The first header can be one the game leaves unnamed (Pal Park's, Floaroma Meadow's):
+            # the place is called by the first that has a name.
+            name = next((n for n in map(self.header_name, hids) if not n.startswith("Unnamed map")), self.header_name(hid))
             m = DsMap(f"h{hid}", name, hid, mx.width * CHUNK, mx.height * CHUNK, self.headers[hid]["weather"])
             worlds.append(DsWorld(f"m{mid}", name, "interior", mx, hid, self._areas(mx, name) or [DsPlaced(m, 0, 0)]))
         return worlds
@@ -385,7 +394,7 @@ class Gen4:
                 for mi, si, ni in model.draws if model else []:
                     if mi >= len(model.materials) or si >= len(model.shapes):
                         continue
-                    pos = model.triangles(si, model.materials[mi].color)[0]
+                    pos = model.triangles(si, model.materials[mi].color, model.materials[mi].lit)[0]
                     if len(pos) and ni < len(model.nodes):
                         m = model.nodes[ni]
                         pos = pos @ m[:3, :3].T + m[:3, 3]
@@ -408,33 +417,74 @@ class Gen4:
                 out.append((cx, cy, cid))
         return out
 
-    def _building(self, mid: int, pack: int = 0):
-        if mid not in self._buildings:
+    def _indoor(self, hid: int) -> bool:
+        """Whether a header's area takes its buildings from the rooms' list (HeartGold, SoulSilver)."""
+        area = self.headers[hid]["area"] if 0 <= hid < len(self.headers) else 0
+        return self.indoor_models is not None and area < len(self.areas) and len(self.areas[area]) > 6 \
+            and self.areas[area][6] == 0
+
+    def _building(self, mid: int, pack: int = 0, indoor: bool = False):
+        key = (mid, indoor)
+        if key not in self._buildings:
             try:
-                models, tex = load_models(self.build_models[mid])
-                self._buildings[mid] = (models[0] if models else None, tex)
+                models, tex = load_models((self.indoor_models if indoor else self.build_models)[mid])
+                self._buildings[key] = (models[0] if models else None, tex)
             except (ValueError, IndexError, KeyError, struct.error):
-                self._buildings[mid] = (None, None)
-        return self._buildings[mid]
+                self._buildings[key] = (None, None)
+        return self._buildings[key]
 
     # ---------- rendering ----------
     def _cell_header(self, world: DsWorld, cx: int, cy: int) -> int:
+        """The header whose textures a cell is drawn with. Filler (header 0) takes the
+        textures of where the player stands in the game: here the nearest place's."""
         mx = world.matrix
         if mx.headers is None or mx.headers[cy, cx] < 0:
             return world.header
-        return int(mx.headers[cy, cx])
+        hid = int(mx.headers[cy, cx])
+        return self._nearest_place(world, cx, cy) if hid == 0 else hid
+
+    @staticmethod
+    def _nearest_place(world: DsWorld, cx: int, cy: int) -> int:
+        """The header of the nearest cell that belongs to a place (ring by ring, row by row)."""
+        mx = world.matrix
+        for r in range(1, max(mx.width, mx.height)):
+            for y in range(cy - r, cy + r + 1):
+                for x in range(cx - r, cx + r + 1):
+                    if max(abs(x - cx), abs(y - cy)) == r and 0 <= x < mx.width and 0 <= y < mx.height \
+                            and mx.chunks[y, x] >= 0 and mx.headers[y, x] > 0:
+                        return int(mx.headers[y, x])
+        return 0
+
+    @staticmethod
+    def _altitude(world: DsWorld, cx: int, cy: int) -> float:
+        """How far up the game lifts a cell's model, in model units: HeartGold, SoulSilver and
+        Platinum lift the filler between places (trees, sea) to meet the ground around them,
+        8 units a step. Places themselves have their height in their model."""
+        h = world.matrix.heights
+        return float(h[cy, cx]) * 8 if h is not None else 0.0
+
+    @staticmethod
+    def _drawn_cell(world: DsWorld, cx: int, cy: int) -> bool:
+        """A cell with a picture: one with a chunk, or an empty one (also the row above the
+        world) that the tall things of the cells south of it reach into."""
+        mx = world.matrix
+        if not (0 <= cx < mx.width and -1 <= cy < mx.height):
+            return False
+        if cy >= 0 and mx.chunks[cy, cx] >= 0:
+            return True
+        return cy + 1 < mx.height and any(0 <= cx + dx < mx.width and mx.chunks[cy + 1, cx + dx] >= 0 for dx in (-1, 0, 1))
 
     def signature(self, world: DsWorld, cx: int, cy: int) -> str | None:
         """What a cell's image depends on: identical filler cells share one render."""
         mx = world.matrix
-        if not (0 <= cx < mx.width and 0 <= cy < mx.height) or mx.chunks[cy, cx] < 0:
+        if not self._drawn_cell(world, cx, cy):
             return None
         parts = [RENDER_VERSION, TILT]
         for dy in (-1, 0, 1):
             for dx in (-1, 0, 1):
                 nx, ny = cx + dx, cy + dy
                 if 0 <= nx < mx.width and 0 <= ny < mx.height and mx.chunks[ny, nx] >= 0:
-                    parts.append((dx, dy, int(mx.chunks[ny, nx]), self._area_tex(self._cell_header(world, nx, ny))))
+                    parts.append((dx, dy, int(mx.chunks[ny, nx]), self._area_tex(self._cell_header(world, nx, ny)), self._altitude(world, nx, ny)))
         return hashlib.sha1(repr(parts).encode()).hexdigest()[:20]
 
     def cached_chunk(self, world: DsWorld, cx: int, cy: int, cache_dir: str | None) -> np.ndarray | None:
@@ -461,34 +511,44 @@ class Gen4:
         return img
 
     def render_chunk(self, world: DsWorld, cx: int, cy: int) -> np.ndarray | None:
-        """RGBA image (512x512) of one grid cell, with the buildings that reach into it."""
+        """RGBA image (512x512) of one grid cell, with the buildings that reach into it.
+        An empty cell shows only what reaches into it; None when nothing does."""
         mx = world.matrix
-        if not (0 <= cx < mx.width and 0 <= cy < mx.height) or mx.chunks[cy, cx] < 0:
+        if not self._drawn_cell(world, cx, cy):
             return None
+        has_chunk = cy >= 0 and mx.chunks[cy, cx] >= 0
         with self.lock:
             size = CHUNK * UNITS
             cv = Canvas(size, size, -size / 2, -size / 2, tilt=TILT)
-            hid = self._cell_header(world, cx, cy)
-            build_ts, map_ts = self._area_tex(hid)
-            terrain, _ = self._chunk(int(mx.chunks[cy, cx]))
+            terrain = self._chunk(int(mx.chunks[cy, cx]))[0] if has_chunk else None
             if terrain is not None:
-                self._draw_model(cv, terrain, None, self._texset("map", map_ts), (0, 0, 0))
+                _build_ts, map_ts = self._area_tex(self._cell_header(world, cx, cy))
+                self._draw_model(cv, terrain, None, self._texset("map", map_ts), (0, self._altitude(world, cx, cy), 0))
             for dy in (-1, 0, 1):
                 for dx in (-1, 0, 1):
                     nx, ny = cx + dx, cy + dy
                     if not (0 <= nx < mx.width and 0 <= ny < mx.height) or mx.chunks[ny, nx] < 0:
                         continue
-                    nb_build, nb_tex = self._area_tex(self._cell_header(world, nx, ny))
+                    nb_hid = self._cell_header(world, nx, ny)
+                    nb_build, nb_tex = self._area_tex(nb_hid)
+                    indoor = self._indoor(nb_hid)
                     nb_terrain, builds = self._chunk(int(mx.chunks[ny, nx]))
+                    alt = self._altitude(world, nx, ny)
                     if (dx or dy) and nb_terrain is not None:  # edges that reach over the border
-                        self._draw_model(cv, nb_terrain, None, self._texset("map", nb_tex), (dx * size, 0, dy * size))
+                        self._draw_model(cv, nb_terrain, None, self._texset("map", nb_tex), (dx * size, alt, dy * size))
                     for bid, x, y, z, turn in builds:
-                        model, own = self._building(bid, nb_build)
+                        model, own = self._building(bid, nb_build, indoor)
                         if model is None:
                             continue
                         self._draw_model(cv, model, own, self._texset("build", nb_build),
-                                         (x + dx * size, y, z + dy * size), turn)
-            return cv.finish()
+                                         (x + dx * size, y + alt, z + dy * size), turn)
+            img = cv.finish()
+            if not has_chunk:
+                return img if img[..., 3].any() else None
+            if any(self._altitude(world, cx + dx, cy + dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)
+                   if 0 <= cx + dx < mx.width and 0 <= cy + dy < mx.height):
+                _close_gaps(img, 0 <= cy + 1 < mx.height and mx.chunks[cy + 1, cx] >= 0)
+            return img
 
     def _draw_model(self, cv: Canvas, model, own_tex, area_tex, offset, turn: float = 0.0):
         """Draw a model moved by offset and turned by `turn` (fraction of a full turn) about y."""
@@ -499,7 +559,7 @@ class Gen4:
             if mi >= len(model.materials) or si >= len(model.shapes):
                 continue
             mat = model.materials[mi]
-            pos, uv, col = model.triangles(si, mat.color)
+            pos, uv, col = model.triangles(si, mat.color, mat.lit)
             if len(pos) == 0:
                 continue
             if ni < len(model.nodes) and not np.allclose(model.nodes[ni], np.eye(4)):
@@ -521,181 +581,36 @@ class Gen4:
             cv.draw(pos + off, uv, col, tex, mat.repeat, mat.flip, mat.alpha)
 
 
-class Gen5(Gen4):
-    """Black/White: same idea, new containers. Headers live in their own archive, matrices
-    hold 32-bit ids, map files are 'WB' bundles (model, collision, buildings) and each header
-    names its terrain texture set directly. Building models carry their own textures."""
+GAP = 192  # the most pixels a raised filler cell's edge can leave open: 0.7 x 8 units x 32 steps
 
-    HEADER5 = 48
 
-    def __init__(self, rom: NdsRom):
-        from ds.text5 import decode_msgs5
-        self.rom = rom
-        if rom.code not in PROFILES5:
-            raise ValueError(f"DS game {rom.code} is not supported yet")
-        pf = self.profile = PROFILES5[rom.code]
-        table = rom.narc(pf["headers"])[0]
-        self.headers = []
-        for k in range(len(table) // self.HEADER5):
-            o = k * self.HEADER5
-            self.headers.append({"tex": struct.unpack_from("<H", table, o + 2)[0],
-                                 "matrix": struct.unpack_from("<H", table, o + 4)[0],
-                                 "name": table[o + 0x1A], "weather": 0, "area": 0,
-                                 "wild": struct.unpack_from("<H", table, o + 0x14)[0], "events": 0})
-        path, idx = pf["names"]
-        self.place_names = decode_msgs5(rom.narc(path)[idx])
-        self.matrices = rom.narc(pf["matrix"])
-        self.land = rom.narc(pf["land"])
-        self.map_tex = rom.narc(pf["map_tex"])
-        self.build_tex = rom.narc(pf["build_tex"])
-        self.build_packs = rom.narc(pf["build_packs"])
-        self.indoor_packs = rom.narc(pf["indoor_packs"])
-        self.indoor_tex = rom.narc(pf["indoor_tex"])
-        self._packs: dict[int, dict[int, bytes]] = {}
-        self.areas = []
-        self._texsets, self._buildings, self._chunks, self._faces = {}, {}, {}, {}
-        self.lock = threading.RLock()
-        self.worlds = self._build_worlds()
-
-    def collision(self, cid: int) -> list[np.ndarray]:
-        """The chunk's collision layers, (32, 32, 4) u16: slope, height, behaviour, flags (bit 0
-        blocked, bit 1 water, bit 2 wild encounters)."""
-        d = self.land[cid]
-        n = struct.unpack_from("<H", d, 2)[0]
-        offs = struct.unpack_from(f"<{n}I", d, 4)
-        return [np.frombuffer(d, "<u2", CHUNK * CHUNK * 4, o + 4).reshape(CHUNK, CHUNK, 4)
-                for o in offs[1:] if d[o:o + 4] == b"\x20\x00\x20\x00"]
-
-    def _event_index(self, hid: int) -> int:
-        return hid  # one event file per header
-
-    def warps(self, hid: int) -> list[dict]:
-        """Gen 5 zone events: u32 size, u8 counts (objects, people, warps, triggers), then
-        objects (20 bytes), people (36) and warps (20: destination, arrival warp, ..., x and y
-        in 16ths of a tile)."""
-        d = self._event_file(hid)
-        if not d or len(d) < 8:
-            return []
-        n_obj, n_npc, n_warp = d[4], d[5], d[6]
-        o = 8 + n_obj * 0x14 + n_npc * 0x24
-        out = []
-        for k in range(n_warp):
-            e = o + k * 0x14
-            if e + 0x14 > len(d):
-                break
-            dest, anchor = struct.unpack_from("<HH", d, e)
-            x, y = struct.unpack_from("<H", d, e + 8)[0], struct.unpack_from("<H", d, e + 12)[0]
-            out.append({"x": x >> 4, "y": y >> 4, "dest": dest, "anchor": anchor})
-        return out
-
-    def matrix(self, mid: int) -> Matrix:
-        d = self.matrices[mid]
-        has_h, w, h = struct.unpack_from("<IHH", d, 0)
-        chunks = np.frombuffer(d, "<u4", w * h, 8).reshape(h, w).astype(np.int64)
-        chunks[chunks == 0xFFFFFFFF] = -1
-        headers = None
-        if has_h:
-            headers = np.frombuffer(d, "<u4", w * h, 8 + 4 * w * h).reshape(h, w).astype(np.int64)
-            headers[(headers == 0xFFFFFFFF) | (headers >= len(self.headers))] = -1
-            headers = self._fill_headers(headers, chunks)
-        return Matrix(mid, w, h, headers, None, chunks)
-
-    @staticmethod
-    def _fill_headers(headers: np.ndarray, chunks: np.ndarray) -> np.ndarray:
-        """Cells without a header (scenery between routes) borrow the nearest one's textures;
-        they stay marked as filler (-2 - header) so they are not listed as maps."""
-        out = headers.copy()
-        known = [(y, x) for y, x in zip(*np.nonzero(headers >= 0))]
-        if not known:
-            return out
-        ky, kx = np.array([k[0] for k in known]), np.array([k[1] for k in known])
-        for y, x in zip(*np.nonzero((headers < 0) & (chunks >= 0))):
-            i = int(np.argmin((ky - y) ** 2 + (kx - x) ** 2))
-            out[y, x] = -2 - int(headers[ky[i], kx[i]])
-        return out
-
-    def _cell_header(self, world: DsWorld, cx: int, cy: int) -> int:
-        mx = world.matrix
-        if mx.headers is None or mx.headers[cy, cx] == -1:
-            return world.header
-        v = int(mx.headers[cy, cx])
-        return v if v >= 0 else -2 - v
-
-    def _area_tex(self, hid: int) -> tuple[int, int]:
-        """(building pack, terrain texture set). Outdoors each area has four texture sets, one
-        per season, sharing one building pack; indoor sets (from 210 on) have a pack each,
-        numbered from 1000 here."""
-        tex = self.headers[hid]["tex"] if 0 <= hid < len(self.headers) else 0
-        first = self.profile["indoor_from"]
-        if tex >= first:
-            return 1000 + tex - first, tex
-        # Outdoor sets come in fours, one per season; headers name the green one (2).
-        return tex // 4, tex // 4 * 4 + SEASON
-
-    def _texset(self, kind: str, idx: int):
-        if kind == "build" and idx >= 1000:
-            key = ("indoor", idx)
-            if key not in self._texsets:
-                try:
-                    self._texsets[key] = load_texset(self.indoor_tex[idx - 1000]) if idx - 1000 < len(self.indoor_tex) else None
-                except (ValueError, IndexError, struct.error):
-                    self._texsets[key] = None
-            return self._texsets[key]
-        return super()._texset(kind, idx)
-
-    def _pack(self, pack: int) -> dict[int, bytes]:
-        """An 'AB' building pack: n info records (u16 building id first), then n models."""
-        if pack not in self._packs:
-            out = {}
-            arc, i = (self.indoor_packs, pack - 1000) if pack >= 1000 else (self.build_packs, pack)
-            if 0 <= i < len(arc):
-                d = arc[i]
-                cnt = struct.unpack_from("<H", d, 2)[0]
-                offs = struct.unpack_from(f"<{cnt + 1}I", d, 4)
-                half = cnt // 2
-                for k in range(half):
-                    bid = struct.unpack_from("<H", d, offs[k])[0]
-                    out[bid] = d[offs[half + k]:offs[half + k + 1]]
-            self._packs[pack] = out
-        return self._packs[pack]
-
-    def _building(self, mid: int, pack: int = 0):
-        key = (pack, mid)
-        if key not in self._buildings:
-            data = self._pack(pack).get(mid)
-            try:
-                models, _ = load_models(data) if data else ([], None)
-                self._buildings[key] = (models[0] if models else None, None)
-            except (ValueError, IndexError, KeyError, struct.error):
-                self._buildings[key] = (None, None)
-        return self._buildings[key]
-
-    def _chunk(self, cid: int):
-        if cid not in self._chunks:
-            d = self.land[cid]
-            n = struct.unpack_from("<H", d, 2)[0]
-            offs = struct.unpack_from(f"<{n + 1}I", d, 4)
-            builds = []
-            # Sections: model, one or two collision layers (32x32), then buildings if any.
-            # WB has 3 sections, GC 4 (two collision layers), NG 2 (no buildings).
-            o = offs[n - 1] if n >= 3 else len(d)
-            if o + 4 <= len(d) and d[o:o + 4] != b"\x20\x00\x20\x00":
-                count = struct.unpack_from("<I", d, o)[0]
-                for k in range(min(count, (offs[n] - o - 4) // 16)):
-                    x, y, z, turn = struct.unpack_from("<3iH", d, o + 4 + k * 16)
-                    # Building z runs the other way from the terrain model's z (north is +z),
-                    # which mirrors the turn too.
-                    builds.append((d[o + 4 + k * 16 + 15], x / 4096, y / 4096, -z / 4096, -turn / 65536))
-            try:
-                models, _ = load_models(d[offs[0]:offs[1]])
-            except (ValueError, IndexError, KeyError, struct.error):
-                models = []
-            self._chunks[cid] = (models[0] if models else None, builds)
-        return self._chunks[cid]
+def _close_gaps(img: np.ndarray, below: bool) -> None:
+    """Where a raised filler cell meets lower ground the tilted view leaves an empty strip
+    under the filler's edge (the game has no side wall there, and never shows it). Fill each
+    short empty run in a column with the ground just below it, else (when there is a cell
+    below, `below`) the edge above it."""
+    h = img.shape[0]
+    empty = img[..., 3] == 0
+    for x in np.nonzero(empty.any(0) & ~empty.all(0))[0]:
+        col = empty[:, x]
+        y = 0
+        while y < h:
+            if not col[y]:
+                y += 1
+                continue
+            end = y
+            while end < h and col[end]:
+                end += 1
+            if y > 0 and end - y <= GAP and (end < h or below):  # open above or at the map's edge: left alone
+                img[y:end, x] = img[end, x] if end < h else img[y - 1, x]
+            y = end
 
 
 def open_maps(rom: NdsRom) -> Gen4:
-    return Gen5(rom) if rom.code in PROFILES5 else Gen4(rom)
+    if rom.code in PROFILES5:
+        from ds.maps5 import Gen5  # Black and White (maps5.py builds on this file)
+        return Gen5(rom)
+    return Gen4(rom)
 
 
 # ---------- parallel pre-rendering ----------

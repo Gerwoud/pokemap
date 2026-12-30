@@ -76,6 +76,7 @@ DIVE = {"x": INT, "y": INT, "kind": STR, "destWorld": STR, "destName": STR, "des
 WORLD = {
     "id": STR, "name": STR, "kind": STR, "width": INT, "height": INT,
     "tile": INT, "minZoom": INT, "maxZoom": INT,  # tile size in pixels, Leaflet zoom range
+    "top?": INT,  # DS: pixels above the first row that tall things reach into (tiles there have y < 0)
     "animStepMs": INT,  # one step of the tile animation; 0 when nothing moves
     "escape": (NULL, {"world": STR, "name": STR, "x?": INT, "y?": INT}),  # where an Escape Rope leads
     "maps": [{

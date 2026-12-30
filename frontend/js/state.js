@@ -29,6 +29,28 @@ const state = {
   heat: null,                      // species shown by the heatmap
 };
 
+// The loading chip at the bottom of the map: busy("Loading Platinum…") shows it, the function it
+// returns hides it again. Several at once show the newest text; the chip stays while any is open.
+const busyJobs = [];
+function busy(text) {
+  const job = { text };
+  busyJobs.push(job);
+  showBusy();
+  let open = true;
+  return () => {
+    if (!open) return;
+    open = false;
+    busyJobs.splice(busyJobs.indexOf(job), 1);
+    showBusy();
+  };
+}
+function showBusy() {
+  const chip = $("#loading");
+  if (!chip) return;
+  chip.hidden = !busyJobs.length;
+  if (busyJobs.length) $("#loading-text").textContent = busyJobs[busyJobs.length - 1].text;
+}
+
 // ---------- data ----------
 async function api(path) {
   const r = await fetch(path);

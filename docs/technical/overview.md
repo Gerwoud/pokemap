@@ -63,7 +63,7 @@ then what's on them. Pictures and tiles are made when first asked for and cached
 | Module | Gen 1 / Gen 2 | GBA | DS |
 |---|---|---|---|
 | ROM, layouts, compression, text | `rom.py`, `text.py` | `rom.py`, `text.py` | `nds.py`, `text5.py` |
-| Maps and worlds, drawing | `maps.py`, `anim.py` (Gen 2) | `maps/render.py`, `maps/anim.py`, `maps/doors.py`… | `maps.py`, `nsbmd.py`, `raster.py` |
+| Maps and worlds, drawing | `maps.py`, `anim.py` (Gen 2) | `maps/render.py`, `maps/anim.py`, `maps/doors.py`… | `maps.py` (`maps5.py` for Black and White), `nsbmd.py`, `raster.py` |
 | Wild Pokémon | `wild.py` | `data/encounters.py` | `encounters.py` |
 | Trainers, people, items | `people.py` | `data/trainers.py`, `data/npcs.py`, `data/items.py` | `people.py` |
 | Scripts: special Pokémon, gifts, story | `scripts.py` (Gen 1), `events.py` (Gen 2) | `scripts.py`, `data/events.py`, `data/trades.py` | – |

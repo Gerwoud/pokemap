@@ -160,7 +160,11 @@ body.no-music #layers .has-music { display: none; } /* api/{rom}/music: the Game
 .state { display: grid; justify-items: center; gap: 8px; max-width: 420px; padding: 20px 24px; background: var(--paper); color: var(--ink); box-shadow: var(--window); }
 .state b { font: 400 var(--game-m)/1.1 var(--font-game); }
 .state p { margin: 0; color: var(--ink-2); }
-.busy { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); background: linear-gradient(var(--desk) 0 44%, var(--ink) 44% 56%, var(--paper) 56%); }
+#loading { position: absolute; z-index: 1000; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
+  padding: 6px 14px 6px 8px; background: var(--paper); color: var(--ink); box-shadow: var(--window); font-weight: 700; white-space: nowrap; pointer-events: none; }
+#loading[hidden] { display: none; }
+#loading .busy { width: 22px; height: 22px; }
+.busy { flex: none; box-sizing: border-box; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--ink); background: linear-gradient(var(--desk) 0 44%, var(--ink) 44% 56%, var(--paper) 56%); }
 @media (prefers-reduced-motion: no-preference) { .busy { animation: rock 1s steps(6) infinite; } @keyframes rock { 0%, 60%, 100% { transform: none; } 15% { transform: rotate(-24deg); } 40% { transform: rotate(24deg); } } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
@@ -181,3 +185,5 @@ body.byo #byo-files { display: block; }
 #byo .byo-list > div { display: flex; align-items: center; gap: 8px; }
 #byo .byo-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #byo .byo-status { min-height: 1.4em; color: var(--ink); font-weight: 700; }
+#byo .byo-box > .busy { display: none; }
+#byo .byo-box.working > .busy { display: block; }

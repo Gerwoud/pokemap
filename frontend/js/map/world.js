@@ -2,7 +2,9 @@
 "use strict";
 
 async function openWorld(id, view = {}) {
-  const w = await getWorld(id);
+  const loaded = busy("Loading the map…");
+  let w;
+  try { w = await getWorld(id); } finally { loaded(); }
   // The door you left the outside world through, for as long as you keep walking through doors.
   const from = view.through;
   if (!from) state.entrance = null;
@@ -16,7 +18,8 @@ async function openWorld(id, view = {}) {
   $("#details").hidden = true;
 
   const W = w.width * MT, H = w.height * MT;
-  const bounds = L.latLngBounds(ll(0, H), ll(W, 0));
+  // Tall things in the first row can reach above the world (the DS games' tilted view): w.top pixels.
+  const bounds = L.latLngBounds(ll(0, H), ll(W, -(w.top || 0)));
 
   if (tileLayer) map.removeLayer(tileLayer);
   animTiles.clear();
@@ -25,6 +28,7 @@ async function openWorld(id, view = {}) {
     noWrap: true, bounds, keepBuffer: 4,
   }).addTo(map);
   tileLayer.on("tileunload", (e) => animTiles.delete(e.tile));
+  watchTiles(tileLayer);
   startAnimClock(w.animStepMs || 267);
 
   map.setMaxBounds(null); // set again below: moving there mustn't be held back by the old limits

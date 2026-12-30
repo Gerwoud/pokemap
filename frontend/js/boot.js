@@ -1,8 +1,15 @@
 // Starting up and switching games. Loaded last.
 "use strict";
 
+// A game takes a moment to open (its data, then its first world): the loading chip says so.
 async function selectRom(id, view = {}) {
-  state.rom = state.roms.find((r) => r.id === id) || state.roms[0];
+  const rom = state.roms.find((r) => r.id === id) || state.roms[0];
+  const done = busy(`Loading ${rom.game || "the game"}…`);
+  try { await openRom(rom, view); } finally { done(); }
+}
+
+async function openRom(entry, view) {
+  state.rom = entry;
   $("#rom-select").value = state.rom.id;
   $("#chip-game").textContent = state.rom.game || "";
   try { localStorage.setItem("pokemap-rom", state.rom.id); } catch {} // where the next visit starts

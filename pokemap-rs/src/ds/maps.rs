@@ -19,6 +19,8 @@ pub const TILT: f64 = 0.7; // seen from the south at an angle, like the games' c
 pub const CHUNK: i64 = 32; // tiles per chunk side
 pub const UNITS: f64 = 16.0; // model units per tile
 pub const HEADER_SIZE: usize = 24;
+/// Pixels above a world's first row its tall things can reach, seen at the TILT angle.
+pub const TOP: i32 = 192;
 const HEADER5: usize = 48;
 
 #[derive(Clone, Debug)]
@@ -38,6 +40,7 @@ pub struct Matrix {
     pub height: i64,
     pub headers: Option<Vec<i64>>, // header id per cell (-1 none; Gen 5 filler: -2 - header)
     pub chunks: Vec<i64>,          // map file id per cell (-1 = none)
+    pub heights: Option<Vec<u8>>,  // Gen 4: how high the game lifts a cell's model, in steps
 }
 
 impl Matrix {
@@ -46,6 +49,15 @@ impl Matrix {
             self.chunks[(cy * self.width + cx) as usize]
         } else {
             -1
+        }
+    }
+    /// How far up the game lifts a cell's model, in model units: HeartGold, SoulSilver and
+    /// Platinum lift the filler between places (trees, sea) to meet the ground around them,
+    /// 8 units a step. Places themselves have their height in their model.
+    pub fn altitude(&self, cx: i64, cy: i64) -> f64 {
+        match &self.heights {
+            Some(h) if 0 <= cx && cx < self.width && 0 <= cy && cy < self.height => h[(cy * self.width + cx) as usize] as f64 * 8.0,
+            _ => 0.0,
         }
     }
     pub fn header_at(&self, cx: i64, cy: i64) -> Option<i64> {
@@ -102,6 +114,8 @@ struct Profile {
     build_models: &'static str,
     fields: (usize, usize, usize, usize, usize, Option<usize>),
     land_extra: bool,
+    /// Rooms number their furniture in a list of their own; byte 6 of an area says which list.
+    indoor_models: &'static str,
     // Gen 5
     headers_narc: &'static str,
     build_packs: &'static str,
@@ -115,18 +129,18 @@ const PT: Profile = Profile {
     matrix: "fielddata/mapmatrix/map_matrix.narc", land: "fielddata/land_data/land_data.narc",
     map_tex: "fielddata/areadata/area_map_tex/map_tex_set.narc", build_tex: "fielddata/areadata/area_build_model/areabm_texset.narc",
     headers_at: 0xE601C, count: 593, areas: "fielddata/areadata/area_data.narc", build_models: "fielddata/build_model/build_model.narc",
-    fields: (0, 2, 14, 16, 18, Some(20)), land_extra: false,
+    fields: (0, 2, 14, 16, 18, Some(20)), land_extra: false, indoor_models: "",
     headers_narc: "", build_packs: "", indoor_packs: "", indoor_tex: "", indoor_from: 0,
 };
 const HGSS: Profile = Profile {
     region: "Johto & Kanto", names: ("a/0/2/7", 279), events: "a/0/3/2", matrix: "a/0/4/1", land: "a/0/6/5",
     map_tex: "a/0/4/4", build_tex: "a/0/7/0", headers_at: 0xF6BE0, count: 540, areas: "a/0/4/2", build_models: "a/0/4/0",
-    fields: (1, 4, 0, 16, 18, None), land_extra: true,
+    fields: (1, 4, 0, 16, 18, None), land_extra: true, indoor_models: "a/1/4/8",
     headers_narc: "", build_packs: "", indoor_packs: "", indoor_tex: "", indoor_from: 0,
 };
 const BW: Profile = Profile {
     region: "Unova", names: ("a/0/0/2", 89), events: "a/1/2/5", matrix: "a/0/0/9", land: "a/0/0/8", map_tex: "a/0/1/4",
-    build_tex: "a/1/7/6", headers_at: 0, count: 0, areas: "", build_models: "", fields: (0, 0, 0, 0, 0, None), land_extra: false,
+    build_tex: "a/1/7/6", headers_at: 0, count: 0, areas: "", build_models: "", fields: (0, 0, 0, 0, 0, None), land_extra: false, indoor_models: "",
     headers_narc: "a/0/1/2", build_packs: "a/2/2/9", indoor_packs: "a/2/3/0", indoor_tex: "a/1/7/7", indoor_from: 210,
 };
 
@@ -166,6 +180,7 @@ pub struct Maps {
     map_tex: Narc,
     build_tex: Narc,
     build_models: Narc,
+    indoor_models: Narc,
     build_packs: Narc,
     indoor_packs: Narc,
     indoor_tex: Narc,
@@ -250,12 +265,13 @@ impl Maps {
         let map_tex = narc(pf.map_tex)?;
         let build_tex = narc(pf.build_tex)?;
         let build_models = narc(pf.build_models)?;
+        let indoor_models = narc(pf.indoor_models)?;
         let build_packs = narc(pf.build_packs)?;
         let indoor_packs = narc(pf.indoor_packs)?;
         let indoor_tex = narc(pf.indoor_tex)?;
         let events = rom.narc(pf.events);
         let mut maps = Maps {
-            rom, gen5, pf, headers, place_names, matrices, land, areas, map_tex, build_tex, build_models, build_packs, indoor_packs, indoor_tex, events,
+            rom, gen5, pf, headers, place_names, matrices, land, areas, map_tex, build_tex, build_models, indoor_models, build_packs, indoor_packs, indoor_tex, events,
             worlds: Vec::new(), texsets: Default::default(), any_tex: Default::default(), buildings: Default::default(), chunks: Default::default(),
             packs: Default::default(), faces: Default::default(), warps: Default::default(),
         };
@@ -289,7 +305,7 @@ impl Maps {
                 }
                 headers = Some(fill_headers(&hs, &chunks, w));
             }
-            return Ok(Matrix { id: mid, width: w, height: h, headers, chunks });
+            return Ok(Matrix { id: mid, width: w, height: h, headers, chunks, heights: None });
         }
         let (w, h, has_h, has_z, nl) = (d.u8_at(0).ok_or_else(short)? as i64, d.u8_at(1).ok_or_else(short)? as i64, d.u8_at(2).ok_or_else(short)?, d.u8_at(3).ok_or_else(short)?, d.u8_at(4).ok_or_else(short)? as usize);
         let n = (w * h) as usize;
@@ -303,8 +319,9 @@ impl Maps {
             headers = Some(hs);
             o += 2 * n;
         }
+        let mut heights = None;
         if has_z != 0 {
-            d.get(o..o + n).ok_or_else(short)?;
+            heights = Some(d.get(o..o + n).ok_or_else(short)?.to_vec());
             o += n;
         }
         let mut chunks = Vec::with_capacity(n);
@@ -312,7 +329,7 @@ impl Maps {
             let v = d.u16_at(o + i * 2).ok_or_else(short)?;
             chunks.push(if v == 0xFFFF { -1 } else { v as i64 });
         }
-        Ok(Matrix { id: mid, width: w, height: h, headers, chunks })
+        Ok(Matrix { id: mid, width: w, height: h, headers, chunks, heights })
     }
 
     pub fn header_name(&self, hid: i64) -> String {
@@ -366,7 +383,9 @@ impl Maps {
                 continue;
             }
             let hid = hids[0];
-            let name = self.header_name(hid);
+            // The first header can be one the game leaves unnamed (Pal Park's, Floaroma Meadow's):
+            // the place is called by the first that has a name.
+            let name = hids.iter().map(|&h| self.header_name(h)).find(|n| !n.starts_with("Unnamed map")).unwrap_or_else(|| self.header_name(hid));
             let m = DsMap { key: format!("h{hid}"), name: name.clone(), header: hid, width: mx.width * CHUNK, height: mx.height * CHUNK, weather: self.weather(hid) };
             let mut placed = self.areas_of(&mx, &name);
             if placed.is_empty() {
@@ -568,15 +587,21 @@ impl Maps {
         p
     }
 
-    fn building(&self, mid: usize, pack: usize) -> Building {
-        let key = if self.gen5 { (pack, mid) } else { (0, mid) };
+    /// Whether a header's area takes its buildings from the rooms' list (HeartGold, SoulSilver).
+    fn indoor(&self, hid: i64) -> bool {
+        let area = if 0 <= hid && (hid as usize) < self.headers.len() { self.headers[hid as usize].area } else { 0 };
+        !self.pf.indoor_models.is_empty() && self.rom.sub(&self.areas, area as usize).and_then(|a| a.get(6).copied()) == Some(0)
+    }
+
+    fn building(&self, mid: usize, pack: usize, indoor: bool) -> Building {
+        let key = if self.gen5 { (pack, mid) } else { (indoor as usize, mid) };
         if let Some(b) = self.buildings.borrow().get(&key) {
             return b.clone();
         }
         let b = if self.gen5 {
             self.pack(pack).get(&mid).and_then(|&(a, b)| load_models(&self.rom.data[a..b])).and_then(|(m, _)| m.into_iter().next()).map(|m| (Rc::new(m), None))
         } else {
-            self.rom.sub(&self.build_models, mid).and_then(load_models).and_then(|(m, t)| m.into_iter().next().map(|m| (Rc::new(m), t.map(Rc::new))))
+            self.rom.sub(if indoor { &self.indoor_models } else { &self.build_models }, mid).and_then(load_models).and_then(|(m, t)| m.into_iter().next().map(|m| (Rc::new(m), t.map(Rc::new))))
         };
         self.buildings.borrow_mut().insert(key, b.clone());
         b
@@ -731,7 +756,7 @@ impl Maps {
                 if mi >= model.materials.len() || si >= model.shapes.len() {
                     continue;
                 }
-                let mut pos = model.triangles(si, model.materials[mi].color).pos.clone();
+                let mut pos = model.triangles(si, model.materials[mi].color, model.materials[mi].lit).pos.clone();
                 if !pos.is_empty() && ni < model.nodes.len() {
                     transform(&mut pos, &model.nodes[ni]);
                 }
@@ -784,6 +809,9 @@ impl Maps {
                     -2 - v
                 }
             }
+            // Filler (header 0) takes the textures of where the player stands in the game:
+            // here the nearest place's.
+            Some(0) => self.nearest_place(world, cx, cy),
             Some(v) => {
                 if v < 0 {
                     world.header
@@ -794,9 +822,38 @@ impl Maps {
         }
     }
 
+    /// The header of the nearest cell that belongs to a place (ring by ring, row by row).
+    fn nearest_place(&self, world: &World, cx: i64, cy: i64) -> i64 {
+        let mx = &world.matrix;
+        for r in 1..mx.width.max(mx.height) {
+            for y in cy - r..=cy + r {
+                for x in cx - r..=cx + r {
+                    if (x - cx).abs().max((y - cy).abs()) == r && mx.chunk(x, y) >= 0 {
+                        if let Some(h) = mx.header_at(x, y) {
+                            if h > 0 {
+                                return h;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        0
+    }
+
+    /// A cell with a picture: one with a chunk, or an empty one (also the row above the
+    /// world) that the tall things of the cells south of it reach into.
+    fn drawn_cell(world: &World, cx: i64, cy: i64) -> bool {
+        let mx = &world.matrix;
+        if !(0 <= cx && cx < mx.width && -1 <= cy && cy < mx.height) {
+            return false;
+        }
+        mx.chunk(cx, cy) >= 0 || (cy + 1 < mx.height && (-1..=1).any(|dx| mx.chunk(cx + dx, cy + 1) >= 0))
+    }
+
     /// What a cell's image depends on: identical filler cells share one render.
-    pub fn signature(&self, world: &World, cx: i64, cy: i64) -> Option<Vec<(i64, i64, i64, usize, usize)>> {
-        if world.matrix.chunk(cx, cy) < 0 {
+    pub fn signature(&self, world: &World, cx: i64, cy: i64) -> Option<Vec<(i64, i64, i64, usize, usize, u64)>> {
+        if !Self::drawn_cell(world, cx, cy) {
             return None;
         }
         let mut parts = Vec::new();
@@ -806,7 +863,7 @@ impl Maps {
                 let c = world.matrix.chunk(nx, ny);
                 if c >= 0 {
                     let (b, t) = self.area_tex(self.cell_header(world, nx, ny));
-                    parts.push((dx, dy, c, b, t));
+                    parts.push((dx, dy, c, b, t, world.matrix.altitude(nx, ny).to_bits()));
                 }
             }
         }
@@ -816,18 +873,19 @@ impl Maps {
     /// RGBA (512×512) of one grid cell, with the buildings that reach into it.
     pub fn render_chunk(&self, world: &World, cx: i64, cy: i64) -> Option<Vec<u8>> {
         let mx = &world.matrix;
-        let own = mx.chunk(cx, cy);
-        if own < 0 {
+        if !Self::drawn_cell(world, cx, cy) {
             return None;
         }
+        let own = mx.chunk(cx, cy);
         let size = (CHUNK as f64 * UNITS) as usize;
         let sf = size as f64;
         let mut cv = Canvas::new(size, size, -sf / 2.0, -sf / 2.0, TILT);
-        let hid = self.cell_header(world, cx, cy);
-        let (_build_ts, map_ts) = self.area_tex(hid);
-        let chunk = self.chunk(own as usize);
-        if let Some(terrain) = &chunk.terrain {
-            self.draw_model(&mut cv, terrain, None, self.texset(MAP_TEX, map_ts), [0.0, 0.0, 0.0], 0.0);
+        if own >= 0 {
+            let (_build_ts, map_ts) = self.area_tex(self.cell_header(world, cx, cy));
+            let chunk = self.chunk(own as usize);
+            if let Some(terrain) = &chunk.terrain {
+                self.draw_model(&mut cv, terrain, None, self.texset(MAP_TEX, map_ts), [0.0, mx.altitude(cx, cy), 0.0], 0.0);
+            }
         }
         for dy in -1..=1i64 {
             for dx in -1..=1i64 {
@@ -836,21 +894,32 @@ impl Maps {
                 if nc < 0 {
                     continue;
                 }
-                let (nb_build, nb_tex) = self.area_tex(self.cell_header(world, nx, ny));
+                let nb_hid = self.cell_header(world, nx, ny);
+                let (nb_build, nb_tex) = self.area_tex(nb_hid);
+                let indoor = self.indoor(nb_hid);
                 let nb = self.chunk(nc as usize);
+                let alt = mx.altitude(nx, ny);
                 if dx != 0 || dy != 0 {
                     if let Some(t) = &nb.terrain {
                         // edges that reach over the border
-                        self.draw_model(&mut cv, t, None, self.texset(MAP_TEX, nb_tex), [dx as f64 * sf, 0.0, dy as f64 * sf], 0.0);
+                        self.draw_model(&mut cv, t, None, self.texset(MAP_TEX, nb_tex), [dx as f64 * sf, alt, dy as f64 * sf], 0.0);
                     }
                 }
                 for b in &nb.builds {
-                    let Some((model, own_tex)) = self.building(b.model, nb_build) else { continue };
-                    self.draw_model(&mut cv, &model, own_tex.as_deref(), self.texset(BUILD_TEX, nb_build), [b.x + dx as f64 * sf, b.y, b.z + dy as f64 * sf], b.turn);
+                    let Some((model, own_tex)) = self.building(b.model, nb_build, indoor) else { continue };
+                    self.draw_model(&mut cv, &model, own_tex.as_deref(), self.texset(BUILD_TEX, nb_build), [b.x + dx as f64 * sf, b.y + alt, b.z + dy as f64 * sf], b.turn);
                 }
             }
         }
-        Some(cv.finish())
+        let mut img = cv.finish();
+        if own < 0 {
+            return if img.chunks_exact(4).any(|p| p[3] != 0) { Some(img) } else { None };
+        }
+        let raised = (-1..=1i64).any(|dy| (-1..=1i64).any(|dx| mx.altitude(cx + dx, cy + dy) != 0.0));
+        if raised {
+            close_gaps(&mut img, size, size, mx.chunk(cx, cy + 1) >= 0);
+        }
+        Some(img)
     }
 
     /// Draw a model moved by offset and turned by `turn` (a fraction of a full turn) about y.
@@ -862,7 +931,7 @@ impl Maps {
                 continue;
             }
             let mat = &model.materials[mi];
-            let tris = model.triangles(si, mat.color);
+            let tris = model.triangles(si, mat.color, mat.lit);
             if tris.pos.is_empty() {
                 continue;
             }
@@ -932,6 +1001,38 @@ fn fill_headers(headers: &[i64], chunks: &[i64], w: i64) -> Vec<i64> {
 }
 
 /// Python's round(x, 2).
+/// The most pixels a raised filler cell's edge can leave open: 0.7 × 8 units × 32 steps.
+const GAP: usize = 192;
+
+/// Where a raised filler cell meets lower ground the tilted view leaves an empty strip under
+/// the filler's edge (the game has no side wall there, and never shows it). Fill each short
+/// empty run in a column with the ground just below it, else (when there is a cell below,
+/// `below`) the edge above it.
+fn close_gaps(img: &mut [u8], w: usize, h: usize, below: bool) {
+    let empty = |img: &[u8], x: usize, y: usize| img[(y * w + x) * 4 + 3] == 0;
+    for x in 0..w {
+        let mut y = 0;
+        while y < h {
+            if !empty(img, x, y) {
+                y += 1;
+                continue;
+            }
+            let mut end = y;
+            while end < h && empty(img, x, end) {
+                end += 1;
+            }
+            if y > 0 && end - y <= GAP && (end < h || below) {
+                let from = if end < h { end } else { y - 1 };
+                let px: [u8; 4] = img[(from * w + x) * 4..(from * w + x) * 4 + 4].try_into().unwrap();
+                for yy in y..end {
+                    img[(yy * w + x) * 4..(yy * w + x) * 4 + 4].copy_from_slice(&px);
+                }
+            }
+            y = end;
+        }
+    }
+}
+
 pub fn round2(x: f64) -> f64 {
     format!("{x:.2}").parse().unwrap()
 }

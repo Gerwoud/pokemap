@@ -147,4 +147,3 @@ as known: it flags new cases, not these.
 | Rule | Where | The fix |
 |---|---|---|
 | 5 | The DS games aren't checked: no DS ROM was in `roms/` when the contract was written, so their fields come from reading `ds_game.py` | Run the tests with a DS ROM and fix what they find |
-| 7 | `ds/maps.py` (≈730 lines): map matrices, chunks, models and the world layout in one file | Split the model loading from the world layout; `test_architecture.py` caps it until then |

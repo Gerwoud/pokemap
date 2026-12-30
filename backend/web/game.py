@@ -272,7 +272,8 @@ class Game:
     # ----- tiles -----
     def tile_array(self, w, z: int, x: int, y: int) -> np.ndarray | None:
         span = TILE * 2.0 ** -z  # world pixels covered by this tile
-        if x < 0 or y < 0 or x * span >= w.width * 16 or y * span >= w.height * 16:
+        top = self.top(w)  # tall things may reach above the world's first row
+        if x < 0 or (y + 1) * span <= -top or x * span >= w.width * 16 or y * span >= w.height * 16:
             return None
         if z == 0:
             with self.lock:  # the renderers' caches are shared
@@ -300,12 +301,16 @@ class Game:
         # edge doesn't darken toward the empty sea): premultiplied, in Pillow's C code.
         return np.asarray(Image.fromarray(canvas, "RGBA").convert("RGBa").reduce(2).convert("RGBA"))
 
+    def top(self, w) -> int:
+        """Pixels above a world's first row that its tiles cover (the DS games' tall things)."""
+        return 0
+
     def warm_overview(self):
         """Build every zoomed-out tile of the main region (and with them every level below),
         so the first look at a game, zoomed out to fit, doesn't wait for them."""
         w = self.worlds[0]
         span = TILE * 2 ** -MIN_ZOOM
-        for ty in range(-(-w.height * 16 // span)):
+        for ty in range(-1 if self.top(w) else 0, -(-w.height * 16 // span)):
             for tx in range(-(-w.width * 16 // span)):
                 self.tile_png(w, MIN_ZOOM, tx, ty)
 

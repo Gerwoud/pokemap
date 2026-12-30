@@ -4,7 +4,7 @@
 "use strict";
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("activate", (e) => e.waitUntil(Promise.all([self.clients.claim(), dropOldPictures()])));
 // A page loaded past this worker (a hard reload) asks to be taken over.
 self.addEventListener("message", (e) => { if (e.data === "claim") e.waitUntil(self.clients.claim()); });
 
@@ -17,8 +17,11 @@ self.addEventListener("fetch", (e) => {
 });
 
 // Pictures (map tiles, sprites, icons) come out the same every time: keep them, so a tile is drawn
-// once. The page empties this when the visitor changes their game files.
-const PICTURES = "pokemap-pictures";
+// once. The page empties this when the visitor changes their game files. The number goes up when
+// the pictures are drawn differently: the old ones are dropped then.
+const PICTURES = "pokemap-pictures-2";
+const dropOldPictures = async () =>
+  Promise.all((await caches.keys()).filter((k) => k.startsWith("pokemap-pictures") && k !== PICTURES).map((k) => caches.delete(k)));
 
 async function ask(clientId, url, signal) {
   const cache = await caches.open(PICTURES);

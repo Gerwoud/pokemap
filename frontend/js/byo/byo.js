@@ -26,6 +26,10 @@ async function byoStore(mode, run) {
 }
 const byoFiles = () => byoStore("readonly", (s) => s.getAll()).catch(() => []);
 const byoSave = (files) => byoStore("readwrite", (s) => files.forEach((f) => s.put(f)));
+// The pictures the service worker kept (sw.js), drawn from the old files.
+const byoForgetPictures = () => caches.keys()
+  .then((keys) => Promise.all(keys.filter((k) => k.startsWith("pokemap-pictures")).map((k) => caches.delete(k))))
+  .catch(() => {});
 const byoRemove = (name) => byoStore("readwrite", (s) => s.delete(name));
 
 // ---------- the welcome window: what this is, and choosing your files ----------
@@ -51,6 +55,7 @@ function byoWelcome(stored = []) {
         it's a .zip. On a phone, your emulator keeps its games in a folder (often "ROMs"): pick it from there.</p>
       <p class="byo-note">Why your own? The games belong to Nintendo, Game Freak and The Pokémon
         Company. PokéMap contains none of them, so it can only show a game you have.</p>
+      <span class="busy" aria-hidden="true"></span>
       <p class="byo-status" aria-live="polite"></p>
     </div>`;
     document.body.appendChild(box);
@@ -59,9 +64,10 @@ function byoWelcome(stored = []) {
       const files = [...list].filter((f) => BYO_KINDS.test(f.name) && f.size <= BYO_MAX);
       const skipped = [...list].length - files.length;
       if (!files.length) { status.textContent = "That isn't a game file PokéMap reads: choose a .gb, .gbc, .gba or .nds file."; return; }
+      box.firstElementChild.classList.add("working");
       status.textContent = "Keeping your file in this browser…";
       const read = await Promise.all(files.map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
-      caches.delete("pokemap-pictures").catch(() => {}); // pictures drawn from the old files
+      byoForgetPictures(); // pictures drawn from the old files
       try { await byoSave(read); } catch { status.textContent = "This browser won't keep the file (private window?): it works until you close the page."; }
       if (skipped) status.textContent = `${skipped} file${skipped > 1 ? "s" : ""} skipped: not a .gb, .gbc, .gba or .nds game.`;
       resolve({ box, files: [...stored.filter((s) => !read.some((r) => r.name === s.name)), ...read] });
@@ -74,7 +80,7 @@ function byoWelcome(stored = []) {
       const rm = e.target.closest("[data-remove]");
       if (rm) {
         await byoRemove(rm.dataset.remove);
-        caches.delete("pokemap-pictures").catch(() => {});
+        byoForgetPictures();
         stored = stored.filter((f) => f.name !== rm.dataset.remove);
         rm.parentNode.remove();
         if (!stored.length) box.querySelector(".byo-list")?.remove();
@@ -135,7 +141,7 @@ async function byoStart() {
       byoWorker.onmessage = (e) => {
         if (e.data.type === "progress") status.textContent = e.data.text;
         if (e.data.type === "ready") done(true);
-        if (e.data.type === "error") { status.textContent = `Something went wrong: ${e.data.text}`; done(false); }
+        if (e.data.type === "error") { box.firstElementChild.classList.remove("working"); status.textContent = `Something went wrong: ${e.data.text}`; done(false); }
       };
       byoWorker.postMessage({ type: "start", files: rest });
     });
@@ -176,8 +182,8 @@ async function byoStart() {
 function byoLoading() {
   const box = document.createElement("div");
   box.id = "byo";
-  box.innerHTML = `<div class="state byo-box"><img src="logo.svg" alt="" width="48" height="48"><b>PokéMap</b>
-    <p class="byo-status" aria-live="polite">Starting…</p></div>`;
+  box.innerHTML = `<div class="state byo-box working"><img src="logo.svg" alt="" width="48" height="48"><b>PokéMap</b>
+    <span class="busy" aria-hidden="true"></span><p class="byo-status" aria-live="polite">Starting…</p></div>`;
   document.body.appendChild(box);
   return box;
 }
@@ -185,6 +191,7 @@ function byoLoading() {
 // "Your game files": add or remove games, then start again with them.
 async function byoManage() {
   const { box } = await byoWelcome(await byoFiles());
+  box.firstElementChild.classList.add("working");
   box.querySelector(".byo-status").textContent = "Opening…";
   location.reload();
 }

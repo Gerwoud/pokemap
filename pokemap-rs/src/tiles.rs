@@ -69,31 +69,39 @@ pub fn enlarge(base: &Pixels, f: usize, x: usize, y: usize) -> Pixels {
 }
 
 /// Whether tile (x, y) of zoom z lies on a world of this size in steps (16 px each).
-pub fn on_world(width: i32, height: i32, z: i32, x: i64, y: i64) -> bool {
+/// Whether a tile covers any of the world, or of the `top` pixels above its first row.
+pub fn on_world(width: i32, height: i32, top: i32, z: i32, x: i64, y: i64) -> bool {
     let span = TILE as f64 * 2f64.powi(-z);
-    !(x < 0 || y < 0 || x as f64 * span >= (width * 16) as f64 || y as f64 * span >= (height * 16) as f64)
+    !(x < 0 || (y + 1) as f64 * span <= -(top as f64) || x as f64 * span >= (width * 16) as f64 || y as f64 * span >= (height * 16) as f64)
 }
 
 /// Tiles already built, by (world, z, x, y): their pixels, for the tiles above them.
 #[derive(Default)]
 pub struct Pyramid {
     pixels: HashMap<(String, i32, i64, i64), Option<Pixels>>,
+    /// Pixels above each world's first row that its tiles cover (the DS games' tall things).
+    pub top: i32,
 }
 
 impl Pyramid {
+    /// A pyramid whose tiles also cover `top` pixels above each world's first row.
+    pub fn with_top(top: i32) -> Self {
+        Pyramid { top, ..Pyramid::default() }
+    }
+
     /// The tile's pixels, built with `native(x, y)` for the full-size tiles under it.
     pub fn tile(&mut self, world: &str, width: i32, height: i32, z: i32, x: i64, y: i64, native: &mut dyn FnMut(i64, i64) -> Option<Pixels>) -> Option<Pixels> {
         let key = (world.to_string(), z, x, y);
         if let Some(p) = self.pixels.get(&key) {
             return p.clone();
         }
-        let out = if !on_world(width, height, z, x, y) {
+        let out = if !on_world(width, height, self.top, z, x, y) {
             None
         } else if z == 0 {
             native(x, y)
         } else if z > 0 {
             let f = 1i64 << z;
-            self.tile(world, width, height, 0, x.div_euclid(f), y.div_euclid(f), native).map(|b| enlarge(&b, f as usize, x as usize, y as usize))
+            self.tile(world, width, height, 0, x.div_euclid(f), y.div_euclid(f), native).map(|b| enlarge(&b, f as usize, x.rem_euclid(f) as usize, y.rem_euclid(f) as usize))
         } else {
             let kids: Vec<Option<Pixels>> = [(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|&(dx, dy)| self.tile(world, width, height, z + 1, x * 2 + dx, y * 2 + dy, native)).collect();
             reduce([kids[0].as_ref(), kids[1].as_ref(), kids[2].as_ref(), kids[3].as_ref()])

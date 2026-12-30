@@ -14,7 +14,7 @@ BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend" / "js"
 GENERATIONS = {"gb1", "gbc", "gba", "ds"}
 MAX_LINES = 650  # rule 7: "roughly 600"
-LONG_FILES = {"ds/maps.py"}  # known drift (ARCHITECTURE.md): may stay long, mustn't grow past this
+LONG_FILES: set[str] = set()  # known drift (ARCHITECTURE.md): files that may stay long, but mustn't grow past this
 LONG_FILES_MAX = 760
 # Rule 6: tables keyed by game that are about the game itself, not a decision about what it has
 GAME_NAME_OK = {"boot.js",  # the colour theme

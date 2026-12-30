@@ -63,3 +63,19 @@ function startAnimClock(ms) {
     for (const c of animTiles) drawTileFrame(c);
   }, ms);
 }
+
+// The loading chip while a world's tiles are still being drawn: a DS game's first look at a
+// place, or the static site's engine catching up. Not for the moment a cached tile takes.
+function watchTiles(layer) {
+  let done = null, timer = null;
+  layer.on("loading", () => {
+    clearTimeout(timer);
+    if (!done) timer = setTimeout(() => { done = busy("Drawing the map…"); }, 300);
+  });
+  const end = () => {
+    clearTimeout(timer);
+    if (done) done();
+    done = null;
+  };
+  layer.on("load remove", end);
+}
