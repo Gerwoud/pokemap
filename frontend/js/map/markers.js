@@ -159,7 +159,7 @@ function drawOverlays(w) {
       mk.addTo(trainersLayer);
     }
     for (const ev of state.events.maps[m.key] || []) {
-      const ex = m.x + ev.x, ey = m.y + ev.y;
+      const ex = m.x + ev.x, ey = m.y + ev.y - (ev.lift || 0);
       const shop = ev.kind === "shop";
       // People and overworld Pokémon stand on their tile like trainers. Gift givers carry a
       // bubble with the Pokémon they hand out; a battle trigger with no sprite shows the icon.

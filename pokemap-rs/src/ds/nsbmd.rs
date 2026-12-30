@@ -311,6 +311,7 @@ fn sx(v: u32, bits: u32) -> i64 {
 
 #[derive(Clone)]
 pub struct Material {
+    pub name: String,
     pub color: [f64; 3],
     /// A light is on: each NORMAL command sets the vertex colour to `color`, whatever COLOR said.
     pub lit: bool,
@@ -438,7 +439,7 @@ impl Model {
         let tex_dict = d.u16_at(o)? as usize;
         let pal_dict = d.u16_at(o + 2)? as usize;
         let mut out = Vec::new();
-        for (_name, v) in nitro_dict(d, o + 4)? {
+        for (name, v) in nitro_dict(d, o + 4)? {
             let p = o + v.u32_at(0)? as usize;
             let dif_amb = d.u32_at(p + 4)?;
             let poly_attr = d.u32_at(p + 12)?;
@@ -451,6 +452,7 @@ impl Model {
                 [1.0, 1.0, 1.0]
             };
             out.push(Material {
+                name,
                 color,
                 lit: poly_attr & 15 != 0,
                 alpha: if poly_attr != 0 { ((poly_attr >> 16) & 31) as f64 / 31.0 } else { 1.0 },

@@ -49,7 +49,7 @@ impl DsGame {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
         let mut maps = Maps::new(NdsRom::new(data)?)?;
         let enc = DsEncounters::new(&mut maps);
-        Ok(DsGame { maps, pyramid: Pyramid::with_top(crate::ds::maps::TOP), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None })
+        Ok(DsGame { maps, pyramid: Pyramid::default(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None })
     }
 
     pub fn code(&self) -> &str {
@@ -128,6 +128,7 @@ impl DsGame {
         let w = &self.maps.worlds[wi];
         let (id, width, height) = (w.id.clone(), w.width() as i32, w.height() as i32);
         let mut pyramid = std::mem::take(&mut self.pyramid);
+        pyramid.top = self.maps.top(&self.maps.worlds[wi]); // its tiles are kept by world
         let px = pyramid.tile(&id, width, height, z, x, y, &mut |tx, ty| self.native_tile(wi, tx, ty));
         self.pyramid = pyramid;
         px.map(|p| crate::png::encode_png(&p, TILE as u32, TILE as u32))
@@ -209,7 +210,7 @@ impl DsGame {
         let esc = self.escape(wi);
         let w = &self.maps.worlds[wi];
         json!({"id": w.id, "name": w.name, "kind": w.kind, "width": w.width(), "height": w.height(), "tile": TILE,
-               "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": ANIM_STEP_MS, "maps": maps_out, "escape": esc, "top": crate::ds::maps::TOP})
+               "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": ANIM_STEP_MS, "maps": maps_out, "escape": esc, "top": self.maps.top(w)})
     }
 
     /// Doors, stairs and exits of a placed map, with where each one leads. An interior world
@@ -386,7 +387,10 @@ impl DsGame {
                 Some(Reply::Json(json!({"maps": maps, "rope": rope})))
             }
             ["npcs"] => Some(Reply::Json(json!({"maps": {}, "badges": [], "fly": [], "roamers": {"routes": [], "who": {}, "level": 0}}))),
-            ["events"] => Some(Reply::Json(json!({"maps": {}}))),
+            ["events"] => {
+                let maps: serde_json::Map<String, Value> = self.people().map(|p| p.events.iter().map(|(k, v)| (k.clone(), json!(v))).collect()).unwrap_or_default();
+                Some(Reply::Json(json!({"maps": maps})))
+            }
             ["trainerpic", name] => {
                 let pic = name.trim_end_matches(".png").parse::<i64>().ok();
                 self.people();

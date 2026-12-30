@@ -310,7 +310,7 @@ class Game:
         so the first look at a game, zoomed out to fit, doesn't wait for them."""
         w = self.worlds[0]
         span = TILE * 2 ** -MIN_ZOOM
-        for ty in range(-1 if self.top(w) else 0, -(-w.height * 16 // span)):
+        for ty in range(-(-self.top(w) // span), -(-w.height * 16 // span)):
             for tx in range(-(-w.width * 16 // span)):
                 self.tile_png(w, MIN_ZOOM, tx, ty)
 

@@ -43,7 +43,7 @@ class Gen5(Gen4):
         self.indoor_tex = rom.narc(pf["indoor_tex"])
         self._packs: dict[int, dict[int, bytes]] = {}
         self.areas = []
-        self._texsets, self._buildings, self._chunks, self._faces = {}, {}, {}, {}
+        self._texsets, self._buildings, self._chunks, self._faces, self._tops = {}, {}, {}, {}, {}
         self.lock = threading.RLock()
         self.worlds = self._build_worlds()
 

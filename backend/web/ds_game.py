@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 from ds.encounters import open_encounters
-from ds.maps import CHUNK, TOP, open_maps, prerender
+from ds.maps import CHUNK, open_maps, prerender
 from ds.nds import NdsRom
 from ds.people import PROFILES, open_people
 from web.config import CACHE_DIR, MAX_ZOOM, MIN_ZOOM, TILE
@@ -50,6 +50,7 @@ class DsGame(Game):
         return self._people[0]
 
     trainers = property(lambda self: self.people and self.people.trainers)
+    events = property(lambda self: self.people and self.people.events)
     items = property(lambda self: self.people and self.people.items)
     sprites = property(lambda self: self.people and self.people.sprites)
 
@@ -89,10 +90,10 @@ class DsGame(Game):
                          "weather": 0, "warps": self._warps(w, p)})  # DS weather ids differ from the GBA ones
         return {"id": w.id, "name": w.name, "kind": w.kind, "width": w.width, "height": w.height, "tile": TILE,
                 "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": ANIM_STEP_MS, "maps": maps,
-                "escape": self.escape(w), "top": TOP}
+                "escape": self.escape(w), "top": self.top(w)}
 
     def top(self, w) -> int:
-        return TOP
+        return self.maps4.top(w)
 
     def is_outside(self, w) -> bool:
         return w is self.worlds[0]

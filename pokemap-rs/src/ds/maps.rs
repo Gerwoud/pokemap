@@ -193,6 +193,7 @@ pub struct Maps {
     packs: RefCell<HashMap<usize, Rc<HashMap<usize, (usize, usize)>>>>,
     faces: RefCell<HashMap<usize, Rc<Vec<[[f64; 3]; 3]>>>>,
     warps: RefCell<HashMap<i64, Rc<Vec<Warp>>>>,
+    tops: RefCell<HashMap<String, i32>>,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -272,7 +273,7 @@ impl Maps {
         let events = rom.narc(pf.events);
         let mut maps = Maps {
             rom, gen5, pf, headers, place_names, matrices, land, areas, map_tex, build_tex, build_models, indoor_models, build_packs, indoor_packs, indoor_tex, events,
-            worlds: Vec::new(), texsets: Default::default(), any_tex: Default::default(), buildings: Default::default(), chunks: Default::default(),
+            worlds: Vec::new(), texsets: Default::default(), any_tex: Default::default(), buildings: Default::default(), tops: Default::default(), chunks: Default::default(),
             packs: Default::default(), faces: Default::default(), warps: Default::default(),
         };
         maps.worlds = maps.build_worlds()?;
@@ -601,7 +602,13 @@ impl Maps {
         let b = if self.gen5 {
             self.pack(pack).get(&mid).and_then(|&(a, b)| load_models(&self.rom.data[a..b])).and_then(|(m, _)| m.into_iter().next()).map(|m| (Rc::new(m), None))
         } else {
-            self.rom.sub(if indoor { &self.indoor_models } else { &self.build_models }, mid).and_then(load_models).and_then(|(m, t)| m.into_iter().next().map(|m| (Rc::new(m), t.map(Rc::new))))
+            self.rom
+                .sub(if indoor { &self.indoor_models } else { &self.build_models }, mid)
+                .and_then(load_models)
+                .and_then(|(m, t)| m.into_iter().next().map(|m| (m, t)))
+                // a sky behind the windows (Falkner's gym): seen from above it only hides the room
+                .filter(|(m, _)| m.materials.is_empty() || !m.materials.iter().all(|mt| mt.name.contains("sky")))
+                .map(|(m, t)| (Rc::new(m), t.map(Rc::new)))
         };
         self.buildings.borrow_mut().insert(key, b.clone());
         b
@@ -871,6 +878,40 @@ impl Maps {
     }
 
     /// RGBA (512×512) of one grid cell, with the buildings that reach into it.
+    /// Pixels above a world's first row that its tall things reach, seen at the TILT angle:
+    /// at least TOP, at most a cell (Falkner's gym, whose walkways are far up).
+    pub fn top(&self, world: &World) -> i32 {
+        if let Some(&t) = self.tops.borrow().get(&world.id) {
+            return t;
+        }
+        let mx = &world.matrix;
+        let sf = CHUNK as f64 * UNITS;
+        let size = sf as usize;
+        let mut cv = Canvas::new(3 * size, 2 * size, -1.5 * sf, -1.5 * sf, TILT);
+        cv.measure = true;
+        for cx in 0..mx.width as i64 {
+            let c = mx.chunk(cx, 0);
+            if c < 0 {
+                continue;
+            }
+            let hid = self.cell_header(world, cx, 0);
+            let (build, map_tex) = self.area_tex(hid);
+            let chunk = self.chunk(c as usize);
+            let alt = mx.altitude(cx, 0);
+            if let Some(terrain) = &chunk.terrain {
+                self.draw_model(&mut cv, terrain, None, self.texset(MAP_TEX, map_tex), [0.0, alt, 0.0], 0.0);
+            }
+            for b in &chunk.builds {
+                let Some((model, own_tex)) = self.building(b.model, build, self.indoor(hid)) else { continue };
+                self.draw_model(&mut cv, &model, own_tex.as_deref(), self.texset(BUILD_TEX, build), [b.x, b.y + alt, b.z], b.turn);
+            }
+        }
+        let reach = if cv.highest < f64::INFINITY { sf - cv.highest } else { 0.0 };
+        let t = (sf as i32).min(TOP.max(((reach / 16.0).ceil() * 16.0) as i32));
+        self.tops.borrow_mut().insert(world.id.clone(), t);
+        t
+    }
+
     pub fn render_chunk(&self, world: &World, cx: i64, cy: i64) -> Option<Vec<u8>> {
         let mx = &world.matrix;
         if !Self::drawn_cell(world, cx, cy) {

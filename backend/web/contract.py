@@ -154,6 +154,7 @@ EVENTS = {
         "when?": STR,  # what it waits for: the day, Surf, an item, a battle, the story
         "days?": [INT], "flag?": INT, "obj?": INT,
         "trigger?": BOOL,  # a spot you step on or read, not a person
+        "lift?": NUM,  # DS: how far up the picture the ground is
     }]),
 }
 

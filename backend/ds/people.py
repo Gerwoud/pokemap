@@ -22,16 +22,21 @@ from ds.nsbmd import load_texset
 _HGSS = {"text": "a/0/2/7", "names": 729, "classes": 730, "items": 222, "item_text": 221, "moves": 750, "talk": 728,
          "trainers": "a/0/5/5", "parties": "a/0/5/6", "talk_table": "a/0/5/7", "pics": "a/0/5/8",
          "sprites": "a/0/8/1", "scripts": "a/0/1/2", "item_icons": "a/0/1/8", "ball_scripts": 141,
-         "script_field": 6, "battle": 0xD5, "setvar": 0x29}
+         "script_field": 6, "battle": 0xD5, "setvar": 0x29, "wild": (0x24D,), "get_version": 0x1EF}
 _PT = {"text": "msgdata/pl_msg.narc", "names": 618, "classes": 619, "items": 392, "item_text": 391, "moves": 647,
        "talk": 613, "trainers": "poketool/trainer/trdata.narc", "parties": "poketool/trainer/trpoke.narc",
        "talk_table": "poketool/trmsg/trtbl.narc", "pics": "poketool/trgra/trfgra.narc",
        "sprites": "data/mmodel/mmodel.narc", "scripts": "fielddata/script/scr_seq.narc",
        "item_icons": "itemtool/itemdata/item_icon.narc", "ball_scripts": 404,
-       "script_field": 4, "battle": 0xE5, "setvar": 0x28}
+       "script_field": 4, "battle": 0xE5, "setvar": 0x28, "wild": (0x2BD, 0x124)}
 PROFILES = {"IPKE": _HGSS, "IPGE": _HGSS, "CPUE": _PT}
+VERSION = {"IPKE": 7, "IPGE": 8, "CPUE": 12}  # what the scripts' version check gives
+COMPARE, JUMP_IF, GOTO = 0x11, 0x1C, 0x16  # compare a variable with a number; jump on the result; jump
+CONDITIONS = {0: lambda a, b: a < b, 1: lambda a, b: a == b, 2: lambda a, b: a > b,
+              3: lambda a, b: a <= b, 4: lambda a, b: a >= b, 5: lambda a, b: a != b}
 
 TRAINER_SCRIPT, TRAINER_SCRIPT_2, BALL_SCRIPT, HIDDEN_SCRIPT = 3000, 5000, 7000, 8000
+FLAG_COMMANDS = (0x1E, 0x1F, 0x20)  # set, clear, check a flag: one number after them
 HIDDEN_ITEM = 2  # kind of a sign event
 VAR_ITEM, VAR_COUNT = 0x8008, 0x8009  # what an item ball's script fills in
 VAR_GIVE, VAR_GIVE_COUNT = 0x8004, 0x8005  # what a person's script fills in to hand something over
@@ -270,8 +275,15 @@ class DsTrainers:
         return _rgba(pix[:, :80], _palette(self.pics[cls * 5 + 1]))
 
 
+class DsEvents:
+    """The one-time wild battles (legendaries, Snorlax, Sudowoodo...) by map."""
+
+    def __init__(self):
+        self.by_map: dict[str, list[dict]] = {}
+
+
 class DsPeople:
-    """Reads the people on every map and sorts them into trainers and items."""
+    """Reads the people on every map and sorts them into trainers, items and one-time battles."""
 
     def __init__(self, maps: Gen4, species: dict[int, str]):
         pf = PROFILES.get(maps.rom.code)
@@ -284,6 +296,12 @@ class DsPeople:
         self.trainers = DsTrainers(maps, pf, texts, species, self.items)
         self.scripts = rom.narc(pf["scripts"])
         self.battle = re.compile(struct.pack("<H", pf["battle"]) + b"(..)(..)", re.S)
+        # A one-time wild battle: species, level (each a value, or a variable the script set before).
+        self.wild = re.compile(b"(?:" + b"|".join(re.escape(struct.pack("<H", c)) for c in pf["wild"]) + b")(..)(..)", re.S)
+        self.setvar = pf["setvar"]
+        self.version = (pf.get("get_version"), VERSION[rom.code])
+        self.species = species
+        self.events = DsEvents()
         var = lambda v: re.escape(struct.pack("<HH", pf["setvar"], v)) + b"(..)"
         self.ball = re.compile(var(VAR_ITEM) + var(VAR_COUNT), re.S)
         self.give = re.compile(var(VAR_GIVE) + var(VAR_GIVE_COUNT), re.S)
@@ -315,6 +333,50 @@ class DsPeople:
             a, b = struct.unpack("<HH", m[1] + m[2])
             if 0 < a < len(self.trainers.data) and b < len(self.trainers.data):
                 out += [t for t in (a, b) if t and t not in out]
+        return out
+
+    def _this_version(self, code: bytes) -> bytes:
+        """The script with its version checks taken as this game takes them: "get the version
+        into a variable, compare, jump if" drops the branch this version skips (HeartGold and
+        SoulSilver set Lugia's and Ho-Oh's levels this way)."""
+        cmd, version = self.version
+        if cmd is None:
+            return code
+        o = 0
+        while (o := code.find(struct.pack("<H", cmd), o)) >= 0 and o + 24 <= len(code):
+            var = code[o + 2:o + 4]
+            c, cvar, value, j, cond, off = struct.unpack_from("<H2sHHBi", code, o + 4)
+            after = o + 4 + 13  # past the compare (6 bytes) and the jump (7)
+            target = after + off
+            if c != COMPARE or cvar != var or j != JUMP_IF or cond not in CONDITIONS or not after < target <= len(code):
+                o += 2
+                continue
+            if CONDITIONS[cond](version, value):
+                code = code[:o] + code[target:]  # the jump is taken
+            elif struct.unpack_from("<H", code, target - 6)[0] == GOTO:  # the other branch ends in a jump past it
+                end = target + struct.unpack_from("<i", code, target - 4)[0]
+                code = code[:o] + code[after:target - 6] + code[end:] if target <= end <= len(code) else code
+            o += 2
+        return code
+
+    def _wild(self, code: bytes) -> list[tuple[int, int]]:
+        """(species, level) of the one-time wild battles a script starts. A variable (0x4000 on)
+        stands for the value the script last set it to (Lugia, Ho-Oh)."""
+        code = self._this_version(code)
+        out = []
+        for m in self.wild.finditer(code):
+            if m.start() >= 2 and struct.unpack_from("<H", code, m.start() - 2)[0] in FLAG_COMMANDS:
+                continue  # the number of a flag (set, clear, check), not a battle
+            vals = []
+            for raw in (m[1], m[2]):
+                v = struct.unpack("<H", raw)[0]
+                if v >= 0x4000:
+                    at = code.rfind(struct.pack("<HH", self.setvar, v), 0, m.start())
+                    v = struct.unpack_from("<H", code, at + 4)[0] if at >= 0 else 0
+                vals.append(v)
+            sp, lv = vals
+            if sp in self.species and 0 < lv <= 100 and (sp, lv) not in out:
+                out.append((sp, lv))
         return out
 
     def _ball_items(self, file: int) -> list[tuple[int, int] | None]:
@@ -371,9 +433,11 @@ class DsPeople:
                 hids = [p.map.header]
                 if len(w.placed) == 1:  # an interior shows everything on its grid, like its doors
                     hids = [h for h, hd in enumerate(g.headers) if hd["matrix"] == w.matrix.id]
-                items, trainers, seen = [], [], set()
+                items, trainers, events, seen = [], [], [], set()
                 for hid in hids:
-                    self._map(w, p, hid, items, trainers, seen, balls)
+                    self._map(w, p, hid, items, trainers, events, seen, balls)
+                if events:
+                    self.events.by_map[p.map.key] = events
                 if items:
                     self.items.by_map[p.map.key] = items
                 if trainers:
@@ -383,7 +447,7 @@ class DsPeople:
             self.items.ball_gfx_id = balls.most_common(1)[0][0]
         self._rematches(used)
 
-    def _map(self, w, p, hid, items, trainers, seen, balls):
+    def _map(self, w, p, hid, items, trainers, events, seen, balls):
         g, mx = self.maps, w.matrix
         signs, people, triggers = self._events(hid)
 
@@ -394,8 +458,8 @@ class DsPeople:
             if len(w.placed) > 1 and mx.headers is not None and mx.headers[y // CHUNK, x // CHUNK] != hid:
                 return None
             lift = g.lift(w, x, y)
-            # A platform so high that the picture doesn't reach it (Falkner's gym): stay on the floor.
-            return {"x": x - p.x, "y": y - p.y, "lift": lift if y - lift >= 0 else 0}
+            # A platform so high that the picture doesn't reach it: stay on the floor.
+            return {"x": x - p.x, "y": y - p.y, "lift": lift if y - lift >= -g.top(w) / 16 else 0}
 
         def add(out: list, what, x: int, y: int, entry: dict):
             at = place(x, y)
@@ -409,6 +473,14 @@ class DsPeople:
                     "hidden": hidden, "flag": 0}
 
         file, battles = self.script_file[hid], set()
+
+        def wild(code: bytes, x: int, y: int, gfx, facing: str, trigger: bool):
+            for sp, lv in self._wild(code):
+                entry = {"gfx": gfx, "facing": facing, "kind": "wild",
+                         "mons": [{"species": sp, "name": self.species[sp], "level": lv}]}
+                if ("wild", sp, lv) not in seen:  # one per map: a battle can have several spots or story steps
+                    seen.add(("wild", sp, lv))
+                    add(events, ("wild", sp), x, y, {**entry, "trigger": True} if trigger else entry)
         for ob in people:
             gfx, move, kind, script, facing, sight, x, y = ob[1], ob[2], ob[3], ob[5], ob[6], ob[7], ob[12], ob[13]
             if BALL_SCRIPT <= script < BALL_SCRIPT + len(self.balls):
@@ -421,6 +493,7 @@ class DsPeople:
             code = b"" if tid else self._script(file, script) if script < 1000 else b""
             tids = [tid] if tid else self._battles(code)
             if not tids:
+                wild(code, x, y, gfx if gfx in self.sprites.table else None, DIRS[facing] if facing < 4 else "down", False)
                 continue
             battles.add(tuple(sorted(tids)))
             looks = LOOKS.get(move) or [DIRS[facing] if facing < 4 else "down"]
@@ -438,13 +511,17 @@ class DsPeople:
             add(trainers, tids[0], x, y, entry)
         # Battles that start when you step on a tile, once each, on the middle of the trigger.
         for script, x, y, width, height, *_ in triggers:
-            tids = self._battles(self._script(file, script)) if script < 1000 else []
+            code = self._script(file, script) if script < 1000 else b""
+            wild(code, x + max(width - 1, 0) // 2, y + max(height - 1, 0) // 2, None, "down", True)
+            tids = self._battles(code)
             if tids and tuple(sorted(tids)) not in battles:
                 battles.add(tuple(sorted(tids)))
                 x, y = x + max(width - 1, 0) // 2, y + max(height - 1, 0) // 2
                 add(trainers, tids[0], x, y, {**self.trainers.entry(tids), "gfx": None, "facing": "down",
                                               "looks": ["down"], "sight": 0, "trigger": [x - p.x, y - p.y]})
         for script, kind, x, y, *_ in signs:
+            if kind != HIDDEN_ITEM and script < 1000:  # a sign you read can start one too (Rotom's TV)
+                wild(self._script(file, script), x, y, None, "down", True)
             if kind == HIDDEN_ITEM and script - HIDDEN_SCRIPT in self.hidden:
                 add(items, "item", x, y, item(self.hidden[script - HIDDEN_SCRIPT], True))
 

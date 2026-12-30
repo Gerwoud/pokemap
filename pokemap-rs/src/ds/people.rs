@@ -34,6 +34,10 @@ struct Profile {
     script_field: usize,
     battle: u16,
     setvar: u16,
+    /// The commands that start a one-time wild battle: species, level.
+    wild: &'static [u16],
+    /// The command that puts the game's version into a variable, for scripts that check it.
+    get_version: Option<u16>,
     headers_at: usize,
     pics_forward: bool,
 }
@@ -41,13 +45,13 @@ struct Profile {
 const HGSS: Profile = Profile {
     text: "a/0/2/7", names: 729, classes: 730, items: 222, item_text: 221, moves: 750, talk: 728, trainers: "a/0/5/5", parties: "a/0/5/6",
     talk_table: "a/0/5/7", pics: "a/0/5/8", sprites: "a/0/8/1", scripts: "a/0/1/2", item_icons: "a/0/1/8", ball_scripts: 141,
-    script_field: 6, battle: 0xD5, setvar: 0x29, headers_at: 0xF6BE0, pics_forward: false,
+    script_field: 6, battle: 0xD5, setvar: 0x29, wild: &[0x24D], get_version: Some(0x1EF), headers_at: 0xF6BE0, pics_forward: false,
 };
 const PT: Profile = Profile {
     text: "msgdata/pl_msg.narc", names: 618, classes: 619, items: 392, item_text: 391, moves: 647, talk: 613,
     trainers: "poketool/trainer/trdata.narc", parties: "poketool/trainer/trpoke.narc", talk_table: "poketool/trmsg/trtbl.narc",
     pics: "poketool/trgra/trfgra.narc", sprites: "data/mmodel/mmodel.narc", scripts: "fielddata/script/scr_seq.narc",
-    item_icons: "itemtool/itemdata/item_icon.narc", ball_scripts: 404, script_field: 4, battle: 0xE5, setvar: 0x28, headers_at: 0xE601C,
+    item_icons: "itemtool/itemdata/item_icon.narc", ball_scripts: 404, script_field: 4, battle: 0xE5, setvar: 0x28, wild: &[0x2BD, 0x124], get_version: None, headers_at: 0xE601C,
     pics_forward: true,
 };
 
@@ -56,6 +60,36 @@ const TRAINER_SCRIPT_2: i64 = 5000;
 const BALL_SCRIPT: i64 = 7000;
 const HIDDEN_SCRIPT: i64 = 8000;
 const HIDDEN_ITEM: i64 = 2; // kind of a sign event
+const FLAG_COMMANDS: [u16; 3] = [0x1E, 0x1F, 0x20]; // set, clear, check a flag: one number after them
+// Compare a variable with a number; jump on the result; jump.
+const COMPARE: u16 = 0x11;
+const JUMP_IF: u16 = 0x1C;
+const GOTO: u16 = 0x16;
+
+/// What the scripts' version check gives.
+fn version(code: &str) -> i64 {
+    match code {
+        "IPKE" => 7,
+        "IPGE" => 8,
+        _ => 12,
+    }
+}
+
+fn condition(cond: u8, a: i64, b: i64) -> Option<bool> {
+    Some(match cond {
+        0 => a < b,
+        1 => a == b,
+        2 => a > b,
+        3 => a <= b,
+        4 => a >= b,
+        5 => a != b,
+        _ => return None,
+    })
+}
+
+fn find(hay: &[u8], needle: &[u8], from: usize) -> Option<usize> {
+    hay.get(from..)?.windows(needle.len()).position(|w| w == needle).map(|p| p + from)
+}
 const VAR_ITEM: u16 = 0x8008;
 const VAR_COUNT: u16 = 0x8009;
 const VAR_GIVE: u16 = 0x8004;
@@ -326,7 +360,7 @@ pub struct DsTrainers {
     classes: Vec<String>,
     moves: Vec<String>,
     talk: HashMap<(u16, u16), String>,
-    species: BTreeMap<i64, String>,
+    pub species: BTreeMap<i64, String>,
     pub by_map: Vec<(String, Vec<Value>)>,
 }
 
@@ -469,6 +503,11 @@ pub struct DsPeople {
     pub trainers: DsTrainers,
     scripts: Narc,
     battle: Regex,
+    wild: Regex,
+    setvar: u16,
+    version: (Option<u16>, i64),
+    /// The one-time wild battles (legendaries, Snorlax, Sudowoodo...) by map.
+    pub events: Vec<(String, Vec<Value>)>,
     ball: Regex,
     give: Regex,
     script_file: Vec<usize>,
@@ -502,6 +541,10 @@ impl DsPeople {
         let trainers = DsTrainers::new(maps, pf, &texts, species)?;
         let scripts = maps.rom.narc(pf.scripts)?;
         let battle = Regex::new(&bytes_re(&pf.battle.to_le_bytes(), 2)).unwrap();
+        // A one-time wild battle: species, level (each a value, or a variable the script set before).
+        let alts: Vec<String> = pf.wild.iter().map(|c| bytes_re(&c.to_le_bytes(), 0).trim_start_matches("(?s-u)").to_string()).collect();
+        let wild = Regex::new(&format!("(?s-u)(?:{})(..)(..)", alts.join("|"))).unwrap();
+        let version = (pf.get_version, version(&maps.rom.code));
         let var = |v: u16| {
             let mut b = pf.setvar.to_le_bytes().to_vec();
             b.extend_from_slice(&v.to_le_bytes());
@@ -512,7 +555,7 @@ impl DsPeople {
         let a9 = maps.rom.arm9().to_vec();
         let at = pf.headers_at + pf.script_field;
         let script_file: Vec<usize> = (0..maps.headers.len()).map(|h| a9.u16_at(at + h * HEADER_SIZE).map(|v| v as usize)).collect::<Option<_>>()?;
-        let mut people = DsPeople { sprites, items, trainers, scripts, battle, ball, give, script_file, regions: HashMap::new(), balls: Vec::new(), hidden: HashMap::new() };
+        let mut people = DsPeople { sprites, items, trainers, scripts, battle, wild, setvar: pf.setvar, version, events: Vec::new(), ball, give, script_file, regions: HashMap::new(), balls: Vec::new(), hidden: HashMap::new() };
         people.balls = people.ball_items(maps, pf.ball_scripts);
         people.hidden = people.find_hidden(&a9);
         people.load(maps)?;
@@ -552,6 +595,77 @@ impl DsPeople {
             if 0 < a && a < n && b < n {
                 let add: Vec<i64> = [a, b].into_iter().filter(|&t| t != 0 && !out.contains(&t)).collect();
                 out.extend(add);
+            }
+        }
+        out
+    }
+
+    /// The script with its version checks taken as this game takes them: "get the version into
+    /// a variable, compare, jump if" drops the branch this version skips (HeartGold and
+    /// SoulSilver set Lugia's and Ho-Oh's levels this way).
+    fn this_version(&self, code: &[u8]) -> Vec<u8> {
+        let mut code = code.to_vec();
+        let (Some(cmd), version) = self.version else { return code };
+        let pat = cmd.to_le_bytes();
+        let mut o = 0;
+        while let Some(at) = find(&code, &pat, o) {
+            o = at;
+            if o + 24 > code.len() {
+                break;
+            }
+            let u16_at = |c: &[u8], i: usize| u16::from_le_bytes([c[i], c[i + 1]]);
+            let (c, value, j, cond) = (u16_at(&code, o + 4), u16_at(&code, o + 8) as i64, u16_at(&code, o + 10), code[o + 12]);
+            let off = i32::from_le_bytes(code[o + 13..o + 17].try_into().unwrap()) as i64;
+            let after = o + 17; // past the compare (6 bytes) and the jump (7)
+            let target = after as i64 + off;
+            let ok = c == COMPARE && code[o + 6..o + 8] == code[o + 2..o + 4] && j == JUMP_IF && (after as i64) < target && target <= code.len() as i64;
+            let taken = if ok { condition(cond, version, value) } else { None };
+            let Some(taken) = taken else {
+                o += 2;
+                continue;
+            };
+            let target = target as usize;
+            if taken {
+                code = [&code[..o], &code[target..]].concat(); // the jump is taken
+            } else if u16_at(&code, target - 6) == GOTO {
+                // the other branch ends in a jump past it
+                let end = target as i64 + i32::from_le_bytes(code[target - 4..target].try_into().unwrap()) as i64;
+                if target as i64 <= end && end <= code.len() as i64 {
+                    let mid = if target - 6 > after { &code[after..target - 6] } else { &[][..] };
+                    code = [&code[..o], mid, &code[end as usize..]].concat();
+                }
+            }
+            o += 2;
+        }
+        code
+    }
+
+    /// (species, level) of the one-time wild battles a script starts. A variable (0x4000 on)
+    /// stands for the value the script last set it to (Lugia, Ho-Oh).
+    fn wild(&self, code: &[u8]) -> Vec<(i64, i64)> {
+        let code = self.this_version(code);
+        let mut out = Vec::new();
+        for c in self.wild.captures_iter(&code) {
+            let start = c.get(0).unwrap().start();
+            if start >= 2 && FLAG_COMMANDS.contains(&u16::from_le_bytes([code[start - 2], code[start - 1]])) {
+                continue; // the number of a flag (set, clear, check), not a battle
+            }
+            let vals: Vec<i64> = [c.get(1).unwrap(), c.get(2).unwrap()]
+                .iter()
+                .map(|m| {
+                    let v = word(m) as u16;
+                    if v < 0x4000 {
+                        return v as i64;
+                    }
+                    let mut pat = self.setvar.to_le_bytes().to_vec();
+                    pat.extend_from_slice(&v.to_le_bytes());
+                    let last = code[..start].windows(4).rposition(|w| w == pat.as_slice());
+                    last.map(|at| u16::from_le_bytes([code[at + 4], code[at + 5]]) as i64).unwrap_or(0)
+                })
+                .collect();
+            let (sp, lv) = (vals[0], vals[1]);
+            if self.trainers.species.contains_key(&sp) && 0 < lv && lv <= 100 && !out.contains(&(sp, lv)) {
+                out.push((sp, lv));
             }
         }
         out
@@ -661,9 +775,12 @@ impl DsPeople {
                     // an interior shows everything on its grid, like its doors
                     hids = (0..maps.headers.len()).filter(|&h| maps.headers[h].matrix == w.matrix.id).map(|h| h as i64).collect();
                 }
-                let (mut items, mut trainers, mut seen) = (Vec::new(), Vec::new(), HashSet::new());
+                let (mut items, mut trainers, mut events, mut seen, mut once) = (Vec::new(), Vec::new(), Vec::new(), HashSet::new(), HashSet::new());
                 for hid in hids {
-                    self.map(maps, w, pi, hid, &mut items, &mut trainers, &mut seen, &mut balls)?;
+                    self.map(maps, w, pi, hid, &mut items, &mut trainers, &mut events, &mut seen, &mut once, &mut balls)?;
+                }
+                if !events.is_empty() {
+                    self.events.push((p.map.key.clone(), events));
                 }
                 if !items.is_empty() {
                     self.items.by_map.push((p.map.key.clone(), items));
@@ -687,10 +804,11 @@ impl DsPeople {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn map(&mut self, maps: &Maps, w: &World, pi: usize, hid: i64, items: &mut Vec<Value>, trainers: &mut Vec<Value>, seen: &mut HashSet<(String, i64, i64)>, balls: &mut Vec<(i64, usize)>) -> Option<()> {
+    fn map(&mut self, maps: &Maps, w: &World, pi: usize, hid: i64, items: &mut Vec<Value>, trainers: &mut Vec<Value>, events: &mut Vec<Value>, seen: &mut HashSet<(String, i64, i64)>, once: &mut HashSet<(i64, i64)>, balls: &mut Vec<(i64, usize)>) -> Option<()> {
         let p = &w.placed[pi];
         let mx = &w.matrix;
         let (signs, people, triggers) = Self::events(maps, hid);
+        let top = maps.top(w);
         // Marker position on the placed map, or None for a neighbour's copy across the border.
         let place = |x: i64, y: i64| -> Option<(i64, i64, f64)> {
             if !(p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height) {
@@ -700,8 +818,8 @@ impl DsPeople {
                 return None;
             }
             let lift = maps.lift(w, x, y, false);
-            // A platform so high that the picture doesn't reach it (Falkner's gym): stay on the floor.
-            Some((x - p.x, y - p.y, if y as f64 - lift >= 0.0 { lift } else { 0.0 }))
+            // A platform so high that the picture doesn't reach it: stay on the floor.
+            Some((x - p.x, y - p.y, if y as f64 - lift >= -(top as f64) / 16.0 { lift } else { 0.0 }))
         };
         let mut add = |out: &mut Vec<Value>, what: String, x: i64, y: i64, mut entry: Value| {
             if let Some((ax, ay, lift)) = place(x, y) {
@@ -718,6 +836,21 @@ impl DsPeople {
             json!({"item": num.0, "name": items_r.name(num.0), "desc": desc, "qty": num.1, "hidden": hidden, "flag": 0})
         };
         let file = *self.script_file.get(hid as usize)?;
+        // One marker per one-time battle on a map: a battle can have several spots or story steps.
+        macro_rules! wild {
+            ($code:expr, $x:expr, $y:expr, $gfx:expr, $facing:expr, $trigger:expr) => {
+                for (sp, lv) in self.wild($code) {
+                    if once.insert((sp, lv)) {
+                        let mut entry = json!({"gfx": $gfx, "facing": $facing, "kind": "wild",
+                                               "mons": [{"species": sp, "name": self.trainers.species[&sp], "level": lv}]});
+                        if $trigger {
+                            entry["trigger"] = json!(true);
+                        }
+                        add(events, format!("w{sp}"), $x, $y, entry);
+                    }
+                }
+            };
+        }
         let mut battles: HashSet<Vec<i64>> = HashSet::new();
         let n_trainers = self.trainers.count();
         for ob in &people {
@@ -740,6 +873,8 @@ impl DsPeople {
                 None => self.battles(code),
             };
             if tids.is_empty() {
+                let gfx_v = if self.sprites.table.contains_key(&gfx) { json!(gfx) } else { Value::Null };
+                wild!(code, x, y, gfx_v, if (0..4).contains(&facing) { DIRS[facing as usize] } else { "down" }, false);
                 continue;
             }
             let mut key = tids.clone();
@@ -778,12 +913,9 @@ impl DsPeople {
         // Battles that start when you step on a tile, once each, on the middle of the trigger.
         for t in &triggers {
             let (script, x, y, width, height) = (t[0], t[1], t[2], t[3], t[4]);
-            let tids = if script < 1000 {
-                let code = self.script(maps, file, script);
-                self.battles(code)
-            } else {
-                vec![]
-            };
+            let code: &[u8] = if script < 1000 { self.script(maps, file, script) } else { &[] };
+            wild!(code, x + (width - 1).max(0) / 2, y + (height - 1).max(0) / 2, Value::Null, "down", true);
+            let tids = self.battles(code);
             let mut key = tids.clone();
             key.sort();
             if !tids.is_empty() && !battles.contains(&key) {
@@ -799,6 +931,11 @@ impl DsPeople {
             }
         }
         for &(script, kind, x, y) in &signs {
+            if kind != HIDDEN_ITEM && script < 1000 {
+                // a sign you read can start one too (Rotom's TV)
+                let code = self.script(maps, file, script);
+                wild!(code, x, y, Value::Null, "down", true);
+            }
             if kind == HIDDEN_ITEM {
                 if let Some(&got) = self.hidden.get(&(script - HIDDEN_SCRIPT)) {
                     let e = item_entry(&self.items, got, true);

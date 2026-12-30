@@ -19,7 +19,7 @@ self.addEventListener("fetch", (e) => {
 // Pictures (map tiles, sprites, icons) come out the same every time: keep them, so a tile is drawn
 // once. The page empties this when the visitor changes their game files. The number goes up when
 // the pictures are drawn differently: the old ones are dropped then.
-const PICTURES = "pokemap-pictures-2";
+const PICTURES = "pokemap-pictures-3";
 const dropOldPictures = async () =>
   Promise.all((await caches.keys()).filter((k) => k.startsWith("pokemap-pictures") && k !== PICTURES).map((k) => caches.delete(k)));
 

@@ -18,15 +18,15 @@ import numpy as np
 
 from ds.nds import NdsRom
 from ds.nsbmd import load_models, load_texset
-from ds.raster import Canvas
+from ds.raster import Canvas, close_gaps
 
 SEASON = 2  # Black/White outdoor texture set within its group of four; 2 is the one headers name
 TILT = 0.7  # 0: straight down; > 0: seen from the south at an angle, like the games' camera
-RENDER_VERSION = 11  # bump when the renderer changes, to refresh cached chunk images
+RENDER_VERSION = 12  # bump when the renderer changes, to refresh cached chunk images
 CHUNK = 32  # tiles per chunk side
 UNITS = 16  # model units per tile
 HEADER_SIZE = 24
-TOP = 192  # pixels above a world's first row its tall things can reach, seen at the TILT angle
+TOP = 192  # pixels above a world's first row kept for its tall things, seen at the TILT angle; more where they reach higher
 
 # Gen 4 character codes (the common part of the table).
 _CHARS = {0x1DE: " ", 0x188: "é", 0x1AB: "!", 0x1AC: "?", 0x1AD: ",", 0x1AE: ".", 0x1AF: "…", 0x1B1: "/",
@@ -168,6 +168,7 @@ class Gen4:
         self.indoor_models = rom.narc(pf["indoor_models"]) if "indoor_models" in pf else None
         self._texsets: dict[tuple[str, int], object] = {}
         self._buildings: dict[int, tuple] = {}
+        self._tops: dict[str, int] = {}
         self._chunks: dict[int, tuple] = {}
         self._faces: dict[int, np.ndarray] = {}
         self.lock = threading.RLock()
@@ -428,7 +429,10 @@ class Gen4:
         if key not in self._buildings:
             try:
                 models, tex = load_models((self.indoor_models if indoor else self.build_models)[mid])
-                self._buildings[key] = (models[0] if models else None, tex)
+                model = models[0] if models else None
+                if model is not None and model.materials and all("sky" in mt.name for mt in model.materials):
+                    model = None  # a sky behind the windows (Falkner's gym): seen from above it only hides the room
+                self._buildings[key] = (model, tex)
             except (ValueError, IndexError, KeyError, struct.error):
                 self._buildings[key] = (None, None)
         return self._buildings[key]
@@ -462,6 +466,31 @@ class Gen4:
         8 units a step. Places themselves have their height in their model."""
         h = world.matrix.heights
         return float(h[cy, cx]) * 8 if h is not None else 0.0
+
+    def top(self, world: DsWorld) -> int:
+        """Pixels above a world's first row that its tall things reach, seen at the TILT angle:
+        at least TOP, at most a cell (Falkner's gym, whose walkways are far up)."""
+        if world.id not in self._tops:
+            mx, size = world.matrix, CHUNK * UNITS
+            with self.lock:
+                cv = Canvas(3 * size, 2 * size, -1.5 * size, -1.5 * size, tilt=TILT)
+                cv.measure = True
+                for cx in range(mx.width):
+                    if mx.chunks[0, cx] < 0:
+                        continue
+                    hid = self._cell_header(world, cx, 0)
+                    build, map_tex = self._area_tex(hid)
+                    terrain, builds = self._chunk(int(mx.chunks[0, cx]))
+                    alt = self._altitude(world, cx, 0)
+                    if terrain is not None:
+                        self._draw_model(cv, terrain, None, self._texset("map", map_tex), (0, alt, 0))
+                    for bid, x, y, z, turn in builds:
+                        model, own = self._building(bid, build, self._indoor(hid))
+                        if model is not None:
+                            self._draw_model(cv, model, own, self._texset("build", build), (x, y + alt, z), turn)
+            reach = size - cv.highest if cv.highest < np.inf else 0
+            self._tops[world.id] = int(min(size, max(TOP, -(-reach // 16) * 16)))
+        return self._tops[world.id]
 
     @staticmethod
     def _drawn_cell(world: DsWorld, cx: int, cy: int) -> bool:
@@ -547,7 +576,7 @@ class Gen4:
                 return img if img[..., 3].any() else None
             if any(self._altitude(world, cx + dx, cy + dy) for dy in (-1, 0, 1) for dx in (-1, 0, 1)
                    if 0 <= cx + dx < mx.width and 0 <= cy + dy < mx.height):
-                _close_gaps(img, 0 <= cy + 1 < mx.height and mx.chunks[cy + 1, cx] >= 0)
+                close_gaps(img, 0 <= cy + 1 < mx.height and mx.chunks[cy + 1, cx] >= 0)
             return img
 
     def _draw_model(self, cv: Canvas, model, own_tex, area_tex, offset, turn: float = 0.0):
@@ -579,31 +608,6 @@ class Gen4:
             if rot is not None:
                 pos = pos @ rot
             cv.draw(pos + off, uv, col, tex, mat.repeat, mat.flip, mat.alpha)
-
-
-GAP = 192  # the most pixels a raised filler cell's edge can leave open: 0.7 x 8 units x 32 steps
-
-
-def _close_gaps(img: np.ndarray, below: bool) -> None:
-    """Where a raised filler cell meets lower ground the tilted view leaves an empty strip
-    under the filler's edge (the game has no side wall there, and never shows it). Fill each
-    short empty run in a column with the ground just below it, else (when there is a cell
-    below, `below`) the edge above it."""
-    h = img.shape[0]
-    empty = img[..., 3] == 0
-    for x in np.nonzero(empty.any(0) & ~empty.all(0))[0]:
-        col = empty[:, x]
-        y = 0
-        while y < h:
-            if not col[y]:
-                y += 1
-                continue
-            end = y
-            while end < h and col[end]:
-                end += 1
-            if y > 0 and end - y <= GAP and (end < h or below):  # open above or at the map's edge: left alone
-                img[y:end, x] = img[end, x] if end < h else img[y - 1, x]
-            y = end
 
 
 def open_maps(rom: NdsRom) -> Gen4:

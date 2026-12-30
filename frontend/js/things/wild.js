@@ -99,9 +99,18 @@ function mapName(key) {
   return key;
 }
 
+// Without a Pokédex: every Pokémon the game shows somewhere, in the wild or as a gift or
+// one-time battle (the DS legendaries).
+function knownSpecies() {
+  const out = new Map(Object.entries(state.enc.species).map(([sp, n]) => [+sp, n]));
+  for (const list of Object.values(state.events.maps)) {
+    for (const ev of list) if (ev.kind !== "shop") for (const m of ev.mons) if (!out.has(m.species)) out.set(m.species, m.name);
+  }
+  return [...out];
+}
+
 function pokemonSearchHtml(q) {
-  const names = state.dex.length ? state.dex.map((d) => [d.species, d.name])
-    : Object.entries(state.enc.species).map(([sp, n]) => [+sp, n]);
+  const names = state.dex.length ? state.dex.map((d) => [d.species, d.name]) : knownSpecies();
   // A number finds that Pokédex number: "25", "025" or "#25".
   const no = /^#?\d{1,4}$/.test(q) ? +q.replace("#", "") : 0;
   const byNo = no ? state.dex.filter((d) => d.no === no).map((d) => [d.species, d.name]) : [];

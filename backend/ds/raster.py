@@ -28,6 +28,8 @@ class Canvas:
         self.height = np.full((h, w), -np.inf, dtype=np.float32)
         self.cover = np.zeros((h, w), dtype=bool)
         self.translucent: list = []
+        self.measure = False  # only keep how high up the canvas anything is drawn, in `highest`
+        self.highest = np.inf
 
     def draw(self, pos: np.ndarray, uv: np.ndarray, col: np.ndarray, tex: np.ndarray | None,
              repeat=(1, 1), flip=(0, 0), alpha: float = 1.0, tint=(1.0, 1.0, 1.0)):
@@ -51,9 +53,19 @@ class Canvas:
                 if not flat.any():
                     return
                 pos, uv, col = pos[flat], uv[flat], col[flat]
+            if self.measure:
+                self._measure(pos)
+                return
             self.translucent.append((pos, uv, col, tex, repeat, flip, alpha, tint))
             return
+        if self.measure:
+            self._measure(pos)
+            return
         self._raster(pos, uv, col, tex, repeat, flip, alpha, tint, blend=False)
+
+    def _measure(self, pos: np.ndarray) -> None:
+        pz = (pos[..., 2] - self.tilt * pos[..., 1] - self.z0) * self.scale
+        self.highest = min(self.highest, float(pz.min()))
 
     def finish(self) -> np.ndarray:
         for args in sorted(self.translucent, key=lambda a: float(a[0][..., 1].mean())):
@@ -123,3 +135,28 @@ class Canvas:
                 sub_rgb[idx] = rgb[keep]
                 sub_h[idx] = hgt[vis][keep]
                 sub_c[idx] = True
+
+
+GAP = 192  # the most pixels a raised filler cell's edge can leave open: 0.7 x 8 units x 32 steps
+
+
+def close_gaps(img: np.ndarray, below: bool) -> None:
+    """Where a raised filler cell meets lower ground the tilted view leaves an empty strip
+    under the filler's edge (the game has no side wall there, and never shows it). Fill each
+    short empty run in a column with the ground just below it, else (when there is a cell
+    below, `below`) the edge above it."""
+    h = img.shape[0]
+    empty = img[..., 3] == 0
+    for x in np.nonzero(empty.any(0) & ~empty.all(0))[0]:
+        col = empty[:, x]
+        y = 0
+        while y < h:
+            if not col[y]:
+                y += 1
+                continue
+            end = y
+            while end < h and col[end]:
+                end += 1
+            if y > 0 and end - y <= GAP and (end < h or below):  # open above or at the map's edge: left alone
+                img[y:end, x] = img[end, x] if end < h else img[y - 1, x]
+            y = end

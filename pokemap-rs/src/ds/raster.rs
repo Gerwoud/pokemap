@@ -46,6 +46,9 @@ pub struct Canvas {
     height: Vec<f32>,
     cover: Vec<bool>,
     translucent: Vec<Batch>,
+    /// Only keep how high up the canvas anything is drawn, in `highest`.
+    pub measure: bool,
+    pub highest: f64,
 }
 
 /// np.cross(p1 - p0, p2 - p0)
@@ -70,7 +73,7 @@ impl Canvas {
     /// An image of w × h pixels whose top-left pixel is at world (x0, z0) on the ground. tilt > 0
     /// views from the south at an angle: a point at height y moves up tilt × y.
     pub fn new(w: usize, h: usize, x0: f64, z0: f64, tilt: f64) -> Self {
-        Canvas { w, h, x0, z0, tilt, rgb: vec![0.0; w * h * 3], height: vec![f32::NEG_INFINITY; w * h], cover: vec![false; w * h], translucent: Vec::new() }
+        Canvas { w, h, x0, z0, tilt, rgb: vec![0.0; w * h * 3], height: vec![f32::NEG_INFINITY; w * h], cover: vec![false; w * h], translucent: Vec::new(), measure: false, highest: f64::INFINITY }
     }
 
     fn screen(&self, p: &[f64; 3]) -> (f64, f64) {
@@ -124,10 +127,26 @@ impl Canvas {
                 b.uv = flat.iter().map(|&i| b.uv[i]).collect();
                 b.col = flat.iter().map(|&i| b.col[i]).collect();
             }
+            if self.measure {
+                self.measure_batch(&b);
+                return;
+            }
             self.translucent.push(b);
             return;
         }
+        if self.measure {
+            self.measure_batch(&b);
+            return;
+        }
         self.raster(&b, false);
+    }
+
+    fn measure_batch(&mut self, b: &Batch) {
+        for t in &b.pos {
+            for p in t {
+                self.highest = self.highest.min(self.screen(p).1);
+            }
+        }
     }
 
     pub fn finish(mut self) -> Vec<u8> {
