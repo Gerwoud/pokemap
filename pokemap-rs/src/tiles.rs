@@ -34,6 +34,17 @@ pub fn reduce(children: [Option<&Pixels>; 4]) -> Option<Pixels> {
             let (lx, ly) = (cx % TILE, cy % TILE);
             let mut sum = [0u32; 4];
             if let Some(px) = children[child] {
+                let (up, down) = ((ly * TILE + lx) * 4, ((ly + 1) * TILE + lx) * 4);
+                let (up, down) = (&px[up..up + 8], &px[down..down + 8]);
+                if up[3] & up[7] & down[3] & down[7] == 255 {
+                    // all four opaque, as most are: the plain average
+                    let o = (oy * TILE + ox) * 4;
+                    for k in 0..3 {
+                        out[o + k] = ((up[k] as u32 + up[k + 4] as u32 + down[k] as u32 + down[k + 4] as u32 + 2) >> 2) as u8;
+                    }
+                    out[o + 3] = 255;
+                    continue;
+                }
                 for (dy, dx) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
                     let o = ((ly + dy) * TILE + lx + dx) * 4;
                     let a = px[o + 3] as u32;

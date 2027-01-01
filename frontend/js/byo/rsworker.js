@@ -49,10 +49,52 @@ async function restart(files) {
   for (const f of files) take(f);
 }
 
-let busy = ready; // one message at a time: a restart takes a moment
-self.onmessage = (e) => { busy = busy.then(() => handle(e)); };
-async function handle(e) {
-  const m = e.data;
+// What's asked waits in a queue: first what the page can't do without (and quick tiles), then tiles,
+// then the far zoomed-out ones, which can take seconds on a DS game. Those go in steps, so whatever is
+// asked meanwhile (the visitor zooms in) needn't wait for them.
+const queue = [];
+let working = false;
+self.onmessage = (e) => {
+  const job = { m: e.data, port: e.ports[0], rank: rankOf(e.data), cancelled: false, steps: null };
+  // the service worker says so when the page no longer wants it
+  if (job.port) job.port.onmessage = (c) => { if (c.data === "cancel") job.cancelled = true; };
+  queue.push(job);
+  if (!working) work();
+};
+const tileOf = (m) => m.type === "api" && /^([^/]+\/a?tiles\/[^/]+)\/(-?\d+)\/(-?\d+)\/(-?\d+)\.png$/.exec(m.path);
+function rankOf(m) {
+  const tile = tileOf(m);
+  return !tile || m.query === "?quick" ? 0 : +tile[2] >= -2 ? 1 : 2;
+}
+// A far tile is made of nearer ones, which the engine keeps: draw those first, one at a time.
+function stepsOf(m) {
+  const [, at, z, x, y] = tileOf(m), n = 2 ** (-2 - z), steps = [];
+  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) steps.push(`${at}/-2/${x * n + dx}/${y * n + dy}.png`);
+  return steps;
+}
+const breath = new MessageChannel(); // lets new messages in between two steps, without a timer's delay
+const breathe = () => new Promise((ok) => { breath.port1.onmessage = ok; breath.port2.postMessage(0); });
+async function work() {
+  working = true;
+  await ready;
+  while (queue.length) {
+    let at = 0;
+    queue.forEach((j, i) => { if (j.rank < queue[at].rank) at = i; });
+    const job = queue[at];
+    if (job.cancelled) {
+      queue.splice(at, 1);
+      job.port.postMessage({ status: 499, ctype: "text/plain", body: new ArrayBuffer(0) });
+    } else if (job.rank === 2 && (job.steps ||= stepsOf(job.m)).length) {
+      try { if (rs) request(job.steps.shift()); } catch { job.steps = []; await restart(good); }
+    } else {
+      queue.splice(at, 1);
+      await handle(job);
+    }
+    await breathe();
+  }
+  working = false;
+}
+async function handle({ m, port }) {
   if (m.type === "add") {
     for (const f of rs ? m.files : []) {
       try { if (take(f)) good.push(f); } catch { await restart(good); }
@@ -64,6 +106,6 @@ async function handle(e) {
       await restart(good);
       r = { status: 500, ctype: "application/json", body: utf8.encode('{"error":"this part of the game could not be read"}').buffer };
     }
-    e.ports[0].postMessage(r, [r.body]);
+    port.postMessage(r, [r.body]);
   }
 }

@@ -53,9 +53,10 @@ into a first visit. The request is lost then, so `ask` (`state.js`) and the map 
 
 ## Speed
 
-A DS map is drawn as it's looked at: about 8 ms
-for each 32×32-step part of it natively (the Python reader takes about 110 ms), and Platinum's
-whole overworld in about 4 s. Red to Crystal's map shows under a second after the file is
+A DS map is drawn as it's looked at. The whole overworld takes `pokemap.wasm` 6 to 11 s (Node), so
+the page first asks for a far tile with `?quick`: the same models drawn 4 or 8 times smaller, all of it
+in about 1 s. The exact tile replaces it when it's done. `rsworker.js` draws far tiles in steps, so a closer
+view asked for meanwhile goes first. Red to Crystal's map shows under a second after the file is
 chosen (measured in headless Chrome on a desktop). The Rust engine reads FireRed or Emerald in
 1.2 to 1.5 s (measured running `pokemap.wasm` in Node); the parts the map doesn't need to open
 (the team simulator's data and art, Fly spots and roamers, Mirage Island) are read when first

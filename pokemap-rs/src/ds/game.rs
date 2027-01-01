@@ -24,6 +24,8 @@ const CHUNK_PX: i64 = CHUNK * 16;
 pub struct DsGame {
     pub maps: Maps,
     pyramid: Pyramid,
+    /// Zoomed-out tiles from cells drawn small, by how many times smaller.
+    quick: HashMap<usize, Pyramid>,
     /// Rendered grid cells by what they depend on, the last ones drawn (64 MB at most).
     cells: HashMap<Vec<(i64, i64, i64, usize, usize, u64)>, Option<std::rc::Rc<Vec<u8>>>>,
     cell_order: VecDeque<Vec<(i64, i64, i64, usize, usize, u64)>>,
@@ -56,7 +58,7 @@ impl DsGame {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
         let mut maps = Maps::new(NdsRom::new(data)?)?;
         let enc = DsEncounters::new(&mut maps);
-        Ok(DsGame { maps, pyramid: Pyramid::default(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None, dex5: None, people5: None })
+        Ok(DsGame { maps, pyramid: Pyramid::default(), quick: HashMap::new(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None, dex5: None, people5: None })
     }
 
     pub fn code(&self) -> &str {
@@ -95,7 +97,7 @@ impl DsGame {
         if let Some(img) = self.cells.get(&sig) {
             return img.clone();
         }
-        let img = self.maps.render_chunk(w, cx, cy).map(std::rc::Rc::new);
+        let img = self.maps.render_chunk(w, cx, cy, 1).map(std::rc::Rc::new);
         if self.cell_order.len() >= 64 {
             if let Some(old) = self.cell_order.pop_front() {
                 self.cells.remove(&old);
@@ -139,6 +141,38 @@ impl DsGame {
         let px = pyramid.tile(&id, width, height, z, x, y, &mut |tx, ty| self.native_tile(wi, tx, ty));
         self.pyramid = pyramid;
         px.map(|p| crate::png::encode_png(&p, TILE as u32, TILE as u32))
+    }
+
+    /// A zoomed-out tile in a fraction of the time, to show until the real one is drawn: its cells
+    /// are drawn 4 or 8 times smaller. A little coarser than `tile_png`. None for a closer zoom.
+    fn quick_png(&mut self, wi: usize, z: i32, x: i64, y: i64) -> Option<Vec<u8>> {
+        let level = match z {
+            ..=-4 => 3,
+            -3 => 2,
+            _ => return None,
+        };
+        let shrink = 1usize << level;
+        let w = &self.maps.worlds[wi];
+        let small = |n: i32| (n + shrink as i32 - 1) / shrink as i32;
+        let side = CHUNK_PX as usize / shrink;
+        let per = (TILE / side) as i64; // cells along a tile
+        let pyramid = self.quick.entry(shrink).or_default();
+        pyramid.top = small(self.maps.top(w));
+        let maps = &self.maps;
+        let px = pyramid.tile(&w.id, small(w.width() as i32), small(w.height() as i32), z + level, x, y, &mut |tx, ty| {
+            let mut out: Option<Vec<u8>> = None;
+            for i in 0..per * per {
+                let (dx, dy) = (i % per, i / per);
+                let Some(img) = maps.render_chunk(w, tx * per + dx, ty * per + dy, shrink) else { continue };
+                let buf = out.get_or_insert_with(|| vec![0u8; TILE * TILE * 4]);
+                for (row, line) in img.chunks_exact(side * 4).enumerate() {
+                    let at = ((dy as usize * side + row) * TILE + dx as usize * side) * 4;
+                    buf[at..at + side * 4].copy_from_slice(line);
+                }
+            }
+            out
+        });
+        Some(px.map_or_else(crate::png::empty_png, |p| crate::png::encode_png(&p, TILE as u32, TILE as u32)))
     }
 
     pub fn world_ref(&self, wi: usize) -> &World {
@@ -519,6 +553,9 @@ impl DsGame {
                 };
                 if !(MIN_ZOOM..=MAX_ZOOM).contains(&z) {
                     return Some(Reply::NotFound("zoom out of range".into()));
+                }
+                if query.trim_start_matches('?').split('&').any(|q| q == "quick") {
+                    return Some(self.quick_png(wi, z, x, y).map_or_else(|| Reply::NotFound("no quick tile".into()), Reply::Png));
                 }
                 Some(Reply::Png(self.tile_png(wi, z, x, y).unwrap_or_else(crate::png::empty_png)))
             }

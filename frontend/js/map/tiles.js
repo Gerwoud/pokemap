@@ -23,9 +23,10 @@ const MapTileLayer = L.GridLayer.extend({
     L.GridLayer.prototype.initialize.call(this, options);
     // A tile that left the screen before it came: cancel its request, so it isn't drawn for nothing.
     this.on("tileunload", (e) => {
-      if (!e.tile._req || e.tile._img) return;
+      if (!e.tile._req || e.tile._img === e.tile._req) return;
       e.tile._gone = true;
       e.tile._req.src = "";
+      if (e.tile._quick) e.tile._quick.src = "";
     });
   },
   _getTiledPixelBounds(center) {
@@ -40,18 +41,31 @@ const MapTileLayer = L.GridLayer.extend({
     const img = new Image();
     c._req = img;
     img.onload = () => {
+      const again = !!c._img; // over its quick picture
       c._img = img;
       c._frames = Math.max(1, Math.round(img.naturalHeight / 256));
       drawTileFrame(c);
       if (c._frames > 1) animTiles.add(c);
-      done(null, c);
+      if (!again) done(null, c);
     };
     let tries = 0;
     img.onerror = () => {
-      if (c._gone || tries >= ASK_AGAIN.length) return done(null, c);
+      if (c._gone || tries >= ASK_AGAIN.length) return c._img || done(null, c);
       setTimeout(() => { if (!c._gone) img.src = `api/${path}`; }, ASK_AGAIN[tries++]);
     };
     const path = `${state.rom.id}/${animate ? "atiles" : "tiles"}/${encodeURIComponent(this.options.world)}/${coords.z}/${coords.x}/${coords.y}.png`;
+    // A DS game's far tiles take seconds to draw: show a rough one until they're done.
+    if (window.POKEMAP_STATIC && state.rom.ds && coords.z <= -3) {
+      const quick = c._quick = new Image();
+      quick.onload = () => {
+        if (c._img || c._gone) return;
+        c._img = quick;
+        c._frames = 1;
+        drawTileFrame(c);
+        done(null, c);
+      };
+      quick.src = `api/${path}?quick`;
+    }
     img.src = `api/${path}`;
     return c;
   },

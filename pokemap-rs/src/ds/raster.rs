@@ -10,9 +10,19 @@ use std::rc::Rc;
 
 use super::nsbmd::Image;
 
+/// A texture coordinate as a texel. Every texture's side is a power of two (8 << n), so the
+/// remainder is a mask: a division for each pixel would take a good part of the drawing.
+#[inline(always)]
 fn wrap(c: f64, size: usize, repeat: u32, flip: u32) -> usize {
     let c = c.floor() as i64;
     let size = size as i64;
+    if repeat != 0 && size & (size - 1) == 0 {
+        if flip != 0 {
+            let m = c & (size * 2 - 1);
+            return (if m >= size { size * 2 - 1 - m } else { m }) as usize;
+        }
+        return (c & (size - 1)) as usize;
+    }
     if repeat == 0 {
         return c.clamp(0, size - 1) as usize;
     }
@@ -42,6 +52,8 @@ pub struct Canvas {
     x0: f64,
     z0: f64,
     tilt: f64,
+    /// Pixels per world unit: 1, or less for a quick small picture.
+    pub scale: f64,
     rgb: Vec<f32>,
     height: Vec<f32>,
     cover: Vec<bool>,
@@ -69,11 +81,36 @@ pub fn level(t: &Tri3, share: f64) -> bool {
     n[1].abs() > share * norm(&n)
 }
 
+/// The colour of a triangle whose corners all have the same one. Mixing three equal numbers can be off
+/// in their last digit, so only where that can't change the rounded result.
+fn same_colour(col: &Tri3) -> Option<[f32; 3]> {
+    let sure = |c: f64| (c * (1.0 - 1e-12)) as f32 == (c * (1.0 + 1e-12)) as f32;
+    (col[0] == col[1] && col[0] == col[2] && col[0].iter().all(|&c| sure(c))).then(|| col[0].map(|c| c as f32))
+}
+
+/// The part of a row, in pixels from `from` to `to`, where a triangle can be: where each of its three
+/// weights (k + s × gx at the pixel's middle gx) isn't clearly negative. A little wide: the
+/// pixels in it are still tested one by one.
+fn span(weights: [(f64, f64); 3], from: i64, to: i64) -> (i64, i64) {
+    let (mut lo, mut hi) = (from as f64, to as f64);
+    for (k, s) in weights {
+        let edge = (-2e-4 - k) / s;
+        if s > 0.0 {
+            lo = lo.max(edge - 1.5);
+        } else if s < 0.0 {
+            hi = hi.min(edge + 1.5);
+        } else if k < -2e-4 {
+            return (from, from);
+        }
+    }
+    (lo.floor() as i64, (hi.ceil() as i64).min(to))
+}
+
 impl Canvas {
     /// An image of w × h pixels whose top-left pixel is at world (x0, z0) on the ground. tilt > 0
     /// views from the south at an angle: a point at height y moves up tilt × y.
     pub fn new(w: usize, h: usize, x0: f64, z0: f64, tilt: f64) -> Self {
-        Canvas { w, h, x0, z0, tilt, rgb: vec![0.0; w * h * 3], height: vec![f32::NEG_INFINITY; w * h], cover: vec![false; w * h], translucent: Vec::new(), measure: false, highest: f64::INFINITY }
+        Canvas { w, h, x0, z0, tilt, scale: 1.0, rgb: vec![0.0; w * h * 3], height: vec![f32::NEG_INFINITY; w * h], cover: vec![false; w * h], translucent: Vec::new(), measure: false, highest: f64::INFINITY }
     }
 
     /// A canvas without pixels that only keeps how high up it anything is drawn.
@@ -82,7 +119,7 @@ impl Canvas {
     }
 
     fn screen(&self, p: &[f64; 3]) -> (f64, f64) {
-        (p[0] - self.x0, p[2] - self.tilt * p[1] - self.z0) // scale 1
+        ((p[0] - self.x0) * self.scale, (p[2] - self.tilt * p[1] - self.z0) * self.scale)
     }
 
     /// Triangles: pos in world units, uv in texels, col vertex colours.
@@ -143,7 +180,7 @@ impl Canvas {
             self.measure_batch(&b);
             return;
         }
-        self.raster(&b, false);
+        self.raster::<false>(&b);
     }
 
     fn measure_batch(&mut self, b: &Batch) {
@@ -162,19 +199,19 @@ impl Canvas {
         };
         batches.sort_by(|a, b| mean(a).partial_cmp(&mean(b)).unwrap_or(std::cmp::Ordering::Equal));
         for b in &batches {
-            self.raster(b, true);
+            self.raster::<true>(b);
         }
         let mut out = vec![0u8; self.w * self.h * 4];
-        for i in 0..self.w * self.h {
+        for ((px, rgb), &cover) in out.chunks_exact_mut(4).zip(self.rgb.chunks_exact(3)).zip(&self.cover) {
             for k in 0..3 {
-                out[i * 4 + k] = self.rgb[i * 3 + k].clamp(0.0, 255.0) as u8;
+                px[k] = (rgb[k] as i32).clamp(0, 255) as u8;
             }
-            out[i * 4 + 3] = if self.cover[i] { 255 } else { 0 };
+            px[3] = if cover { 255 } else { 0 };
         }
         out
     }
 
-    fn raster(&mut self, b: &Batch, blend: bool) {
+    fn raster<const BLEND: bool>(&mut self, b: &Batch) {
         let (th, tw) = b.tex.as_ref().map(|t| (t.h, t.w)).unwrap_or((1, 1));
         let alpha32 = b.alpha as f32;
         let (keep_blend, tie) = (0.02f32, 1e-3f32);
@@ -196,20 +233,36 @@ impl Canvas {
             let (py0, py1, py2) = (t[0][1], t[1][1], t[2][1]);
             let uv = &b.uv[i];
             let col = &b.col[i];
+            let one_colour = same_colour(col);
             for gzi in za..zb {
                 let gz = gzi as f64 + 0.5;
-                for gxi in xa..xb {
-                    let gx = gxi as f64 + 0.5;
-                    let w0 = ((bx - gx) * (cy - gz) - (by - gz) * (cx - gx)) / area;
-                    let w1 = ((cx - gx) * (ay - gz) - (cy - gz) * (ax - gx)) / area;
+                let (bz, cz, az) = (by - gz, cy - gz, ay - gz);
+                let (from, to) = if area.abs() > 1.0 && xb - xa > 4 {
+                    let w0 = ((bx * cz - cx * bz) / area, (by - cy) / area);
+                    let w1 = ((cx * az - ax * cz) / area, (cy - ay) / area);
+                    span([w0, w1, (1.0 - w0.0 - w1.0, -w0.1 - w1.1)], xa, xb)
+                } else {
+                    (xa, xb)
+                };
+                if from >= to {
+                    continue;
+                }
+                let row = gzi as usize * self.w;
+                let (from, to) = (from as usize, to as usize);
+                let heights = &mut self.height[row + from..row + to];
+                let covers = &mut self.cover[row + from..row + to];
+                let colours = self.rgb[(row + from) * 3..(row + to) * 3].chunks_exact_mut(3);
+                for (n, ((height, cover), out)) in heights.iter_mut().zip(covers).zip(colours).enumerate() {
+                    let gx = (from + n) as f64 + 0.5;
+                    let w0 = ((bx - gx) * cz - bz * (cx - gx)) / area;
+                    let w1 = ((cx - gx) * az - cz * (ax - gx)) / area;
                     let w2 = 1.0 - w0 - w1;
                     if !(w0 >= -1e-4 && w1 >= -1e-4 && w2 >= -1e-4) {
                         continue;
                     }
                     let hgt = w0 * py0 + w1 * py1 + w2 * py2;
-                    let at = gzi as usize * self.w + gxi as usize;
                     // Strictly higher wins, like the DS depth test: on a tie the first polygon drawn stays.
-                    let vis = if blend { hgt >= (self.height[at] - 0.01f32) as f64 } else { hgt > (self.height[at] + tie) as f64 };
+                    let vis = if BLEND { hgt >= (*height - 0.01f32) as f64 } else { hgt > (*height + tie) as f64 };
                     if !vis {
                         continue;
                     }
@@ -225,28 +278,23 @@ impl Canvas {
                         }
                         None => ([255.0f32; 3], alpha32),
                     };
-                    for k in 0..3 {
-                        let vc = (w0 * col[0][k] + w1 * col[1][k] + w2 * col[2][k]) as f32;
-                        rgb[k] = rgb[k] * vc * 1.0f32;
+                    if if BLEND { !(a > keep_blend) } else { !(a >= 0.5) } {
+                        continue;
                     }
-                    if blend {
-                        if !(a > keep_blend) {
-                            continue;
-                        }
-                        let o = at * 3;
+                    match &one_colour {
+                        Some(c) => (0..3).for_each(|k| rgb[k] *= c[k]),
+                        None => (0..3).for_each(|k| rgb[k] *= (w0 * col[0][k] + w1 * col[1][k] + w2 * col[2][k]) as f32),
+                    }
+                    if BLEND {
                         for k in 0..3 {
-                            let base = if self.cover[at] { self.rgb[o + k] } else { rgb[k] };
-                            self.rgb[o + k] = base * (1.0 - a) + rgb[k] * a;
+                            let base = if *cover { out[k] } else { rgb[k] };
+                            out[k] = base * (1.0 - a) + rgb[k] * a;
                         }
-                        self.cover[at] = true;
                     } else {
-                        if !(a >= 0.5) {
-                            continue;
-                        }
-                        self.rgb[at * 3..at * 3 + 3].copy_from_slice(&rgb);
-                        self.height[at] = hgt as f32;
-                        self.cover[at] = true;
+                        out.copy_from_slice(&rgb);
+                        *height = hgt as f32;
                     }
+                    *cover = true;
                 }
             }
         }

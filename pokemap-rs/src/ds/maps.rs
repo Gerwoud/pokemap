@@ -944,7 +944,6 @@ impl Maps {
         Some(parts)
     }
 
-    /// RGBA (512×512) of one grid cell, with the buildings that reach into it.
     /// Pixels above a world's first row that its tall things reach, seen at the TILT angle:
     /// at least TOP, at most a cell (Falkner's gym, whose walkways are far up).
     pub fn top(&self, world: &World) -> i32 {
@@ -978,7 +977,9 @@ impl Maps {
         t
     }
 
-    pub fn render_chunk(&self, world: &World, cx: i64, cy: i64) -> Option<Vec<u8>> {
+    /// RGBA (512×512) of one grid cell, with the buildings that reach into it; `shrink` (a power
+    /// of two) draws it that many times smaller, with one point of the model per pixel.
+    pub fn render_chunk(&self, world: &World, cx: i64, cy: i64, shrink: usize) -> Option<Vec<u8>> {
         let mx = &world.matrix;
         if !Self::drawn_cell(world, cx, cy) {
             return None;
@@ -986,7 +987,9 @@ impl Maps {
         let own = mx.chunk(cx, cy);
         let size = (CHUNK as f64 * UNITS) as usize;
         let sf = size as f64;
-        let mut cv = Canvas::new(size, size, -sf / 2.0, -sf / 2.0, TILT);
+        let px = size / shrink;
+        let mut cv = Canvas::new(px, px, -sf / 2.0, -sf / 2.0, TILT);
+        cv.scale = 1.0 / shrink as f64;
         if own >= 0 {
             let (_build_ts, map_ts) = self.area_tex(self.cell_header(world, cx, cy));
             let chunk = self.chunk(own as usize);
@@ -1024,7 +1027,7 @@ impl Maps {
         }
         let raised = (-1..=1i64).any(|dy| (-1..=1i64).any(|dx| mx.altitude(cx + dx, cy + dy) != 0.0));
         if raised {
-            close_gaps(&mut img, size, size, mx.chunk(cx, cy + 1) >= 0);
+            close_gaps(&mut img, px, px, GAP / shrink, mx.chunk(cx, cy + 1) >= 0);
         }
         Some(img)
     }
@@ -1115,7 +1118,7 @@ const GAP: usize = 192;
 /// the filler's edge (the game has no side wall there, and never shows it). Fill each short
 /// empty run in a column with the ground just below it, else (when there is a cell below,
 /// `below`) the edge above it.
-fn close_gaps(img: &mut [u8], w: usize, h: usize, below: bool) {
+fn close_gaps(img: &mut [u8], w: usize, h: usize, gap: usize, below: bool) {
     let empty = |img: &[u8], x: usize, y: usize| img[(y * w + x) * 4 + 3] == 0;
     for x in 0..w {
         let mut y = 0;
@@ -1128,7 +1131,7 @@ fn close_gaps(img: &mut [u8], w: usize, h: usize, below: bool) {
             while end < h && empty(img, x, end) {
                 end += 1;
             }
-            if y > 0 && end - y <= GAP && (end < h || below) {
+            if y > 0 && end - y <= gap && (end < h || below) {
                 let from = if end < h { end } else { y - 1 };
                 let px: [u8; 4] = img[(from * w + x) * 4..(from * w + x) * 4 + 4].try_into().unwrap();
                 for yy in y..end {
