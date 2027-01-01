@@ -1,7 +1,7 @@
 //! The games the visitor chose and the answers to /api/...: the same JSON and pictures as
 //! backend/web/routes.py and library.py, for the games the Rust engine reads (Red to Emerald, and
 //! Platinum, HeartGold, SoulSilver, Black and White).
-//! A request it doesn't answer yet comes back as NotPorted, and the page asks Python instead.
+//! A request it doesn't answer yet comes back as NotPorted, and the server asks Python instead.
 
 use serde_json::{json, Value};
 
@@ -147,11 +147,6 @@ impl Library {
         let parts: Vec<&str> = path.split('/').filter(|p| !p.is_empty()).collect();
         if parts == ["roms"] {
             return Reply::Json(self.roms());
-        }
-        if parts == ["engine"] {
-            // the static site's question, not the server's API: which games Rust answers in full
-            let complete: Vec<&str> = self.games.iter().filter(|g| matches!(g.inner, Engine::Gb1(_) | Engine::Gbc(_) | Engine::Gba(_) | Engine::Ds(_))).map(|g| g.id.as_str()).collect();
-            return Reply::Json(json!({"complete": complete}));
         }
         if parts == ["writer"] {
             return Reply::Json(json!({"model": null})); // the story's writer is a model on the server

@@ -1,10 +1,9 @@
 # pokemap-rs: Better Town Map's engine in Rust
 
 It reads your own Pokémon ROM and answers Better Town Map's API with **the same JSON and pictures** as the
-Python backend. Built to WebAssembly it lets the static site skip Python (about 10 MB) for the
-games it reads; built as a native library it serves the server. It reads Red to Emerald and
-the DS games (Platinum, HeartGold, SoulSilver, Black, White), so the static site needs no Python for
-them.
+Python backend. Built to WebAssembly it is the whole engine of the static site, which has no
+Python; built as a native library it serves the server. It reads Red to Emerald and the DS games
+(Platinum, HeartGold, SoulSilver, Black, White).
 
 ## What it does so far
 
@@ -25,7 +24,7 @@ them.
 | Black, White: people, trainers, items and the Pokédex (`ds/people5.rs`, `things5.rs`, `script5.rs`, `dex5.rs`) | Not in the Python backend: people and signs with what they say and give (a walker for the games' scripts, whose command lengths were read from the code that runs them and checked by walking all 4,711 scripts of both versions to their end), walking sheets, item icons, the Pokédex with portraits and shinies; trainers with their teams, pictures and sight, the battles scripts start (each followed for the version and every starter), items and hidden items, legendaries and gift Pokémon |
 | Music (`music/`) | Red to Emerald, which the Python backend doesn't have: each map's song, played by a port of the game's sound engine (pokered's and pokecrystal's on an emulated Game Boy sound chip; on the GBA, m4a from pokeemerald: its sequencer, sampled instruments mixed at 13379 Hz with reverb, and the Game Boy channels), as a WAV that loops where the song starts over. `tests/music_trace.rs` checks the Game Boy notes against pret's music sources; the GBA songs' loops match the length of pokeemerald's MIDI sources |
 
-The static site reads all of these games with no Python at all.
+The static site has only this engine.
 
 ## Proving it's the same
 
@@ -56,7 +55,7 @@ The same C functions for both (`lib.rs`): `pk_new`, `pk_add` (a game file: 1 if 
 `pk_request` (an API path: status, kind and body), `tiles_encode_png`, `tiles_alloc`, `tiles_free`.
 
 - **The static site**: `js/byo/rsworker.js` loads `wasm/pokemap.wasm`; the page sends it the
-  visitor's files and asks it first for the games it took. The Python worker uses its PNG writer.
+  visitor's files and then every API request.
 - **The server**: `backend/web/engine.py` loads `target/release/libpokemap.so` with ctypes. The
   library gives the engine every game file first and sends the requests for the games it took
   straight to it; Python reads the rest, and answers a 501 for the engine. `POKEMAP_ENGINE=python`

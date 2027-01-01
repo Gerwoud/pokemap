@@ -181,8 +181,10 @@ body.byo #byo-files { display: block; }
 #byo .byo-note { font-size: var(--text-s); text-align: left; }
 #byo .byo-note b { font: inherit; font-weight: 700; }
 #byo .byo-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; text-align: left; }
-#byo .byo-list > div { display: flex; align-items: center; gap: 8px; }
-#byo .byo-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#byo .byo-list > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+#byo .byo-list .byo-why { flex-basis: 100%; color: var(--ink); }
+#byo .byo-why b { font: inherit; font-weight: 700; }
+#byo .byo-list span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #byo .byo-status { min-height: 1.4em; color: var(--ink); font-weight: 700; }
 #byo .byo-box > .busy { display: none; }
 #byo .byo-box.working > .busy { display: block; }

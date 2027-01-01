@@ -27,16 +27,16 @@ backend/web/routes.py   /api/{rom}/{name}/...  →  JSON or PNG
 frontend/   plain scripts, Leaflet, no build step
 ```
 
-The static site runs the same layers in the browser: Pyodide (Python built for WebAssembly) loads
-`backend/` in a worker, `backend/web/browser.py` answers each request, and a service worker
-(`frontend/sw.js`) hands the page's `api/...` requests to it instead of a server. The frontend
+The static site has no server and no Python: the Rust engine (`pokemap-rs/`, built to WebAssembly) runs
+in a worker and answers the API, and a service worker (`frontend/sw.js`) hands the page's `api/...`
+requests to it. The frontend
 can't tell the difference. See [docs/technical/static-site.md](docs/technical/static-site.md).
 `pokemap-rs/` is the same engine in Rust for Red to Emerald and the DS games (Platinum, HeartGold,
 SoulSilver, Black, White), compared answer for answer with the Python one. Python is frozen: it gets
 fixes, not features. What only Rust reads (most of Black and White, the names of DS buildings, the items
 people give in the Game Boy games, the badge for waterfalls) is left out of the comparison. The server
-(`web/engine.py`, when it's built) and the static site both ask it first; the Python readers answer
-anything it doesn't (a 501). It also has what Python
+(`web/engine.py`, when it's built) asks it first and the Python readers answer anything it doesn't (a
+501); the static site has only this engine. It also has what Python
 doesn't: the Game Boy games' music.
 
 Each layer only talks to the one right below it. The frontend never knows which generation's

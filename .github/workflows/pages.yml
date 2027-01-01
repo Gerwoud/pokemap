@@ -1,5 +1,5 @@
 # Publishes the static site (bring your own game) to Cloudflare Pages and GitHub Pages on every push to main:
-# tools/build_site.py builds dist/ from frontend/ and backend/, with no game data in it.
+# tools/build_site.py builds dist/ from frontend/ and pokemap-rs/, with no game data in it.
 # GitHub: turn it on once under Settings → Pages → Source: "GitHub Actions".
 # Cloudflare: runs once the repository has the secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
 # (docs/technical/static-site.md).

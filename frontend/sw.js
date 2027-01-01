@@ -1,5 +1,5 @@
 // The static site's service worker: the page asks for api/... like it asks the server, and this
-// hands each request to the page, whose Python worker (js/byo/pyworker.js) answers it from the
+// hands each request to the page, whose worker (js/byo/rsworker.js) answers it from the
 // visitor's own game files. Nothing goes over the network.
 "use strict";
 
@@ -33,7 +33,7 @@ async function ask(clientId, url, signal) {
 }
 
 async function fromPage(clientId, url, signal) {
-  // The page that asked (a worker's requests go to a page: only a page runs the Python worker).
+  // The page that asked (a worker's requests go to a page: only a page runs the engine's worker).
   let client = clientId && (await self.clients.get(clientId));
   if (!client || client.type !== "window") client = (await self.clients.matchAll({ type: "window" }))[0];
   if (!client) return new Response('{"error":"no page"}', { status: 503, headers: { "Content-Type": "application/json" } });

@@ -16,7 +16,7 @@ function drawTileFrame(c) {
 
 const PRELOAD = 384; // pixels around the view to load before they're dragged into it
 const MapTileLayer = L.GridLayer.extend({
-  // On the static site one Python worker draws every tile in turn: ask only once a zoom settles,
+  // On the static site one worker draws every tile in turn: ask only once a zoom settles,
   // not for each step on the way.
   options: { updateWhenIdle: false, updateWhenZooming: !window.POKEMAP_STATIC, updateInterval: 60, className: "map-tiles" },
   initialize(options) {
@@ -24,8 +24,6 @@ const MapTileLayer = L.GridLayer.extend({
     // A tile that left the screen before it came: cancel its request, so it isn't drawn for nothing.
     this.on("tileunload", (e) => {
       if (!e.tile._req || e.tile._img) return;
-      // the static site's worker draws in turn: tell it straight away, before the tile's turn
-      if (typeof byoWorker !== "undefined" && byoWorker) byoWorker.postMessage({ type: "cancel", path: e.tile._path });
       e.tile._req.src = "";
     });
   },
@@ -48,8 +46,8 @@ const MapTileLayer = L.GridLayer.extend({
       done(null, c);
     };
     img.onerror = () => done(null, c);
-    c._path = `${state.rom.id}/${animate ? "atiles" : "tiles"}/${encodeURIComponent(this.options.world)}/${coords.z}/${coords.x}/${coords.y}.png`;
-    img.src = `api/${c._path}`;
+    const path = `${state.rom.id}/${animate ? "atiles" : "tiles"}/${encodeURIComponent(this.options.world)}/${coords.z}/${coords.x}/${coords.y}.png`;
+    img.src = `api/${path}`;
     return c;
   },
 });

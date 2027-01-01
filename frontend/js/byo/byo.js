@@ -1,5 +1,5 @@
 // The static site: bring your own game. The visitor chooses their game files; they stay in this
-// browser (IndexedDB), and a Python worker (pyworker.js) reads them with Better Town Map's own readers.
+// browser (IndexedDB), and a worker (rsworker.js) reads them with Better Town Map's Rust engine.
 // A service worker (sw.js) hands the page's api/... requests to it. Nothing is uploaded.
 "use strict";
 
@@ -32,6 +32,27 @@ const byoForgetPictures = () => caches.keys()
   .catch(() => {});
 const byoRemove = (name) => byoStore("readwrite", (s) => s.delete(name));
 
+// ---------- a file the engine doesn't read: why ----------
+let byoUnread = new Map(); // file name -> why, for the files it didn't take
+
+// What the cartridge calls itself says what it is: a game we know in another version, or another game.
+function byoWhyNot(f) {
+  const head = new Uint8Array(f.data, 0, Math.min(f.data.byteLength, 0x200));
+  const text = (from, to) => String.fromCharCode(...head.slice(from, to));
+  const kind = f.name.split(".").pop().toLowerCase();
+  const code = kind === "nds" ? text(0x0C, 0x10) : text(0xAC, 0xB0);
+  if (kind === "nds" && /^(CPU|IPK|IPG|IRB|IRA)/.test(code) && !/^(CPU|IPK|IPG)E|^IR[AB]O/.test(code)) {
+    return "This is a version in another language. Better Town Map only reads the English DS games.";
+  }
+  if (kind === "nds" ? /^(CPU|IPK|IPG|IRB|IRA)/.test(code) : kind === "gba" && /^(BPR|BPG|BPE|AXV|AXP)/.test(code)) {
+    return "This looks like the right game, but the file seems damaged or incomplete, or changed too much to read.";
+  }
+  if (/^gbc?$/.test(kind) && /^POKEMON|^PM_CRYSTAL/.test(text(0x134, 0x144))) {
+    return "This copy is changed (randomized, patched), translated or another release. For the Game Boy games, only the original English files listed below work.";
+  }
+  return "This isn't one of the games Better Town Map reads. They're listed below.";
+}
+
 // ---------- the welcome window: what this is, and choosing your files ----------
 function byoWelcome(stored = []) {
   return new Promise((resolve) => {
@@ -45,8 +66,9 @@ function byoWelcome(stored = []) {
       <label class="byo-pick"><input type="file" multiple accept=".gb,.gbc,.gba,.nds" hidden>Choose your game file</label>
       <small class="byo-drop">or drop it here</small>
       ${stored.length ? `<div class="byo-list"><small>Your games in this browser</small>${stored.map((f) => `
-        <div><span>${esc(f.name)}</span><button type="button" data-remove="${esc(f.name)}" title="Forget this file">Remove</button></div>`).join("")}
-        <button type="button" class="byo-go">Open Better Town Map</button></div>` : ""}
+        <div><span>${esc(f.name)}</span><button type="button" data-remove="${esc(f.name)}" title="Forget this file">Remove</button>
+          ${byoUnread.has(f.name) ? `<small class="byo-why" role="alert"><b>Can't read this file.</b> ${esc(byoUnread.get(f.name))}</small>` : ""}</div>`).join("")}
+        ${stored.every((f) => byoUnread.has(f.name)) ? "" : '<button type="button" class="byo-go">Open Better Town Map</button>'}</div>` : ""}
       <p class="byo-note"><b>Your file stays on your device.</b> Better Town Map reads it right here in your
         browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.</p>
       <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
@@ -83,6 +105,7 @@ function byoWelcome(stored = []) {
         byoForgetPictures();
         stored = stored.filter((f) => f.name !== rm.dataset.remove);
         rm.parentNode.remove();
+        if (stored.every((f) => byoUnread.has(f.name))) box.querySelector(".byo-go")?.remove();
         if (!stored.length) box.querySelector(".byo-list")?.remove();
       }
       if (e.target.closest(".byo-go")) resolve({ box, files: stored });
@@ -90,8 +113,7 @@ function byoWelcome(stored = []) {
   });
 }
 
-// ---------- starting: files, the Python worker, the service worker ----------
-let byoWorker = null;
+// ---------- starting: files, the engine's worker, the service worker ----------
 
 // A page the service worker doesn't control yet: a first visit, before the new worker takes over,
 // or a hard reload (Ctrl+Shift+R), which loads the page past an active worker that won't claim it
@@ -114,68 +136,38 @@ async function byoStart() {
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
-  // The Rust engine (about 1 MB compressed) reads Red to Emerald and the DS games itself; Python (about 10 MB) is
-  // only fetched for the games it doesn't read yet.
-  const rsWorker = new Worker("js/byo/rsworker.js");
+  const engine = new Worker("js/byo/rsworker.js"); // about 1 MB compressed
   let files = await byoFiles();
   let box = null;
   if (!files.length) ({ box, files } = await byoWelcome());
   else box = byoLoading();
-  const status = box.querySelector(".byo-status");
-  status.textContent = `Reading your game${files.length > 1 ? "s" : ""}…`;
+  for (;;) {
+    box.querySelector(".byo-status").textContent = `Reading your game${files.length > 1 ? "s" : ""}…`;
+    const added = await new Promise((done) => {
+      engine.onmessage = (e) => done(e.data);
+      engine.postMessage({ type: "add", files });
+    });
+    if (!added.started) {
+      box.remove();
+      showEmpty("Better Town Map couldn't start", "A part of the site didn't load, or this browser is too old for it. Check your connection and reload the page, or try a recent Chrome, Edge, Firefox or Safari.");
+      return false;
+    }
+    byoUnread = new Map(files.filter((f) => !added.taken.includes(f.name)).map((f) => [f.name, byoWhyNot(f)]));
+    if (added.taken.length) break;
+    // Nothing to show: say why, and let them choose another file
+    box.remove();
+    ({ box, files } = await byoWelcome(files));
+  }
   // The service worker must control the page before the map asks for anything.
   await sw;
   if (!navigator.serviceWorker.controller) await byoClaim();
-  const added = await new Promise((done) => {
-    rsWorker.onmessage = (e) => { if (e.data.type === "added") done(e.data); };
-    rsWorker.postMessage({ type: "add", files });
+  navigator.serviceWorker.addEventListener("message", (e) => {
+    if (e.data && e.data.type === "api") engine.postMessage(e.data, [e.ports[0]]);
   });
-  const rsIds = new Set(added.roms.map((r) => r.id));
-  // Python reads what Rust didn't, and the games Rust doesn't answer in full yet (for the rest)
-  const complete = new Set(added.roms.filter((r) => added.complete.includes(r.id)).map((r) => r.file));
-  const rest = files.filter((f) => !complete.has(f.name));
-  let ok = true;
-  if (rest.length) {
-    byoWorker = new Worker("js/byo/pyworker.js");
-    ok = await new Promise((done) => {
-      byoWorker.onmessage = (e) => {
-        if (e.data.type === "progress") status.textContent = e.data.text;
-        if (e.data.type === "ready") done(true);
-        if (e.data.type === "error") { box.firstElementChild.classList.remove("working"); status.textContent = `Something went wrong: ${e.data.text}`; done(false); }
-      };
-      byoWorker.postMessage({ type: "start", files: rest });
-    });
-  }
-  // Each request to the engine that has its game; the game list from both.
-  const ask = (worker, msg) => new Promise((done) => {
-    const channel = new MessageChannel();
-    channel.port1.onmessage = (r) => done(r.data);
-    worker.postMessage(msg, [channel.port2]);
-  });
-  const reply = (toSw, r) => toSw.postMessage(r, [r.body]);
-  const json = (obj, status = 200) => ({ status, ctype: "application/json", body: new TextEncoder().encode(JSON.stringify(obj)).buffer });
-  navigator.serviceWorker.addEventListener("message", async (e) => {
-    if (!e.data || e.data.type !== "api") return;
-    const toSw = e.ports[0], first = e.data.path.split("/")[0];
-    if (first === "roms") {
-      const lists = [ask(rsWorker, e.data), byoWorker && ask(byoWorker, e.data)].filter(Boolean);
-      const parsed = (await Promise.all(lists)).map((r) => JSON.parse(new TextDecoder().decode(r.body)));
-      // Rust's entry for the games it reads in full, Python's for the rest (read by both: once)
-      parsed[0].roms = parsed[0].roms.filter((r) => added.complete.includes(r.id));
-      const roms = parsed.flatMap((p) => p.roms).filter((r, i, all) => all.findIndex((o) => o.id === r.id) === i);
-      return reply(toSw, json({ roms, errors: parsed.flatMap((p) => p.errors) }));
-    }
-    if (!rsIds.has(first) && first !== "writer") {
-      return byoWorker ? byoWorker.postMessage(e.data, [toSw]) : reply(toSw, json({ error: "unknown rom" }, 404));
-    }
-    if (first === "writer" && byoWorker) return byoWorker.postMessage(e.data, [toSw]);
-    const r = await ask(rsWorker, e.data);
-    if (r.status === 501 && byoWorker) return byoWorker.postMessage(e.data, [toSw]);
-    reply(toSw, r);
-  });
-  if (ok) box.remove();
+  box.remove();
   document.body.classList.add("byo");
-  return ok;
+  if (byoUnread.size) $("#byo-files").textContent += ` (${byoUnread.size} can't be read)`; // the window says why
+  return true;
 }
 
 // A small window while a returning visitor's games load.
