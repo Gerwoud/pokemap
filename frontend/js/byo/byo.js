@@ -136,7 +136,7 @@ async function byoStart() {
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
-  const engine = new Worker("js/byo/rsworker.js"); // about 1 MB compressed
+  const engine = new Worker(`js/byo/rsworker.js${window.POKEMAP_VERSION}`); // about 1 MB compressed
   let files = await byoFiles();
   let box = null;
   if (!files.length) ({ box, files } = await byoWelcome());

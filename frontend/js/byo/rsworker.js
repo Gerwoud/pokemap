@@ -3,7 +3,7 @@
 // with a port to answer on.
 "use strict";
 
-const WASM = new URL("../../wasm/pokemap.wasm", self.location.href).href;
+const WASM = new URL(`../../wasm/pokemap.wasm${self.location.search}`, self.location.href).href;
 let rs = null; // the module's exports
 let lib = 0; // its set of games
 let code = null; // the compiled module, to start afresh from

@@ -45,6 +45,12 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
 Because the page asks for relative addresses (`api/...`, never `/api/...`), the site works in a
 subfolder, such as GitHub Pages' `user.github.io/pokemap/`.
 
+Browsers and Cloudflare keep scripts for hours. The build puts a version behind their addresses
+(`js/boot.js?v=...`, `POKEMAP_VERSION` for the workers), so nobody runs half an old site with half a new one.
+
+The browser may restart the service worker while the page is asking for something, often about 2 seconds
+into a first visit. The request is lost then, so `ask` (`state.js`) and the map tiles try again.
+
 ## Speed
 
 A DS map is drawn as it's looked at: about 8 ms

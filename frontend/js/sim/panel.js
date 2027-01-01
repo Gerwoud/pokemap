@@ -9,7 +9,7 @@ let simWorker = null, simJob = 0;
 const simWaiting = new Map();
 function simRun(job, id, extra = {}) {
   if (!simWorker) {
-    simWorker = new Worker("js/sim/worker.js");
+    simWorker = new Worker(`js/sim/worker.js${window.POKEMAP_VERSION}`);
     simWorker.onmessage = (e) => { const done = simWaiting.get(e.data.id); simWaiting.delete(e.data.id); if (done) done(e.data.result); };
   }
   const msg = { id: ++simJob, job, mine: extra.mine || sim.team, theirs: sim.data.trainers[id], opts: { badges: sim.badges, ...extra, mine: undefined } };

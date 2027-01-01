@@ -24,11 +24,13 @@ const dropOldPictures = async () =>
   Promise.all((await caches.keys()).filter((k) => k.startsWith("pokemap-pictures") && k !== PICTURES).map((k) => caches.delete(k)));
 
 async function ask(clientId, url, signal) {
-  const cache = await caches.open(PICTURES);
-  const kept = await cache.match(url.href);
+  if (!url.pathname.endsWith(".png")) return fromPage(clientId, url, signal);
+  // Without room or a cache (a private window), the picture is simply drawn again next time.
+  const cache = await caches.open(PICTURES).catch(() => null);
+  const kept = cache && await cache.match(url.href).catch(() => null);
   if (kept) return kept;
   const fresh = await fromPage(clientId, url, signal);
-  if (fresh.ok && fresh.headers.get("Content-Type") === "image/png") await cache.put(url.href, fresh.clone());
+  if (cache && fresh.ok && fresh.headers.get("Content-Type") === "image/png") await cache.put(url.href, fresh.clone()).catch(() => {});
   return fresh;
 }
 

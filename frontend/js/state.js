@@ -68,8 +68,19 @@ function keep(key, value) {
 }
 
 // ---------- data ----------
+// The browser restarts the static site's service worker when it likes (often 2 seconds into a first
+// visit), and what was being asked then is lost: ask again.
+const ASK_AGAIN = window.POKEMAP_STATIC ? [200, 600, 1500] : []; // ms to wait before each new try
+async function ask(path) {
+  for (let i = 0; ; i++) {
+    try { return await fetch(path); } catch (err) {
+      if (i >= ASK_AGAIN.length) throw err;
+      await new Promise((ok) => setTimeout(ok, ASK_AGAIN[i]));
+    }
+  }
+}
 async function api(path) {
-  const r = await fetch(path);
+  const r = await ask(path);
   if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 }

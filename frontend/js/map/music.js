@@ -73,7 +73,7 @@ async function songBuffer(song) {
     music.buffers.set(song, b);
     return b;
   }
-  const r = await fetch(`api/${state.rom.id}/music/${encodeURIComponent(song)}.wav`);
+  const r = await ask(`api/${state.rom.id}/music/${encodeURIComponent(song)}.wav`);
   if (!r.ok) throw new Error(`music ${song}: ${r.status}`);
   const raw = await r.arrayBuffer();
   const loop = wavLoop(raw);

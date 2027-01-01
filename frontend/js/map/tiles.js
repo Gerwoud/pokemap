@@ -24,6 +24,7 @@ const MapTileLayer = L.GridLayer.extend({
     // A tile that left the screen before it came: cancel its request, so it isn't drawn for nothing.
     this.on("tileunload", (e) => {
       if (!e.tile._req || e.tile._img) return;
+      e.tile._gone = true;
       e.tile._req.src = "";
     });
   },
@@ -45,7 +46,11 @@ const MapTileLayer = L.GridLayer.extend({
       if (c._frames > 1) animTiles.add(c);
       done(null, c);
     };
-    img.onerror = () => done(null, c);
+    let tries = 0;
+    img.onerror = () => {
+      if (c._gone || tries >= ASK_AGAIN.length) return done(null, c);
+      setTimeout(() => { if (!c._gone) img.src = `api/${path}`; }, ASK_AGAIN[tries++]);
+    };
     const path = `${state.rom.id}/${animate ? "atiles" : "tiles"}/${encodeURIComponent(this.options.world)}/${coords.z}/${coords.x}/${coords.y}.png`;
     img.src = `api/${path}`;
     return c;

@@ -77,6 +77,7 @@ $("#rom-select").addEventListener("change", (e) => {
   try {
     data = await api("api/roms");
   } catch (err) {
+    if (window.POKEMAP_STATIC) return showEmpty("Your game didn't open", `Something went wrong in this browser. Reload the page to try again: your game files are still here.<br><small>${esc(err.message)}</small>`);
     showEmpty("Can't reach the Better Town Map server", `Is it still running? Start it again (<code>python backend/server.py</code> or <code>start.bat</code>), then reload this page.<br><small>${esc(err.message)}</small>`);
     return;
   }

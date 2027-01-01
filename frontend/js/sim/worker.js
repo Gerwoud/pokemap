@@ -1,6 +1,6 @@
 "use strict";
 // Runs simulated battles away from the page, so it never freezes.
-importScripts("battle.js", "double.js", "ai.js");
+importScripts(...["battle.js", "double.js", "ai.js"].map((f) => f + self.location.search)); // the same version as the page
 let data = null;
 onmessage = (e) => {
   const m = e.data;

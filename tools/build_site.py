@@ -7,6 +7,8 @@ no game data: every visitor's own files are read in their browser.
 """
 from __future__ import annotations
 
+import hashlib
+import re
 import shutil
 import subprocess
 import sys
@@ -36,14 +38,25 @@ def build(out: Path) -> None:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "frontend", out, ignore=shutil.ignore_patterns(".DS_Store"))
-    (out / "js" / "mode.js").write_text('"use strict";\nwindow.POKEMAP_STATIC = true; // the visitor brings their own game\n')
     (out / "wasm").mkdir()
     shutil.copy(wasm, out / "wasm" / "pokemap.wasm")
+    _version(out)
     (out / "_headers").write_text(HEADERS)
     (out / "404.html").write_text(NOT_FOUND, encoding="utf-8")
     (out / ".nojekyll").write_text("")  # GitHub Pages: serve every file as it is
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"Built {out} ({size / 1e6:.1f} MB)")
+
+
+def _version(out: Path) -> None:
+    """Static mode, and a version (from what the files hold) behind the address of every script and style sheet:
+    browsers and Cloudflare keep those for hours, and half an old site with half a new one breaks."""
+    files = sorted(f for f in out.rglob("*") if f.is_file())
+    version = "?v=" + hashlib.sha1(b"".join(f.read_bytes() for f in files)).hexdigest()[:10]
+    (out / "js" / "mode.js").write_text(
+        f'"use strict";\nwindow.POKEMAP_STATIC = true; // the visitor brings their own game\nwindow.POKEMAP_VERSION = "{version}";\n')
+    page = out / "index.html"
+    page.write_text(re.sub(r'((?:src|href)="(?:js|css|vendor)/[^"?]+)"', rf'\1{version}"', page.read_text(encoding="utf-8")), encoding="utf-8")
 
 
 def _engine_wasm() -> Path | None:
