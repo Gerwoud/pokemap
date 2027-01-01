@@ -78,10 +78,25 @@ Then open <http://localhost:8130>. Service workers need `localhost` or HTTPS.
 
 ## Publishing it
 
-`.github/workflows/pages.yml` builds the site and publishes it to GitHub Pages on every push to
-`main`, at `https://<user>.github.io/<repo>/`. It has to be turned on once in the repository:
-**Settings → Pages → Source: GitHub Actions**. Any other static host works the same way: build,
-then upload `dist/`.
+`.github/workflows/pages.yml` builds the site on every push to `main` and publishes it to two places.
+Any other static host works the same way: build, then upload `dist/`.
+
+**Cloudflare Pages** (`bettertownmap.com`). To set it up once:
+
+1. In Cloudflare, under **My Profile → API Tokens**, create a custom token with one permission:
+   **Account → Cloudflare Pages → Edit**.
+2. In the GitHub repository, under **Settings → Secrets and variables → Actions**, add two secrets:
+   `CLOUDFLARE_API_TOKEN` (that token) and `CLOUDFLARE_ACCOUNT_ID` (on the account's overview page).
+3. Run the Pages workflow. It makes the project `better-town-map` the first time, at a `pages.dev` address.
+4. In that project, under **Custom domains**, add the domain.
+
+Without the secrets this part skips itself. The build writes `_headers` and `404.html` for it. A file may
+be at most 25 MiB there; the biggest, `pokemap.wasm`, is about 4 MB.
+
+**GitHub Pages**, at `https://<user>.github.io/<repo>/`. Turn it on once in the repository:
+**Settings → Pages → Source: GitHub Actions**.
+
+Browsers keep saves, pins and game files per address, so they don't move along to a new one.
 
 ## Changing it
 
