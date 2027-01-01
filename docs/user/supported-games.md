@@ -10,9 +10,9 @@ your file while it runs, and includes none of it.
 | Crystal (USA, Europe, Rev 1) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – |
 | FireRed, LeafGreen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Emerald | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Ruby, Sapphire | recognised, not tested | | | | | | | | |
+| Ruby, Sapphire | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | not tested | ✓ |
 | Platinum, HeartGold, SoulSilver (US) | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – |
-| Black, White (US) | ✓ | ✓ | – | – | – | – | – | – | – |
+| Black, White (US) | ✓ | ✓ | – | – | ✓ | – | ✓ | – | – |
 
 Games PokéMap doesn't know are skipped and listed on the page.
 
@@ -54,10 +54,10 @@ and the Odd Egg with each Pokémon's chance.
 
 ## Game Boy Advance: FireRed, LeafGreen, Emerald
 
-Everything PokéMap does is in these, including the save file, the team simulator and Emerald's
-secret bases and partial weather. Other English revisions use the same engine and should work.
-Ruby and Sapphire share Emerald's engine and are recognised, but haven't been tested. Games in other
-languages load their maps but lose most names.
+Everything PokéMap does is in these, including the save file, the team simulator,
+Ruby, Sapphire and Emerald's secret bases and Emerald's partial weather. Reading a Ruby or Sapphire
+save is in, but hasn't been tried with a real one. Other English revisions use the same engine and
+should work. Games in other languages load their maps but lose most names.
 
 ## DS: Platinum, HeartGold, SoulSilver, Black, White
 
@@ -72,5 +72,9 @@ dust clouds and rippling water, and a table per season where those differ.
 Platinum, HeartGold and SoulSilver show their trainers (with teams, pictures, what they say, how far
 they see and rematch teams) and their items.
 
-**Not yet:** people, signs, shops and the Pokédex of the DS games; trainers and items in Black and
-White; Diamond, Pearl, Black 2 and White 2.
+Black and White show their people and signs, with what they say and the items they give, and have the
+Pokédex: all 649 with their stats, moves, evolutions, entries and pictures. Trainers and item balls
+aren't marked yet, so the people on a route are the ones you can talk to.
+
+**Not yet:** people, signs and the Pokédex in Platinum, HeartGold and SoulSilver; trainers and items in
+Black and White; shops in any of the five; Diamond, Pearl, Black 2 and White 2.

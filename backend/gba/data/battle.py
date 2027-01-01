@@ -27,8 +27,8 @@ class BattleData:
         self.holds = {i: v["hold"] for i, v in items.items() if v["hold"]}  # held item -> what it does
         self.ai = read_ai(self.d)
         if self.ai:
-            # FireRed and LeafGreen have a bug: the scripts always hear "yes" to "does the player have a move like...?"
-            self.ai["kanto"] = rom.code[:3] in ("BPR", "BPG")
+            # Every game but Emerald has a bug: the scripts always hear "yes" to "does the player have a move like...?"
+            self.ai["kanto"] = rom.code[:3] != "BPE"  # the AI with the bugs only Emerald fixed: Kanto's games, and Ruby and Sapphire too
             # When you couldn't move, the last move is number 65535, and the game reads whatever is there.
             at = dex.moves + 0xFFFF * MOVE_SIZE
             self.ai["noMove"] = list(self.d[at:at + 3]) if at + 3 <= len(self.d) else [0, 0, 0]  # effect, power, type

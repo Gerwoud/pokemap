@@ -3,7 +3,7 @@
 Object events whose scripts start a wild battle (Snorlax, the legendary birds, Electrode
 disguised as items), give a Pokémon or an egg (starters, Lapras, Eevee, fossils, Game Corner
 prizes) or open a Poké Mart. Coordinate triggers that start a battle (the ghost Marowak)
-are included too, at the trigger tile.
+are included too, at the trigger tile, and so are signs that do (Southern Island's Latias or Latios).
 """
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from gba.rom import MapInfo, Rom
 from gba.scripts import ScriptWalker
 from gba.data.trainers import FACING
 
-OBJECT_SIZE, COORD_SIZE = 24, 16
+OBJECT_SIZE, COORD_SIZE, BG_SIZE = 24, 16, 12
+BG_SCRIPT_KINDS = 5  # BG events 0-4 run a script (any side, or facing one way); the rest are items and bases
 # Ruby/Sapphire/Emerald hand out the starter from Birch's bag through a special (a choice
 # screen), not `givemon`. The bag is the object whose script sets "got your first Pokémon"
 # (FLAG_SYS_POKEMON_GET), and the three starters are a u16 list in the ROM.
@@ -87,9 +88,9 @@ class MapEvents:
                     if rom.u16(o + 20):
                         entry["flag"] = rom.u16(o + 20)  # set once it's gone (battled, taken)
                     out.append(entry)
+        seen = set()
         coords = rom.ptr(ev + 12)
         if coords is not None and d[ev + 2] < 128:
-            seen = set()
             for i in range(d[ev + 2]):
                 o = coords + i * COORD_SIZE
                 script = rom.ptr(o + 12)
@@ -100,6 +101,21 @@ class MapEvents:
                     continue
                 sig = tuple(mon["species"] for mon in entry["mons"])
                 if sig in seen:  # a row of triggers across a corridor: show one
+                    continue
+                seen.add(sig)
+                x, y = struct.unpack_from("<hh", d, o)
+                entry.update(x=x, y=y, gfx=None, facing="down", trigger=True)
+                out.append(entry)
+        bgs = rom.ptr(ev + 16)
+        if bgs is not None and d[ev + 3] < 128:
+            for i in range(d[ev + 3]):
+                o = bgs + i * BG_SIZE
+                script = rom.ptr(o + 8) if d[o + 5] < BG_SCRIPT_KINDS else None
+                entry = self._entry(self.walker.walk(script)) if script is not None else None
+                if not entry or entry["kind"] != "wild":
+                    continue
+                sig = tuple(mon["species"] for mon in entry["mons"])
+                if sig in seen:
                     continue
                 seen.add(sig)
                 x, y = struct.unpack_from("<hh", d, o)

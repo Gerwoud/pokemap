@@ -3,10 +3,12 @@
 // from the ROM (backend/gba/data/battle_ai.py); switching and using items follow the game's rules,
 // odd ones included. Loaded after battle.js, by the page and the worker.
 //
-// In the scripts 0 is the target (you) and 1 the trainer's own Pokémon; 2 and 3 are partners.
+// In the scripts 0 is the target (you) and 1 the trainer's own Pokémon; 2 and 3 are their partners in a
+// double battle. Emerald's trainers then weigh every move against everyone else on the field, their own
+// partner too. In the other games they pick one of your two at random first.
 
 const TrainerAI = (() => {
-  const { AB, moveBase, typeStep, speedOf } = BT.forAI;
+  const { AB, moveBase, typeStep, speedOf } = BT.parts;
   const floor = Math.floor;
   // Effects whose power says little: Explosion, two-turn moves, Focus Punch, Overheat...
   const ODD_POWER = new Set([7, 8, 39, 75, 80, 145, 151, 161, 170, 182, 190, 204]);
@@ -49,10 +51,10 @@ const TrainerAI = (() => {
 
   // ---------- scoring moves with the game's scripts ----------
   class Scorer {
-    constructor(b) {
+    constructor(b, target = b.act(0)) {
       this.b = b; this.data = b.data; this.code = b.data.ai.code;
       this.st = b.field();
-      this.mons = [b.act(0), b.act(1), null, null];
+      this.mons = [target, b.act(1), b.partner(target), b.partner(b.act(1))];
       this.luck = [0, 1, 2, 3].map(() => 100 - b.rnd(16));
       this.damage = [];
       this.r = 0; // the last answer: the game keeps it from one move to the next
@@ -80,7 +82,8 @@ const TrainerAI = (() => {
     ability(who) {
       const m = this.mons[who], all = this.data.species[m.species].abilities;
       if (who === 1) return m.ability;
-      if (m.side.shown) return m.side.shown;
+      const { shown } = this.b.memo(m);
+      if (shown) return shown;
       if ([AB.SHADOW_TAG, AB.MAGNET_PULL, AB.ARENA_TRAP].includes(m.ability)) return m.ability;
       return all.length > 1 ? all[this.b.rnd(65536) & 1 ? 0 : 1] : all[0] || 0;
     }
@@ -88,16 +91,17 @@ const TrainerAI = (() => {
     hasAbility(who, id) {
       const m = this.mons[who];
       if (!m) return 0;
-      if (who === 0 && m.side.shown) return m.side.shown === id ? 1 : 0;
-      if (who === 1 || [AB.SHADOW_TAG, AB.MAGNET_PULL, AB.ARENA_TRAP].includes(m.ability)) return m.ability === id ? 1 : 0;
+      const shown = who & 1 ? 0 : this.b.memo(m).shown;
+      if (shown) return shown === id ? 1 : 0;
+      if (who & 1 || [AB.SHADOW_TAG, AB.MAGNET_PULL, AB.ARENA_TRAP].includes(m.ability)) return m.ability === id ? 1 : 0;
       const all = this.data.species[m.species].abilities;
       return all.length > 1 ? (all.includes(id) ? 2 : 0) : all[0] === id ? 1 : 0;
     }
-    knows(who, id) { return who & 1 ? this.mons[who].moves.includes(id) : this.b.sides[0].seen.includes(id); }
+    knows(who, id) { return who & 1 ? this.mons[who].hp > 0 && this.mons[who].moves.includes(id) : this.b.memo(this.mons[0]).seen.includes(id); }
     // Does it have a move with this effect? About you it goes by the first four moves it saw.
     knowsEffect(who, e) {
-      if (who & 1) return this.mons[who].moves.some((x) => this.data.moves[x].effect === e);
-      return this.data.ai.kanto || this.b.sides[0].seen.some((x) => this.facts(x)[0] === e);
+      if (who & 1) return this.mons[1].moves.some((x) => this.data.moves[x].effect === e);
+      return this.data.ai.kanto || this.b.memo(this.mons[0]).seen.some((x) => this.facts(x)[0] === e);
     }
     goesFirst() { // 0 the trainer, 1 you, 2 you by a coin flip on equal speed
       const mine = speedOf(this.mons[1], this.st), yours = speedOf(this.mons[0], this.st);
@@ -107,7 +111,7 @@ const TrainerAI = (() => {
 
     // One script for one move; returns the new score.
     run(at, k, score) {
-      const { b, data, code, mons } = this, id = mons[1].moves[k], mv = data.moves[id], back = [];
+      const { b, data, code, mons } = this, sideOf = (who) => mons[who & 1].side, id = mons[1].moves[k], mv = data.moves[id], back = [];
       for (let steps = 0; at >= 0 && steps < 2000; steps++) {
         const [op, a, c, d, e] = code[at];
         const m = a < 4 ? mons[a] : null; // who it is about, for most commands
@@ -128,8 +132,8 @@ const TrainerAI = (() => {
           case 0x0c: if (!m || !(status2(m) & c)) at = d; break;
           case 0x0d: if (m && status3(m) & c) at = d; break;
           case 0x0e: if (!m || !(status3(m) & c)) at = d; break;
-          case 0x0f: if (sideBits(b.sides[a & 1]) & c) at = d; break;
-          case 0x10: if (!(sideBits(b.sides[a & 1]) & c)) at = d; break;
+          case 0x0f: if (sideBits(sideOf(a)) & c) at = d; break;
+          case 0x10: if (!(sideBits(sideOf(a)) & c)) at = d; break;
           case 0x11: if (this.r < a) at = c; break;
           case 0x12: if (this.r > a) at = c; break;
           case 0x13: case 0x26: if (this.r === a) at = c; break;
@@ -147,14 +151,14 @@ const TrainerAI = (() => {
           case 0x25: this.r = m.vol.last || 0; break;
           case 0x28: if (this.goesFirst() === a) at = c; break;
           case 0x29: if (this.goesFirst() !== a) at = c; break;
-          case 0x2c: this.r = b.bench(a & 1).length; break;
+          case 0x2c: this.r = b.bench(mons[a & 1].mine ? 0 : 1, true).length; break;
           case 0x2d: this.r = id; break;
           case 0x2e: this.r = mv.effect; break;
           case 0x2f: this.r = this.ability(a & 1); break;
           case 0x30: this.r = Math.max(...mons[1].moves.map((x) => this.effectiveness(x))); break;
           case 0x31: if (this.effectiveness(id) === a) at = c; break;
-          case 0x34: if (b.sides[a & 1].mons.some((x) => x.hp > 0 && status1(x) === c)) at = d; break;
-          case 0x35: if (!b.sides[a & 1].mons.some((x) => x.hp > 0 && status1(x) === c)) at = d; break;
+          case 0x34: if (sideOf(a).mons.some((x) => x.hp > 0 && status1(x) === c)) at = d; break;
+          case 0x35: if (!sideOf(a).mons.some((x) => x.hp > 0 && status1(x) === c)) at = d; break;
           case 0x36: if (b.st.weather) this.r = WEATHER[b.st.weather]; break;
           case 0x37: if (mv.effect === a) at = c; break;
           case 0x38: if (mv.effect !== a) at = c; break;
@@ -174,8 +178,8 @@ const TrainerAI = (() => {
           case 0x49: this.r = { m: 0, f: 0xfe }[m.gender] ?? 0xff; break;
           case 0x4a: this.r = b.isNew(m) ? 1 : 0; break;
           case 0x4b: this.r = m.vol.stock || 0; break;
-          case 0x4c: this.r = 0; break;
-          case 0x4d: this.r = b.sides[a & 1].usedItem || 0; break;
+          case 0x4c: this.r = b.double ? 1 : 0; break;
+          case 0x4d: this.r = b.memo(mons[a & 1]).usedItem || 0; break;
           case 0x4e: this.r = this.facts(this.r)[2]; break;
           case 0x4f: this.r = this.facts(this.r)[1]; break;
           case 0x50: this.r = this.facts(this.r)[0]; break;
@@ -186,7 +190,7 @@ const TrainerAI = (() => {
           case 0x5b: { const n = mons[1].level - mons[0].level; if (a === 0 ? n > 0 : a === 1 ? n < 0 : n === 0) at = c; break; }
           case 0x5c: if (mons[0].vol.taunt) at = a; break;
           case 0x5d: if (!mons[0].vol.taunt) at = a; break;
-          case 0x5e: break; // the target is never an ally in a single battle
+          case 0x5e: if (!mons[0].mine) at = a; break; // the target is its own partner
           case 0x5f: this.r = m && m.types.includes(c) ? 1 : 0; break;
           case 0x60: this.r = this.hasAbility(a, c); break;
           case 0x61: if (m && m.vol.flashFire) at = c; break;
@@ -197,20 +201,20 @@ const TrainerAI = (() => {
       return score;
     }
   }
-  // The game remembers the first four moves it sees from you, over the whole battle. FireRed and
-  // LeafGreen fill the list with repeats too.
-  function remember(b) {
-    const { seen } = b.sides[0], last = b.act(0).vol.last;
+  // The game remembers the first four moves it sees from you, over the whole battle. The
+  // games before Emerald fill the list with repeats too.
+  function remember(b, target) {
+    const { seen } = b.memo(target), last = target.vol.last;
     if (last && seen.length < 4 && ((b.data.ai && b.data.ai.kanto) || !seen.includes(last))) seen.push(last);
   }
 
   // The score of each move slot. `can`: the slots it may pick.
-  function scores(b, can) {
-    remember(b);
-    const me = b.act(1), out = me.moves.map((_, k) => (can.has(k) ? 100 : 0)), s = b.data.ai && new Scorer(b);
+  function scores(b, can, target = b.act(0), flags = b.ai) {
+    if (target.mine) remember(b, target);
+    const me = b.act(1), out = me.moves.map((_, k) => (can.has(k) ? 100 : 0)), s = b.data.ai && new Scorer(b, target);
     if (!s) return out;
     for (let flag = 0; flag < 29; flag++) { // the last three are for the Safari Zone and roaming Pokémon
-      if (!((b.ai >>> flag) & 1)) continue;
+      if (!((flags >>> flag) & 1)) continue;
       for (let k = 0; k < me.moves.length; k++) out[k] = me.pp[k] > 0 ? s.run(b.data.ai.start[flag], k, out[k]) : 0;
     }
     return out;
@@ -219,17 +223,18 @@ const TrainerAI = (() => {
   // ---------- switching ----------
   // The party slot to switch to, or -1 to stay in.
   function switchTo(b) {
-    const { data } = b, me = b.act(1), foe = b.act(0), mons = b.sides[1].mons, bench = b.bench(1);
+    const { data } = b, me = b.act(1), foes = b.foes(), mons = b.sides[1].mons, bench = b.bench(1);
     if (!bench.length || !b.canSwitch(1)) return -1;
     if (me.vol.perish === 1) return next(b);
     // By your species' own types, even after Conversion or Camouflage.
-    const hits = (m) => m.moves.filter((id) => against(data, id, data.species[foe.species].types, foe.ability) === 2);
-    if (foe.ability === AB.WONDER_GUARD && !hits(me).length) {
-      for (const k of bench) for (let n = hits(mons[k]).length; n > 0; n--) if (b.rnd(3) < 2) return k;
+    const hits = (m, foe) => m.moves.filter((id) => against(data, id, data.species[foe.species].types, foe.ability) === 2);
+    const good = foes.reduce((n, foe) => n + hits(me, foe).length, 0), [foe] = foes;
+    if (!b.double && foe.ability === AB.WONDER_GUARD && !good) {
+      for (const k of bench) for (let n = hits(mons[k], foe).length; n > 0; n--) if (b.rnd(3) < 2) return k;
     }
     const got = data.moves[me.vol.landed], power = got ? got.power : 0;
     // Someone who drinks in the move it was just hit by
-    if (power && !(hits(me).length && b.rnd(3))) {
+    if (power && !(good && b.rnd(3))) {
       const drinks = { 10: AB.FLASH_FIRE, 11: AB.WATER_ABSORB, 13: AB.VOLT_ABSORB }[got.type];
       if (drinks && me.ability !== drinks) for (const k of bench) if (mons[k].ability === drinks && b.rnd(65536) & 1) return k;
     }
@@ -238,7 +243,7 @@ const TrainerAI = (() => {
       if (!power) return -1;
       for (const k of bench) {
         if (against(data, me.vol.landed, mons[k].types, mons[k].ability) !== most) continue;
-        for (let n = hits(mons[k]).length; n > 0; n--) if (b.rnd(odds) === 0) return k;
+        for (let n = hits(mons[k], b.lastHitter(me)).length; n > 0; n--) if (b.rnd(odds) === 0) return k;
       }
       return -1;
     };
@@ -247,7 +252,7 @@ const TrainerAI = (() => {
       for (const most of [0, 0.5]) { const k = safer(most, 1); if (k >= 0) return k; }
       if (b.rnd(65536) & 1) return next(b);
     }
-    for (let n = hits(me).length; n > 0; n--) if (b.rnd(10)) return -1; // it can hurt you well enough
+    for (let n = good; n > 0; n--) if (b.rnd(10)) return -1; // it can hurt you well enough
     if (me.stages.reduce((sum, s) => sum + Math.max(0, s), 0) > 3) return -1;
     const k = safer(0, 2);
     return k >= 0 ? k : safer(0.5, 3);
@@ -256,7 +261,7 @@ const TrainerAI = (() => {
   // Who comes in when the game doesn't already know. It looks for the Pokémon your types hurt
   // MOST that also has a super effective move. That looks like a mistake, but it's what it does.
   function next(b) {
-    const { data } = b, foe = b.act(0), out = b.act(1), mons = b.sides[1].mons, bench = b.bench(1), left = new Set(bench);
+    const { data } = b, foe = b.facing(), out = b.act(1), mons = b.sides[1].mons, bench = b.bench(1), left = new Set(bench);
     if (foe.hp > 0 || foe.types) {
       while (left.size) {
         let best = 0, pick = -1;
@@ -294,7 +299,7 @@ const TrainerAI = (() => {
   const FULL_RESTORE = 19, GUARD_SPEC = 73, DIRE_HIT = 74, X_ITEMS = new Set([75, 76, 77, 78, 79]);
   // The bag slot to use, or -1.
   function useItem(b) {
-    const { items } = b.sides[1], me = b.act(1), alive = b.bench(1).length + 1, fresh = b.isNew(me);
+    const { items } = b.sides[1], me = b.act(1), alive = b.sides[1].mons.filter((m) => m.hp > 0).length, fresh = b.isNew(me);
     for (const [i, item] of items.entries()) {
       if (!item || (i && alive > items.length - i + 1)) continue; // later ones wait until fewer Pokémon are left
       if (item === FULL_RESTORE ? me.hp < floor(me.max / 4)
@@ -315,11 +320,28 @@ const TrainerAI = (() => {
     const slot = useItem(b);
     if (slot >= 0) return { item: b.sides[1].items[slot], slot };
     if (opts[0].slot < 0) return opts[0];
-    const s = scores(b, new Set(opts.map((o) => o.slot)));
-    let top = s[0], best = [0];
-    for (let k = 1; k < s.length; k++) { if (s[k] > top) { top = s[k]; best = [k]; } else if (s[k] === top) best.push(k); }
-    const k = best[b.rnd(best.length)];
+    const can = new Set(opts.map((o) => o.slot));
+    if (b.double) return chooseTarget(b, can);
+    const { k } = best(b, scores(b, can));
     return { move: b.act(1).moves[k], slot: k };
+  }
+  // The highest of a list, by luck when there are more: {k, top}
+  function best(b, list) {
+    const top = Math.max(...list), all = list.map((_, k) => k).filter((k) => list[k] === top);
+    return { k: all[b.rnd(all.length)], top };
+  }
+
+  // Double battles: a move and who it's for.
+  const ASKS_ALLY = 0x5e, DOUBLES_FLAG = 1 << 7;
+  function chooseTarget(b, can) {
+    const me = b.act(1), ally = b.partner(me), act = (k, target) => ({ move: me.moves[k], slot: k, target: b.place(target) });
+    if (!b.data.ai || !b.data.ai.code.some(([op]) => op === ASKS_ALLY)) { const foe = b.facing(); return act(best(b, scores(b, can, foe)).k, foe); }
+    // Emerald: the best move for each, and then who gets the best score. Its partner only for a move that
+    // is fine to use on a friend.
+    const picks = [...b.foes(), ally].filter((m) => m.hp > 0).map((target) => ({ target, ...best(b, scores(b, can, target, b.ai | DOUBLES_FLAG)) }))
+      .map((x) => (x.target === ally && x.top < 100 ? { ...x, top: -1 } : x));
+    const { k, target } = picks[best(b, picks.map((x) => x.top)).k];
+    return act(k, target);
   }
   return { choose, next, scores, switchTo, useItem };
 })();

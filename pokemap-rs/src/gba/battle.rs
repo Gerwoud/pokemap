@@ -148,7 +148,7 @@ pub fn battle_json(rom: &Rom, dex: &mut Dex, trainers: &Trainers, items: &BTreeM
     let holds: Map<String, Value> = items.iter().filter(|(_, v)| v.hold != 0).map(|(k, v)| (k.to_string(), json!(v.hold))).collect();
     let mut ai = read_ai(d);
     if let Some(ai) = ai.as_mut() {
-        ai.insert("kanto".into(), json!(matches!(rom.code.get(..3), Some("BPR") | Some("BPG"))));
+        ai.insert("kanto".into(), json!(rom.code.get(..3) != Some("BPE")));
         let at = moves_base + 0xFFFF * MOVE_SIZE;
         ai.insert("noMove".into(), json!(if at + 3 <= d.len() { d[at..at + 3].to_vec() } else { vec![0, 0, 0] }));
     }

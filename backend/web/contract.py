@@ -47,10 +47,10 @@ ROMS = {
         "id": STR, "file": STR, "title": STR, "code": STR, "version": INT, "mapCount": INT, "game": STR,
         "counterpart": (STR, NULL),  # the other version's id, when it's loaded (Gold <-> Silver)
         "gb?": BOOL, "gbc?": BOOL, "ds?": BOOL,  # the console, when it isn't a GBA
-        "people?": BOOL,  # DS: whether its people are read
+        "people?": BOOL,  # DS: whether its trainers and items are read
         "region": STR,  # what its regional Pokédex is called (Kanto, Johto, Hoenn...)
-        "secretBases": BOOL, "mirage": BOOL,  # parts only some games have (Emerald; Ruby, Sapphire, Emerald)
-        "battle": BOOL,  # whether the team simulator works (FireRed, LeafGreen, Emerald)
+        "secretBases": BOOL, "mirage": BOOL,  # parts only some games have (Ruby, Sapphire, Emerald)
+        "battle": BOOL,  # whether the team simulator works (the GBA games)
         "worldPicture": BOOL,  # whether /world/{id}.png draws the whole world (the poster, the map picture)
         "player?": [INT],  # the player's overworld sprite: the boy's, then the girl's where there is one
         "worlds": [{"id": STR, "name": STR, "kind": STR, "width": INT, "height": INT, "base?": STR,
@@ -125,7 +125,8 @@ TRAINERS = {
 NPCS = {
     "maps": Map({
         "npcs": [{
-            "x": INT, "y": INT, "gfx": INT, "facing": STR, "hidden": BOOL, "texts": [STR],
+            "x": INT, "y": INT, "lift?": NUM,  # DS: how high the ground is there, in tiles
+            "gfx": INT, "facing": STR, "hidden": BOOL, "texts": [STR],
             "looks?": [STR], "flag?": INT, "obj?": INT, "move?": STR, "when?": STR,
             "tiles?": [[INT]],  # the steps it walks between
             "gives?": [GIVE],
@@ -133,7 +134,7 @@ NPCS = {
                        "ot": STR, "otGender?": STR, "otId": (INT, NULL), "item?": INT, "itemName": STR,
                        "ivs": (NULL, {"HP": INT, "Atk": INT, "Def": INT, "SpA": INT, "SpD": INT, "Spe": INT})},
         }],
-        "signs": [{"x": INT, "y": INT, "texts": [STR], "gives?": [GIVE]}],
+        "signs": [{"x": INT, "y": INT, "lift?": NUM, "texts": [STR], "gives?": [GIVE]}],
         "obstacles": [{"x": INT, "y": INT, "name": STR, "gfx": (INT, NULL), "hidden": BOOL, "move": INT,
                        "moveName": STR, "hm": INT, "hmItem": INT, "badge?": INT, "leader?": STR}],
     }),
@@ -180,7 +181,8 @@ DEX_ENTRY = {
     "species": INT, "no": INT, "name": STR, "gen?": INT, "types": [STR],
     "stats": {"HP": INT, "Atk": INT, "Def": INT, "Spe": INT, "SpA?": INT, "SpD?": INT,
               "Spc?": INT},  # Gen 1 has one Special
-    "abilities": [STR], "catchRate": INT, "expYield": INT,
+    "abilities": [STR], "hiddenAbility?": STR,  # Black and White: one of the abilities, which no wild Pokémon there has
+    "catchRate": INT, "expYield": INT,
     "evYield": {"HP?": INT, "Atk?": INT, "Def?": INT, "SpA?": INT, "SpD?": INT, "Spe?": INT},
     "items": [{"name": STR, "chance": INT}], "gender": STR, "eggCycles": INT, "friendship": INT,
     "growth": STR, "eggGroups": [STR],

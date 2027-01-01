@@ -1,0 +1,280 @@
+//! The people and signs of Black and White, with the sprites to draw them.
+//!
+//! A map's event file lists its signs (20 bytes each) and its people (36). The script number of
+//! each says what it is: 3000 and up is a trainer, 7000 and up an item ball, 8000 and up a hidden
+//! item; the rest talk, through a script of the map or one that every map shares.
+
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+
+use serde_json::{json, Value};
+
+use super::encounters::{BW_BLOCKED, BW_WATER};
+use super::maps::{Maps, Placed, World, CHUNK};
+use super::nds::{Bytes, Narc};
+use super::nsbmd::load_texset;
+use super::people::DsItems;
+use super::script5::{Found, Scripts};
+
+const SIGN_SIZE: usize = 20;
+const PERSON_SIZE: usize = 36;
+const NOT_TALK: std::ops::Range<u16> = 3000..9000; // trainers, item balls, hidden items
+const SPRITE_ROW: usize = 28;
+const MAX_TEXTS: usize = 12;
+const FACING: [&str; 4] = ["up", "down", "left", "right"];
+/// The page's sheet has a row per direction in this order, and standing and two steps in each.
+const SHEET: [&str; 4] = ["down", "up", "left", "right"];
+
+type Picture = (usize, usize, Vec<u8>);
+
+/// How a person moves about, by the movement number in the event file.
+enum Moves {
+    Still,
+    Look,
+    Wander(bool, bool), // left and right, up and down
+}
+
+fn moves(kind: u16) -> Moves {
+    match kind {
+        2 => Moves::Look,
+        3 => Moves::Wander(true, true),
+        4 => Moves::Wander(false, true),
+        5 => Moves::Wander(true, false),
+        _ => Moves::Still,
+    }
+}
+
+pub struct People5 {
+    table: Vec<u8>,
+    rows: HashMap<u16, usize>,
+    sprites: Narc,
+    pub items: DsItems,
+    pub by_map: BTreeMap<String, Value>,
+}
+
+impl People5 {
+    pub fn new(maps: &Maps, scripts: &Scripts, items: DsItems) -> Option<Self> {
+        let rom = &maps.rom;
+        let table = rom.sub(&rom.narc("a/0/4/8")?, 0)?.to_vec();
+        let rows = (0..table.u16_at(0)? as usize).map_while(|k| Some((table.u16_at(4 + k * SPRITE_ROW)?, 4 + k * SPRITE_ROW))).collect();
+        let mut p = People5 { table, rows, sprites: rom.narc("a/0/4/9")?, items, by_map: BTreeMap::new() };
+        let mut by_map = BTreeMap::new();
+        for w in &maps.worlds {
+            for placed in &w.placed {
+                let (npcs, signs) = p.map(maps, scripts, w, placed);
+                if !npcs.is_empty() || !signs.is_empty() {
+                    by_map.insert(placed.map.key.clone(), json!({"npcs": npcs, "signs": signs, "obstacles": []}));
+                }
+            }
+        }
+        p.by_map = by_map;
+        Some(p)
+    }
+
+    fn map(&self, maps: &Maps, scripts: &Scripts, w: &World, p: &Placed) -> (Vec<Value>, Vec<Value>) {
+        let hid = p.map.header;
+        let d = maps.event_data(hid).unwrap_or(&[]);
+        let (Some(n_signs), Some(n_people)) = (d.u8_at(4), d.u8_at(5)) else { return (vec![], vec![]) };
+        let people_at = 8 + n_signs as usize * SIGN_SIZE;
+        // Where it is on this map, or None for a neighbour's copy across the border.
+        let place = |x: i64, y: i64| {
+            let here = p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height
+                && !(w.placed.len() > 1 && w.matrix.header_at(x.div_euclid(CHUNK), y.div_euclid(CHUNK)).is_some_and(|h| h != hid));
+            here.then(|| (x - p.x, y - p.y))
+        };
+        // So high or so deep that the picture doesn't reach it: stay on the floor.
+        let top = maps.top(w) as f64;
+        let lift = |x: i64, y: i64| {
+            let l = maps.lift(w, x, y, false);
+            let drawn = -top / 16.0..=w.height() as f64;
+            if drawn.contains(&(y as f64 - l)) { l } else { 0.0 }
+        };
+        let (mut npcs, mut signs) = (Vec::new(), Vec::new());
+        let mut taken: HashSet<(i64, i64)> = HashSet::new();
+        let mut walkers: Vec<(usize, (i64, i64), (i64, i64))> = Vec::new();
+        let mut sign = |x: i64, y: i64, said: &[String], given: &[Value]| {
+            let Some((mx, my)) = place(x, y).filter(|_| !said.is_empty()) else { return };
+            let mut s = json!({"x": mx, "y": my, "texts": said});
+            let l = lift(x, y);
+            if l != 0.0 {
+                s["lift"] = json!(l);
+            }
+            if !given.is_empty() {
+                s["gives"] = json!(given);
+            }
+            // A wide sign is several spots with the same text: one marker will do.
+            if !signs.iter().any(|o: &Value| o["texts"] == s["texts"] && (o["x"].as_i64().unwrap() - mx).abs() + (o["y"].as_i64().unwrap() - my).abs() <= 1) {
+                signs.push(s);
+            }
+        };
+        for k in 0..n_signs as usize {
+            let e = 8 + k * SIGN_SIZE;
+            let (Some(script), Some(x), Some(y)) = (d.u16_at(e), d.i32_at(e + 8), d.i32_at(e + 12)) else { break };
+            if !NOT_TALK.contains(&script) {
+                let (said, given) = self.talk(maps, scripts, hid, script);
+                sign(x as i64, y as i64, &said, &given);
+            }
+        }
+        for k in 0..n_people as usize {
+            let Some(r) = (0..PERSON_SIZE / 2).map(|j| d.u16_at(people_at + k * PERSON_SIZE + j * 2)).collect::<Option<Vec<u16>>>() else { break };
+            let (gfx, movement, flag, script, facing) = (r[1], r[2], r[4], r[5], r[6]);
+            let (x, y) = (r[14] as i64, r[15] as i64);
+            let Some((mx, my)) = place(x, y) else { continue };
+            taken.insert((mx, my));
+            if NOT_TALK.contains(&script) {
+                continue;
+            }
+            let (said, given) = self.talk(maps, scripts, hid, script);
+            if self.sprite_file(maps, gfx).is_none() {
+                sign(x, y, &said, &given); // nothing to see, or a 3D model that's part of the scenery
+                continue;
+            }
+            let facing = FACING[(facing & 3) as usize];
+            let mut npc = json!({"x": mx, "y": my, "gfx": gfx, "facing": facing, "texts": said, "hidden": flag != 0});
+            let l = lift(x, y);
+            if l != 0.0 {
+                npc["lift"] = json!(l);
+            }
+            if !given.is_empty() {
+                npc["gives"] = json!(given);
+            }
+            match moves(movement) {
+                Moves::Still => {}
+                Moves::Look => {
+                    npc["move"] = json!("look");
+                    npc["looks"] = json!(FACING);
+                }
+                Moves::Wander(across, along) => walkers.push((npcs.len(), (mx, my), (if across { r[10] as i64 } else { 0 }, if along { r[11] as i64 } else { 0 }))),
+            }
+            npcs.push(npc);
+        }
+        if !walkers.is_empty() {
+            let free = self.walkable(maps, w, p);
+            for (i, at, range) in walkers {
+                let height = lift(at.0 + p.x, at.1 + p.y);
+                // Only where the ground is as high: the picture moves them with the ground they start on.
+                let tiles = wander(at, range, |x, y| free.contains(&(x, y)) && !taken.contains(&(x, y)) && lift(x + p.x, y + p.y) == height);
+                npcs[i]["move"] = json!("wander");
+                npcs[i]["tiles"] = json!(tiles);
+            }
+        }
+        (npcs, signs)
+    }
+
+    fn talk(&self, maps: &Maps, scripts: &Scripts, hid: i64, script: u16) -> (Vec<String>, Vec<Value>) {
+        let (mut said, mut given) = (Vec::new(), Vec::new());
+        for f in scripts.read(&maps.rom, hid as usize, script) {
+            match f {
+                Found::Text(t) if said.len() < MAX_TEXTS => said.push(t),
+                Found::Text(_) => {}
+                Found::Give(item, n) => given.push(json!({"item": item, "name": self.items.name(item), "qty": n})),
+            }
+        }
+        (said, given)
+    }
+
+    /// The tiles of a placed map you can walk on.
+    fn walkable(&self, maps: &Maps, w: &World, p: &Placed) -> HashSet<(i64, i64)> {
+        let mut out = HashSet::new();
+        for (cx, cy, cid) in maps.map_cells(w, p) {
+            let Some(layer) = maps.collision(cid).into_iter().next() else { continue };
+            for t in 0..CHUNK * CHUNK {
+                if layer[t as usize * 4 + 3] & (BW_BLOCKED | BW_WATER) == 0 {
+                    out.insert((cx * CHUNK - p.x + t % CHUNK, cy * CHUNK - p.y + t / CHUNK));
+                }
+            }
+        }
+        out
+    }
+
+    // ---------- sprites ----------
+    /// The file of a sprite; None for an unseen one (no drawing in its row) or a 3D model.
+    fn sprite_file<'a>(&self, maps: &'a Maps, gfx: u16) -> Option<&'a [u8]> {
+        let row = *self.rows.get(&gfx)?;
+        let file = self.table.u16_at(row + 16)?;
+        maps.rom.sub(&self.sprites, file as usize).filter(|d| d.get(..4) == Some(b"BTX0") && self.table.get(row + 3) != Some(&0))
+    }
+
+    /// The pictures for each direction of SHEET: standing, one step, the other step.
+    fn frames(&self, maps: &Maps, gfx: u16) -> Option<Vec<[Picture; 3]>> {
+        let ts = load_texset(self.sprite_file(maps, gfx)?)?;
+        let pal = ts.palettes.first()?.0.clone();
+        let number = |s: &str| s.rsplit('.').next().and_then(|n| n.parse::<u32>().ok()).unwrap_or(0);
+        let mut names: Vec<&String> = ts.textures.iter().map(|t| &t.0).collect();
+        names.sort_by_key(|n| number(n));
+        let draw = |k: usize, flip: bool| -> Option<Picture> {
+            let img = ts.rgba(names.get(k)?, Some(&pal))?;
+            let mut px = img.px.clone();
+            // Some are filled behind with the palette's first colour, which the game doesn't draw.
+            if px[3] != 0 {
+                let back = [px[0], px[1], px[2]];
+                px.chunks_exact_mut(4).filter(|c| c[..3] == back).for_each(|c| c[3] = 0);
+            }
+            if flip {
+                px = px.chunks_exact(img.w * 4).flat_map(|row| row.chunks_exact(4).rev().flatten().copied().collect::<Vec<u8>>()).collect();
+            }
+            Some((img.w, img.h, px))
+        };
+        // Which pictures are which: by how many there are. Up, down, left, right; a right side that
+        // is missing is the left one mirrored.
+        let set = |k: [usize; 3], flip: bool| Some([draw(k[0], flip)?, draw(k[1], flip)?, draw(k[2], flip)?]);
+        let of = |up: [usize; 3], down: [usize; 3], left: [usize; 3], right: Option<[usize; 3]>| {
+            Some(vec![set(down, false)?, set(up, false)?, set(left, false)?, set(right.unwrap_or(left), right.is_none())?])
+        };
+        match names.len() {
+            6 => of([0, 1, 0], [2, 3, 2], [4, 5, 4], None),
+            7 => of([0, 1, 0], [2, 3, 2], [4, 5, 6], None),
+            8 => of([0, 1, 0], [2, 3, 2], [4, 5, 4], Some([6, 7, 6])),
+            n if n >= 12 && !names[0].contains("poke") => of([0, 1, 2], [3, 4, 5], [6, 7, 8], Some([9, 10, 11])),
+            n => {
+                // One pose: the first that isn't a placeholder (a line across an empty square).
+                let real = |p: Picture| p.2.chunks_exact(4).map(|c| c[..3].to_vec()).collect::<HashSet<_>>().len() > 2;
+                let k = (0..n).find(|&k| draw(k, false).is_some_and(real))?;
+                of([k; 3], [k; 3], [k; 3], Some([k; 3]))
+            }
+        }
+    }
+
+    /// Every pose of a person in one picture, cut off where the lowest one stands.
+    pub fn sheet(&self, maps: &Maps, gfx: u16) -> Option<Picture> {
+        let frames = self.frames(maps, gfx)?;
+        let (w, h) = (frames[0][0].0, frames[0][0].1);
+        let drawn = |p: &Picture, y: usize| (0..w).any(|x| p.2[(y * w + x) * 4 + 3] != 0);
+        let bottom = (0..h).rev().find(|&y| frames.iter().flatten().any(|p| drawn(p, y)))? + 1;
+        let mut out = vec![0u8; w * 3 * bottom * 4 * 4];
+        for (r, row) in frames.iter().enumerate() {
+            for (c, p) in row.iter().enumerate() {
+                for y in 0..bottom {
+                    let at = ((r * bottom + y) * w * 3 + c * w) * 4;
+                    out[at..at + w * 4].copy_from_slice(&p.2[y * w * 4..(y + 1) * w * 4]);
+                }
+            }
+        }
+        Some((w * 3, bottom * 4, out))
+    }
+
+    /// A person standing, facing one way.
+    pub fn standing(&self, maps: &Maps, gfx: u16, facing: &str) -> Option<Picture> {
+        let row = SHEET.iter().position(|d| *d == facing)?;
+        let (w, h, px) = self.sheet(maps, gfx)?;
+        let (fw, fh) = (w / 3, h / 4);
+        Some((fw, fh, (0..fh).flat_map(|y| px[(row * fh + y) * w * 4..][..fw * 4].to_vec()).collect()))
+    }
+}
+
+/// The tiles someone can reach without leaving their range.
+fn wander(from: (i64, i64), range: (i64, i64), free: impl Fn(i64, i64) -> bool) -> Vec<(i64, i64)> {
+    let mut seen = HashSet::from([from]);
+    let mut todo = VecDeque::from([from]);
+    while let Some((cx, cy)) = todo.pop_front() {
+        for (dx, dy) in [(0, 1), (0, -1), (-1, 0), (1, 0)] {
+            let (x, y) = (cx + dx, cy + dy);
+            if (x - from.0).abs() <= range.0 && (y - from.1).abs() <= range.1 && !seen.contains(&(x, y)) && free(x, y) {
+                seen.insert((x, y));
+                todo.push_back((x, y));
+            }
+        }
+    }
+    let mut out: Vec<_> = seen.into_iter().collect();
+    out.sort();
+    out
+}

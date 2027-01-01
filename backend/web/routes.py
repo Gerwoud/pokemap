@@ -156,14 +156,16 @@ def battle(game, query):
 
 @route("battleart", needs="battle_art")
 def battleart(game, query, name):
-    """The battle screen's graphics: bg{n}, boxme, boxfoe, textbox, bars, font, smallfont, back{species}."""
+    """The battle screen's graphics: bg{n}, boxme, boxfoe (pairme, pairfoe in
+    double battles), textbox, bars, font, smallfont, back{species}."""
     art, name = game.battle_art, name.removesuffix(".png")
     if name == "info":
         return art.to_json()
     kind = name.rstrip("0123456789")
     n = int(name[len(kind):] or 0)
     make = {"bg": lambda: art.background(n), "back": lambda: art.back(n), "boxme": lambda: art.box(True),
-            "boxfoe": lambda: art.box(False), "textbox": art.text_box, "bars": art.bars,
+            "boxfoe": lambda: art.box(False), "pairme": lambda: art.box(True, True),
+            "pairfoe": lambda: art.box(False, True), "textbox": art.text_box, "bars": art.bars,
             "font": lambda: art.font("font"), "smallfont": lambda: art.font("smallfont"),
             "darkfont": lambda: art.font("darkfont")}.get(kind)
     if make is None:

@@ -1,4 +1,4 @@
-//! Emerald's secret bases: the spots where Secret Power opens one, the 24 rooms they lead to and
+//! Ruby, Sapphire and Emerald's secret bases: the spots where Secret Power opens one, the 24 rooms they lead to and
 //! every decoration, for the base editor. A port of backend/gba/data/secret_bases.py.
 
 use serde_json::{json, Map, Value};
@@ -24,7 +24,7 @@ pub struct SecretBases {
 
 impl SecretBases {
     pub fn new(rom: &Rom) -> Option<Self> {
-        if !rom.emerald {
+        if rom.frlg {
             return None;
         }
         let d = &rom.data;

@@ -12,7 +12,7 @@ use super::events::MapEvents;
 use super::game::{World, WorldOfMap};
 use super::npcs::Npcs;
 use super::rom::{py_title, MapInfo, Rom};
-use super::tables::{EMERALD_MAP_NAMES, FRLG_MAP_NAMES};
+use super::tables::{EMERALD_MAP_NAMES, FRLG_MAP_NAMES, RS_MAP_NAMES};
 use super::trainers::Trainers;
 
 const GYM_SCENE: u8 = 1;
@@ -302,7 +302,7 @@ pub fn name_worlds(rom: &Rom, worlds: &mut [World], world_of_map: &WorldOfMap, n
     }
 
     // Rooms that still share a name take the disassembly's name for the map; what's left is numbered.
-    let known: BTreeMap<&str, &str> = if rom.frlg { FRLG_MAP_NAMES.iter().copied().collect() } else if rom.emerald { EMERALD_MAP_NAMES.iter().copied().collect() } else { BTreeMap::new() };
+    let known: BTreeMap<&str, &str> = if rom.frlg { FRLG_MAP_NAMES.iter().copied().collect() } else if rom.emerald { EMERALD_MAP_NAMES.iter().copied().collect() } else { RS_MAP_NAMES.iter().copied().collect() };
     let count = |ws: &[World], outdoor_only: bool| -> HashMap<String, usize> {
         let mut c = HashMap::new();
         for w in ws.iter().filter(|w| !outdoor_only || w.kind != "interior") {

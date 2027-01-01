@@ -165,7 +165,7 @@ async function battleShots(p) {
   const shots = [snap(`${p.battle.title} would like to battle!`, null, true)];
   // the turn that mattered: a super effective hit or a critical one, else one of yours going down
   const big = log.findIndex((l, i) => i > go && /super effective|critical hit/i.test(l.text));
-  const down = log.findIndex((l, i) => i > go && l.mons[0] && l.mons[0][1] === 0);
+  const down = log.findIndex((l, i) => i > go && l.mons.some((m, p) => !(p & 1) && m && m[1] === 0));
   const mid = big > 0 ? big : down > 0 ? down : Math.floor((go + log.length) / 2);
   const turn = mid > 0 && mid < log.length - 1 ? mid : -1;
   if (turn > 0) shots.push(snap(log[turn].text, log[turn].mons));
@@ -196,10 +196,13 @@ function battleMoments(log, most = 18) {
   return out.filter((_, i) => keep.has(i)).slice(-most);
 }
 
+// Your Pokémon at the end of a battle: in a double battle, the one of the two still up.
+const lastStanding = (mons) => { const mine = mons.filter((m, p) => m && !(p & 1)); return mine.find((m) => m[1] > 0) || mine[0]; };
+
 // Everything a writer may use for one chapter, and nothing else: the facts as plain data.
 function chapterFacts(c, { game, name }) {
   const { p, k, fight, t, catches } = c, r = fight.r, end = r && r.log.at(-1);
-  const standing = end && end.mons[0] ? { species: end.mons[0][5], hp: end.mons[0][1], max: end.mons[0][2] } : null;
+  const mine = end && lastStanding(end.mons), standing = mine ? { species: mine[5], hp: mine[1], max: mine[2] } : null;
   return {
     chapter: k + 1, game, trainer: p.battle.title, place: p.place || null, badges: p.battle.badges,
     newPlaces: p.newPlaces.slice(0, 5),
@@ -295,9 +298,10 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
     const r = fight.r, lead = p.mine[0];
     const beats = { road: text.join(" "), trainer: after.join(" "), catches: catches.map((x) => x.line), start: "", turn: "", end: "" };
     if (r) {
-      beats.start = storyPick(k, [`You send out ${esc(name(lead.species))}.`, `${esc(name(lead.species))} goes first.`, `It starts with ${esc(name(lead.species))}.`]);
+      const two = sim.data.trainers[p.battle.id].double && p.mine[1], out = esc(name(lead.species)) + (two ? ` and ${esc(name(two.species))}` : "");
+      beats.start = storyPick(k, [`You send out ${out}.`, `${out} ${two ? "go" : "goes"} first.`, `It starts with ${out}.`]);
       if (fight.turn > 0) beats.turn = `The turning point: “${esc(r.log[fight.turn].text)}”`;
-      const end = r.log.at(-1).mons[0];
+      const end = lastStanding(r.log.at(-1).mons);
       beats.end = `After ${r.turns} turns it's over.${end ? ` ${esc(end[5])} is still standing, with ${end[1]} of its ${end[2]} HP${end[1] <= end[2] / 10 ? ". Only just" : ""}.` : ""}`;
     }
     chapters.push({ p, k, map, fight, t, catches, beats });

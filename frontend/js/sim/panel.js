@@ -135,7 +135,7 @@ function simWarnings() {
     if (forth.every((f) => f.hits >= 5)) out.push(forth.some((f) => f.id) ? `You barely hurt <b>${esc(t.name)}</b>: it takes at least ${Math.min(...forth.map((f) => f.hits))} hits.` : `Nothing you have can hurt <b>${esc(t.name)}</b>.`);
   }
   for (const m of mine) if (theirs.every((t) => bestMove(m, t, st).hits === Infinity)) out.push(`<b>${esc(m.name)}</b> has no move that does anything here.`);
-  if (sim.data.trainers[sim.foe].double) out.push("In the game this is a double battle; here it's played one on one.");
+  if (sim.data.trainers[sim.foe].double) out.unshift(sim.team.length > 1 ? "This is a double battle: your first two Pokémon start together." : "This is a double battle: the game wants you to bring at least two Pokémon.");
   return out.length ? `<ul class="sim-warn">${[...new Set(out)].slice(0, 6).map((w) => `<li>${w}</li>`).join("")}</ul>` : "";
 }
 function simLeftOut() {
@@ -176,8 +176,8 @@ const simReplay = {
     this.screen = screen;
     const out = r.log.findIndex((l) => l.text.startsWith("Go! ")); // before that, yours is still in its ball
     // The trainer first, then what happened, then how it ended.
-    this.log = [{ text: `${foe.title} would like to battle!`, trainer: true }, ...r.log.map((l, i) => (i < out ? { ...l, mons: [null, l.mons[1]] } : l)),
-      { text: r.win ? `You won in ${r.turns} turns!` : `You lost to ${foe.title}.`, mons: r.log.at(-1).mons, trainer: !!r.win }];
+    this.log = [{ text: `${foe.title} would like to battle!`, trainer: true }, ...r.log.map((l, i) => (i < out ? { ...l, mons: l.mons.map((m, p) => (p & 1 ? m : null)) } : l)),
+      { text: r.win ? `You won in ${r.turns} turn${r.turns === 1 ? "" : "s"}!` : `You lost to ${foe.title}.`, mons: r.log.at(-1).mons, trainer: !!r.win }];
     this.at = 0;
     box.hidden = false;
     box.innerHTML = `<p class="sim-say" aria-live="polite"></p>

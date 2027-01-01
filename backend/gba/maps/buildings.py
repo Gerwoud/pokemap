@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from collections import Counter
 
-from gba.map_names import EMERALD_MAP_NAMES, FRLG_MAP_NAMES
+from gba.map_names import EMERALD_MAP_NAMES, FRLG_MAP_NAMES, RS_MAP_NAMES
 from gba.maps.render import read_warps
 
 TOWNISH = re.compile(r"(Town|City|Island|Plateau)$|^Route ")
@@ -166,7 +166,7 @@ def name_worlds(rom, worlds, world_of_map, npcs, events, trainers) -> None:
 
     # Rooms that still share a name take the disassembly's name for the map ("Mt. Moon B1F"); the
     # place itself outdoors keeps the bare name, and what's left is numbered from 1.
-    known = FRLG_MAP_NAMES if rom.frlg else EMERALD_MAP_NAMES if rom.emerald else {}
+    known = FRLG_MAP_NAMES if rom.frlg else EMERALD_MAP_NAMES if rom.emerald else RS_MAP_NAMES
     counts = Counter(w.name for w in worlds)
     outdoors = Counter(w.name for w in worlds if w.kind != "interior")
     for w in worlds:

@@ -10,7 +10,7 @@ const ROOT = path.resolve(__dirname, "../..");
 const SIM = path.join(ROOT, "frontend/js/sim");
 const DATA = path.join(ROOT, "research/data");
 // In page order; panel.js is left out (it's the page itself), and simRun is defined here instead.
-const FILES = ["battle.js", "ai.js", "team.js", "catch.js", "tms.js", "guide.js"];
+const FILES = ["battle.js", "double.js", "ai.js", "team.js", "catch.js", "tms.js", "guide.js"];
 
 function roms() {
   return fs.existsSync(DATA) ? fs.readdirSync(DATA).filter((d) => fs.existsSync(path.join(DATA, d, "battle.json"))) : [];
@@ -61,13 +61,13 @@ function load(rom = process.env.GAME ? roms().find((r) => r.includes(process.env
 
 // ENGINE=rust: battles run in the Rust port of the engine (engine-rs), which gives the same battle for
 // the same seed (research/validation/rust.js) about 15-25 times faster. Only BT.winRate is replaced;
-// training, move choice and everything else stays here.
+// training, move choice and everything else stays here, and so do double battles.
 function useRust(g) {
   const file = path.join(ROOT, "engine-rs/pokesim.node");
   if (!fs.existsSync(file)) throw new Error("ENGINE=rust: build it first: (cd engine-rs && cargo build --release && cp target/release/libpokesim.so pokesim.node)");
   const native = require(file), data = g.sim.data, handle = native.load(JSON.stringify(data)), js = g.BT.winRate;
   g.BT.winRate = (d, mine, theirs, { n = 1000, seed = 1, badges = 0 } = {}) =>
-    d === data ? JSON.parse(native.winRate(handle, JSON.stringify(mine), JSON.stringify(theirs), n, seed, badges)) : js(d, mine, theirs, { n, seed, badges });
+    d === data && !theirs.double ? JSON.parse(native.winRate(handle, JSON.stringify(mine), JSON.stringify(theirs), n, seed, badges)) : js(d, mine, theirs, { n, seed, badges });
 }
 
 module.exports = { load, roms, ROOT };

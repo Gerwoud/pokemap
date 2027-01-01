@@ -14,6 +14,8 @@ use super::trainers::facing;
 
 const OBJECT_SIZE: usize = 24;
 const COORD_SIZE: usize = 16;
+const BG_SIZE: usize = 12;
+const BG_SCRIPT_KINDS: u8 = 5; // BG events 0-4 run a script; the rest are items and bases
 const RSE_STARTERS: [i64; 3] = [277, 280, 283];
 const RSE_STARTER_LEVEL: i64 = 5;
 
@@ -117,13 +119,34 @@ impl MapEvents {
                 }
             }
         }
+        let mut seen: HashSet<Vec<i64>> = HashSet::new();
         if let Some(coords) = rom.ptr(ev + 12).filter(|_| d[ev + 2] < 128) {
-            let mut seen: HashSet<Vec<i64>> = HashSet::new();
             for i in 0..d[ev + 2] as usize {
                 let o = coords + i * COORD_SIZE;
                 let Some(script) = rom.ptr(o + 12) else { continue };
                 let Some(mut e) = ctx.entry(&walker.walk(rom, script, 3000)) else { continue };
                 if e["kind"] == "shop" {
+                    continue;
+                }
+                let sig: Vec<i64> = e["mons"].as_array().unwrap().iter().map(|m| m["species"].as_i64().unwrap()).collect();
+                if !seen.insert(sig) {
+                    continue;
+                }
+                e["x"] = json!(rom.u16(o) as i16);
+                e["y"] = json!(rom.u16(o + 2) as i16);
+                e["gfx"] = Value::Null;
+                e["facing"] = json!("down");
+                e["trigger"] = json!(true);
+                out.push(e);
+            }
+        }
+        // signs that start a battle (Southern Island's Latias or Latios)
+        if let Some(bgs) = rom.ptr(ev + 16).filter(|_| d[ev + 3] < 128) {
+            for i in 0..d[ev + 3] as usize {
+                let o = bgs + i * BG_SIZE;
+                let Some(script) = rom.ptr(o + 8).filter(|_| d[o + 5] < BG_SCRIPT_KINDS) else { continue };
+                let Some(mut e) = ctx.entry(&walker.walk(rom, script, 3000)) else { continue };
+                if e["kind"] != "wild" {
                     continue;
                 }
                 let sig: Vec<i64> = e["mons"].as_array().unwrap().iter().map(|m| m["species"].as_i64().unwrap()).collect();

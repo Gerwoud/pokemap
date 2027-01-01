@@ -1,6 +1,8 @@
 //! The DS games' message files: Gen 4's (decode_msgs in backend/ds/maps.py, decode_names in
 //! ds/people.py) and Gen 5's (backend/ds/text5.py).
 
+use std::collections::HashMap;
+
 use super::nds::Bytes;
 
 /// A Gen 4 character, or "" for the ones PokéMap doesn't show.
@@ -123,55 +125,99 @@ pub fn decode_names(d: &[u8]) -> Option<Vec<String>> {
     Some(out)
 }
 
-/// Gen 5 (Black/White) message files: UTF-16 text, each string XOR-ed with a rolling key that
-/// starts from its last character.
-pub fn decode_msgs5(d: &[u8]) -> Option<Vec<String>> {
-    let n_sections = d.u16_at(0)?;
-    let n_entries = d.u16_at(2)? as usize;
+/// Entry i of a Gen 5 (Black/White) message file, decrypted: UTF-16 text, each string XOR-ed with
+/// a rolling key that starts from its last character. None past the end, empty for a blank.
+fn gen5_codes(d: &[u8], i: usize) -> Option<Vec<u32>> {
+    if d.u16_at(0)? == 0 || i >= d.u16_at(2)? as usize {
+        return None;
+    }
     let sec_off = d.u32_at(12)? as usize;
-    if n_sections == 0 {
+    let p = sec_off + d.u32_at(sec_off + 4 + i * 8)? as usize;
+    let ln = d.u16_at(sec_off + 8 + i * 8)? as usize;
+    if ln == 0 || p + ln * 2 > d.len() {
         return Some(vec![]);
     }
-    let mut out = Vec::with_capacity(n_entries);
-    for i in 0..n_entries {
-        let off = d.u32_at(sec_off + 4 + i * 8)? as usize;
-        let ln = d.u16_at(sec_off + 8 + i * 8)? as usize;
-        let p = sec_off + off;
-        if ln == 0 || p + ln * 2 > d.len() {
-            out.push(String::new());
-            continue;
-        }
-        let enc: Vec<u32> = (0..ln).map(|j| d.u16_at(p + j * 2).unwrap() as u32).collect();
-        let mut key = enc[ln - 1] ^ 0xFFFF;
-        let mut dec = vec![0u32; ln];
-        for j in (0..ln).rev() {
-            dec[j] = enc[j] ^ key;
-            key = ((key >> 3) | (key << 13)) & 0xFFFF;
-        }
+    let mut codes: Vec<u32> = (0..ln).map(|j| d.u16_at(p + j * 2).unwrap() as u32).collect();
+    let mut key = codes[ln - 1] ^ 0xFFFF;
+    for c in codes.iter_mut().rev() {
+        *c ^= key;
+        key = ((key >> 3) | (key << 13)) & 0xFFFF;
+    }
+    Some(codes)
+}
+
+/// A Gen 5 message file, without the control codes (names, pauses, colours).
+pub fn decode_msgs5(d: &[u8]) -> Option<Vec<String>> {
+    if d.u16_at(0)? == 0 {
+        return Some(vec![]);
+    }
+    (0..d.u16_at(2)? as usize).map(|i| {
+        let codes = gen5_codes(d, i)?;
         let mut s = String::new();
         let mut j = 0;
-        while j < ln {
-            let c = dec[j];
-            if c == 0xFFFF {
-                break;
-            }
-            if c == 0xFFFE {
-                s.push('\n');
-            } else if c == 0xF000 && j + 2 < ln {
-                j += 3 + dec[j + 2] as usize; // control code: command, arg count, args
-                continue;
-            } else if !(0xD800..0xE000).contains(&c) {
-                match c {
-                    0x2467 => s.push('×'),
-                    0x2469 => s.push('é'),
-                    _ => s.push(char::from_u32(c).unwrap_or('\u{FFFD}')),
+        while j < codes.len() {
+            match codes[j] {
+                0xFFFF => break,
+                0xFFFE => s.push('\n'),
+                0xF000 if j + 2 < codes.len() => {
+                    j += 3 + codes[j + 2] as usize; // control code: command, arg count, args
+                    continue;
                 }
+                0xD800..=0xDFFF => {}
+                0x2467 => s.push('×'),
+                0x2469 => s.push('é'),
+                c => s.push(char::from_u32(c).unwrap_or('\u{FFFD}')),
             }
             j += 1;
         }
-        out.push(s);
+        Some(s)
+    }).collect()
+}
+
+/// What someone says: entry i with the names filled in ("…" for one the script finds out as you
+/// play), a blank line where the game clears its text box, and each paragraph on one line.
+pub fn dialogue5(d: &[u8], i: usize, names: &HashMap<u16, String>) -> Option<String> {
+    let codes = gen5_codes(d, i)?;
+    let mut s = String::new();
+    let mut j = 0;
+    let mut quoted = false; // the games close “ with a straight "
+    while j < codes.len() {
+        match codes[j] {
+            0xFFFF => break,
+            0xFFFE => s.push('\n'),
+            0x201C => {
+                s.push('“');
+                quoted = true;
+            }
+            0x22 if quoted => {
+                s.push('”');
+                quoted = false;
+            }
+            0xF000 if j + 2 < codes.len() => {
+                let (kind, n) = (codes[j + 1], codes[j + 2] as usize);
+                let blank = codes.get(j + 3).copied().unwrap_or(0) as u16;
+                match kind {
+                    0xBE01 => s.push('\n'), // wait, then an empty box; the line break follows
+                    0x0100 => s.push_str(names.get(&blank).map_or("{PLAYER}", |n| n)),
+                    0x0101..=0x02FF => s.push_str(names.get(&blank).map_or("…", |n| n)),
+                    _ => {} // pauses, colours, sounds
+                }
+                j += 3 + n;
+                continue;
+            }
+            0xD800..=0xDFFF => {}
+            0x2467 => s.push('×'),
+            0x2469 => s.push('é'),
+            0x246D => s.push('♂'),
+            0x246E => s.push('♀'),
+            0x2486 => s.push_str("PK"),
+            0x2487 => s.push_str("MN"),
+            c => s.extend(char::from_u32(c)),
+        }
+        j += 1;
     }
-    Some(out)
+    let paragraphs: Vec<String> = s.split("\n\n").map(|p| p.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|p| !p.is_empty()).collect();
+    (!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
 }
 
 /// Python's str.strip(): whitespace off both ends.

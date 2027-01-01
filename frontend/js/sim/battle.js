@@ -1,6 +1,6 @@
 "use strict";
-// A Gen 3 battle engine: exact damage, and single battles played turn by turn from a random
-// seed. It only computes, with the data of /api/{rom}/battle: no page, no network. The page
+// A Gen 3 battle engine: exact damage, and battles played turn by turn from a random seed. This file
+// plays them one on one; double.js builds the double battles on top of it. It only computes, with the data of /api/{rom}/battle: no page, no network. The page
 // and its worker (worker.js) both load it. What the trainer does is up to ai.js.
 //
 // Side 0 is you, side 1 the trainer. Stats are in the game's order: HP, Atk, Def, Spe, SpA, SpD.
@@ -17,7 +17,7 @@ const BT = (() => {
   const AB = { DRIZZLE: 2, SPEED_BOOST: 3, BATTLE_ARMOR: 4, STURDY: 5, DAMP: 6, LIMBER: 7, SAND_VEIL: 8, STATIC: 9, VOLT_ABSORB: 10, WATER_ABSORB: 11,
     OBLIVIOUS: 12, CLOUD_NINE: 13, COMPOUND_EYES: 14, INSOMNIA: 15, IMMUNITY: 17, FLASH_FIRE: 18, SHIELD_DUST: 19, OWN_TEMPO: 20, SUCTION_CUPS: 21, INTIMIDATE: 22,
     SHADOW_TAG: 23, ROUGH_SKIN: 24, WONDER_GUARD: 25, LEVITATE: 26, EFFECT_SPORE: 27, SYNCHRONIZE: 28, CLEAR_BODY: 29, NATURAL_CURE: 30, SERENE_GRACE: 32,
-    SWIFT_SWIM: 33, CHLOROPHYLL: 34, TRACE: 36, HUGE_POWER: 37, POISON_POINT: 38, INNER_FOCUS: 39, MAGMA_ARMOR: 40, WATER_VEIL: 41, MAGNET_PULL: 42, SOUNDPROOF: 43,
+    SWIFT_SWIM: 33, CHLOROPHYLL: 34, TRACE: 36, HUGE_POWER: 37, POISON_POINT: 38, LIGHTNING_ROD: 31, INNER_FOCUS: 39, MAGMA_ARMOR: 40, WATER_VEIL: 41, MAGNET_PULL: 42, SOUNDPROOF: 43,
     RAIN_DISH: 44, SAND_STREAM: 45, THICK_FAT: 47, EARLY_BIRD: 48, FLAME_BODY: 49, KEEN_EYE: 51, HYPER_CUTTER: 52, TRUANT: 54, HUSTLE: 55, CUTE_CHARM: 56,
     STICKY_HOLD: 60, SHED_SKIN: 61, GUTS: 62, MARVEL_SCALE: 63, LIQUID_OOZE: 64, OVERGROW: 65, BLAZE: 66, TORRENT: 67, SWARM: 68, ROCK_HEAD: 69, DROUGHT: 70,
     ARENA_TRAP: 71, VITAL_SPIRIT: 72, WHITE_SMOKE: 73, PURE_POWER: 74, SHELL_ARMOR: 75, AIR_LOCK: 77 };
@@ -33,6 +33,7 @@ const BT = (() => {
   const X_ITEM = { 75: ATK, 76: DEF, 77: SPE, 78: ACC, 79: SPA };
   const SOUND = new Set([45, 46, 47, 48, 103, 173, 253, 304, 319, 320]); // Growl, Roar, Sing, Supersonic, Screech, Snore, Uproar...
   const STRUGGLE = 165;
+  const BOTH_FOES = 8; // a move's target: both Pokémon across from you
   // Move effects this engine leaves out. They do nothing here, and the page says so.
   const LEFT_OUT = new Set([9, 26, 30, 82, 86, 93, 95, 100, 143, 154, 172, 173, 176, 177, 178, 180, 183, 184, 191, 192, 194, 195, 213]);
   // Effects that only change stages: [stat, amount, whose (0 user, 1 target)]
@@ -129,9 +130,11 @@ const BT = (() => {
   }
 
   // The game's plain damage formula for a type and power, before anything about the matchup.
-  function plainDamage(type, power, effect, a, d, st, crit) {
+  function plainDamage(type, power, effect, a, d, st, crit, target = 0) {
     const as = a.stages || NO_STAGES, ds = d.stages || NO_STAGES, av = a.vol || NONE, dv = d.vol || NONE, side = d.side || NONE;
     const phys = isPhysical(type), badge = st.badges || 0;
+    // Double battles: with two Pokémon behind it a wall stops a third, and a move that hits both does half to each.
+    const two = !!st.two && st.two[d.mine ? 0 : 1], walled = (n) => (two ? 2 * floor(n / 3) : floor(n / 2));
     let atk = a.stats[ATK], def = d.stats[DEF], spa = a.stats[SPA], spd = d.stats[SPD];
     if (a.ability === AB.HUGE_POWER || a.ability === AB.PURE_POWER) atk *= 2;
     if (a.mine) { if (badge >= 1) atk = floor((atk * 110) / 100); if (badge >= 7) spa = floor((spa * 110) / 100); }
@@ -166,10 +169,12 @@ const BT = (() => {
     let dmg = floor(floor((hit * power * (floor((2 * a.level) / 5) + 2)) / Math.max(1, wall)) / 50);
     if (phys) {
       if (a.status === "brn" && a.ability !== AB.GUTS) dmg = floor(dmg / 2);
-      if (side.reflect && !crit) dmg = floor(dmg / 2);
+      if (side.reflect && !crit) dmg = walled(dmg);
+      if (two && target === BOTH_FOES) dmg = floor(dmg / 2);
       if (dmg === 0) dmg = 1;
     } else {
-      if (side.lightScreen && !crit) dmg = floor(dmg / 2);
+      if (side.lightScreen && !crit) dmg = walled(dmg);
+      if (two && target === BOTH_FOES) dmg = floor(dmg / 2);
       const w = st.weather;
       if (w === "rain") { if (type === FIRE) dmg = floor(dmg / 2); else if (type === WATER) dmg = floor((15 * dmg) / 10); }
       if (w && w !== "sun" && effect === 151) dmg = floor(dmg / 2);
@@ -185,7 +190,7 @@ const BT = (() => {
     const mv = data.moves[id], { type, power } = moveFacts(data, id, a, d, st);
     if (!power || d.hp <= 0) return 0;
     const av = a.vol || NONE, dv = d.vol || NONE;
-    let dmg = plainDamage(type, power, mv.effect, a, d, st, crit);
+    let dmg = plainDamage(type, power, mv.effect, a, d, st, crit, mv.target);
     // Moves that double in the right circumstances
     let times = crit ? 2 : 1;
     if (mv.effect === 169 && ["brn", "psn", "tox", "par"].includes(a.status)) times *= 2; // Facade
@@ -197,6 +202,7 @@ const BT = (() => {
     if (dv.away && mv.effect !== 152 && AWAY_HIT[mv.effect] === dv.away) times *= 2;
     dmg *= times;
     if (av.charged && type === ELECTRIC) dmg *= 2;
+    if (av.helped) dmg = floor((dmg * 15) / 10); // Helping Hand
     if (id === STRUGGLE) return dmg;
     // Same-type bonus, then each line of the type chart in order
     if (type === GROUND && d.ability === AB.LEVITATE) return 0;
@@ -233,7 +239,7 @@ const BT = (() => {
 
   // What the trainers' AI goes by: the move as printed, without rules like Magnitude's or Facade's.
   function moveBase(data, id, a, d, st) {
-    const mv = data.moves[id] || { type: 0, power: 0, effect: 0 }, dmg = plainDamage(mv.type, mv.power, mv.effect, a, d, st, false);
+    const mv = data.moves[id] || { type: 0, power: 0, effect: 0 }, dmg = plainDamage(mv.type, mv.power, mv.effect, a, d, st, false, mv.target);
     return a.vol.charged && mv.type === ELECTRIC ? dmg * 2 : dmg;
   }
   // The same-type bonus and type chart on their own: {dmg, none: doesn't affect it}
@@ -346,13 +352,25 @@ const BT = (() => {
     say(text) {
       if (this.log) this.log.push({ turn: this.turn, text, mons: this.sides.map((s) => { const m = s.mons[s.at]; return [m.species, m.hp, m.max, m.status, m.level, m.name]; }) });
     }
+    // What the trainer remembers about a Pokémon's place on the field: its ability, moves and used item.
+    memo(mon) { return mon.side; }
+    // The Pokémon fighting next to this one: nobody, in a single battle.
+    partner() { return null; }
+    // The Pokémon the trainer compares its team with: when thinking about switching, who last hit it,
+    // and when picking a replacement.
+    foes() { return [this.act(0)]; }
+    lastHitter() { return this.act(0); }
+    facing() { return this.act(0); }
     act(i) { return this.sides[i].mons[this.sides[i].at]; }
     name(mon) { return mon.mine ? mon.name : `The foe's ${mon.name}`; }
 
-    run(maxTurns = 300) {
+    start() {
       this.announce(1); this.announce(0);
       const faster = speedOf(this.act(0), this.st) >= speedOf(this.act(1), this.st) ? 0 : 1;
       this.onEnter(faster); this.onEnter(1 - faster);
+    }
+    run(maxTurns = 300) {
+      this.start();
       while (this.turn < maxTurns && !this.over()) this.step();
       const left = this.sides.map((s) => s.mons.filter((m) => m.hp > 0).length);
       // When both sides go down at once, the game counts it as a loss.
@@ -382,7 +400,7 @@ const BT = (() => {
       this.reset(out);
       out.tox = 0;
       side.at = to;
-      if (this.data.ai && !this.data.ai.kanto) side.shown = 0; // FireRed and LeafGreen forget to forget it
+      if (this.data.ai && !this.data.ai.kanto) side.shown = 0; // the games before Emerald forget to forget it
       const mon = side.mons[to];
       this.reset(mon);
       if (baton) { mon.stages = stages; mon.vol = { sub, confused, focus, seeded, ingrain, curse, perish }; }
@@ -646,7 +664,7 @@ const BT = (() => {
         return true;
       }
       if (e === 186 && (foeSide.reflect || foeSide.lightScreen)) { foeSide.reflect = foeSide.lightScreen = 0; this.say("The wall shattered!"); }
-      if (e === 126) { const r = this.rnd(100), k = [5, 15, 35, 65, 85, 95, 100].findIndex((x) => r < x); v.power = [10, 30, 50, 70, 90, 110, 150][k]; this.say(`Magnitude ${k + 4}!`); }
+      if (e === 126) v.power = this.magnitude();
       if (e === 122) { // Present
         const r = this.rnd(256);
         if (r >= 204) { this.heal(foe, floor(foe.max / 4), `${this.name(foe)} had its HP restored.`); return true; }
@@ -725,6 +743,11 @@ const BT = (() => {
       return true;
     }
 
+    magnitude() {
+      const r = this.rnd(100), k = [5, 15, 35, 65, 85, 95, 100].findIndex((x) => r < x);
+      this.say(`Magnitude ${k + 4}!`);
+      return [10, 30, 50, 70, 90, 110, 150][k];
+    }
     crit(me, foe, e) {
       if (foe.ability === AB.BATTLE_ARMOR || foe.ability === AB.SHELL_ARMOR) return false;
       const c = (me.vol.focus ? 2 : 0) + (e === 43 || e === 75 || e === 200 || e === 209 ? 1 : 0) + (me.item === IT.SCOPE_LENS ? 1 : 0)
@@ -842,52 +865,60 @@ const BT = (() => {
     }
 
     endTurn() {
-      for (const s of this.sides) {
-        for (const k of ["reflect", "lightScreen", "safeguard", "mist"]) if (s[k]) s[k]--;
-        if (s.wish && --s.wish === 0) { const m = s.mons[s.at]; this.heal(m, floor(m.max / 2), `${this.name(m)}'s wish came true!`); }
-      }
-      if (this.st.weather && --this.st.turns <= 0) { this.st.weather = ""; this.say("The weather cleared up."); }
+      for (const s of this.sides) { this.wallsEnd(s); this.wishEnds(s); }
+      this.weatherEnds();
       const w = this.weather(), order = speedOf(this.act(0), this.st) >= speedOf(this.act(1), this.st) ? [0, 1] : [1, 0];
-      if (w === "sand" || w === "hail") for (const i of order) {
-        const m = this.act(i);
-        if (m.hp <= 0 || m.vol.away === "dig" || m.vol.away === "dive") continue;
-        const safe = w === "hail" ? hasType(m, ICE) : hasType(m, ROCK) || hasType(m, GROUND) || hasType(m, STEEL) || m.ability === AB.SAND_VEIL;
-        if (!safe) this.hurt(m, floor(m.max / 16), `${this.name(m)} is buffeted by the ${w === "hail" ? "hail" : "sandstorm"}!`);
-      }
-      for (const i of order) {
-        const m = this.act(i), v = m.vol, foe = this.act(1 - i), name = this.name(m), part = (n) => floor(m.max / n);
-        if (m.hp <= 0) continue;
-        const steps = [
-          () => v.ingrain && this.heal(m, part(16), `${name} absorbed nutrients with its roots!`),
-          () => m.ability === AB.RAIN_DISH && w === "rain" && this.heal(m, part(16), `${name} was healed by the rain!`),
-          () => { if (m.ability === AB.SHED_SKIN && m.status && !this.rnd(3)) { m.status = ""; this.say(`${name} shed its skin!`); } },
-          () => m.ability === AB.SPEED_BOOST && v.here && this.stage(m, SPE, 1, m),
-          () => m.item === IT.LEFTOVERS && this.heal(m, part(16), `${name} ate some Leftovers.`),
-          () => {
-            if (!v.seeded || foe.hp <= 0) return;
-            const n = this.hurt(m, part(8), `${name}'s health is sapped by Leech Seed!`);
-            if (m.ability === AB.LIQUID_OOZE) this.hurt(foe, n); else this.heal(foe, n);
-          },
-          () => m.status === "psn" && this.hurt(m, part(8), `${name} is hurt by poison!`),
-          () => m.status === "tox" && this.hurt(m, Math.max(1, part(16)) * (m.tox = Math.min(15, m.tox + 1)), `${name} is hurt by poison!`),
-          () => m.status === "brn" && this.hurt(m, part(8), `${name} is hurt by its burn!`),
-          () => { if (v.nightmare) { if (m.status === "slp") this.hurt(m, part(4), `${name} is locked in a nightmare!`); else delete v.nightmare; } },
-          () => v.curse && this.hurt(m, part(4), `${name} is hurt by the curse!`),
-          () => { if (v.trap) { if (--v.trap <= 0) delete v.trap; else this.hurt(m, part(16), `${name} is hurt by the trap!`); } },
-          () => { if (v.yawn && --v.yawn <= 0) { delete v.yawn; this.status(m, "slp", null); } },
-          () => { if (v.perish && --v.perish <= 0) this.hurt(m, m.hp, `${name}'s time ran out!`); },
-        ];
-        for (const s of steps) { s(); if (m.hp <= 0) break; }
-        if (v.taunt && --v.taunt <= 0) delete v.taunt;
-        if (v.encore && --v.encore.turns <= 0) delete v.encore;
-        if (v.lockOn && --v.lockOn <= 0) delete v.lockOn;
-      }
-      for (const i of [0, 1]) {
-        const s = this.sides[i], m = this.act(i), f = s.future;
-        if (f && --f.turns <= 0) { s.future = null; if (m.hp > 0) this.hurt(m, roll(f.dmg, 100 - this.rnd(16)), `${this.name(m)} took the ${f.name} attack!`); }
-      }
+      for (const i of order) this.weatherHurts(i, w);
+      for (const i of order) this.monEnds(i, w);
+      for (const i of [0, 1]) this.futureEnds(i);
       this.berries();
       for (const i of [0, 1]) { const v = this.act(i).vol; v.old = v.here; v.here = true; }
+    }
+    wallsEnd(s) { for (const k of ["reflect", "lightScreen", "safeguard", "mist"]) if (s[k]) s[k]--; }
+    wishEnds(s) {
+      if (s.wish && --s.wish === 0) { const m = s.mons[s.at]; this.heal(m, floor(m.max / 2), `${this.name(m)}'s wish came true!`); }
+    }
+    weatherEnds() {
+      if (this.st.weather && --this.st.turns <= 0) { this.st.weather = ""; this.say("The weather cleared up."); }
+    }
+    weatherHurts(i, w) {
+      const m = this.act(i);
+      if ((w !== "sand" && w !== "hail") || m.hp <= 0 || m.vol.away === "dig" || m.vol.away === "dive") return;
+      const safe = w === "hail" ? hasType(m, ICE) : hasType(m, ROCK) || hasType(m, GROUND) || hasType(m, STEEL) || m.ability === AB.SAND_VEIL;
+      if (!safe) this.hurt(m, floor(m.max / 16), `${this.name(m)} is buffeted by the ${w === "hail" ? "hail" : "sandstorm"}!`);
+    }
+    // Everything that heals, hurts or wears off on one Pokémon at the end of a turn.
+    monEnds(i, w) {
+      const m = this.act(i), v = m.vol, foe = this.act(1 - i), name = this.name(m), part = (n) => floor(m.max / n);
+      if (m.hp <= 0) return;
+      const steps = [
+        () => v.ingrain && this.heal(m, part(16), `${name} absorbed nutrients with its roots!`),
+        () => m.ability === AB.RAIN_DISH && w === "rain" && this.heal(m, part(16), `${name} was healed by the rain!`),
+        () => { if (m.ability === AB.SHED_SKIN && m.status && !this.rnd(3)) { m.status = ""; this.say(`${name} shed its skin!`); } },
+        () => m.ability === AB.SPEED_BOOST && v.here && this.stage(m, SPE, 1, m),
+        () => m.item === IT.LEFTOVERS && this.heal(m, part(16), `${name} ate some Leftovers.`),
+        () => {
+          if (!v.seeded || foe.hp <= 0) return;
+          const n = this.hurt(m, part(8), `${name}'s health is sapped by Leech Seed!`);
+          if (m.ability === AB.LIQUID_OOZE) this.hurt(foe, n); else this.heal(foe, n);
+        },
+        () => m.status === "psn" && this.hurt(m, part(8), `${name} is hurt by poison!`),
+        () => m.status === "tox" && this.hurt(m, Math.max(1, part(16)) * (m.tox = Math.min(15, m.tox + 1)), `${name} is hurt by poison!`),
+        () => m.status === "brn" && this.hurt(m, part(8), `${name} is hurt by its burn!`),
+        () => { if (v.nightmare) { if (m.status === "slp") this.hurt(m, part(4), `${name} is locked in a nightmare!`); else delete v.nightmare; } },
+        () => v.curse && this.hurt(m, part(4), `${name} is hurt by the curse!`),
+        () => { if (v.trap) { if (--v.trap <= 0) delete v.trap; else this.hurt(m, part(16), `${name} is hurt by the trap!`); } },
+        () => { if (v.yawn && --v.yawn <= 0) { delete v.yawn; this.status(m, "slp", null); } },
+        () => { if (v.perish && --v.perish <= 0) this.hurt(m, m.hp, `${name}'s time ran out!`); },
+      ];
+      for (const s of steps) { s(); if (m.hp <= 0) break; }
+      if (v.taunt && --v.taunt <= 0) delete v.taunt;
+      if (v.encore && --v.encore.turns <= 0) delete v.encore;
+      if (v.lockOn && --v.lockOn <= 0) delete v.lockOn;
+    }
+    futureEnds(i) {
+      const s = this.sides[i], m = this.act(i), f = s.future;
+      if (f && --f.turns <= 0) { s.future = null; if (m.hp > 0) this.hurt(m, roll(f.dmg, 100 - this.rnd(16)), `${this.name(m)} took the ${f.name} attack!`); }
     }
 
     useItem(i, item, slot) {
@@ -1032,10 +1063,15 @@ const BT = (() => {
   }
 
   // ---------- many battles ----------
+  // The battle against a trainer, one on one or two on two like in the game.
+  function fight(data, mine, theirs, opts) {
+    const Kind = theirs.double ? BT.DoubleBattle : Battle;
+    return new Kind(data, [mine, theirs.mons], { ...opts, ai: theirs.ai, items: theirs.items });
+  }
   function winRate(data, mine, theirs, { n = 1000, seed = 1, badges = 0 } = {}) {
     const out = { n, wins: 0, left: 0, turns: 0, drawn: 0, mons: mine.map(() => ({ alive: 0, kos: 0, dealt: 0 })) };
     for (let k = 0; k < n; k++) {
-      const b = new Battle(data, [mine, theirs.mons], { seed: (seed + k * 7919) >>> 0, badges, ai: theirs.ai, items: theirs.items });
+      const b = fight(data, mine, theirs, { seed: (seed + k * 7919) >>> 0, badges });
       const r = b.run();
       out.wins += r.win;
       out.turns += r.turns;
@@ -1049,7 +1085,7 @@ const BT = (() => {
     return out;
   }
   function replay(data, mine, theirs, { seed = 1, badges = 0, names } = {}) {
-    const b = new Battle(data, [mine, theirs.mons], { seed, badges, ai: theirs.ai, items: theirs.items, log: true, names });
+    const b = fight(data, mine, theirs, { seed, badges, log: true, names });
     const r = b.run();
     return { ...r, log: b.log };
   }
@@ -1060,7 +1096,7 @@ const BT = (() => {
     let best = null, wins = 0;
     for (let k = 0; k < n; k++) {
       const s = (seed + k * 7919) >>> 0;
-      const b = new Battle(data, [mine, theirs.mons], { seed: s, badges, ai: theirs.ai, items: theirs.items });
+      const b = fight(data, mine, theirs, { seed: s, badges });
       const r = b.run();
       if (!r.win) continue;
       wins++;
@@ -1081,5 +1117,7 @@ const BT = (() => {
     return hi;
   }
 
-  return { forAI: { AB, moveBase, typeStep, speedOf }, levelFor, NATURES, LEFT_OUT, Battle, makeMon, baseDamage, roll, damageRange, expected, chanceToHit, speedOf, typeMod, winRate, replay, dramatic };
+  // For ai.js and double.js
+  const parts = { AB, CHARGES, FIXED, NO_STAGES, STEEL, ELECTRIC, hasType, fine, fixedDamage, moveBase, typeStep, speedOf };
+  return { parts, fight, levelFor, NATURES, LEFT_OUT, Battle, makeMon, baseDamage, roll, damageRange, expected, chanceToHit, speedOf, typeMod, winRate, replay, dramatic };
 })();

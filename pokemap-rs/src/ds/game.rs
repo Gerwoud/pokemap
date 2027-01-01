@@ -6,10 +6,13 @@ use std::collections::{HashMap, VecDeque};
 
 use serde_json::{json, Value};
 
+use super::dex5::Dex5;
 use super::encounters::{DsEncounters, Masks};
 use super::maps::{Maps, World, CHUNK};
 use super::nds::NdsRom;
-use super::people::{has_people, DsPeople};
+use super::people::{has_people, DsItems, DsPeople};
+use super::people5::People5;
+use super::script5::Scripts;
 use crate::api::Reply;
 use crate::tiles::{Pyramid, MAX_ZOOM, MIN_ZOOM, TILE};
 
@@ -27,6 +30,9 @@ pub struct DsGame {
     masks: HashMap<String, std::rc::Rc<Masks>>,
     escapes: Option<HashMap<i64, (i64, i64, i64)>>,
     people: Option<Option<DsPeople>>,
+    /// Black and White's Pokédex, and their people and signs, each read when first asked for.
+    dex5: Option<Option<Dex5>>,
+    people5: Option<Option<People5>>,
 }
 
 /// Python's `bytes.fromhex`, or yellow if it isn't hex (web/images.py: rgb_of).
@@ -49,7 +55,7 @@ impl DsGame {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
         let mut maps = Maps::new(NdsRom::new(data)?)?;
         let enc = DsEncounters::new(&mut maps);
-        Ok(DsGame { maps, pyramid: Pyramid::default(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None })
+        Ok(DsGame { maps, pyramid: Pyramid::default(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None, dex5: None, people5: None })
     }
 
     pub fn code(&self) -> &str {
@@ -145,6 +151,69 @@ impl DsGame {
             self.people = Some(if has_people(self.code()) { DsPeople::new(&mut self.maps, species) } else { None });
         }
         self.people.as_mut().unwrap().as_mut()
+    }
+
+    fn dex5(&mut self) -> Option<&Dex5> {
+        if self.dex5.is_none() {
+            self.maps.rom.arm9(); // unpacked once, for the tables in it
+            self.dex5 = Some(Dex5::new(&self.maps.rom));
+        }
+        self.dex5.as_ref().unwrap().as_ref()
+    }
+
+    fn people5(&mut self) -> Option<&People5> {
+        if self.people5.is_none() {
+            self.dex5();
+            self.people5 = Some(self.read_people5());
+        }
+        self.people5.as_ref().unwrap().as_ref()
+    }
+
+    fn read_people5(&self) -> Option<People5> {
+        let (maps, dex) = (&self.maps, self.dex5.as_ref()?.as_ref()?);
+        let headers = maps.rom.sub(&maps.rom.narc("a/0/1/2")?, 0)?;
+        let items = DsItems::gen5(maps, &dex.item_names, &dex.item_texts, &dex.machine_names())?;
+        let names = (0..dex.item_names.len() as i64).map(|i| items.name(i)).collect();
+        let scripts = Scripts::new(&maps.rom, headers, names, dex.names.clone(), dex.move_names.clone())?;
+        People5::new(maps, &scripts, items)
+    }
+
+    /// The routes of Black and White's own readers; None for the other games and routes.
+    fn answer5(&mut self, parts: &[&str]) -> Option<Reply> {
+        if !self.maps.gen5 {
+            return None;
+        }
+        let number = |name: &str| name.trim_end_matches(".png").parse::<usize>().ok();
+        let missing = || Reply::NotFound("not found".into());
+        Some(match parts {
+            ["dex"] => {
+                self.dex5()?;
+                Reply::Json(self.dex5.as_ref()?.as_ref()?.index(&self.maps.rom))
+            }
+            ["dex", sp] | ["move", sp] => {
+                self.dex5()?;
+                let dex = self.dex5.as_ref()?.as_ref()?;
+                let found = number(sp).and_then(|n| if parts[0] == "dex" { dex.detail(&self.maps.rom, n) } else { dex.move_detail(&self.maps.rom, n) });
+                found.map_or_else(missing, Reply::Json)
+            }
+            ["pokepic", name] => {
+                self.dex5()?;
+                let (sp, shiny) = name.trim_end_matches(".png").split_once('-').map_or((number(name), false), |(n, _)| (number(n), true));
+                png_of(sp.and_then(|sp| self.dex5.as_ref()?.as_ref()?.picture(&self.maps.rom, sp, shiny)), "no image")
+            }
+            ["npcs"] => Reply::Json(json!({"maps": self.people5()?.by_map, "badges": [], "fly": [], "roamers": {"routes": [], "who": {}, "level": 0}})),
+            ["npcsheet", _] | ["npc", _, _] | ["itemicon", _] => {
+                self.people5()?;
+                let p = self.people5.as_ref()?.as_ref()?;
+                let n = number(parts[1]);
+                png_of(n.and_then(|n| match parts {
+                    ["npcsheet", _] => p.sheet(&self.maps, n as u16),
+                    ["npc", _, facing] => p.standing(&self.maps, n as u16, facing.trim_end_matches(".png")),
+                    _ => p.items.icon_rgba(&self.maps, n as i64),
+                }), "no image")
+            }
+            _ => return None,
+        })
     }
 
     /// (world, placed) of a map key.
@@ -368,6 +437,9 @@ impl DsGame {
     }
 
     pub fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
+        if let Some(r) = self.answer5(parts) {
+            return Some(r);
+        }
         match parts {
             ["world", wid] if !wid.ends_with(".png") => Some(match self.world(wid) {
                 Some(wi) => Reply::Json(self.world_detail(wi)),

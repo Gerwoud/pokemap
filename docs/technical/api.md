@@ -57,14 +57,14 @@ of data answers **404** with a message ("not available for this game").
 | `GET /api/{rom}/npcsheet/{gfx}.png` | A walking sheet: 4 directions × (standing, 2 steps) |
 | `GET /api/{rom}/items` | Item balls and hidden items by map, and the Escape Rope's number |
 | `GET /api/{rom}/itemball.png`, `/itemicon/{item}.png` | The item-ball sprite, and an item's bag icon |
-| `GET /api/{rom}/secretbases`, `/secretbase/{id}` | Emerald's secret bases: where they are, every decoration, each room and its picture |
+| `GET /api/{rom}/secretbases`, `/secretbase/{id}` | Ruby, Sapphire and Emerald's secret bases: where they are, every decoration, each room and its picture |
 
-## The team simulator (FireRed, LeafGreen, Emerald)
+## The team simulator (the GBA games)
 
 | Request | Answers |
 |---|---|
 | `GET /api/{rom}/battle` | Moves and their effects, the type chart, species and every trainer's exact team |
-| `GET /api/{rom}/battleart/info`, `/battleart/{name}.png` | The battle screen's layout and graphics (`bg0`, `boxme`, `boxfoe`, `textbox`, `bars`, `font`, `smallfont`, `back25`…) |
+| `GET /api/{rom}/battleart/info`, `/battleart/{name}.png` | The battle screen's layout and graphics (`bg0`, `boxme`, `boxfoe`, `pairme`, `pairfoe`, `textbox`, `bars`, `font`, `smallfont`, `back25`…) |
 | `GET /api/{rom}/summaryart/{name}.png` | The summary screen's pages (FireRed, LeafGreen) |
 
 ## Adding a route

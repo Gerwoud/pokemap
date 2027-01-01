@@ -293,20 +293,21 @@ class Rom:
             first, second, first_mapsec, stride, last = "PALLET TOWN", "VIRIDIAN CITY", 0x58, 4, 0xC5
         else:
             first, second, first_mapsec, stride, last = "LITTLEROOT TOWN", "OLDALE TOWN", 0, 8, 0xD5
-        needle = encode_text(first)
-        pos = self.data.find(needle)
         table = None
-        # Several tables reference the string; the right one lists the second town next.
-        while pos != -1 and table is None:
-            p = struct.pack("<I", pos + ROM_BASE)
-            ref = self.data.find(p)
-            while ref != -1:
-                nxt = self.ptr(ref + stride) if ref % 4 == 0 else None
-                if nxt is not None and decode_text(self.data, nxt) == second:
-                    table = ref
-                    break
-                ref = self.data.find(p, ref + 1)
-            pos = self.data.find(needle, pos + 1)
+        # Ruby and Sapphire write a control code before the space: LITTLEROOT{NAME_END} TOWN.
+        for needle in (encode_text(first), encode_text(first).replace(b"\x00", b"\xfc\x00\x00")):
+            pos = self.data.find(needle)
+            # Several tables reference the string; the right one lists the second town next.
+            while pos != -1 and table is None:
+                p = struct.pack("<I", pos + ROM_BASE)
+                ref = self.data.find(p)
+                while ref != -1:
+                    nxt = self.ptr(ref + stride) if ref % 4 == 0 else None
+                    if nxt is not None and " ".join((decode_text(self.data, nxt) or "").split()) == second:
+                        table = ref
+                        break
+                    ref = self.data.find(p, ref + 1)
+                pos = self.data.find(needle, pos + 1)
         if table is not None:
             for k in range(last - first_mapsec):
                 sp = self.ptr(table + k * stride)
@@ -316,7 +317,7 @@ class Rom:
                 if s is None:
                     break
                 if s.strip():  # RSE's "dynamic" section (named after where you came from) is empty
-                    self.mapsec_names[first_mapsec + k] = s.title().replace("'S", "'s").strip()
+                    self.mapsec_names[first_mapsec + k] = " ".join(s.title().replace("'S", "'s").split())
         counts: dict[str, int] = {}
         for m in self.maps.values():
             base = self.mapsec_names.get(m.mapsec, f"Area {m.mapsec:#04x}")

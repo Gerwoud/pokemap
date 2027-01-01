@@ -94,4 +94,4 @@ path.wx-sand { fill: #d9b36a; opacity: .26; }
 .zoomed-out .dive-spot { display: none; }
 /* Mirage Island, when it's switched on */
 .mirage-overlay { image-rendering: pixelated; }
-body:not(.has-mirage) .mirage-only { display: none; }
+body:not(.has-mirage) #layers .mirage-only { display: none; }

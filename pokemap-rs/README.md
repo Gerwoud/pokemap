@@ -17,15 +17,15 @@ them.
 | Gold, Silver, Crystal: the map | Done: worlds, doors, Escape Rope, wild Pokémon drawn on the map (with headbutt trees), tiles with roofs, special palettes and the tile animation scripts |
 | Gold, Silver, Crystal: what's on the map | Done: trainers (script battles, the rival by your starter, rematches), people and signs, items, HM obstacles, special Pokémon with what they wait for (the map scripts walked down every branch), swarms from the phone calls, weekday people, the roaming dogs |
 | Gold, Silver, Crystal: the rest | Done: Pokédex (held items, egg moves), pictures with shinies, menu icons, sprites (big ones, Pokémon drawn with their icons) and walking sheets, walls & ledges, encounter masks, save layout |
-| FireRed, LeafGreen, Emerald: the map | Done: worlds (FireRed's two Saffron Cities joined), building names (Gym, Poké Mart, Silph Co. 3F), doors and their animations, Dive spots, weather areas, Escape Rope, wild Pokémon drawn on the map, tiles with the tile animations |
-| FireRed, LeafGreen, Emerald: what's on the map | Done: encounter tables (Mirage Island, Feebas), trainers (rival variants, VS Seeker rematches, how far they see), people and signs (the script walker), items and hidden items, HM obstacles with their badge, trades, gifts, shops, prizes, Fly spots, roamers |
-| FireRed, LeafGreen, Emerald: the rest | Done: Pokédex (egg moves, TMs, held items), pictures with shinies, menu icons, sprites and walking sheets, the battle simulator's data and trainer AI scripts, battle and summary screen art, Emerald's secret bases, walls & ledges, encounter masks |
+| Ruby, Sapphire, Emerald, FireRed, LeafGreen: the map | Done: worlds (FireRed's two Saffron Cities joined), building names (Gym, Poké Mart, Silph Co. 3F), doors and their animations, Dive spots, weather areas, Escape Rope, wild Pokémon drawn on the map, tiles with the tile animations |
+| Ruby, Sapphire, Emerald, FireRed, LeafGreen: what's on the map | Done: encounter tables (Mirage Island, Feebas), trainers (rival variants, VS Seeker rematches, how far they see), people and signs (the script walker), items and hidden items, HM obstacles with their badge, trades, gifts, shops, prizes, Fly spots, roamers |
+| Ruby, Sapphire, Emerald, FireRed, LeafGreen: the rest | Done: Pokédex (egg moves, TMs, held items), pictures with shinies, menu icons, sprites and walking sheets, the battle simulator's data and trainer AI scripts, battle and summary screen art, the secret bases, walls & ledges, encounter masks |
 | Platinum, HeartGold, SoulSilver, Black, White: the map (`ds/`) | Done: the cartridge's file system and NARC archives (the main program unpacked from its backwards LZ), map headers and matrices, worlds (Platinum's Great Marsh in areas), the 3D models and their textures (every Nitro texture format, the 4×4 compressed ones too) drawn by a port of the Python reader's software rasterizer, seen from the south at the games' angle; doors, the Escape Rope, how high the ground is under each marker |
 | Platinum, HeartGold, SoulSilver, Black, White: what's on the map | Done: encounter tables (time of day, radio, swarms, Poké Radar, the GBA slot, Black and White's seasons, dark grass, rustling grass, dust clouds and flying shadows, Turnback Cave's deeper rooms), wild Pokémon drawn on the map, encounter masks and menu icons; in Platinum, HeartGold and SoulSilver the trainers (script battles, the rival by your starter, rematches, how far they see), items and hidden items, overworld sprites, trainer portraits and item icons |
+| Black, White: people and the Pokédex (`ds/people5.rs`, `script5.rs`, `dex5.rs`) | Not in the Python backend: people and signs with what they say and give (a walker for the games' scripts, whose command lengths were read from the code that runs them and checked by walking all 4,711 scripts of both versions to their end), walking sheets, item icons, the Pokédex with portraits and shinies |
 | Music (`music/`) | Red to Emerald, which the Python backend doesn't have: each map's song, played by a port of the game's sound engine (pokered's and pokecrystal's on an emulated Game Boy sound chip; on the GBA, m4a from pokeemerald: its sequencer, sampled instruments mixed at 13379 Hz with reverb, and the Game Boy channels), as a WAV that loops where the song starts over. `tests/music_trace.rs` checks the Game Boy notes against pret's music sources; the GBA songs' loops match the length of pokeemerald's MIDI sources |
 
-Red to Emerald and the DS games are complete: the static site reads them with no Python at all. Ruby and Sapphire
-go through the same code but aren't tested.
+The static site reads all of these games with no Python at all.
 
 ## Proving it's the same
 
@@ -33,8 +33,8 @@ go through the same code but aren't tested.
 questions for every Red, Blue and Yellow ROM in `roms/`: every world, and tiles across all zoom
 levels, everything on the maps, the Pokédex, every picture and sprite, walls & ledges for every map.
 JSON must be equal and pictures equal pixel for pixel. Last run: 10238 answers for Red, Blue and Yellow and 10528 for Gold, Silver and Crystal
-(`tests/compare_gbc.py roms --all`), 0 differ. `tests/compare_gba.py` does the same for FireRed and
-Emerald: tiles at every zoom, every world, door, map's terrain and encounter mask, the Pokédex,
+(`tests/compare_gbc.py roms --all`), 0 differ. `tests/compare_gba.py` does the same for the five
+GBA games: tiles at every zoom, every world, door, map's terrain and encounter mask, the Pokédex,
 battle data and art, every route; 0 differ (`--only=tiles,wild,routes,worlds,maps` picks parts).
 Wild Pokémon are placed with CPython's own random numbers (`pyrandom.rs`), so even they match.
 `tests/compare_ds.py` does the same for Platinum, HeartGold, SoulSilver, Black and White: the

@@ -14,7 +14,7 @@ use super::text::{decode_dialogue, tidy, version_name};
 const TRAINER_SIZE: usize = 40;
 const CLASS_NAME_LEN: usize = 13;
 const MOVE_NAME_LEN: usize = 13;
-const CLASS_ANCHORS: [(&str, &str, usize); 2] = [("YOUNGSTER", "BUG CATCHER", 57), ("HIKER", "TEAM AQUA", 2)];
+const CLASS_ANCHORS: [(&str, &str, usize); 3] = [("YOUNGSTER", "BUG CATCHER", 57), ("HIKER", "TEAM AQUA", 2), ("AROMA LADY", "RUIN MANIAC", 5)];
 const REMATCH_SIZE: usize = 16;
 const STARTER_COUNTERS: [([i64; 3], &str); 6] = [([4, 5, 6], "Bulbasaur"), ([7, 8, 9], "Charmander"), ([1, 2, 3], "Squirtle"),
                                                   ([277, 278, 279], "Mudkip"), ([280, 281, 282], "Treecko"), ([283, 284, 285], "Torchic")];

@@ -14,6 +14,9 @@ use super::trainers::Trainers;
 type Img = (usize, usize, Vec<u8>);
 
 const TAG_BOX_ME: u16 = 0xD6FF;
+const TAG_PAIR_ME: u16 = 0xD700;
+const RS_NORMAL: usize = 1; // stand in for a letter's size in Ruby and Sapphire's own format
+const RS_SMALL: usize = 2;
 const TAG_BOX_FOE: u16 = 0xD701;
 const TAG_BAR: u16 = 0xD704;
 const BG_ENTRY: usize = 20;
@@ -85,10 +88,13 @@ pub struct BattleArt {
     count: usize,
     box_me: usize,
     box_foe: usize,
+    pair_me: usize, // the lower boxes of double battles
+    pair_foe: usize,
     box_pal: usize,
     bar_pal: usize,
     textbox: [usize; 3],
-    fonts: Vec<(String, usize, usize, Vec<u8>)>, // name, at, size, widths
+    fonts: Vec<(String, usize, usize, Vec<u8>)>, // name, at, size (or RS_NORMAL/RS_SMALL), widths
+    small_map: usize, // Ruby and Sapphire: which tiles each letter of the small font uses
     backs: usize,
 }
 
@@ -106,11 +112,13 @@ impl BattleArt {
             }
             None
         };
+        let (fonts, small_map) = match Self::rs_fonts(rom) { Some(f) => f, None => (Self::find_fonts(rom)?, 0) };
         Some(BattleArt {
             backgrounds, count,
             box_me: tagged(0x1000, TAG_BOX_ME)?, box_foe: tagged(0x1000, TAG_BOX_FOE)?,
+            pair_me: tagged(0x800, TAG_PAIR_ME)?, pair_foe: tagged(0x800, TAG_BOX_FOE)?,
             box_pal: tagged(TAG_BOX_ME, 0)?, bar_pal: tagged(TAG_BAR, 0)?,
-            textbox: Self::find_textbox(rom)?, fonts: Self::find_fonts(rom)?, backs: Self::find_backs(rom, dex.pics?)?,
+            textbox: Self::find_textbox(rom)?, fonts, small_map, backs: Self::find_backs(rom, dex.pics?)?,
         })
     }
 
@@ -152,6 +160,70 @@ impl BattleArt {
         let nw = rom.size() / 4;
         (2..nw).find(|&i| rom.is_ptr(rom.word(i)) && Self::lz(rom, rom.word(i)) == Some(0x40) && Self::lz(rom, rom.word(i - 1)) == Some(0x1000) && Self::lz(rom, rom.word(i - 2)) == Some(0x2000))
             .map(|i| [rom.word(i - 2) as usize - ROM_BASE as usize, rom.word(i - 1) as usize - ROM_BASE as usize, rom.word(i) as usize - ROM_BASE as usize])
+            .or_else(|| Self::rs_textbox(rom))
+    }
+
+    /// Ruby and Sapphire don't pack the tilemap. In the ROM: tiles, palette, tilemap, right behind each other.
+    fn rs_textbox(rom: &Rom) -> Option<[usize; 3]> {
+        let at: BTreeSet<u32> = (0..rom.size() / 4).map(|i| rom.word(i)).filter(|&w| rom.is_ptr(w) && w % 4 == 0).collect();
+        let at: Vec<u32> = at.into_iter().collect();
+        for (k, &tiles) in at.iter().enumerate() {
+            if Self::lz(rom, tiles) != Some(0x2000) {
+                continue;
+            }
+            for j in k + 1..at.len().saturating_sub(1) {
+                let (pal, map) = (at[j], at[j + 1]);
+                if pal - tiles > 0x1000 {
+                    break;
+                }
+                if Self::lz(rom, pal) != Some(0x40) || map - pal > 0x48 {
+                    continue;
+                }
+                let m = (map - ROM_BASE) as usize;
+                let Some(raw) = rom.data.get(m..m + 0x1000) else { continue };
+                let used: HashSet<u16> = raw.chunks_exact(2).map(|c| u16::from_le_bytes([c[0], c[1]]) & 1023).collect();
+                if used.iter().all(|&t| t < 0x2000 / 32) && used.len() > 8 {
+                    return Some([(tiles - ROM_BASE) as usize, m, (pal - ROM_BASE) as usize]);
+                }
+            }
+        }
+        None
+    }
+
+    /// Ruby and Sapphire's text engine: a table of 14 fonts {u32 type, pointer, u16 size, u16 lower half},
+    /// recognised by its types and sizes. Behind the braille font come the tables to look letters up in.
+    fn rs_fonts(rom: &Rom) -> Option<(Vec<(String, usize, usize, Vec<u8>)>, usize)> {
+        const FONTS: [(u32, u32); 14] = [(0, 16), (1, 8), (2, 8), (4, 64), (1, 32), (2, 32), (3, 8), (0, 16), (1, 8), (2, 8), (0, 64), (1, 32), (2, 32), (3, 8)];
+        let d = &rom.data;
+        let i = (0..(rom.size() / 4).saturating_sub(FONTS.len() * 3)).find(|&i| FONTS.iter().enumerate().all(|(k, f)| rom.word(i + k * 3) == f.0 && rom.word(i + k * 3 + 2) & 0xFFFF == f.1))?;
+        let font = |k: usize| rom.ptr((i + k * 3 + 1) * 4);
+        let (braille, normal, small) = (font(6)?, font(10)?, font(11)?);
+        let map = braille + 0x700;
+        let (small_widths, widths) = (map + 0x3CA, map + 0x5A4);
+        let wide = |x: u8| x.min(8);
+        let w: Vec<u8> = (0..256).map(|g| if g < 254 { wide(d[widths + g]) } else { 0 }).collect();
+        let sw: Vec<u8> = (0..256).map(|g| wide(d[small_widths + if g < 247 { d[map + g * 2 + 1] as usize } else { 0 }])).collect();
+        Some((vec![("font".into(), normal, RS_NORMAL, w), ("smallfont".into(), small, RS_SMALL, sw)], map))
+    }
+
+    /// One letter as 16x16 of 0 nothing, 1 ink, 2 shadow.
+    fn letter_of(&self, d: &[u8], at: usize, size: usize, g: usize) -> [u8; 256] {
+        // Ruby and Sapphire: two tiles on top of each other, with 15 for ink and 14 for its shadow
+        let tiles = match size {
+            RS_NORMAL if g < 254 => [at + g * 64, at + g * 64 + 32],
+            RS_SMALL if g < 247 => [0, 1].map(|k| at + d[self.small_map + g * 2 + k] as usize * 32),
+            RS_NORMAL | RS_SMALL => return [0; 256],
+            _ => return Self::letter(d, at, size, g),
+        };
+        // The small letters stand on the floor of their cell; in the other games they're 4 px higher.
+        let up = if size == RS_SMALL { 12 } else { 0 };
+        let mut out = [0u8; 256];
+        for (k, o) in tiles.into_iter().enumerate() {
+            for (n, v) in tiles4(&d[o..o + 32])[0].iter().enumerate() {
+                out[(k * 8 + n / 8 + up) % 16 * 16 + n % 8] = match v { 15 => 1, 14 => 2, _ => 0 };
+            }
+        }
+        out
     }
 
     fn letter(d: &[u8], at: usize, size: usize, g: usize) -> [u8; 256] {
@@ -236,9 +308,10 @@ impl BattleArt {
         Some(crop_rgba(&px, 256, 0, 0, 240, 112))
     }
 
-    pub fn health_box(&self, rom: &Rom, mine: bool) -> Option<Img> {
-        let h = if mine { 64 } else { 32 };
-        let raw = lz77(&rom.data, if mine { self.box_me } else { self.box_foe })?;
+    pub fn health_box(&self, rom: &Rom, mine: bool, pair: bool) -> Option<Img> {
+        let h = if mine && !pair { 64 } else { 32 };
+        let at = match (mine, pair) { (true, false) => self.box_me, (false, false) => self.box_foe, (true, true) => self.pair_me, (false, true) => self.pair_foe };
+        let raw = lz77(&rom.data, at)?;
         let pal = bgr555(&rom.data[self.box_pal..self.box_pal + 32]);
         let half = 64 * h / 2;
         let a = decode_sprite(raw.get(..half)?, &pal, 64, h)?;
@@ -253,7 +326,8 @@ impl BattleArt {
 
     pub fn text_box(&self, rom: &Rom) -> Option<Img> {
         let [t, m, p] = self.textbox;
-        let (tiles, map, pal) = (lz77(&rom.data, t)?, lz77(&rom.data, m)?, lz77(&rom.data, p)?);
+        let map = if rom.data[m] == 0x10 { lz77(&rom.data, m)? } else { rom.data.get(m..m + 0x1000)?.to_vec() };
+        let (tiles, pal) = (lz77(&rom.data, t)?, lz77(&rom.data, p)?);
         let px = Self::tilemap(&map, &tiles4(&tiles), &bgr555(&pal), 0);
         Some(crop_rgba(&px, 256, 0, 112, 240, 48))
     }
@@ -304,7 +378,7 @@ impl BattleArt {
         let f = self.fonts.iter().find(|f| f.0 == if name == "darkfont" { "font" } else { name })?;
         let mut out = vec![0u8; 256 * 256 * 4];
         for g in 0..256 {
-            let cell = Self::letter(&rom.data, f.1, f.2, g);
+            let cell = self.letter_of(&rom.data, f.1, f.2, g);
             for y in 0..16 {
                 for x in 0..16 {
                     let o = (((g / 16) * 16 + y) * 256 + (g % 16) * 16 + x) * 4;

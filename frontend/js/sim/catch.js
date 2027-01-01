@@ -7,7 +7,7 @@
 const STORY = {
   kanto: {
     0: "Pallet Town|Viridian City|Viridian Forest|Pewter City|Route 1|Route 2|Route 22",
-    1: "Route 3|Route 4|Route 5|Route 6|Route 11|Route 24|Route 25|Mt. Moon|Cerulean City|Vermilion City|S.S. Anne|Diglett's Cave",
+    1: "Route 3|Route 4|Route 5|Route 6|Route 11|Route 24|Route 25|Mt. Moon|Cerulean City|Vermilion City|S.S. Anne|Digletts Cave",
     // Cut, from the S.S. Anne, works with Misty's badge: east to Rock Tunnel. Celadon and the rest
     // come after Lt. Surge in the story; Saffron's guards let you through once you have Celadon's Tea.
     2: "Route 9|Route 10|Rock Tunnel",
@@ -16,20 +16,20 @@ const STORY = {
     // Pokémon Tower; its ghosts only show themselves through the Silph Scope from the Rocket Hideout.
     4: "Pokémon Tower|Silph Co.|Route 12|Route 13|Route 14|Route 15|Route 16|Route 17|Route 18|Fuchsia City|Safari Zone",
     5: "Route 19|Route 20|Route 21|Seafoam Islands|Cinnabar Island|Pokémon Mansion|Power Plant",
-    7: "One Island|Two Island|Three Island|Kindle Road|Treasure Beach|Cape Brink|Bond Bridge|Three Isle Port|Berry Forest|Mt. Ember|Mt. Ember (1)|Mt. Ember (2)|Mt. Ember (3)|Mt. Ember (4)|Mt. Ember (5)",
+    7: "One Island|Two Island|Three Island|Kindle Road|Treasure Beach|Cape Brink|Bond Bridge|Three Isle Port|Berry Forest|Mt. Ember",
     8: "Route 23|Victory Road|Indigo Plateau",
-    never: "Mt. Ember (6)|Mt. Ember (7)|Mt. Ember (8)|Mt. Ember (9)|Mt. Ember (10)|Mt. Ember (11)|Mt. Ember (12)|Pallet Town Oak's Lab",
+    never: "Mt. Ember Ruby Path|Pallet Town Oak's Lab",
   },
   hoenn: {
     0: "Littleroot Town|Oldale Town|Petalburg City|Petalburg Woods|Rustboro City|Route 101|Route 102|Route 103|Route 104|Route 116",
     1: "Rusturf Tunnel|Dewford Town|Route 106|Granite Cave|Slateport City|Route 109|Route 110|Mauville City|Route 117",
-    3: "Route 112|Route 113|Route 114|Fiery Path|Fallarbor Town|Meteor Falls (1)|Mt. Chimney|Jagged Pass|Lavaridge Town",
-    4: "Route 111|Mirage Tower|Rustboro City house (2)", // the desert needs the Go-Goggles; the house revives its fossil
+    3: "Route 112|Route 113|Route 114|Fiery Path|Fallarbor Town|Meteor Falls 1F 1R|Mt. Chimney|Jagged Pass|Lavaridge Town",
+    4: "Route 111|Mirage Tower|Rustboro City Devon Corp 2F", // the desert needs the Go-Goggles; Devon revives its fossil
     5: "Route 105|Route 107|Route 108|Route 115|Route 118|Route 119|Route 120|Route 121|Route 122|Route 123|Abandoned Ship|New Mauville|Fortree City|Lilycove City|Mt. Pyre|Safari Zone",
     6: "Route 124|Route 125|Route 126|Route 127|Mossdeep City|Shoal Cave|Magma Hideout|Aqua Hideout",
     7: "Underwater|Route 128|Route 129|Route 130|Route 131|Route 132|Route 133|Route 134|Pacifidlog Town|Seafloor Cavern|Sootopolis City|Cave Of Origin",
-    8: "Ever Grande City|Victory Road|Meteor Falls (2)|Meteor Falls (3)|Meteor Falls (4)",
-    never: "Littleroot Town Pokémon Lab|Route 101 gift|Mossdeep City house (4)|Safari Zone extension",
+    8: "Ever Grande City|Victory Road|Meteor Falls 1F 2R|Meteor Falls B1F",
+    never: "Littleroot Town Pokémon Lab|Route 101 gift|Mossdeep City Steven's House|Safari Zone extension",
   },
 };
 // Maps whose name doesn't tell them apart: Emerald's Safari Zone extension (Johto Pokémon) only opens

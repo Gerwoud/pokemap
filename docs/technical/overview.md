@@ -103,7 +103,8 @@ name.
 
 ## The team simulator
 
-The battle engine is `frontend/js/sim/battle.js` with the trainers' AI in `ai.js`, both following
+The battle engine is `frontend/js/sim/battle.js`, with double battles on top of it in `double.js` and
+the trainers' AI in `ai.js`, all following
 the GBA games' own rules, with every move, trainer and team read from the ROM. `engine-rs/` is a
-line-by-line Rust port that gives the same battle for the same seed, for long runs. See
+line-by-line Rust port of the single battles that gives the same battle for the same seed, for long runs. See
 [SIMULATOR.md](../../SIMULATOR.md).

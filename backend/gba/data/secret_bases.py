@@ -1,4 +1,4 @@
-"""Emerald's secret bases: the spots where Secret Power opens one, the 24 rooms they lead to, and
+"""Ruby, Sapphire and Emerald's secret bases: the spots where Secret Power opens one, the 24 rooms they lead to, and
 every decoration in the game, for the base editor.
 
 Tables are found by structure: the decorations by their first two entries (both "SMALL DESK"),
@@ -38,8 +38,8 @@ def _title(s: str) -> str:
 
 class SecretBases:
     def __init__(self, rom: Rom, renderer):
-        if not rom.emerald:
-            raise ValueError("secret bases are read from Emerald only")
+        if rom.frlg:
+            raise ValueError("FireRed and LeafGreen have no secret bases")
         self.rom, self.renderer = rom, renderer
         d = rom.data
         self.decor_table = self._find_decorations(d)

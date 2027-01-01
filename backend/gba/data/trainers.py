@@ -18,8 +18,8 @@ from gba.text import decode_dialogue, tidy, version_name
 TRAINER_SIZE = 40
 CLASS_NAME_LEN = 13
 MOVE_NAME_LEN = 13
-# (class name, the next one, its class id): FireRed/LeafGreen, then Emerald
-CLASS_ANCHORS = [("YOUNGSTER", "BUG CATCHER", 57), ("HIKER", "TEAM AQUA", 2)]
+# (class name, the next one, its class id): FireRed/LeafGreen, Emerald, then Ruby/Sapphire
+CLASS_ANCHORS = [("YOUNGSTER", "BUG CATCHER", 57), ("HIKER", "TEAM AQUA", 2), ("AROMA LADY", "RUIN MANIAC", 5)]
 OP_TRAINERBATTLE = 0x5C
 
 REMATCH_SIZE = 16

@@ -183,11 +183,9 @@ impl GbaGame {
         let mut out = json!({"id": id, "file": file, "title": self.rom.title, "code": self.rom.code, "version": self.rom.version,
                              "mapCount": self.rom.maps.len(), "game": game, "counterpart": counterpart,
                              "region": if self.rom.frlg { "Kanto" } else { "Hoenn" }, "secretBases": self.bases.is_some(),
-                             "mirage": super::mirage::find_mirage(&self.rom).is_some(), "battle": self.rom.frlg || self.rom.emerald,
+                             "mirage": super::mirage::find_mirage(&self.rom).is_some(), "battle": true,
                              "worldPicture": true});
-        if self.rom.frlg || self.rom.emerald {
-            out["player"] = json!(if self.rom.frlg { [0, 7] } else { [0, 89] });
-        }
+        out["player"] = json!(if self.rom.frlg { [0, 7] } else { [0, 89] });
         out["worlds"] = json!(worlds);
         out
     }
@@ -694,8 +692,10 @@ impl GbaGame {
                 Some(match kind {
                     "bg" => png64(art.background(r, n as usize)),
                     "back" => png64(art.back(r, dex, n)),
-                    "boxme" => png64(art.health_box(r, true)),
-                    "boxfoe" => png64(art.health_box(r, false)),
+                    "boxme" => png64(art.health_box(r, true, false)),
+                    "boxfoe" => png64(art.health_box(r, false, false)),
+                    "pairme" => png64(art.health_box(r, true, true)),
+                    "pairfoe" => png64(art.health_box(r, false, true)),
                     "textbox" => png64(art.text_box(r)),
                     "bars" => png64(Some(art.bars(r))),
                     "font" | "smallfont" | "darkfont" => png64(art.font(r, kind)),

@@ -12,12 +12,18 @@ import numpy as np
 from gba.maps.sprites import bgr555, decode_sprite
 from gba.rom import ROM_BASE, Rom, decode_text, lz77_decompress
 
-TAG_BOX_ME, TAG_BOX_FOE, TAG_BAR = 0xD6FF, 0xD701, 0xD704  # the engine's own sprite tags
+TAG_BOX_ME, TAG_PAIR_ME, TAG_BOX_FOE, TAG_BAR = 0xD6FF, 0xD700, 0xD701, 0xD704  # the engine's own sprite tags
 BG_ENTRY = 20            # tiles, tilemap, intro tiles, intro tilemap, palette
 PIC_ENTRIES = 440        # Pokémon picture tables, forms included
 BAR_TILES = {"label": 1, "green": 3, "yellow": 47, "red": 56, "status": 21}
 STATUS_COLORS = {"psn": (24, 12, 24), "par": (23, 23, 3), "slp": (20, 20, 17), "frz": (17, 22, 28), "brn": (28, 14, 10)}
 LETTERS = range(0xBB, 0xEF)  # A-Z, a-z
+# Ruby and Sapphire's text engine: a table of 14 fonts {u32 type, pointer, u16 size, u16 lower half},
+# recognised by its types and sizes. Behind the braille font come the tables to look letters up in.
+RS_FONTS = [(0, 16), (1, 8), (2, 8), (4, 64), (1, 32), (2, 32), (3, 8), (0, 16), (1, 8), (2, 8), (0, 64), (1, 32), (2, 32), (3, 8)]
+RS_BRAILLE, RS_NORMAL, RS_SMALL = 6, 10, 11  # places in that table
+RS_MAP = 0x700  # from the braille font: which tiles each letter of the small font uses
+RS_SMALL_WIDTHS, RS_WIDTHS = RS_MAP + 0x3CA, RS_MAP + 0x5A4
 FONT_COLORS = {"font": ((248, 248, 248), (104, 112, 128)), "smallfont": ((64, 64, 64), (216, 208, 176)),
                "darkfont": ((80, 80, 88), (216, 216, 208))}  # darkfont: the normal font as menus write it
 
@@ -47,6 +53,8 @@ class BattleArt:
         self.backgrounds, self.count = self._find_backgrounds()
         self.box_me = self._tagged(0x1000, TAG_BOX_ME)
         self.box_foe = self._tagged(0x1000, TAG_BOX_FOE)
+        # Double battles have lower boxes of their own; your two are half the height and don't show HP in numbers.
+        self.pair_me, self.pair_foe = self._tagged(0x800, TAG_PAIR_ME), self._tagged(0x800, TAG_BOX_FOE)
         self.box_pal = self._tagged(TAG_BOX_ME, 0)
         self.bar_pal = self._tagged(TAG_BAR, 0)
         self.textbox = self._find_textbox()
@@ -90,10 +98,39 @@ class BattleArt:
             if i >= 2 and self._lz(int(words[i])) == 0x40 and self._lz(int(words[i - 1])) == 0x1000 \
                     and self._lz(int(words[i - 2])) == 0x2000:
                 return tuple(int(words[k]) - ROM_BASE for k in (i - 2, i - 1, i))
+        # Ruby and Sapphire don't pack the tilemap. In the ROM: tiles, palette, tilemap, right behind each other.
+        at = np.unique(words[self.rom.ptrs & (words % 4 == 0)]).tolist()
+        for k, tiles in enumerate(at):
+            if self._lz(tiles) != 0x2000:
+                continue
+            for j in range(k + 1, len(at) - 1):
+                pal, tilemap = at[j], at[j + 1]
+                if pal - tiles > 0x1000:
+                    break
+                used = np.frombuffer(self.d, "<u2", 0x800, tilemap - ROM_BASE) & 1023 if self._lz(pal) == 0x40 and tilemap - pal <= 0x48 else None
+                if used is not None and used.max() < 0x2000 // 32 and len(set(used.tolist())) > 8:
+                    return tiles - ROM_BASE, tilemap - ROM_BASE, pal - ROM_BASE
         raise ValueError("no battle text box")
+
+    def _rs_fonts(self) -> dict | None:
+        d, end = self.d, len(self.d) - len(RS_FONTS) * 12
+        # the first two fonts narrow it down quickly
+        w = self.rom.words
+        first = np.flatnonzero((w[:-5] == 0) & (w[2:-3] & 0xFFFF == 16) & (w[3:-2] == 1) & (w[5:] & 0xFFFF == 8)) * 4
+        for o in first[first < end].tolist():
+            if all(struct.unpack_from("<I4xH", d, o + k * 12) == f for k, f in enumerate(RS_FONTS)):
+                braille, normal, small = (self.rom.u32(o + k * 12 + 4) - ROM_BASE for k in (RS_BRAILLE, RS_NORMAL, RS_SMALL))
+                lower = [d[braille + RS_MAP + g * 2 + 1] for g in range(247)] + [0] * 9
+                wide = lambda w: bytes(x if x <= 8 else 8 for x in w)
+                return {"font": {"at": normal, "size": "normal", "widths": wide(d[braille + RS_WIDTHS:braille + RS_WIDTHS + 254] + b"\0\0")},
+                        "smallfont": {"at": small, "size": "small", "map": braille + RS_MAP,
+                                      "widths": wide(d[braille + RS_SMALL_WIDTHS + t] for t in lower)}}
+        return None
 
     def _find_fonts(self) -> dict:
         """512 letters of 8x16 or 16x16 pixels, then a table with the width of each."""
+        if rs := self._rs_fonts():
+            return rs
         d, arr = self.d, np.frombuffer(self.d, dtype=np.uint8)
         words = self.rom.words[self.rom.ptrs]
         found = []
@@ -128,6 +165,22 @@ class BattleArt:
             out[:] = np.block([[t[0], t[1]], [t[2], t[3]]])
         return out
 
+    def _letter_of(self, f: dict, g: int) -> np.ndarray:
+        """One letter as 16x16 of 0 nothing, 1 ink, 2 shadow."""
+        if f["size"] not in ("normal", "small"):
+            return self._letter(f["at"], f["size"], g)
+        # Ruby and Sapphire: two tiles on top of each other, with 15 for ink and 14 for its shadow
+        out = np.zeros((16, 16), dtype=np.uint8)
+        if f["size"] == "normal":
+            at = [f["at"] + g * 64, f["at"] + g * 64 + 32] if g < 254 else []
+        else:
+            at = [f["at"] + self.d[f["map"] + g * 2 + k] * 32 for k in (0, 1)] if g < 247 else []
+        for k, o in enumerate(at):
+            t = _tiles(self.d[o:o + 32])[0]
+            out[k * 8:k * 8 + 8, :8] = np.where(t == 15, 1, np.where(t == 14, 2, 0))
+        # The small letters stand on the floor of their cell; in the other games they're 4 px higher.
+        return np.roll(out, -4, 0) if f["size"] == "small" else out
+
     def _find_backs(self) -> int:
         """The back pictures: the table shaped like the front pictures' that follows them."""
         words, first = self.rom.words, self.dex.pics // 4
@@ -155,15 +208,16 @@ class BattleArt:
                                      for k in range(5))
         return self._tilemap(tilemap, _tiles(tiles), bgr555(pal), 2)[:112, :240]
 
-    def box(self, mine: bool) -> np.ndarray:
-        """A health box: two sprites side by side, 64 px wide each."""
-        h = 64 if mine else 32
-        raw = lz77_decompress(self.rom.data, self.box_me if mine else self.box_foe)
+    def box(self, mine: bool, pair: bool = False) -> np.ndarray:
+        """A health box: two sprites side by side, 64 px wide each. pair: the one of a double battle."""
+        h = 64 if mine and not pair else 32
+        at = (self.pair_me if mine else self.pair_foe) if pair else self.box_me if mine else self.box_foe
+        raw = lz77_decompress(self.rom.data, at)
         pal, half = bgr555(self.d[self.box_pal:self.box_pal + 32]), 64 * h // 2
         return np.concatenate([decode_sprite(raw[k * half:(k + 1) * half], pal, 64, h) for k in (0, 1)], 1)
 
     def text_box(self) -> np.ndarray:
-        tiles, tilemap, pal = (lz77_decompress(self.rom.data, o) for o in self.textbox)
+        tiles, tilemap, pal = (lz77_decompress(self.rom.data, o) if self.d[o] == 0x10 else self.d[o:o + 0x1000] for o in self.textbox)
         return self._tilemap(tilemap, _tiles(tiles), bgr555(pal), 0)[112:160, :240]
 
     def bars(self) -> np.ndarray:
@@ -191,7 +245,7 @@ class BattleArt:
     def font(self, name: str) -> np.ndarray:
         """256 letters in cells of 16x16, 16 to a row."""
         f, (ink, shadow) = self.fonts["font" if name == "darkfont" else name], FONT_COLORS[name]
-        cells = np.stack([self._letter(f["at"], f["size"], g) for g in range(256)])
+        cells = np.stack([self._letter_of(f, g) for g in range(256)])
         img = cells.reshape(16, 16, 16, 16).transpose(0, 2, 1, 3).reshape(256, 256)
         out = np.zeros((256, 256, 4), dtype=np.uint8)
         out[img == 1], out[img == 2] = (*ink, 255), (*shadow, 255)

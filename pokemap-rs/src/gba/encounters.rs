@@ -74,7 +74,8 @@ impl Encounters {
                 [f(v & 0x1F), f((v >> 5) & 0x1F), f((v >> 10) & 0x1F)]
             }).collect())).collect();
         }
-        // the icon table: a run of 400 or more pointers followed by one palette number (0-2) each
+        // the icon table: a run of 400 or more pointers followed by one palette number (0-2) each.
+        // Other pointers can come right before it (Ruby and Sapphire): it's as long as its numbers.
         let n = rom.size() / 4;
         let mut i = 0;
         while i < n {
@@ -90,9 +91,10 @@ impl Encounters {
             if run >= 400 {
                 let end = (first + run) * 4;
                 let idx = &d[end..(end + run).min(d.len())];
-                if idx.iter().all(|&b| b < 3) {
-                    self.icon_table = Some(first * 4);
-                    self.icon_pal_idx = idx.to_vec();
+                let count = idx.iter().position(|&b| b >= 3).unwrap_or(idx.len());
+                if count >= 400 {
+                    self.icon_table = Some(end - count * 4);
+                    self.icon_pal_idx = idx[..count].to_vec();
                     break;
                 }
             }

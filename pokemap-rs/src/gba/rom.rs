@@ -334,28 +334,33 @@ impl Rom {
         } else {
             ("LITTLEROOT TOWN", "OLDALE TOWN", 0, 8, 0xD5)
         };
-        let needle = encode_text(first);
-        let mut pos = self.find_bytes(&needle, 0);
+        let words = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
+        let plain = encode_text(first);
+        // Ruby and Sapphire write a control code before the space: LITTLEROOT{NAME_END} TOWN.
+        let coded: Vec<u8> = plain.iter().flat_map(|&b| if b == 0 { vec![0xFC, 0, 0] } else { vec![b] }).collect();
         let mut table = None;
-        while let (Some(p), None) = (pos, table) {
-            let ptr_bytes = ((p as u32) + ROM_BASE).to_le_bytes();
-            let mut r = self.find_bytes(&ptr_bytes, 0);
-            while let Some(rf) = r {
-                let nxt = if rf % 4 == 0 { self.ptr(rf + stride) } else { None };
-                if nxt.is_some_and(|n| decode_text(&self.data, n, 64, false).as_deref() == Some(second)) {
-                    table = Some(rf);
-                    break;
+        for needle in [plain, coded] {
+            let mut pos = self.find_bytes(&needle, 0);
+            while let (Some(p), None) = (pos, table) {
+                let ptr_bytes = ((p as u32) + ROM_BASE).to_le_bytes();
+                let mut r = self.find_bytes(&ptr_bytes, 0);
+                while let Some(rf) = r {
+                    let nxt = if rf % 4 == 0 { self.ptr(rf + stride) } else { None };
+                    if nxt.and_then(|n| decode_text(&self.data, n, 64, false)).is_some_and(|s| words(&s) == second) {
+                        table = Some(rf);
+                        break;
+                    }
+                    r = self.find_bytes(&ptr_bytes, rf + 1);
                 }
-                r = self.find_bytes(&ptr_bytes, rf + 1);
+                pos = self.find_bytes(&needle, p + 1);
             }
-            pos = self.find_bytes(&needle, p + 1);
         }
         if let Some(table) = table {
             for k in 0..last - first_mapsec {
                 let Some(sp) = self.ptr(table + k * stride) else { break };
                 let Some(s) = decode_text(&self.data, sp, 64, true) else { break };
                 if !s.trim().is_empty() {
-                    self.mapsec_names.insert((first_mapsec + k) as u8, py_title(&s).replace("'S", "'s").trim().to_string());
+                    self.mapsec_names.insert((first_mapsec + k) as u8, words(&py_title(&s).replace("'S", "'s")));
                 }
             }
         }

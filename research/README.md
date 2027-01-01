@@ -72,4 +72,5 @@ branches, the stone rule, moves the engine leaves out); rerun their studies befo
 
 Your side plays a simple rule: the move that hurts most, no items, few switches. The trainers play
 with their real AI. So the numbers are good for comparing teams, levels and choices, and pessimistic
-as absolute win rates. Double battles are played one on one.
+as absolute win rates. Double battles are played two
+against two, always by the JavaScript engine.

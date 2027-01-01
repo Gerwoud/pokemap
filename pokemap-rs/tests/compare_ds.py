@@ -57,6 +57,11 @@ def ask_py(gid, *parts, query=None):
         return 404, b""
 
 
+# Black and White's people, signs and Pokédex are read by Rust alone: nothing to compare with.
+# backend/tests/test_engine.py checks their shape and pictures.
+RUST_ONLY = {"npcs", "npcsheet", "npc", "itemicon", "dex", "move", "pokepic"}
+rust_only = lambda gid, name: games[gid].rom.code[:3] in ("IRB", "IRA") and name in RUST_ONLY
+
 px = lambda b: np.asarray(Image.open(io.BytesIO(b)).convert("RGBA"))
 same_json = lambda a, b: json.loads(a) == json.loads(b)
 checked = failed = 0
@@ -136,6 +141,8 @@ for gid, g in games.items() if part("people") else []:
     print(f"{gid}: people read by Rust in {t_rs:.2f}s, Python {t_py:.2f}s")
     check(f"{gid}/trainers", s1, a, s2, b)
     for name in ("items", "npcs", "events"):
+        if rust_only(gid, name):
+            continue
         s1, a = ask_rs(f"{gid}/{name}")
         s2, b = ask_py(gid, name)
         check(f"{gid}/{name}", s1, a, s2, b)
@@ -146,12 +153,12 @@ for gid, g in games.items() if part("people") else []:
         s1, a = ask_rs(f"{gid}/trainerpic/{n}.png")
         s2, b = ask_py(gid, "trainerpic", f"{n}.png")
         check(f"{gid}/trainerpic/{n}", s1, a, s2, b, picture=True)
-    for n in list(range(0, 540, 9)):
+    for n in [] if rust_only(gid, "itemicon") else range(0, 540, 9):
         s1, a = ask_rs(f"{gid}/itemicon/{n}.png")
         s2, b = ask_py(gid, "itemicon", f"{n}.png")
         check(f"{gid}/itemicon/{n}", s1, a, s2, b, picture=True)
     table = sorted(g.sprites.table) if g.sprites else list(range(0, 300, 7))
-    for gfx in table[::max(1, len(table) // 40)]:
+    for gfx in [] if rust_only(gid, "npc") else table[::max(1, len(table) // 40)]:
         for facing in ("down", "left"):
             s1, a = ask_rs(f"{gid}/npc/{gfx}/{facing}.png")
             s2, b = ask_py(gid, "npc", str(gfx), f"{facing}.png")
@@ -160,6 +167,8 @@ for gid, g in games.items() if part("people") else []:
                   ["move", "1"], ["battle"], ["battleart", "bg0.png"], ["summaryart", "info.png"], ["pokepic", "25.png"], ["savelayout"],
                   ["secretbases"], ["secretbase", "1"], ["terrain", "h3.png"], ["tileinfo", "h3"], ["mirage"], ["mirage.png"],
                   ["world", "w0.png"], ["world", "nope"], ["tiles", "nope", "0", "0", "0.png"], ["nothing"]):
+        if rust_only(gid, parts[0]):
+            continue
         s1, a = ask_rs(f"{gid}/" + "/".join(parts))
         s2, b = ask_py(gid, *parts)
         check(f"{gid}/" + "/".join(parts), s1, a, s2, b)

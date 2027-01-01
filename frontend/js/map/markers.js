@@ -201,7 +201,7 @@ function drawOverlays(w) {
     }
     for (const n of people.npcs) addWalker(m, n);
     for (const sg of people.signs) {
-      const mk = L.marker(ll((m.x + sg.x) * MT + MT / 2, (m.y + sg.y) * MT), {
+      const mk = L.marker(ll((m.x + sg.x) * MT + MT / 2, (m.y + sg.y - (sg.lift || 0)) * MT), {
         icon: L.divIcon({ className: "sign-icon", html: `<div class="sign-spot"></div>`, iconSize: [0, 0] }),
         riseOnHover: true,
       });

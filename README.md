@@ -93,7 +93,7 @@ Unova's map and wild Pokémon, by season where they differ. Videos: [Black](demo
 [White](demos/white.mp4)
 </details>
 
-Ruby and Sapphire are recognised but untested. What works in each game:
+Ruby and Sapphire work like Emerald. What works in each game:
 [Supported games](docs/user/supported-games.md).
 
 ## Quick start

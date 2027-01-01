@@ -6,6 +6,12 @@ const BattleScreen = (() => {
   const TEXT = { x: 11, y: [119, 135], w: 216 };
   const FOE = { x: 176, y: 40, box: [12, 14], bar: [40, 16], status: [8, 16], name: 7, level: 88 };
   const ME = { x: 72, y: 80, box: [126, 72], bar: [48, 16], status: [16, 24], name: 15, level: 96 };
+  // Double battles, by place on the field: your left, their left, your right, their right.
+  const PAIR = [
+    { x: 32, y: 80, box: [127, 61], bar: [48, 16], status: [16, 16], name: 15, level: 96 },
+    { x: 200, y: 40, box: [12, 3], bar: [40, 16], status: [8, 16], name: 7, level: 88 },
+    { x: 90, y: 88, box: [139, 86], bar: [48, 16], status: [16, 16], name: 15, level: 96 },
+    { x: 152, y: 32, box: [0, 28], bar: [40, 16], status: [8, 16], name: 7, level: 88 }];
   const SLIDE = 350, DRAIN = 700;
   let art = null, artRom = null;
 
@@ -16,7 +22,7 @@ const BattleScreen = (() => {
 
   async function load() {
     if (artRom === state.rom.id) return art;
-    const rom = state.rom.id, names = ["boxme", "boxfoe", "textbox", "bars", "font", "smallfont"];
+    const rom = state.rom.id, names = ["boxme", "boxfoe", "pairme", "pairfoe", "textbox", "bars", "font", "smallfont"];
     const [info, ...pics] = await Promise.all([fetch(`api/${rom}/battleart/info`).then((r) => { if (!r.ok) throw new Error("no battle art"); return r.json(); }),
       ...names.map((n) => picture(url(n)))]);
     art = { ...info, ...Object.fromEntries(names.map((n, i) => [n, pics[i]])) };
@@ -61,7 +67,7 @@ const BattleScreen = (() => {
       return s;
     }
 
-    // One line of the log: {text, mons} as BT.replay gives them. time: how long it stays on screen.
+    // One line of the log: {text, mons} as BT.replay gives them: two Pokémon, or four in a double battle. time: how long it stays on screen.
     show(text, mons, { time = 1100, still = false, trainer = false } = {}) {
       const now = performance.now();
       this.pages = pages(text);
@@ -91,10 +97,10 @@ const BattleScreen = (() => {
       g.drawImage(this.bg, 0, 0);
       if (this.alone) { if (this.person) g.drawImage(this.person, FOE.x - 32, FOE.y - 32 + 8); }
       else {
-        this.mon(this.sides[1], FOE, this.fronts, 0, now);
-        this.mon(this.sides[0], ME, this.backs, 1, now);
-        this.box(this.sides[1], FOE, "boxfoe", now);
-        this.box(this.sides[0], ME, "boxme", now);
+        // The ones further away first: theirs, and of each pair the right one.
+        const pair = this.sides.length > 2, order = pair ? [3, 1, 0, 2] : [1, 0], at = (p) => (pair ? PAIR[p] : p ? FOE : ME);
+        for (const p of order) this.mon(this.sides[p], at(p), p & 1 ? this.fronts : this.backs, p & 1 ? 0 : 1, now);
+        for (const p of order) this.box(this.sides[p], at(p), (pair ? "pair" : "box") + (p & 1 ? "foe" : "me"), now);
       }
       g.drawImage(art.textbox, 0, 112);
       const page = this.pages[Math.min(this.pages.length - 1, Math.floor((now - this.since) / this.time * this.pages.length))];
@@ -119,7 +125,7 @@ const BattleScreen = (() => {
 
     box(m, at, name, now) {
       if (!m || (m.fell && now > m.fell + SLIDE)) return;
-      const g = this.g, [bx, by] = at.box, mine = at === ME;
+      const g = this.g, [bx, by] = at.box, mine = at === ME; // the only box with HP in numbers
       g.drawImage(art[name], bx, by);
       g.fillStyle = "#fffbde"; // over FireRed's ready-made "Lv" and "/"
       g.fillRect(bx + 55, by + 6, 32, 10);

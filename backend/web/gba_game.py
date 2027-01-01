@@ -54,7 +54,7 @@ class GbaGame(Game):
         move_base = self.items.move_names_base if self.items else None
         self.trainers = self._read("Trainer", lambda: Trainers(self.rom, species, item_names, move_base))
         self.events = self._read("Event", lambda: MapEvents(self.rom, species, items))
-        if self.rom.emerald:
+        if not self.rom.frlg:
             self.secret_bases = self._read("Secret base", lambda: SecretBases(self.rom, self.renderer))
         self.dex = self._read("Pokédex", lambda: self._read_dex(species, item_names, move_base))
         self._species, self._items = species, items  # for the parts read later (below)
@@ -107,7 +107,7 @@ class GbaGame(Game):
     roamers = Later("Roamer", lambda g: g._read_roamers(g._species))
 
     def has_battle(self) -> bool:
-        return self.rom.frlg or self.rom.emerald  # its data is read when the simulator first opens
+        return True  # its data is read when the simulator first opens
 
     def _read(self, what: str, read):
         """What read() returns, or None: the map keeps working without one kind of data."""
@@ -344,9 +344,7 @@ class GbaGame(Game):
             return None
         if self.rom.frlg:
             return [0, 7]  # OBJ_EVENT_GFX_RED_NORMAL, OBJ_EVENT_GFX_GREEN_NORMAL
-        if self.rom.emerald:
-            return [0, 89]  # OBJ_EVENT_GFX_BRENDAN_NORMAL, OBJ_EVENT_GFX_MAY_NORMAL
-        return None  # Ruby and Sapphire number theirs differently, and aren't tested
+        return [0, 89]  # OBJ_EVENT_GFX_BRENDAN_NORMAL, OBJ_EVENT_GFX_MAY_NORMAL
 
     # ----- overlays -----
     def has_mirage(self) -> bool:

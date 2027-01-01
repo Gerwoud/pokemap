@@ -1,7 +1,7 @@
 # Team simulator
 
-"My team" puts your team against any trainer in FireRed, LeafGreen or Emerald and shows how it
-would go. Many sites calculate damage between any two Pokémon; this one knows the whole game
+"My team" puts your team against any trainer in Ruby, Sapphire, Emerald, FireRed or LeafGreen and
+shows how it would go. Many sites calculate damage between any two Pokémon; this one knows the whole game
 you're playing, because every trainer, team, move and stat comes from your ROM.
 
 ## What it does
@@ -13,6 +13,8 @@ you're playing, because every trainer, team, move and stat comes from your ROM.
 - **Win rate**: 1000 battles in a second or so, with how many of yours are left and who did
   most of the work.
 - **One on one**: a grid of your Pokémon against theirs, with who moves first and the hits each needs.
+- **Double battles** are played two against two, as in the game: moves that hit both foes or your
+  own partner too, Follow Me, Helping Hand, Lightning Rod, and a trainer's AI that picks a target.
 - **Warnings**, such as "Nothing you have can hurt Gengar".
 - **Watch a battle**: one battle played out on the game's own battle screen. Backgrounds, health
   boxes, sprites and the font are read from the ROM like everything else.
@@ -77,11 +79,14 @@ yet, so these numbers can't be rerun from it):
 - Whole battles, 60 FireRed trainers: the game won 60.8% of them, this engine 61.8%.
 - Speed: about 5,700 battles a second on one core, against about 200 for Pokémon Showdown.
 
+- Double battles: `research/validation/doubles.js` checks 26 rules by hand-made battles and plays
+  random ones against the games' double trainers, looking for anything impossible. They haven't been
+  compared with the real game running, as single battles were.
+
 ## Still to do
 
-- Double battles: they're played one on one for now, and the page says so.
 - The moves it leaves out; the page names them when a team uses one.
 - Castform's forms.
 - Suggestions for Pokémon that evolve by trading.
 - Nuzlocke mode: the chance of losing each Pokémon, using the catches you've recorded.
-- The DS games. They need their Pokédex read first, and Gen 4 and 5 change the battle rules.
+- The DS games: Gen 4 and 5 change the battle rules.

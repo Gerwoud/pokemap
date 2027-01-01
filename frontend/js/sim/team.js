@@ -93,7 +93,7 @@ function mainBattles() {
   const mine = (v) => !v.label || !/chose/.test(v.label) || v.label.includes(`chose ${sim.starter}`);
   for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) {
-      if (!MAIN.has(t.class) && !(t.class === "Trainer" && ["Brendan", "May", "Wally", "Steven"].includes(t.name))) continue;
+      if (!MAIN.has(t.class) && !(t.class === "Trainer" && ["Brendan or May", "Brendan", "May", "Wally", "Steven"].includes(t.name))) continue;
       const seen = new Set();
       for (const v of t.variants || [t]) {
         const nth = /^(\d)\w\w battle/.exec(v.label || "");
@@ -107,7 +107,7 @@ function mainBattles() {
   const last = Object.entries(sim.data.trainers).filter(([, t]) => t.class === "Champion" && Math.max(...t.mons.map((m) => m.level)) > 20).map(([id]) => +id);
   const k = last.length > 1 ? { Charmander: 0, Squirtle: 1, Bulbasaur: 2 }[sim.starter] || 0 : 0;
   if (last.length) out.set(last[k], { id: last[k], title: trainerTitle(sim.data.trainers[last[k]]), leader: false });
-  let list = [...out.values()].map((b) => ({ ...b, level: topLevel(b.id) })).sort((a, b) => a.level - b.level);
+  let list = [...out.values()].map((b) => ({ ...b, level: topLevel(b.id) })).sort((a, b) => a.level - b.level || a.leader - b.leader); // a boss as strong as a leader comes first (Seafloor Cavern)
   // After the Champion it's the post-game (Steven in Meteor Falls).
   const champ = list.find((b) => sim.data.trainers[b.id].class === "Champion");
   if (champ) list = list.filter((b) => b.level <= champ.level);

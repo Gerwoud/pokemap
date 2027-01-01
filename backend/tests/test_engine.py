@@ -49,6 +49,28 @@ def test_answers(library, route):
         assert not problems, f"{rid} {route}: " + "\n".join(problems[:20])
 
 
+def test_people_have_pictures(library):
+    """Black and White: everyone standing on a map has a sprite, every gift an icon, and the
+    Pokédex a page and a portrait for each Pokémon."""
+    ds = [r["id"] for r in library.to_json()["roms"] if r["code"][:3] in ("IRB", "IRA")]
+    if not ds:
+        pytest.skip("no Black or White")
+    for rid in ds:
+        picture = lambda path: library.engine.request(f"{rid}/{path}")
+        maps = _json(library, f"{rid}/npcs")[1]["maps"].values()
+        people = [n for m in maps for n in m["npcs"]]
+        gifts = {g["item"] for m in maps for who in m["npcs"] + m["signs"] for g in who.get("gives", [])}
+        assert len(people) > 900 and len(gifts) > 100
+        asks = [f"npcsheet/{gfx}.png" for gfx in {n["gfx"] for n in people}] + [f"itemicon/{i}.png" for i in gifts]
+        species = [d["species"] for d in _json(library, f"{rid}/dex")[1]["species"]]
+        assert species == list(range(1, 650))
+        for sp in species:
+            assert not validate(_json(library, f"{rid}/dex/{sp}")[1], ROUTES["dex/{species}"]), sp
+            asks += [f"pokepic/{sp}.png", f"pokepic/{sp}-shiny.png"]
+        bad = [a for a in asks if picture(a)[2][:4] != b"\x89PNG"]
+        assert not bad, bad[:20]
+
+
 def test_fallback(library):
     rid = next(iter(library.rust))
     game = library.fallback(rid)

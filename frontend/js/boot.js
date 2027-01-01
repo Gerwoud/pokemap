@@ -18,7 +18,7 @@ async function openRom(entry, view) {
   document.documentElement.style.setProperty("--ball", `url(${new URL(`api/${state.rom.id}/itemball.png`, location.href)})`); // the Pokédex's "caught" mark (a whole address: CSS would read it from the stylesheet's folder)
   // DS games have maps but no game data yet: hide the toggles that would do nothing.
   document.body.classList.toggle("ds-rom", !!state.rom.ds);
-  document.body.classList.toggle("no-battle", !state.rom.battle); // the team simulator: FireRed, LeafGreen, Emerald
+  document.body.classList.toggle("no-battle", !state.rom.battle); // the team simulator: the GBA games
   document.body.classList.toggle("no-picture", !state.rom.worldPicture); // the poster and the map picture
   document.body.classList.toggle("no-people", !!state.rom.ds && !state.rom.people);
   // All at once: one after the other adds up on a slow connection. What a game lacks stays empty.
@@ -37,6 +37,7 @@ async function openRom(entry, view) {
   loadMusic(); // which song each map plays, if the game has music here
   await Promise.all([loadBases(), loadMirage()]); // Emerald's secret bases, Mirage Island
   if (state.rom.id !== rom) return;
+  document.body.classList.toggle("no-npcs", !Object.keys(state.npcs.maps).length); // Platinum, HeartGold and SoulSilver have none here yet
   document.body.classList.toggle("no-enc", !Object.keys(state.enc.maps).length);
   computeExclusives();
   sheetSizes.clear();
@@ -44,7 +45,7 @@ async function openRom(entry, view) {
   state.dex = dex ? dex.species : [];
   state.moveNames = (dex && dex.moves) || [];
   state.itemNames = (dex && dex.items) || {};
-  $("#dex-open").hidden = !state.dex.length; // the DS games have no Pokédex here yet: no button that does nothing
+  $("#dex-open").hidden = !state.dex.length; // some DS games have no Pokédex here yet: no button that does nothing
   state.dexCache.clear();
   closeDex();
   closeSim();

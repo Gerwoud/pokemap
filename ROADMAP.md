@@ -21,20 +21,15 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Team simulator
 
-- It's in for FireRed, LeafGreen and Emerald. Next: double battles and Nuzlocke odds. See [SIMULATOR.md](SIMULATOR.md).
-
-## Sharing and usability
-
-- Run fully in the browser: parse the ROM client-side (WebAssembly or a JS port), so it can be
-  hosted as a static site and nobody's ROM is uploaded anywhere.
+- It's in for all five GBA games, double battles too. Next: Nuzlocke odds. See [SIMULATOR.md](SIMULATOR.md).
 
 ## More games
 
-- Ruby and Sapphire: recognised (they share Emerald's engine) but untested; their Pokédex
-  text has two pages and their save files have no encryption key.
-- DS games: the maps, doors and wild Pokémon of Platinum, HG/SS and B/W are in, and the trainers
-  and items of Platinum and HG/SS. Next: people with their dialogue, signs and shops, the Pokédex
-  and Pokémon sprites, trainers and items for B/W, icons for Basculin's blue stripe, Platinum's
+- Ruby and Sapphire: checking a save file against a real one; their layout is in, from pret.
+- DS games: the maps, doors and wild Pokémon of Platinum, HG/SS and B/W are in, the trainers
+  and items of Platinum and HG/SS, and the people, signs and Pokédex of B/W. Next: trainers and
+  items for B/W (their script numbers count from 3000 and 7000, as in Platinum), people, signs and
+  the Pokédex for Platinum and HG/SS, shops, icons for Basculin's blue stripe, Platinum's
   Great Marsh and Trophy Garden daily Pokémon, HG/SS swarms, apricorn and headbutt trees, Rock
   Smash rocks, and clear names for gyms and shops like the GBA games have. Also Diamond and
   Pearl (other paths and header table), Black 2/White 2, drawing B/W's maps per season, and animated water.

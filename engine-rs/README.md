@@ -2,7 +2,8 @@
 
 A Rust port of PokéMap's Generation 3 battle engine, for long simulation runs. It covers the battle
 itself (`frontend/js/sim/battle.js`) and the trainers' AI (`frontend/js/sim/ai.js`), including the
-interpreter for the AI scripts read from the ROM.
+interpreter for the AI scripts read from the ROM. Single battles only: double battles
+(`frontend/js/sim/double.js`) are JavaScript alone.
 
 The JavaScript engine stays the reference and the fallback. This one is a port line by line, and it
 draws every random number in the same order. So a seed gives the **same battle** in both: the same

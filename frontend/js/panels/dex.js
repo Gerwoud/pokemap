@@ -34,11 +34,12 @@ function closeDex() {
 
 // The game's own Pokédex (Kanto or Hoenn) first, as in the game; the National one on request.
 const dexRegion = () => state.rom.region || "Regional";
-const hasRegional = () => state.dex.some((d) => d.reg);
+const inRegion = (d) => d.reg != null; // Unova counts from 0: Victini
+const hasRegional = () => state.dex.some(inRegion);
 const dexNational = () => !hasRegional() || localStorage.getItem("pokemap-dex") === "national";
 function dexShown() {
   if (dexNational()) return state.dex.map((d) => ({ ...d, show: d.no }));
-  return state.dex.filter((d) => d.reg).map((d) => ({ ...d, show: d.reg })).sort((a, b) => a.show - b.show);
+  return state.dex.filter(inRegion).map((d) => ({ ...d, show: d.reg })).sort((a, b) => a.show - b.show);
 }
 
 function dexListHtml() {
@@ -139,7 +140,7 @@ function dexHtml(d) {
   const gb = d.gen === 1 || d.gen === 2; // no abilities or EV yields yet; Gen 1 has no genders or eggs either
   const facts = [
     ["Height", `${d.height ?? "?"} m`], ["Weight", `${d.weight ?? "?"} kg`],
-    ...(gb ? [] : [["Abilities", d.abilities.map((a) => find("ability", a)).join(" / ") || "—"]]),
+    ...(gb ? [] : [["Abilities", d.abilities.map((a) => find("ability", a) + (a === d.hiddenAbility ? " (hidden)" : "")).join(" / ") || "—"]]),
     ...(d.gen === 1 ? [] : [["Gender", d.gender]]),
     ["Catch rate", d.catchRate], ["Base EXP", d.expYield], ["Growth", d.growth],
     ...(d.gen === 1 ? [] : [["Egg groups", d.eggGroups.map((g) => find("egg", g)).join(", ") || "—"], ["Hatch", `${d.eggCycles} cycles`]]),

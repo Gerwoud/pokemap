@@ -96,8 +96,11 @@ function catchFor(m, settings, caught) {
   return weight ? sum / weight : null;
 }
 
+// The DS games work it out another way, which isn't here.
+const hasCatchOdds = () => state.dex.length > 0 && !state.rom.ds;
+
 function catchControlHtml() {
-  if (!state.dex.length) return ""; // the DS games have no Pokédex data here
+  if (!hasCatchOdds()) return "";
   const s = catchSettings();
   const balls = gen2() ? Object.fromEntries(GEN2_BALLS.map((k) => [k, BALLS[k]])) : BALLS;
   const options = (all, now) => Object.entries(all).map(([k, v]) => `<option value="${k}"${k === now ? " selected" : ""}>${esc(typeof v === "string" ? v : v.name)}</option>`).join("");
@@ -110,7 +113,7 @@ function catchControlHtml() {
 // The small line under a Pokémon's name, or "" when catch odds are off.
 function catchLine(m, caught) {
   const s = catchSettings();
-  if (!s.ball) return "";
+  if (!s.ball || !hasCatchOdds()) return "";
   const p = catchFor(m, s, caught);
   if (p === null) return "";
   const pct = p >= 0.995 ? "100" : p < 0.001 ? "<0.1" : (100 * p).toFixed(p < 0.1 ? 1 : 0);

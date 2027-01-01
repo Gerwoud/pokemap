@@ -50,7 +50,7 @@ function byoWelcome(stored = []) {
       <p class="byo-note"><b>Your file stays on your device.</b> PokéMap reads it right here in your
         browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.</p>
       <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
-        Crystal</b> (.gbc), <b>FireRed, LeafGreen, Emerald</b> (.gba), <b>Platinum, HeartGold, SoulSilver,
+        Crystal</b> (.gbc), <b>Ruby, Sapphire, Emerald, FireRed, LeafGreen</b> (.gba), <b>Platinum, HeartGold, SoulSilver,
         Black</b> and <b>White</b> (.nds). Unzip it first if
         it's a .zip. On a phone, your emulator keeps its games in a folder (often "ROMs"): pick it from there.</p>
       <p class="byo-note">Why your own? The games belong to Nintendo, Game Freak and The Pokémon

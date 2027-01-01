@@ -270,7 +270,8 @@ impl DsSprites {
 pub struct DsItems {
     pub items: BTreeMap<i64, (String, String)>, // name, description
     icons: Narc,
-    icon_table: Option<usize>,
+    /// Where the icon table is, and how many 16-bit numbers a row has.
+    icon_table: Option<(usize, usize)>,
     pub ball_gfx_id: Option<i64>,
     pub by_map: Vec<(String, Vec<Value>)>,
 }
@@ -302,7 +303,7 @@ impl DsItems {
                 }
             }
         }
-        let icon_table = Self::find_icons(maps, &icons, &a9, names.len());
+        let icon_table = Self::find_icons(maps, &icons, &a9, names.len(), 4);
         Some(DsItems { items, icons, icon_table, ball_gfx_id: None, by_map: Vec::new() })
     }
 
@@ -310,8 +311,19 @@ impl DsItems {
         self.items.get(&item).map(|v| v.0.clone()).unwrap_or_else(|| format!("Item {item}"))
     }
 
-    /// One 8-byte row per item, holding its picture and palette file numbers.
-    fn find_icons(maps: &Maps, icons: &Narc, a9: &[u8], count: usize) -> Option<usize> {
+    /// Black and White's items: TM83 -> "TM83 Work Up", from the moves the Pokédex found for them.
+    pub fn gen5(maps: &Maps, names: &[String], descs: &[String], machines: &[(String, String)]) -> Option<Self> {
+        let icons = maps.rom.narc("a/0/2/5")?;
+        let icon_table = Self::find_icons(maps, &icons, maps.rom.arm9_ref(), names.len(), 2);
+        let items = names.iter().enumerate().skip(1).filter(|(_, n)| !n.trim_matches(|c| c == '?' || c == ' ').is_empty()).map(|(i, n)| {
+            let name = machines.iter().find(|m| &m.0 == n).map_or(n.clone(), |m| format!("{n} {}", m.1));
+            (i as i64, (name, descs.get(i).map(|d| one_line(d)).unwrap_or_default()))
+        }).collect();
+        Some(DsItems { items, icons, icon_table, ball_gfx_id: None, by_map: Vec::new() })
+    }
+
+    /// One row per item, holding its picture and palette file numbers.
+    fn find_icons(maps: &Maps, icons: &Narc, a9: &[u8], count: usize, width: usize) -> Option<(usize, usize)> {
         let mut kinds: Vec<u8> = (0..icons.len())
             .map(|i| match maps.rom.sub(icons, i).and_then(|d| d.get(..4)) {
                 Some(b"RGCN") => 1,
@@ -323,13 +335,13 @@ impl DsItems {
         let w: Vec<usize> = (0..a9.len() / 2).map(|k| a9.u16_at(k * 2).unwrap() as usize).collect();
         let k: Vec<u8> = w.iter().map(|&v| kinds[v.min(icons.len())]).collect();
         let ok: Vec<bool> = (0..k.len().saturating_sub(1)).map(|i| k[i] == 1 && k[i + 1] == 2).collect();
-        for ph in 0..4 {
-            let col: Vec<bool> = ok.iter().skip(ph).step_by(4).cloned().collect();
+        for ph in 0..width {
+            let col: Vec<bool> = ok.iter().skip(ph).step_by(width).cloned().collect();
             let mut start = 0;
             let ends: Vec<usize> = (0..col.len()).filter(|&i| !col[i]).chain(std::iter::once(col.len())).collect();
             for end in ends {
                 if end >= start && end - start >= count {
-                    return Some((ph + start * 4) * 2);
+                    return Some(((ph + start * width) * 2, width));
                 }
                 start = end + 1;
             }
@@ -338,12 +350,12 @@ impl DsItems {
     }
 
     pub fn icon_rgba(&self, maps: &Maps, item: i64) -> Option<(usize, usize, Vec<u8>)> {
-        let table = self.icon_table?;
+        let (table, width) = self.icon_table?;
         if !self.items.contains_key(&item) {
             return None;
         }
         let a9 = maps.rom.arm9_ref();
-        let row = table + item as usize * 8;
+        let row = table + item as usize * width * 2;
         let (pic, pal) = (a9.u16_at(row)? as usize, a9.u16_at(row + 2)? as usize);
         let raw = maps.rom.sub(&self.icons, pic)?.get(0x30..0x30 + 512)?;
         let pal = palette16(maps.rom.sub(&self.icons, pal)?)?;

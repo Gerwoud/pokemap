@@ -99,13 +99,15 @@ class Encounters:
                 pals.append(((rgb * 255 + 15) // 31).astype(np.uint8))
             self.icon_palettes = pals
         # Icon table: a long run of pointers directly followed by one palette index (0-2) per entry.
+        # Other pointers can come right before it (Ruby and Sapphire): it's as long as its indices.
         starts, lengths = runs(rom.ptrs)
         long = lengths >= 400
         for first, run in zip(starts[long].tolist(), lengths[long].tolist()):
             end = (first + run) * 4
             idx = d[end:end + run]
-            if all(b < 3 for b in idx):
-                self.icon_table, self.icon_pal_idx = first * 4, idx
+            count = next((i for i, b in enumerate(idx) if b >= 3), run)
+            if count >= 400:
+                self.icon_table, self.icon_pal_idx = end - count * 4, idx[:count]
                 break
 
     def icon_rgba(self, species: int, frames: int = 1) -> np.ndarray | None:

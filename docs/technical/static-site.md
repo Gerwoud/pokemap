@@ -61,7 +61,7 @@ chosen (measured in headless Chrome on a desktop). The Rust engine reads FireRed
 asked for.
 
 Python, numpy, Pillow and PokéMap's code (about 9 s the first time) load only for games the Rust
-engine doesn't read (Ruby and Sapphire are untested there). Each worker answers one request at
+engine doesn't read. Each worker answers one request at
 a time, so requests wait their turn. The first view's tiles take 2 to 3 s more on a first visit
 and are instant afterwards (kept by the service worker).
 
