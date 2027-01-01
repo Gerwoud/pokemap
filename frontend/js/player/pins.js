@@ -11,7 +11,7 @@ function pinData() {
   try { return JSON.parse(localStorage.getItem(pinKey()) || "[]"); } catch { return []; }
 }
 function pinSave(pins) {
-  localStorage.setItem(pinKey(), JSON.stringify(pins));
+  keep(pinKey(), JSON.stringify(pins));
   drawPins(state.world);
 }
 

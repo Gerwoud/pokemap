@@ -14,7 +14,7 @@ const sim = {
 
 const teamKey = () => `pokemap:team:${state.rom.game || state.rom.id}`;
 function storeTeam() {
-  localStorage.setItem(teamKey(), JSON.stringify({ team: sim.team, badges: sim.badges, starter: sim.starter, before: sim.before }));
+  keep(teamKey(), JSON.stringify({ team: sim.team, badges: sim.badges, starter: sim.starter, before: sim.before }));
 }
 async function loadSim() {
   if (sim.rom === state.rom.id) return;

@@ -11,13 +11,12 @@ const STAT_MAX = 255;
 
 async function openDex(sp) {
   if (!state.dex.length) return;
-  const panel = $("#dex");
+  const panel = $("#dex"), rom = state.rom;
   if (!state.dexCache.has(sp)) {
-    try {
-      state.dexCache.set(sp, await api(`api/${state.rom.id}/dex/${sp}`));
-    } catch {
-      return;
-    }
+    let entry;
+    try { entry = await api(`api/${rom.id}/dex/${sp}`); } catch { return; }
+    if (rom !== state.rom) return; // another game was picked meanwhile
+    state.dexCache.set(sp, entry);
   }
   panel.innerHTML = dexHtml(state.dexCache.get(sp));
   panel.hidden = false;
@@ -65,7 +64,7 @@ function caughtSet() {
 function toggleCaught(sp) {
   const set = caughtSet();
   set.has(sp) ? set.delete(sp) : set.add(sp);
-  localStorage.setItem(caughtKey(), JSON.stringify([...set]));
+  keep(caughtKey(), JSON.stringify([...set]));
   for (const el of document.querySelectorAll(`[data-catch="${sp}"]`)) {
     el.classList.toggle("on", set.has(sp));
     el.closest(".dex-row")?.classList.toggle("caught", set.has(sp));
@@ -220,7 +219,7 @@ $("#dex").addEventListener("click", (e) => {
   if (e.target.closest(".dex-close")) return closeDex();
   const mode = e.target.closest("[data-dexmode]");
   if (mode) {
-    localStorage.setItem("pokemap-dex", mode.dataset.dexmode);
+    keep("pokemap-dex", mode.dataset.dexmode);
     const q = $("#dex-filter").value, miss = $("#dex-missing").checked;
     $("#dex").innerHTML = dexListHtml();
     $("#dex-filter").value = q; $("#dex-missing").checked = miss; filterDexList();

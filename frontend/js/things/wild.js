@@ -120,7 +120,7 @@ function pokemonSearchHtml(q) {
   for (const [sp, name] of species) {
     const places = findSpecies(sp), specials = findSpecials(sp);
     const n = places.length + specials.length;
-    html += `<div class="mon-result"><div class="mon-title" data-dex="${sp}" title="Open in the Pokédex"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${n ? `${n} place${n === 1 ? "" : "s"}` : exclusive.theirs.has(sp) ? `only in ${esc(exclusive.other.game)}` : "not in the wild"}</small>${places.length ? `<button type="button" class="heat-btn" data-heat="${sp}">Show on map</button>` : ""}</div>`;
+    html += `<div class="mon-result"><div class="mon-title" data-dex="${sp}" title="Open in the Pokédex"><img src="${iconUrl(sp)}" alt="" width="32" height="32"><b>${esc(name)}</b><small>${n ? `${n} place${n === 1 ? "" : "s"}` : exclusive.theirs.has(sp) ? `only in ${esc(exclusive.other.game)}` : roamerInfo(sp) ? "roams from route to route" : "not in the wild"}</small>${places.length ? `<button type="button" class="heat-btn" data-heat="${sp}">Show on map</button>` : ""}</div>`;
     for (const s of specials) html += specialRow(s);
     for (const p of places) {
       html += `<div class="item place" data-map="${esc(p.key)}"><span>${esc(mapName(p.key))}</span><small>${esc(p.label)} · ${p.chance}% · ${lv(p)}</small></div>`;

@@ -152,7 +152,7 @@ impl Encounters {
             return false;
         }
         let o = o as usize;
-        if !keys.contains(&(d[o], d[o + 1])) || d[o + 2] != 0 || d[o + 3] != 0 {
+        if !keys.contains(&(rom.u8(o), rom.u8(o + 1))) || rom.u8(o + 2) != 0 || rom.u8(o + 3) != 0 {
             return false;
         }
         let ptrs: Vec<u32> = (0..4).map(|k| rom.u32(o + 4 + 4 * k)).collect();
@@ -206,8 +206,8 @@ impl Encounters {
     fn load_wild(&mut self, rom: &Rom) {
         let Some(mut o) = Self::find_table(rom) else { return };
         let d = &rom.data;
-        while d[o] != 0xFF && o + 20 <= d.len() {
-            let key = format!("{}.{}", d[o], d[o + 1]);
+        while rom.u8(o) != 0xFF && o + 20 <= d.len() {
+            let key = format!("{}.{}", rom.u8(o), rom.u8(o + 1));
             let (land, water, rock, fish) = (rom.u32(o + 4), rom.u32(o + 8), rom.u32(o + 12), rom.u32(o + 16));
             o += 20;
             if self.by_map.contains_key(&key) {

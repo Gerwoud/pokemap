@@ -5,6 +5,14 @@ map.on("moveend", writeHash);
 
 // ---------- URL hash: #rom/world/zoom/x/y ----------
 let hashLock = false;
+// A link names the game ("black"), not your file: whoever opens it has a file with another name.
+// With two files of one game, and in older links, it's the file's id.
+const gameSlug = (r) => (r.game || "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+const romOf = (name) => state.roms.find((r) => r.id === name) || state.roms.find((r) => name && gameSlug(r) === name);
+function romName(rom) {
+  const slug = gameSlug(rom);
+  return slug && state.roms.filter((r) => gameSlug(r) === slug).length === 1 ? slug : rom.id;
+}
 // #rom/world/zoom/x/y[/map][?dex=25&heat=16&show=sight,terrain&hide=spawns]: enough to send
 // someone exactly what you're looking at.
 const LAYER_OPTS = [...document.querySelectorAll("#layers input[id^=opt-]")].map((el) => ({ el, on: el.defaultChecked }));
@@ -21,14 +29,17 @@ function writeHash() {
   if (show.length) q.set("show", show.join(","));
   if (hide.length) q.set("hide", hide.join(","));
   const qs = q.toString().replace(/%2C/g, ",");
-  history.replaceState(null, "", `#${state.rom.id}/${state.world.id}/${map.getZoom()}/${x}/${y}${sel}${qs ? `?${qs}` : ""}`);
+  history.replaceState(null, "", `#${romName(state.rom)}/${state.world.id}/${map.getZoom()}/${x}/${y}${sel}${qs ? `?${qs}` : ""}`);
 }
 
 function readHash() {
   const [path, qs = ""] = location.hash.slice(1).split("?");
-  const [rom, world, z, x, y, select] = decodeURIComponent(path).split("/");
+  let parts = [];
+  try { parts = decodeURIComponent(path).split("/"); } catch { /* a cut-off link: start as usual */ }
+  const num = (v) => (v !== undefined && v !== "" && Number.isFinite(+v) ? +v : undefined);
+  const [rom, world] = parts, select = parts[5], z = num(parts[2]), x = num(parts[3]), y = num(parts[4]);
   const q = new URLSearchParams(qs);
-  return { rom, world, select, zoom: z !== undefined ? +z : undefined, x: x !== undefined ? +x - 0.5 : undefined, y: y !== undefined ? +y - 0.5 : undefined,
+  return { rom, world, select, zoom: z, x: x !== undefined && y !== undefined ? x - 0.5 : undefined, y: y !== undefined ? y - 0.5 : undefined,
     dex: q.get("dex") ? +q.get("dex") : null, heat: q.get("heat") ? +q.get("heat") : null,
     show: (q.get("show") || "").split(",").filter(Boolean), hide: (q.get("hide") || "").split(",").filter(Boolean) };
 }

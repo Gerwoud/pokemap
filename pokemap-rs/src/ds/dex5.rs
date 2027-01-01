@@ -223,7 +223,8 @@ impl Dex5 {
 
     fn chain(&self, sp: usize) -> Vec<Vec<Value>> {
         let mut root = sp;
-        while let Some(e) = self.from(root) {
+        let mut seen = std::collections::HashSet::from([root]); // a changed game can have Pokémon that evolve in a circle
+        while let Some(e) = self.from(root).filter(|e| seen.insert(e.0)) {
             root = e.0;
         }
         let mut stages = vec![vec![self.reference(root, "")]];

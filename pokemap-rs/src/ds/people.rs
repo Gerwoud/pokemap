@@ -831,8 +831,8 @@ impl DsPeople {
             for (pi, p) in w.placed.iter().enumerate() {
                 let mut hids = vec![p.map.header];
                 if w.placed.len() == 1 {
-                    // an interior shows everything on its grid, like its doors
-                    hids = (0..maps.headers.len()).filter(|&h| maps.headers[h].matrix == w.matrix.id).map(|h| h as i64).collect();
+                    // with what unused copies of the room hold (Maps::rooms)
+                    hids = maps.headers_of(w);
                 }
                 let (mut items, mut trainers, mut events, mut seen, mut once) = (Vec::new(), Vec::new(), Vec::new(), HashSet::new(), HashSet::new());
                 for hid in hids {

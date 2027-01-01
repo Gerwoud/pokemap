@@ -1069,7 +1069,7 @@ const BT = (() => {
     return new Kind(data, [mine, theirs.mons], { ...opts, ai: theirs.ai, items: theirs.items });
   }
   function winRate(data, mine, theirs, { n = 1000, seed = 1, badges = 0 } = {}) {
-    const out = { n, wins: 0, left: 0, turns: 0, drawn: 0, mons: mine.map(() => ({ alive: 0, kos: 0, dealt: 0 })) };
+    const out = { n, wins: 0, left: 0, turns: 0, drawn: 0, safe: 0, mons: mine.map(() => ({ alive: 0, kos: 0, dealt: 0 })) };
     for (let k = 0; k < n; k++) {
       const b = fight(data, mine, theirs, { seed: (seed + k * 7919) >>> 0, badges });
       const r = b.run();
@@ -1077,6 +1077,7 @@ const BT = (() => {
       out.turns += r.turns;
       out.drawn += r.drawn ? 1 : 0;
       if (r.win) out.left += r.left[0];
+      out.safe += r.win && b.sides[0].mons.every((m) => m.hp > 0) ? 1 : 0; // won without losing anyone
       b.sides[0].mons.forEach((m, i) => { out.mons[i].alive += m.hp > 0 ? 1 : 0; out.mons[i].kos += m.kos; out.mons[i].dealt += m.dealt; });
     }
     out.left = out.wins ? out.left / out.wins : 0;

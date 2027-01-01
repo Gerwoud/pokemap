@@ -22,6 +22,9 @@ impl Layout {
     }
 }
 
+/// The biggest Game Boy game read here, so a 256 MB DS game isn't fingerprinted to find out it isn't one.
+pub const GB_MAX: usize = 2 << 20;
+
 pub struct Gb1Rom {
     pub data: Vec<u8>,
     pub layout: Layout,
@@ -37,7 +40,7 @@ pub fn sha1_hex(data: &[u8]) -> String {
 
 /// Whether these bytes are one of the Red, Blue or Yellow ROMs PokéMap knows.
 pub fn known(data: &[u8]) -> bool {
-    tables::layout(&sha1_hex(data)).is_some()
+    data.len() <= GB_MAX && tables::layout(&sha1_hex(data)).is_some()
 }
 
 impl Gb1Rom {

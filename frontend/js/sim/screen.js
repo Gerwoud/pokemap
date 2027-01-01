@@ -77,6 +77,7 @@ const BattleScreen = (() => {
       this.sides = (mons || [null, null]).map((m, i) => {
         if (!m) return null;
         const [species, hp, max, status, level, name] = m, old = this.sides[i];
+        this.fetch(species, i & 1 ? this.fronts : this.backs, i & 1);
         const same = old && old.species === species && old.name === name && old.max === max;
         const next = { species, hp, max, status, level, name, from: same ? this.hpNow(old, now) : hp, at: now, came: same ? old.came : now, fell: same ? old.fell : 0, hit: 0 };
         if (same && hp < old.hp) next.hit = now;
@@ -86,6 +87,12 @@ const BattleScreen = (() => {
       });
       cancelAnimationFrame(this.frame);
       this.draw(now);
+    }
+    // A Pokémon can turn into another one (Ditto): get its picture when it does.
+    fetch(species, pics, theirs) {
+      if (pics.has(species)) return;
+      pics.set(species, null);
+      picture(theirs ? pokePicUrl(species) : url(`back${species}`)).then((p) => pics.set(species, p), () => {});
     }
     stop() { cancelAnimationFrame(this.frame); }
 
@@ -109,7 +116,7 @@ const BattleScreen = (() => {
     }
 
     mon(m, at, pics, side, now) {
-      if (!m) return;
+      if (!m || !pics.get(m.species)) return;
       const g = this.g, y = Math.min(at.y + art.y[m.species][side], 104) - 32;
       const fall = m.fell ? Math.max(0, Math.min(1, (now - m.fell) / SLIDE)) : 0, grow = Math.min(1, (now - m.came) / SLIDE);
       if (fall >= 1 || grow <= 0) return;

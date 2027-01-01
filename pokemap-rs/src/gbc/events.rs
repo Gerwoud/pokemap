@@ -41,6 +41,11 @@ const ODD_EGG_SIZE: usize = 59;
 const ODD_EGG_DVS: usize = 0x15;
 const ODD_EGG_LEVEL: usize = 0x1F;
 const CHECKITEM: u8 = 0x21;
+const GIVEITEM: u8 = 0x1F;
+const VERBOSEGIVEITEM: u8 = 0x9D;
+const TAKEMONEY: u8 = 0x23;
+const CHECKMONEY: u8 = 0x24;
+const MOST_MONEY: i64 = 999_999;
 const CLEAREVENT: u8 = 0x32;
 const SETVAL: u8 = 0x15;
 const GETMONNAME: u8 = 0x40;
@@ -70,6 +75,7 @@ pub struct Found {
     pub level: i64,
     pub item: i64,
     pub coins: Option<i64>,
+    pub price: Option<i64>,
     pub group: u8,
     pub id: i64,
     pub at: usize,
@@ -213,7 +219,7 @@ impl<'a> Events<'a> {
         let mut seen: HashSet<(u8, usize)> = HashSet::new();
         let mut todo = vec![(bank, start)];
         let mut steps = 0;
-        let mut coins: Option<i64> = None;
+        let (mut coins, mut price): (Option<i64>, Option<i64>) = (None, None);
         while let Some((b, mut o)) = todo.pop() {
             if steps >= MAX_STEPS {
                 break;
@@ -242,6 +248,15 @@ impl<'a> Events<'a> {
                 let u = rom.u16(o + 1);
                 if op == CHECKCOINS || op == TAKECOINS {
                     coins = Some(u as i64);
+                } else if op == CHECKMONEY || op == TAKEMONEY {
+                    price = Some((d[o + 2] as i64) << 16 | (d[o + 3] as i64) << 8 | d[o + 4] as i64);
+                } else if (op == GIVEITEM || op == VERBOSEGIVEITEM) && (1..=250).contains(&d[o + 1]) {
+                    // Crystal's verbosegiveitemvar takes how many from a variable
+                    let qty = if rom.crystal && d[o] == 0x9F { 1 } else { d[o + 2].max(1) };
+                    let cost = price.take();
+                    if cost.is_none_or(|p| p <= MOST_MONEY) { // Route 45 would sell you something nobody can pay
+                        out.push(Found { kind: "giveitem", item: d[o + 1] as i64, value: qty, coins, price: cost, ..Default::default() });
+                    }
                 } else if op == SPECIAL && self.specials.contains_key(&u) {
                     out.extend(self.specials[&u].iter().cloned());
                 } else if op == CATCHTUTORIAL {

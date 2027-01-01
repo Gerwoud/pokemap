@@ -438,8 +438,8 @@ impl DsEncounters {
             let Some(fi) = self.by_map.iter().position(|e| &e.0 == key) else { continue };
             let first: Vec<Value> = self.by_map[fi].1["methods"].as_array().unwrap().clone();
             let mut tables = vec![first.clone()];
-            for h in &maps.headers {
-                if h.matrix == w.matrix.id && h.wild != 0xFF && h.wild != 0xFFFF && h.wild < arc.len() {
+            for h in maps.headers_of(w).into_iter().map(|h| &maps.headers[h as usize]) {
+                if h.wild != 0xFF && h.wild != 0xFFFF && h.wild < arc.len() {
                     let methods = self.methods(maps, maps.rom.sub(arc, h.wild)?, w, &w.placed[0])?;
                     if methods.iter().any(|x| x["method"] == "land") {
                         let best = tables.iter().map(|t| level(t)).collect::<Option<Vec<i64>>>()?.into_iter().max()?;

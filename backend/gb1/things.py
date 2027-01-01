@@ -57,6 +57,8 @@ class Gb1Things(Wild, People, Scripts, Sprites, Obstacles, Terrain, SaveData):
             for p in m.people:
                 sprite_maps.setdefault(p["sprite"], set()).add(m.key)
         self._sprite_maps = sprite_maps
+        balls = [p["sprite"] for m in maps.values() for p in m.people if p["kind"] == "item"]
+        self.ball_sprite = max(set(balls), key=balls.count) if balls else None
         for m in maps.values():
             self._people(m)
         self._hidden_items()
@@ -66,8 +68,6 @@ class Gb1Things(Wild, People, Scripts, Sprites, Obstacles, Terrain, SaveData):
         for m in maps.values():
             self._extras(m)
         self._label_by_evolution()
-        balls = [p["sprite"] for m in maps.values() for p in m.people if p["kind"] == "item"]
-        self.ball_sprite = max(set(balls), key=balls.count) if balls else None
         self._obstacles()
         self._save_flags()
 

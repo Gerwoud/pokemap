@@ -111,8 +111,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def static(self, path: str):
         rel = path.lstrip("/") or "index.html"
-        target = (FRONTEND_DIR / rel).resolve()
-        if FRONTEND_DIR.resolve() not in target.parents or not target.is_file():
+        target = (FRONTEND_DIR / rel.replace("\0", "")).resolve()
+        if "\0" in rel or FRONTEND_DIR.resolve() not in target.parents or not target.is_file():
             return self.send(404, b"not found", "text/plain")
         ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
         self.send(200, target.read_bytes(), ctype, cache=rel.startswith("vendor/"))

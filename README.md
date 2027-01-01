@@ -30,8 +30,8 @@ Pikachu's Pokédex page. [Watch the video](demos/firered.mp4), or see every gene
 - **Everything else on the maps**: items (hidden ones too), people and signs, shops, gifts, trades,
   legendaries and what they wait for.
 - **A Pokédex** from the game itself: stats, moves, evolutions, entries, pictures, where to find each.
-- **Your own run**: load your save file (Red to Emerald) to see what you've done, keep a Nuzlocke or
-  a checklist and drop pins; in FireRed, LeafGreen and Emerald, see whether your team can beat any
+- **Your own run**: load your save file (Red to Emerald, not the DS games) to see what you've done, keep a Nuzlocke or
+  a checklist and drop pins; in the Game Boy Advance games, see whether your team can beat any
   trainer.
 
 Everything is read from your ROM while it runs. More in [Using PokéMap](docs/user/using-pokemap.md).
@@ -89,7 +89,7 @@ items. Videos: [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4
 
 [![PokéMap in Black: Unova](demos/black.gif)](demos/black.mp4)
 
-Unova's map and wild Pokémon, by season where they differ. Videos: [Black](demos/black.mp4) ·
+Unova's map, people, trainers and wild Pokémon, by season where they differ. Videos: [Black](demos/black.mp4) ·
 [White](demos/white.mp4)
 </details>
 

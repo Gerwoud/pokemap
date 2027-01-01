@@ -38,7 +38,7 @@ impl SecretBases {
                 continue;
             }
             let o = p - 1;
-            if d[o] == 0 && d[o + DECOR_SIZE] == 1 && d.get(o + DECOR_SIZE + 1..o + DECOR_SIZE + 1 + name.len()) == Some(&name[..]) {
+            if rom.u8(o) == 0 && rom.u8(o + DECOR_SIZE) == 1 && d.get(o + DECOR_SIZE + 1..o + DECOR_SIZE + 1 + name.len()) == Some(&name[..]) {
                 table = Some(o);
                 break;
             }
@@ -49,10 +49,10 @@ impl SecretBases {
         let mut decorations = Vec::new();
         for i in 1..256usize {
             let o = table + DECOR_SIZE * i;
-            if d[o] as usize != i {
+            if rom.u8(o) as usize != i {
                 break;
             }
-            let (perm, shape, cat) = (d[o + 17] as usize, d[o + 18] as usize, d[o + 19] as usize);
+            let (perm, shape, cat) = (rom.u8(o + 17) as usize, rom.u8(o + 18) as usize, rom.u8(o + 19) as usize);
             let (w, h) = SHAPES.get(shape).copied().unwrap_or((1, 1));
             let sprite = PERMISSIONS.get(perm) == Some(&"sprite");
             let n = if sprite { 1 } else { w * h };
@@ -69,11 +69,11 @@ impl SecretBases {
         let mut by_map = Map::new();
         for m in rom.maps_in_order() {
             let Some(ev) = rom.ptr(m.header_offset + 4) else { continue };
-            let Some(bgs) = rom.ptr(ev + 16).filter(|_| d[ev + 3] < 128) else { continue };
+            let Some(bgs) = rom.ptr(ev + 16).filter(|_| rom.u8(ev + 3) < 128) else { continue };
             let mut spots = Vec::new();
             for i in 0..d[ev + 3] as usize {
                 let o = bgs + 12 * i;
-                if d[o + 5] != 8 {
+                if rom.u8(o + 5) != 8 {
                     continue;
                 }
                 let base = rom.u32(o + 8) as usize;

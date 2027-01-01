@@ -475,8 +475,9 @@ impl Dex {
 
     fn chain(&mut self, rom: &Rom, sp: i64) -> Vec<Vec<Value>> {
         let mut root = sp;
-        while let Some(p) = self.pre_evolution(rom, root) {
-            root = p["species"].as_i64().unwrap();
+        let mut seen = std::collections::HashSet::from([root]); // a changed game can have Pokémon that evolve in a circle
+        while let Some(p) = self.pre_evolution(rom, root).and_then(|p| p["species"].as_i64()).filter(|p| seen.insert(*p)) {
+            root = p;
         }
         let mut stages = vec![vec![json!({"species": root, "name": self.name(root), "how": ""})]];
         while stages.len() < 4 {

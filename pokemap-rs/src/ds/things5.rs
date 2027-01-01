@@ -115,7 +115,10 @@ impl Reader<'_> {
         let mut item = |script: u16, x: i64, y: i64, hidden: bool| {
             let (Some((mx, my)), Some((id, n))) = (spot(w, p, x, y), self.scripts.item(&self.maps.rom, script)) else { return };
             let desc = self.people.items.items.get(&id).map(|i| i.1.clone()).unwrap_or_default();
-            items.push(self.lifted(w, x, y, json!({"x": mx, "y": my, "item": id, "name": self.people.items.name(id), "desc": desc, "qty": n, "hidden": hidden, "flag": null})));
+            let found = self.lifted(w, x, y, json!({"x": mx, "y": my, "item": id, "name": self.people.items.name(id), "desc": desc, "qty": n, "hidden": hidden, "flag": null}));
+            if !items.contains(&found) { // some spots are in the list twice
+                items.push(found);
+            }
         };
         for k in 0..n_signs {
             let e = 8 + k * SIGN_SIZE;

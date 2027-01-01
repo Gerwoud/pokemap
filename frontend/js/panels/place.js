@@ -15,7 +15,7 @@ function selectMap(key) {
   const dests = new Map();
   for (const wp of shownWarps(m)) {
     if (!wp.destWorld) continue;
-    const k = wp.destWorld;
+    const k = `${wp.destWorld}/${wp.destMap}`; // a gate leads to a town and to a route of the same region
     if (!dests.has(k)) dests.set(k, wp);
   }
   const typeNames = { 1: "Town", 2: "City", 3: "Route", 4: "Underground", 5: "Underwater", 8: "Indoor", 9: "Secret base" };

@@ -109,6 +109,17 @@ JSON_ROUTES = ["secretbases"] + [f"secretbase/{n}" for n in range(0, 250, 7)] + 
 PNG_ROUTES = [("trainerpic", range(0, 160)), ("itemicon", range(0, 400)), ("npcsheet", range(0, 260)), ("pokepic", range(0, 420))]
 PNG_SHINY = [f"pokepic/{sp}-shiny.png" for sp in range(0, 420, 3)]
 PNG_ONE = PNG_SHINY + [f"secretbase/{n}.png" for n in range(0, 250, 9)] + [f"secretbase/{n}-tiles.png" for n in range(0, 250, 30)] + [f"battleart/{n}.png" for n in ["bg0", "bg5", "bg11", "bg19", "bg25", "boxme", "boxfoe", "pairme", "pairfoe", "textbox", "bars", "font", "smallfont", "darkfont", "nope"] + [f"bg{n}" for n in range(30)] + [f"back{n}" for n in range(0, 420, 5)]] + [f"summaryart/{n}.png" for n in ("info", "skills", "moves", "types", "x")] + ["arrow.png", "itemball.png"] + [f"npc/{g}/{f}.png" for g in range(0, 260, 7) for f in ("down", "up", "left", "right")]
+
+
+def no_falls(npcs):
+    """Without the badge a waterfall needs, which Rust alone looks up."""
+    for m in (npcs or {"maps": {}})["maps"].values():
+        for o in m["obstacles"]:
+            if o["name"] == "Waterfall":
+                o.pop("badge", None), o.pop("leader", None)
+    return npcs
+
+
 roms = {r["id"]: r for r in json.loads(ask_rs("roms")[1])["roms"]} if part("routes") else {}
 for gid, g in games.items() if part("routes") else []:
     a, b = roms[gid], json.loads(json.dumps(g.summary(None)))
@@ -118,10 +129,12 @@ for gid, g in games.items() if part("routes") else []:
         t = time.perf_counter(); s2, b = ask_py(gid, *r.split("/")); t2 = time.perf_counter() - t
         b = json.loads(json.dumps(b)) if s2 == 200 else None
         a = json.loads(a) if s1 == 200 else None
+        if r == "npcs":
+            a = no_falls(a)
         print(f"{gid[:10]} {r}: {'same' if (s1, a) == (s2, b) else 'DIFFER ' + str((s1, s2)) + ' ' + (first_diff(a, b) if s1 == s2 == 200 else '')}"
               f" (Rust {t1 * 1000:.0f} ms, Python {t2 * 1000:.0f} ms)")
     # npcs without fly spots and roamers, and before a copied town's people move onto the joined map
-    a = json.loads(ask_rs(f"{gid}/debug/npcs")[1])
+    a = no_falls(json.loads(ask_rs(f"{gid}/debug/npcs")[1]))
     b = json.loads(json.dumps({"maps": g.npcs.by_map, "badges": super(GbaGame, g).npcs_json()["badges"]}))
     print(f"{gid[:10]} npcs (debug): {'same' if a == b else 'DIFFER ' + first_diff(a, b)}")
     for r, ids in PNG_ROUTES:

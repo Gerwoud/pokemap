@@ -26,7 +26,8 @@ def lib_path() -> str:
 
 
 class RustEngine:
-    """One set of games in the native library (pk_new, pk_add, pk_request in pokemap-rs/src/lib.rs)."""
+    """The games in the native library (pk_new, pk_add, pk_request in pokemap-rs/src/lib.rs): one
+    set per game, each with its own lock, so a slow answer about one game doesn't hold up another."""
 
     def __init__(self, lib: ctypes.CDLL):
         lib.pk_new.restype = ctypes.c_void_p
@@ -36,8 +37,7 @@ class RustEngine:
         lib.pk_request.restype = ctypes.POINTER(ctypes.c_uint8)
         lib.tiles_free.argtypes = [ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
         self.lib = lib
-        self.handle = lib.pk_new()
-        self.lock = threading.Lock()  # the engine answers one request at a time
+        self.games: dict[str, tuple[int, str, threading.Lock]] = {}  # id -> (its set, its id there, its lock)
 
     @classmethod
     def load(cls) -> RustEngine | None:
@@ -52,25 +52,37 @@ class RustEngine:
         except OSError:
             return None
 
-    def add(self, path: Path) -> bool:
+    def add(self, rid: str, path: Path) -> bool:
         """Read a game file: True if the engine reads this game."""
-        name, data = path.name.encode(), path.read_bytes()
-        with self.lock:
-            return self.lib.pk_add(self.handle, name, len(name), data, len(data)) == 1
+        name, data = path.name.encode(errors="replace"), path.read_bytes()
+        handle = self.lib.pk_new()
+        if self.lib.pk_add(handle, name, len(name), data, len(data)) != 1:
+            return False
+        roms = json.loads(self._ask(handle, "roms")[2]).get("roms")
+        if not roms:
+            return False
+        self.games[rid] = (handle, roms[0]["id"], threading.Lock())
+        return True
+
+    def _ask(self, handle: int, path: str) -> tuple[int, str, bytes]:
+        p = path.encode(errors="replace")
+        n = ctypes.c_size_t()
+        out = self.lib.pk_request(handle, p, len(p), ctypes.byref(n))
+        try:
+            raw = ctypes.string_at(out, n.value)
+        finally:
+            self.lib.tiles_free(out, n.value)
+        return raw[0] | raw[1] << 8, KINDS.get(raw[2], "application/octet-stream"), raw[3:]
 
     def request(self, path: str) -> tuple[int, str, bytes]:
         """(status, content type, body) for api/{path} (with its "?query", if any)."""
-        p = path.encode()
-        n = ctypes.c_size_t()
-        with self.lock:
-            out = self.lib.pk_request(self.handle, p, len(p), ctypes.byref(n))
-            try:
-                raw = ctypes.string_at(out, n.value)
-            finally:
-                self.lib.tiles_free(out, n.value)
-        return raw[0] | raw[1] << 8, KINDS.get(raw[2], "application/octet-stream"), raw[3:]
+        rid, _, rest = path.partition("/")
+        handle, name, lock = self.games[rid]
+        with lock:
+            return self._ask(handle, f"{name}/{rest}")
 
-    def summaries(self) -> dict[str, dict]:
-        """Its games' entries in /api/roms, by id."""
-        _, _, body = self.request("roms")
-        return {r["id"]: r for r in json.loads(body)["roms"]}
+    def summary(self, rid: str) -> dict:
+        """Its game's entry in /api/roms; which other game is its counterpart is the library's to say."""
+        handle, _, lock = self.games[rid]
+        with lock:
+            return {**json.loads(self._ask(handle, "roms")[2])["roms"][0], "id": rid}

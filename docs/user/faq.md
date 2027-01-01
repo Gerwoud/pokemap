@@ -10,7 +10,7 @@ affiliated with or endorsed by Nintendo, Game Freak or The Pokémon Company.
 Open <http://localhost:8000/api/roms>: games PokéMap couldn't read are listed under `errors` with
 the reason. The usual ones:
 
-- **Not a supported version.** Gold, Silver and Crystal are recognised by their exact file
+- **Not a supported version.** The Game Boy and Game Boy Color games are recognised by their exact file
   (checksum), so a different revision, a hack or a translation isn't known yet. See
   [Supported games](supported-games.md).
 - **Wrong extension.** The file must end in `.gb`, `.gbc`, `.gba` or `.nds`, not `.zip`.
@@ -25,7 +25,8 @@ Some tables are found through their English text, so other languages lose most n
 
 ### The first start of a DS game takes long.
 
-It draws the whole overworld once from the game's 3D models (a minute or two per game) and keeps the
+Without the Rust engine, PokéMap draws the whole overworld once from the game's 3D models (a minute or
+two per game; with the engine it draws what you look at, as you look) and keeps the
 pictures in `cache/`. Later starts are quick. Deleting `cache/` makes it draw them again.
 
 ### Is my save file uploaded?

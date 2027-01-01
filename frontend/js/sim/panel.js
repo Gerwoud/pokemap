@@ -100,7 +100,15 @@ async function simResults() {
   const pct = r.wins / r.n, best = r.mons.map((m, i) => ({ ...m, i })).sort((a, b) => b.dealt - a.dealt)[0];
   const words = pct >= 0.95 ? "You should win this." : pct >= 0.7 ? "You'll probably win." : pct >= 0.4 ? "It could go either way." : pct >= 0.1 ? "You'll need some luck." : "You're not ready for this one yet.";
   $("#sim-rate").innerHTML = `<b class="${pct >= 0.7 ? "good" : pct >= 0.4 ? "mid" : "bad"}">${pct > 0 && pct < 0.01 ? "under 1" : pct < 1 && pct > 0.99 ? "over 99" : Math.round(pct * 100)}%</b>
-    <span><strong>${words}</strong><small>${r.wins ? `On a win, ${r.left.toFixed(1)} of ${team.length} still standing.` : "Not one win."}${team.length > 1 ? ` ${esc(simName(team[best.i]))} does the most work.` : ""}</small></span>`;
+    <span><strong>${words}</strong><small>${r.wins ? `On a win, ${r.left.toFixed(1)} of ${team.length} still standing.` : "Not one win."}${team.length > 1 ? ` ${esc(simName(team[best.i]))} does the most work.` : ""}</small>${simFaints(r, team)}</span>`;
+}
+
+// How often each of them faints, won or lost: a good chance to win can still cost you someone.
+function simFaints(r, team) {
+  const near = (x) => (x < 0.03 ? "hardly ever" : x > 0.97 ? "nearly always" : `about ${Math.max(5, Math.round(x * 20) * 5)}%`);
+  const all = r.mons.map((m, i) => ({ name: simName(team[i]), faints: 1 - m.alive })).sort((a, b) => b.faints - a.faints);
+  return `<small class="sim-faints"><b>Who faints</b>, if played simply: ${all.map((m) => `${esc(m.name)} ${near(m.faints)}`).join(" · ")}.
+    You win without losing anyone: ${near(r.safe / r.n)}.</small>`;
 }
 
 // The two that would face each other, ready for battle with everything at full health.

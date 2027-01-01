@@ -28,6 +28,7 @@ $("#menu-btn").addEventListener("click", () => {
 });
 $("#layers-btn").addEventListener("click", () => {
   const open = document.body.classList.toggle("layers-open");
+  if (open) document.body.classList.remove("sheet-open"); // on a phone the place's sheet would cover it
   if (!narrow()) localStorage.setItem("pokemap-layers", open ? "open" : "closed");
 });
 if (!narrow() && localStorage.getItem("pokemap-layers") === "open") document.body.classList.add("layers-open");

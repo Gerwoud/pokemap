@@ -53,6 +53,20 @@ function showBusy() {
   if (busyJobs.length) $("#loading-text").textContent = busyJobs[busyJobs.length - 1].text;
 }
 
+// Keeps something in this browser. Without room (or in a private window) the page goes on with what
+// it has in memory, and says so once.
+let keepFailed = false;
+function keep(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    if (!keepFailed) setTimeout(busy("This browser has no room to keep this: it lasts until you close the page."), 6000);
+    keepFailed = true;
+    return false;
+  }
+}
+
 // ---------- data ----------
 async function api(path) {
   const r = await fetch(path);
@@ -61,9 +75,9 @@ async function api(path) {
 }
 
 async function getWorld(id) {
-  const key = `${state.rom.id}/${id}`;
+  const rom = state.rom.id, key = `${rom}/${id}`;
   if (!state.detailCache.has(key)) {
-    state.detailCache.set(key, await api(`api/${state.rom.id}/world/${encodeURIComponent(id)}`));
+    state.detailCache.set(key, await api(`api/${rom}/world/${encodeURIComponent(id)}`));
   }
   return state.detailCache.get(key);
 }

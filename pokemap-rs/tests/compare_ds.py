@@ -63,7 +63,20 @@ RUST_ONLY = {"npcs", "npcsheet", "npc", "itemicon", "dex", "move", "pokepic", "t
 rust_only = lambda gid, name: games[gid].rom.code[:3] in ("IRB", "IRA") and name in RUST_ONLY
 
 px = lambda b: np.asarray(Image.open(io.BytesIO(b)).convert("RGBA"))
-same_json = lambda a, b: json.loads(a) == json.loads(b)
+# What a building is called ("Castelia City Gym") is worked out by Rust alone.
+ROOM_NAMES = {"base", "destName"}
+
+
+def unnamed(v):
+    if isinstance(v, list):
+        return [unnamed(x) for x in v]
+    if not isinstance(v, dict):
+        return v
+    place = "maps" in v or "key" in v or "world" in v  # a world, a map, or where the Escape Rope goes
+    return {k: unnamed(x) for k, x in v.items() if k not in ROOM_NAMES and not (place and k == "name")}
+
+
+same_json = lambda a, b: unnamed(json.loads(a)) == unnamed(json.loads(b))
 checked = failed = 0
 
 

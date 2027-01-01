@@ -96,13 +96,13 @@ the game's own description, its effect's chance and (on the GBA) whether it goes
 
 ## Your own game
 
-- **Your save file** (Red to Crystal, FireRed, LeafGreen, Emerald). Load your `.sav` to see your character standing where you
+- **Your save file** (every Game Boy, Color and Advance game). Load your `.sav` to see your character standing where you
   saved, grey out the items you've picked up, the trainers you've beaten and the Pokémon that are
   gone, and fill the Pokédex checklist. It shows your party (hover for IVs, or DVs on the Game Boy,
   and moves), money, badges, PC boxes (on the Game Boy: the current box) and bag, and the Repel
   calculator can use your lead's level. The file is read in your browser and never uploaded.
-- **Can my team win?** (FireRed, LeafGreen, Emerald) Enter your team or take it from your save, pick any trainer, and see your win
-  rate over 1000 simulated battles, who beats whom, and the level you'd need. "What should I
+- **Can my team win?** (the Game Boy Advance games) Enter your team or take it from your save, pick any trainer, and see your win
+  rate over 1000 simulated battles, who is likely to faint, who beats whom, and the level you'd need. "What should I
   catch?" and "Which TM should I teach?" find what would help most; "Watch a battle" plays one out on
   the game's own battle screen. More in [SIMULATOR.md](../../SIMULATOR.md).
 

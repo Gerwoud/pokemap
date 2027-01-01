@@ -44,8 +44,9 @@ function trainerRow(key, t, place) {
 }
 
 function trainersHtml(m) {
-  const list = state.trainers.maps[m.key];
-  if (!list || !list.length) return "";
+  // a pair (twins) stands on two tiles but is one battle: list it once
+  const list = (state.trainers.maps[m.key] || []).filter((t, i, all) => !t.double || all.findIndex((o) => o.trainerId === t.trainerId) === i);
+  if (!list.length) return "";
   return `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Trainers</span><small>${list.length}</small></div>
     ${list.map((t) => trainerRow(m.key, t)).join("")}</div></div>`;
 }

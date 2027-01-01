@@ -1,10 +1,13 @@
 // Opening a world (the region, or an indoor map), and the Escape Rope back outside.
 "use strict";
 
+let opening = 0; // counts the worlds asked for: only the newest opens, however long an older one takes
 async function openWorld(id, view = {}) {
+  const turn = ++opening, rom = state.rom;
   const loaded = busy("Loading the map…");
   let w;
   try { w = await getWorld(id); } finally { loaded(); }
+  if (turn !== opening || rom !== state.rom) return;
   // The door you left the outside world through, for as long as you keep walking through doors.
   const from = view.through;
   if (!from) state.entrance = null;
@@ -80,6 +83,11 @@ function updateEscape() {
   const { rope } = state.items;
   b.querySelector("i").style.backgroundImage = rope ? `url(${itemIconUrl(rope)})` : "";
   b.classList.toggle("drawn", !rope);
+  if (rope) { // Ruby and Sapphire have no pictures of items
+    const pic = new Image();
+    pic.onerror = () => { b.querySelector("i").style.backgroundImage = ""; b.classList.add("drawn"); };
+    pic.src = itemIconUrl(rope);
+  }
 }
 function useEscapeRope() {
   const to = escapeSpot();

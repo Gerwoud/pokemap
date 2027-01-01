@@ -420,7 +420,7 @@ class Renderer:
             for ty in range(4):
                 for tx in range(4):
                     t = ids[:, ty, tx]
-                    px = tiles[t % len(tiles)]                       # (n, 8, 8) color indices
+                    px = tiles[t.astype(int) % len(tiles)]                       # (n, 8, 8) color indices
                     out[:, ty * 8:ty * 8 + 8, tx * 8:tx * 8 + 8] = pals[tile_pal[t][:, None, None], px]
             self._blocks[key] = out
         return self._blocks[key]

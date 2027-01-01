@@ -109,7 +109,7 @@ impl Items {
             }
             let desc = rom.ptr(o + 20).and_then(|dp| decode_text(d, dp, 200, true)).unwrap_or_default();
             items.insert(i as i64, ItemInfo { name: pretty(&name), desc: desc.split_whitespace().collect::<Vec<_>>().join(" "),
-                                              price: rom.u16(o + 16), pocket: d[o + 26], hold: d[o + 18] });
+                                              price: rom.u16(o + 16), pocket: rom.u8(o + 26), hold: rom.u8(o + 18) });
         }
         items
     }
@@ -161,7 +161,7 @@ impl Items {
         let d = &rom.data;
         let Some(ev) = rom.ptr(m.header_offset + 4) else { return vec![] };
         let mut out = Vec::new();
-        let (n_obj, n_bg) = (d[ev] as usize, d[ev + 3] as usize);
+        let (n_obj, n_bg) = (rom.u8(ev) as usize, rom.u8(ev + 3) as usize);
         let (objs, bgs) = (rom.ptr(ev + 4), rom.ptr(ev + 16));
         let mut ball_gfx: Vec<(i64, usize)> = Vec::new();
         if let (Some(objs), true) = (objs, n_obj < 128) {
@@ -178,7 +178,7 @@ impl Items {
                     continue;
                 }
                 let (x, y) = (rom.u16(o + 4) as i16, rom.u16(o + 6) as i16);
-                let g = d[o + 1] as i64;
+                let g = rom.u8(o + 1) as i64;
                 match ball_gfx.iter_mut().find(|e| e.0 == g) {
                     Some(e) => e.1 += 1,
                     None => ball_gfx.push((g, 1)),
@@ -193,13 +193,13 @@ impl Items {
         if let (Some(bgs), true) = (bgs, n_bg < 128) {
             for i in 0..n_bg {
                 let o = bgs + i * 12;
-                let (x, y, kind) = (rom.u16(o) as i16, rom.u16(o + 2) as i16, d[o + 5]);
+                let (x, y, kind) = (rom.u16(o) as i16, rom.u16(o + 2) as i16, rom.u8(o + 5));
                 if kind != 7 {
                     continue;
                 }
                 let item = rom.u16(o + 8) as i64;
                 let (qty, flag) = if rom.frlg {
-                    (match (d[o + 11] & 0x7F) as i64 { 0 => 1, q => q }, FLAG_HIDDEN_ITEMS_START + d[o + 10] as i64)
+                    (match (rom.u8(o + 11) & 0x7F) as i64 { 0 => 1, q => q }, FLAG_HIDDEN_ITEMS_START + rom.u8(o + 10) as i64)
                 } else {
                     (1, rom.u16(o + 10) as i64)
                 };

@@ -78,6 +78,19 @@ pub fn walkable(rom: &Rom, m: &MapInfo) -> Vec<bool> {
     (0..(m.width * m.height) as usize).map(|k| (rom.u16(m.blocks_ptr + k * 2) >> 10) & 3 == 0).collect()
 }
 
+/// The HM moves in the order of the party menu, which is the order of the badges they need: a list
+/// of exactly those moves, in another order than the HMs themselves.
+fn field_moves(rom: &Rom, hms: &[i64]) -> Option<Vec<i64>> {
+    let list = |hms: &[i64]| {
+        let n = hms.len();
+        (0..rom.size().saturating_sub(2 * n)).step_by(2).filter(|&o| hms.contains(&(rom.u16(o) as i64)) && hms.contains(&(rom.u16(o + 2) as i64)))
+            .map(|o| (0..n).map(|k| rom.u16(o + 2 * k) as i64).collect::<Vec<i64>>())
+            .find(|l| l != hms && hms.iter().all(|m| l.contains(m)))
+    };
+    // FireRed and LeafGreen have no Dive in the list
+    list(hms).or_else(|| hms.get(..WATERFALL_HM).and_then(list))
+}
+
 /// One spot per waterfall: the bottom-centre tile of each connected patch of waterfall tiles.
 fn waterfalls(beh: &[u16], w: usize, h: usize) -> Vec<(i64, i64)> {
     let mut todo: Vec<bool> = beh.iter().map(|&b| b == MB_WATERFALL).collect();
@@ -144,12 +157,12 @@ fn trade_entry(rom: &Rom, o: usize) -> Option<Map<String, Value>> {
     }
     let (species, request) = (rom.u16(o + 12), rom.u16(o + 56));
     let ivs = &d[o + 14..o + 20];
-    if !((1..=MAX_SPECIES).contains(&species) && (1..=MAX_SPECIES).contains(&request)) || *ivs.iter().max().unwrap() > 31 || d[o + 54] > 1 {
+    if !((1..=MAX_SPECIES).contains(&species) && (1..=MAX_SPECIES).contains(&request)) || *ivs.iter().max().unwrap() > 31 || rom.u8(o + 54) > 1 {
         return None;
     }
     let ivs: Map<String, Value> = STAT_NAMES.iter().zip(ivs).map(|(k, v)| (k.to_string(), json!(v))).collect();
     let v = json!({"nickname": nick, "species": species, "request": request, "ivs": ivs, "otId": rom.u32(o + 24) & 0xFFFF,
-                   "item": rom.u16(o + 40), "ot": ot, "otGender": if d[o + 54] != 0 { "female" } else { "male" }});
+                   "item": rom.u16(o + 40), "ot": ot, "otGender": if rom.u8(o + 54) != 0 { "female" } else { "male" }});
     v.as_object().cloned()
 }
 
@@ -273,14 +286,13 @@ impl Npcs {
         let mut candidates: Vec<(usize, usize, Vec<Found>)> = Vec::new();
         let mut per_map: Vec<MapPeople> = Vec::new();
         for m in rom.maps_in_order() {
-            let d = &rom.data;
             let raw = map_objects(rom, m);
             let mut mp = MapPeople { key: m.key(), people: vec![], obstacles: vec![], unscripted: vec![] };
             let pos = |o: usize| (rom.u16(o + 4) as i16 as i64, rom.u16(o + 6) as i16 as i64);
             let occupied: HashSet<(i64, i64)> = raw.iter().map(|&o| pos(o)).collect();
             let mut walk_ok: Option<Vec<bool>> = None;
             for &o in &raw {
-                let gfx = d[o + 1] as i64;
+                let gfx = rom.u8(o + 1) as i64;
                 let script = rom.ptr(o + 16);
                 let found = script.map(|s| walker.walk(rom, s, 3000)).unwrap_or_default();
                 let starter_bag = starter_flag.is_some_and(|sf| found.iter().any(|f| f.kind == "setflag" && f.flag == sf));
@@ -291,7 +303,7 @@ impl Npcs {
                 if !(0 <= x && x < m.width as i64 && 0 <= y && y < m.height as i64) {
                     continue;
                 }
-                let (movement, rng) = (d[o + 9], rom.u16(o + 10));
+                let (movement, rng) = (rom.u8(o + 9), rom.u16(o + 10));
                 let looks = facing(movement);
                 let flag = rom.u16(o + 20);
                 let mut npc = json!({"x": x, "y": y, "gfx": gfx, "facing": looks[0], "texts": texts_of(rom, &found, MAX_TEXTS, None), "hidden": flag != 0});
@@ -338,6 +350,7 @@ impl Npcs {
         let checked: HashSet<i64> = obstacle_gfx.iter().filter_map(|e| e.1 .1).collect();
         let badges = Badges::new(rom, &mut walker, &checked);
         let hm_moves = find_hm_moves(rom, &obstacle_gfx.iter().map(|e| e.1 .0).collect());
+        let field_order = field_moves(rom, &hm_moves);
         let mut npcs = Npcs { walker, badges, hm_moves, by_map: Map::new() };
         let hm = |npcs: &Npcs, mv: i64| -> Map<String, Value> {
             let mut out = Map::new();
@@ -375,11 +388,17 @@ impl Npcs {
                 o
             }).collect();
             if npcs.hm_moves.len() >= WATERFALL_HM {
+                let climb = field_order.as_ref().and_then(|l| l.iter().position(|&x| x == npcs.hm_moves[WATERFALL_HM - 1]));
+                let badge = climb.and_then(|k| npcs.badges.by_flag.values().find(|b| b.0 == k as i64 + 1)).copied();
                 let mv = npcs.hm_moves[WATERFALL_HM - 1];
                 for (x, y) in waterfalls(&tile_behaviors(rom, m), m.width as usize, m.height as usize) {
                     let mut o = json!({"x": x, "y": y, "gfx": null, "hidden": false, "move": mv, "name": "Waterfall"});
                     for (k, v) in hm(&npcs, mv) {
                         o[k.as_str()] = v;
+                    }
+                    if let Some((badge, leader)) = badge {
+                        o["badge"] = json!(badge);
+                        o["leader"] = json!(trainers.map(|t| t.trainer(rom, leader)["name"].as_str().unwrap_or("").to_string()).unwrap_or_default());
                     }
                     obstacles.push(o);
                 }
@@ -466,11 +485,11 @@ impl Npcs {
     fn signs(rom: &Rom, walker: &mut ScriptWalker, m: &MapInfo, gives: &dyn Fn(&[Found]) -> Vec<Value>) -> Vec<Value> {
         let d = &rom.data;
         let Some(ev) = rom.ptr(m.header_offset + 4) else { return vec![] };
-        let Some(bgs) = rom.ptr(ev + 16).filter(|_| d[ev + 3] < 128) else { return vec![] };
+        let Some(bgs) = rom.ptr(ev + 16).filter(|_| rom.u8(ev + 3) < 128) else { return vec![] };
         let mut out = Vec::new();
         for i in 0..d[ev + 3] as usize {
             let o = bgs + i * BG_SIZE;
-            if d[o + 5] > 4 {
+            if rom.u8(o + 5) > 4 {
                 continue; // 5-7 are hidden items and secret bases
             }
             let Some(script) = rom.ptr(o + 8) else { continue };

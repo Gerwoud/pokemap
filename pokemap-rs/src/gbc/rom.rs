@@ -31,7 +31,7 @@ pub struct GbcRom {
 }
 
 pub fn known(data: &[u8]) -> bool {
-    tables::layout(&crate::gb1::rom::sha1_hex(data)).is_some()
+    data.len() <= crate::gb1::rom::GB_MAX && tables::layout(&crate::gb1::rom::sha1_hex(data)).is_some()
 }
 
 /// For each command byte: the Gold/Silver command it is and how many bytes follow (0xFF: none).

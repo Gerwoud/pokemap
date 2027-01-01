@@ -20,6 +20,12 @@ pub mod spawns;
 pub mod terrain;
 pub mod tiles;
 
+/// Runs a reader; None if it gave up halfway (a damaged game), so one game can't stop the program.
+/// WebAssembly can't catch that: there the page's worker starts afresh without the game.
+fn careful<T>(run: impl FnOnce() -> T) -> Option<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).ok()
+}
+
 fn hand_out(mut v: Vec<u8>, out_len: *mut usize) -> *mut u8 {
     v.shrink_to_fit();
     // SAFETY: the caller passes a writable usize (see the functions' contracts)
@@ -71,7 +77,7 @@ pub extern "C" fn pk_new() -> *mut api::Library {
 pub unsafe extern "C" fn pk_add(lib: *mut api::Library, name: *const u8, name_len: usize, data: *const u8, data_len: usize) -> i32 {
     let name = std::str::from_utf8(std::slice::from_raw_parts(name, name_len)).unwrap_or("game");
     let data = std::slice::from_raw_parts(data, data_len).to_vec();
-    (*lib).add(name, data) as i32
+    careful(|| (*lib).add(name, data)).unwrap_or(false) as i32
 }
 
 /// pk_add for bytes the caller put in room from tiles_alloc(data_len): the set takes them over
@@ -83,7 +89,7 @@ pub unsafe extern "C" fn pk_add(lib: *mut api::Library, name: *const u8, name_le
 pub unsafe extern "C" fn pk_take(lib: *mut api::Library, name: *const u8, name_len: usize, data: *mut u8, data_len: usize) -> i32 {
     let name = std::str::from_utf8(std::slice::from_raw_parts(name, name_len)).unwrap_or("game");
     let data = Vec::from_raw_parts(data, data_len, data_len);
-    (*lib).add(name, data) as i32
+    careful(|| (*lib).add(name, data)).unwrap_or(false) as i32
 }
 
 /// The answer to api/{path}: status, kind and body (api::pack); free it with tiles_free.
@@ -93,5 +99,6 @@ pub unsafe extern "C" fn pk_take(lib: *mut api::Library, name: *const u8, name_l
 #[no_mangle]
 pub unsafe extern "C" fn pk_request(lib: *mut api::Library, path: *const u8, path_len: usize, out_len: *mut usize) -> *mut u8 {
     let path = std::str::from_utf8(std::slice::from_raw_parts(path, path_len)).unwrap_or("");
-    hand_out(api::pack((*lib).answer(path)), out_len)
+    let reply = careful(|| (*lib).answer(path)).unwrap_or(api::Reply::Broken);
+    hand_out(api::pack(reply), out_len)
 }

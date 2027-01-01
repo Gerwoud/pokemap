@@ -93,7 +93,7 @@ impl Trainers {
     // ---------- tables ----------
     pub(crate) fn entry_ok(rom: &Rom, o: usize) -> bool {
         let d = &rom.data;
-        if o + TRAINER_SIZE > rom.size() || d[o] > 3 {
+        if o + TRAINER_SIZE > rom.size() || rom.u8(o) > 3 {
             return false;
         }
         (1..=6).contains(&d[o + 32]) && rom.ptr(o + 36).is_some() && decode_text(d, o + 4, 12, true).is_some()
@@ -254,9 +254,9 @@ impl Trainers {
     pub fn trainer(&self, rom: &Rom, tid: i64) -> Value {
         let d = &rom.data;
         let o = self.table + tid as usize * TRAINER_SIZE;
-        let (flags, cls, pic) = (d[o], d[o + 1] as usize, d[o + 3]);
+        let (flags, cls, pic) = (rom.u8(o), rom.u8(o + 1) as usize, rom.u8(o + 3));
         let mut name = decode_text(d, o + 4, 12, true).unwrap_or_default().trim().to_string();
-        let (size, party_ptr) = (d[o + 32] as usize, rom.ptr(o + 36).unwrap_or(0));
+        let (size, party_ptr) = (rom.u8(o + 32) as usize, rom.ptr(o + 36).unwrap_or(0));
         let (custom_moves, held_item) = (flags & 1 != 0, flags & 2 != 0);
         let stride = if custom_moves { 16 } else { 8 };
         let mut party = Vec::new();
@@ -286,7 +286,7 @@ impl Trainers {
             name.clear();
         }
         json!({"trainerId": tid, "class": cls_name, "name": if name.is_empty() { cls_name.clone() } else { pretty(&name) },
-               "pic": pic, "double": d[o + 24] != 0, "items": items, "party": party})
+               "pic": pic, "double": rom.u8(o + 24) != 0, "items": items, "party": party})
     }
 
     fn battle_text(rom: &Rom, ptr: Option<usize>) -> String {
@@ -429,11 +429,11 @@ impl Trainers {
         let d = &rom.data;
         let Some(ev) = rom.ptr(m.header_offset + 4) else { return vec![] };
         let objs = rom.ptr(ev + 4);
-        let n_objs = if objs.is_some() && d[ev] < 128 { d[ev] as usize } else { 0 };
+        let n_objs = if objs.is_some() && rom.u8(ev) < 128 { rom.u8(ev) as usize } else { 0 };
         let objs = objs.unwrap_or(0);
         let mut local_ids: HashMap<i64, usize> = HashMap::new();
         for i in 0..n_objs {
-            local_ids.insert(d[objs + i * 24] as i64, objs + i * 24);
+            local_ids.insert(rom.u8(objs + i * 24) as i64, objs + i * 24);
         }
         let (w, h) = (m.width as i64, m.height as i64);
         let mut walkable: Option<Vec<bool>> = None;
@@ -447,13 +447,13 @@ impl Trainers {
             if !(0 <= x && x < w && 0 <= y && y < h) {
                 continue; // a neighbouring map's trainer, copied across the border
             }
-            let (movement, trainer_type, sight) = (d[o + 9], rom.u16(o + 12), rom.u16(o + 14) as i64);
+            let (movement, trainer_type, sight) = (rom.u8(o + 9), rom.u16(o + 12), rom.u16(o + 14) as i64);
             let looks = facing(movement);
             let sight = if trainer_type != 0 { sight } else { 0 };
             let mut t = entry;
             t["x"] = json!(x);
             t["y"] = json!(y);
-            t["gfx"] = json!(d[o + 1]);
+            t["gfx"] = json!(rom.u8(o + 1));
             t["facing"] = json!(looks[0]);
             t["looks"] = json!(looks);
             t["sight"] = json!(sight);
@@ -471,7 +471,7 @@ impl Trainers {
         // script brings in, or else on the first trigger tile.
         let coords = rom.ptr(ev + 12);
         let mut seen: HashSet<Vec<i64>> = out.iter().map(Self::sig).collect();
-        let n_coords = if coords.is_some() && d[ev + 2] < 128 { d[ev + 2] as usize } else { 0 };
+        let n_coords = if coords.is_some() && rom.u8(ev + 2) < 128 { rom.u8(ev + 2) as usize } else { 0 };
         for i in 0..n_coords {
             let o = coords.unwrap() + i * 16;
             let Some(script) = rom.ptr(o + 12) else { continue };

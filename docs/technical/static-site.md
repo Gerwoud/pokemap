@@ -2,10 +2,9 @@
 
 `python3 tools/build_site.py` builds `dist/`, a site of plain files that needs no PokéMap server.
 Each visitor chooses their own game file; PokéMap reads it in their browser: with its Rust engine built to
-WebAssembly, which gives the same answers as the Python code the server runs, or with that Python
-code itself. The site holds no game data, and nothing a visitor chooses is uploaded.
+WebAssembly, or, for what the engine doesn't answer, with the Python code the server runs. The site holds no game data, and nothing a visitor chooses is uploaded.
 
-Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Emerald, Platinum, HeartGold,
+Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, FireRed, LeafGreen, Emerald, Platinum, HeartGold,
 SoulSilver, Black and White work. The story's writer (a language model on the server) isn't there.
 
 ## How it works
@@ -86,6 +85,7 @@ then upload `dist/`.
 
 ## Changing it
 
-Any change to `backend/` reaches the static site on the next build: there's nothing to port. Keep
+A change to `pokemap-rs/` or `backend/` reaches the static site on the next build. The Rust engine
+answers first, so a fix in `backend/` alone isn't seen there. Keep
 `backend/` free of what Pyodide lacks: threads (they can't start; `prewarm` isn't called),
 sockets and subprocesses. Imports of numpy and Pillow are fine.

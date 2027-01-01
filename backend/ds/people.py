@@ -14,7 +14,8 @@ from collections import Counter
 
 import numpy as np
 
-from ds.maps import _CHARS, CHUNK, HEADER_SIZE, Gen4, decode_msgs
+from ds.maps import CHUNK, HEADER_SIZE, Gen4
+from ds.text4 import _CHARS, decode_msgs
 from ds.nds import blz_decompress
 from ds.nsbmd import load_texset
 
@@ -431,8 +432,8 @@ class DsPeople:
         for w in g.worlds:
             for p in w.placed:
                 hids = [p.map.header]
-                if len(w.placed) == 1:  # an interior shows everything on its grid, like its doors
-                    hids = [h for h, hd in enumerate(g.headers) if hd["matrix"] == w.matrix.id]
+                if len(w.placed) == 1:  # with what unused copies of the room hold (ds/maps.py: _rooms)
+                    hids = [h for h, hd in enumerate(g.headers) if hd["matrix"] == w.matrix.id and g.world_of_header(h) == w.id]
                 items, trainers, events, seen = [], [], [], set()
                 for hid in hids:
                     self._map(w, p, hid, items, trainers, events, seen, balls)

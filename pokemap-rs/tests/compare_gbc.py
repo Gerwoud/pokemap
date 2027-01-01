@@ -74,6 +74,15 @@ def pixels(png):
     return np.asarray(Image.open(io.BytesIO(png)).convert("RGBA"))
 
 
+def shared(v):
+    """Without what Rust alone reads: the items people hand over."""
+    if isinstance(v, list):
+        return [shared(x) for x in v]
+    if not isinstance(v, dict):
+        return v
+    return {k: shared(x) for k, x in v.items() if k != "gives"}
+
+
 def diff(a, b, at=""):
     """Where two JSON values differ first, or None."""
     if isinstance(a, dict) and isinstance(b, dict):
@@ -113,7 +122,7 @@ def check(path):
             failed += 1
             print(f"DIFF {path}: pixels {a.shape} vs {b.shape}, {int((a != b).any(axis=-1).sum()) if a.shape == b.shape else '?'} differ")
         return
-    d = diff(rs_out, py_out)
+    d = diff(shared(rs_out), shared(py_out))
     if d:
         failed += 1
         print(f"DIFF {path}: {d[:300]}")

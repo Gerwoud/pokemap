@@ -19,6 +19,7 @@ import numpy as np
 from ds.nds import NdsRom
 from ds.nsbmd import load_models, load_texset
 from ds.raster import Canvas, close_gaps
+from ds.text4 import decode_msgs
 
 SEASON = 2  # Black/White outdoor texture set within its group of four; 2 is the one headers name
 TILT = 0.7  # 0: straight down; > 0: seen from the south at an angle, like the games' camera
@@ -27,47 +28,6 @@ CHUNK = 32  # tiles per chunk side
 UNITS = 16  # model units per tile
 HEADER_SIZE = 24
 TOP = 192  # pixels above a world's first row kept for its tall things, seen at the TILT angle; more where they reach higher
-
-# Gen 4 character codes (the common part of the table).
-_CHARS = {0x1DE: " ", 0x188: "é", 0x1AB: "!", 0x1AC: "?", 0x1AD: ",", 0x1AE: ".", 0x1AF: "…", 0x1B1: "/",
-          0x1B2: "‘", 0x1B3: "’", 0x1B4: "“", 0x1B5: "”", 0x1B9: "(", 0x1BA: ")", 0x1BB: "♂", 0x1BC: "♀",
-          0x1BD: "+", 0x1BE: "-", 0x1BF: "*", 0x1C0: "#", 0x1C1: "=", 0x1C2: "&", 0x1C3: "~", 0x1C4: ":",
-          0x1C5: ";", 0xE000: "\n", 0x25BC: "\n", 0x25BD: "\n"}
-for _i in range(10):
-    _CHARS[0x121 + _i] = chr(48 + _i)
-for _i in range(26):
-    _CHARS[0x12B + _i] = chr(65 + _i)
-    _CHARS[0x145 + _i] = chr(97 + _i)
-
-
-def decode_msgs(d: bytes) -> list[str]:
-    """A Gen 4 message file: entry table and text are both XOR-encrypted."""
-    count, seed = struct.unpack_from("<HH", d, 0)
-    out = []
-    for i in range(count):
-        k = (seed * 0x2FD * (i + 1)) & 0xFFFF
-        k2 = k | (k << 16)
-        off, ln = struct.unpack_from("<II", d, 4 + i * 8)
-        off, ln = off ^ k2, ln ^ k2
-        key, s, j = (0x91BD3 * (i + 1)) & 0xFFFF, [], 0
-        codes = []
-        for j in range(ln):
-            if off + j * 2 + 2 > len(d):
-                break
-            codes.append(struct.unpack_from("<H", d, off + j * 2)[0] ^ key)
-            key = (key + 0x493D) & 0xFFFF
-        j = 0
-        while j < len(codes):
-            c = codes[j]
-            if c == 0xFFFF:
-                break
-            if c == 0xFFFE and j + 2 < len(codes):  # variable: command, arg count, args
-                j += 3 + codes[j + 2]
-                continue
-            s.append(_CHARS.get(c, ""))
-            j += 1
-        out.append("".join(s))
-    return out
 
 
 @dataclass
@@ -138,6 +98,7 @@ PROFILES5 = {"IRBO": _BW, "IRAO": _BW}
 
 
 class Gen4:
+    gen5 = False
     indoor_models = None  # the rooms' own list of buildings, where a game has one
 
     def __init__(self, rom: NdsRom):
@@ -172,6 +133,7 @@ class Gen4:
         self._chunks: dict[int, tuple] = {}
         self._faces: dict[int, np.ndarray] = {}
         self.lock = threading.RLock()
+        self._world_ids: set[str] | None = None
         self.worlds = self._build_worlds()
 
     # ---------- layout ----------
@@ -221,17 +183,45 @@ class Gen4:
         for hid, h in enumerate(self.headers):
             if h["matrix"] != 0 and h["matrix"] < len(self.matrices):
                 by_matrix.setdefault(h["matrix"], []).append(hid)
+        rooms = self._rooms(over)
         for mid, hids in sorted(by_matrix.items()):
             mx = self.matrix(mid)
             if not (mx.chunks >= 0).any():
                 continue
-            hid = hids[0]
+            hid = next((h for h in hids if h in rooms), hids[0])
             # The first header can be one the game leaves unnamed (Pal Park's, Floaroma Meadow's):
             # the place is called by the first that has a name.
             name = next((n for n in map(self.header_name, hids) if not n.startswith("Unnamed map")), self.header_name(hid))
             m = DsMap(f"h{hid}", name, hid, mx.width * CHUNK, mx.height * CHUNK, self.headers[hid]["weather"])
             worlds.append(DsWorld(f"m{mid}", name, "interior", mx, hid, self._areas(mx, name) or [DsPlaced(m, 0, 0)]))
+            # Houses in different towns can share one floor plan: each has its own people, doors and name.
+            for h in hids if mx.headers is None else []:
+                if h != hid and h in rooms:
+                    name = self.header_name(h)
+                    m = DsMap(f"h{h}", name, h, mx.width * CHUNK, mx.height * CHUNK, self.headers[h]["weather"])
+                    worlds.append(DsWorld(f"m{mid}-{h}", name, "interior", mx, h, [DsPlaced(m, 0, 0)]))
         return worlds
+
+    def _rooms(self, over: Matrix) -> set[int]:
+        """The headers that are places of their own: those you can walk to from the region through
+        doors, and in Gen 5 also rooms with people in them, which an elevator or a scene takes you
+        to. What's left is unused or belongs to the second copy of Unova."""
+        real = range(len(self.headers))
+        found = {int(h) for h in np.unique(over.headers) if h > 0 and int(h) in real} if over.headers is not None else set()
+        queue = list(found)
+        while queue:
+            for w in self.warps(queue.pop()):
+                if w["dest"] in real and w["dest"] not in found:
+                    found.add(w["dest"])
+                    queue.append(w["dest"])
+        if self.gen5:
+            grids = {mid for mid in range(1, len(self.matrices)) if self.matrix(mid).headers is not None}
+            copy = {h for h in real if h not in found and self.headers[h]["matrix"] in grids}
+            for h in real:
+                d = self._event_file(h)
+                if h not in copy and d and len(d) > 5 and d[5] and not any(w["dest"] in copy for w in self.warps(h)):
+                    found.add(h)
+        return found
 
     def _areas(self, mx: Matrix, name: str) -> list[DsPlaced]:
         """One place split in areas that each have a header on the grid (Platinum's Great Marsh),
@@ -341,9 +331,11 @@ class Gen4:
         """The id of the world a header's map is drawn in."""
         if not 0 <= hid < len(self.headers):
             return None
+        if self._world_ids is None:
+            self._world_ids = {w.id for w in self.worlds}
         mid = self.headers[hid]["matrix"]
-        wid = "w0" if mid == 0 else f"m{mid}"
-        return wid if any(w.id == wid for w in self.worlds) else None
+        plan = "w0" if mid == 0 else f"m{mid}"
+        return next((wid for wid in (f"{plan}-{hid}", plan) if wid in self._world_ids), None)
 
     def _land_base(self, d: bytes) -> int:
         """Where a land_data file's sections start (HG/SS put a sound-trigger section first)."""
@@ -615,36 +607,3 @@ def open_maps(rom: NdsRom) -> Gen4:
         from ds.maps5 import Gen5  # Black and White (maps5.py builds on this file)
         return Gen5(rom)
     return Gen4(rom)
-
-
-# ---------- parallel pre-rendering ----------
-_worker: "Gen4 | None" = None
-
-
-def _init_worker(path: str):
-    global _worker
-    _worker = open_maps(NdsRom(path))
-
-
-def _render_cell(args) -> bool:
-    world_id, cx, cy, cache_dir = args
-    w = next(w for w in _worker.worlds if w.id == world_id)
-    _worker.cached_chunk(w, cx, cy, cache_dir)
-    return True
-
-
-def prerender(path: str, maps: "Gen4", world: DsWorld, cache_dir: str, workers: int | None = None) -> int:
-    """Render every cell of a world into the disk cache with a process pool; returns cells done."""
-    from concurrent.futures import ProcessPoolExecutor
-    todo, seen = [], set()
-    for cy in range(world.matrix.height):
-        for cx in range(world.matrix.width):
-            sig = maps.signature(world, cx, cy)
-            if sig and sig not in seen and not os.path.exists(os.path.join(cache_dir, sig + ".png")):
-                seen.add(sig)
-                todo.append((world.id, cx, cy, cache_dir))
-    if not todo:
-        return 0
-    workers = workers or max(1, min(8, (os.cpu_count() or 2) - 1))
-    with ProcessPoolExecutor(workers, initializer=_init_worker, initargs=(path,)) as ex:
-        return sum(ex.map(_render_cell, todo, chunksize=4))

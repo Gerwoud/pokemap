@@ -24,6 +24,9 @@ const SPRITE_BLUE: u8 = 2;
 const SPRITE_OAK: u8 = 3;
 const STARTER_COUNTERS: [([u8; 3], u8); 3] = [([7, 8, 9], 4), ([1, 2, 3], 7), ([4, 5, 6], 1)];
 const EEVEELUTIONS: [u8; 3] = [134, 135, 136];
+const GIVE_ITEM_SIZE: u16 = 0x1A;
+const AIDE_WANTS: u8 = 0xDB; // $FFDB: how many kinds Oak's aide asks for; the next byte: what you get
+const TX_ASM: u8 = 0x08;
 const TRADE_SIZE: usize = 3 + 11;
 const TX_SCRIPT_PRIZE_VENDOR: u8 = 0xF7;
 // obstacles
@@ -82,6 +85,9 @@ impl Things {
             sprite_maps, trainers_by_map: Map::new(), items_by_map: Map::new(), npcs_by_map: Map::new(),
             events_by_map: Map::new(), ball_sprite: None,
         };
+        let balls: Vec<u8> = maps.values().flat_map(|m| m.people.iter().filter(|p| p.kind == "item").map(|p| p.sprite)).collect();
+        // max(set(balls), key=balls.count): the commonest (ties: Python's set order, here the lowest)
+        t.ball_sprite = balls.iter().copied().collect::<BTreeSet<u8>>().into_iter().max_by_key(|s| (balls.iter().filter(|b| *b == s).count(), std::cmp::Reverse(*s)));
         t.regions = t.code_regions(maps);
         let cx = Cx { rom, maps, drawing };
         for m in maps.values() {
@@ -95,10 +101,11 @@ impl Things {
         for m in maps.values() {
             t.extras(&cx, m);
         }
+        for m in maps.values() {
+            t.gifts(&cx, m);
+        }
+        t.far_items(&cx);
         t.label_by_evolution(&cx);
-        let balls: Vec<u8> = maps.values().flat_map(|m| m.people.iter().filter(|p| p.kind == "item").map(|p| p.sprite)).collect();
-        // max(set(balls), key=balls.count): the commonest (ties: Python's set order, here the lowest)
-        t.ball_sprite = balls.iter().copied().collect::<BTreeSet<u8>>().into_iter().max_by_key(|s| (balls.iter().filter(|b| *b == s).count(), std::cmp::Reverse(*s)));
         t.obstacles(&cx);
         t.save_flags(&cx);
         t
@@ -498,6 +505,103 @@ impl Things {
         self.prizes(cx, m);
     }
 
+    /// The items people and Gym Leaders hand over: `lb bc, item, count` and `call GiveItem`, and
+    /// Oak's aides, who want to see enough kinds of Pokémon first. Python doesn't read these.
+    fn gifts(&mut self, cx: &Cx, m: &MapInfo) {
+        let (rom, d) = (cx.rom, &cx.rom.data);
+        let give = rom.addr("GivePokemon") - GIVE_ITEM_SIZE; // GiveItem stands right before it
+        let (lo, hi) = self.regions[&m.id];
+        for k in lo..hi.saturating_sub(8) {
+            let (item, qty, kinds) = if d[k] == 0x01 && d[k + 3] == 0xCD && rom.u16(k + 4) == give {
+                (d[k + 2], d[k + 1].max(1), None)
+            } else if d[k] == 0x3E && d[k + 2..k + 5] == [0xE0, AIDE_WANTS, 0x3E] && d[k + 6..k + 8] == [0xE0, AIDE_WANTS + 1] {
+                (d[k + 5], 1, Some(d[k + 1]))
+            } else {
+                continue;
+            };
+            self.hand_over(cx, m, k, item, qty, kinds);
+        }
+    }
+
+    /// Yellow keeps some of this code in other banks: the text there is jumped to with
+    /// `ld hl, routine` and `ld b, bank`, and the person is the one whose text does.
+    fn far_items(&mut self, cx: &Cx) {
+        let (rom, d) = (cx.rom, &cx.rom.data);
+        let give = rom.addr("GivePokemon") - GIVE_ITEM_SIZE;
+        let inside: Vec<(usize, usize)> = self.regions.values().copied().collect();
+        for k in 0x4000..d.len() - 8 {
+            if !(d[k] == 0x01 && d[k + 3] == 0xCD && rom.u16(k + 4) == give) || inside.iter().any(|&(lo, hi)| lo <= k && k < hi) {
+                continue;
+            }
+            let (bank, addr) = ((k / 0x4000) as u8, (0x4000 + k % 0x4000) as i64);
+            let mut best: Option<(i64, u8, usize)> = None; // the nearest routine before it that a map calls
+            for m in cx.maps.values() {
+                let (lo, hi) = self.regions[&m.id];
+                for j in lo..hi {
+                    let to = if d[j] == 0x06 && d[j + 1] == bank && d[j + 2] == 0x21 {
+                        rom.u16(j + 3)
+                    } else if d[j] == 0x21 && d[j + 3] == 0x06 && d[j + 4] == bank {
+                        rom.u16(j + 1)
+                    } else {
+                        continue;
+                    };
+                    let dist = addr - to as i64;
+                    if (0..0x100).contains(&dist) && best.is_none_or(|b| dist < b.0) {
+                        best = Some((dist, m.id, j));
+                    }
+                }
+            }
+            if let Some((_, mid, j)) = best {
+                self.hand_over(cx, &cx.maps[&mid], j, d[k + 2], d[k + 1].max(1), None);
+            }
+        }
+    }
+
+    /// The person whose text is running at `at` gives you this.
+    fn hand_over(&mut self, cx: &Cx, m: &MapInfo, at: usize, item: u8, qty: u8, kinds: Option<u8>) {
+        let Some(text) = self.text_running(cx.rom, m, at).filter(|_| item != 0) else { return };
+        let Some(who) = m.people.iter().position(|p| p.text == text) else { return };
+        let gift = json!({"item": item, "name": self.item_name(item), "qty": qty});
+        let key = m.key();
+        let one = self.npcs_by_map.get_mut(&key).and_then(|v| v["npcs"].as_array_mut()).into_iter().flatten()
+            .chain(self.trainers_by_map.get_mut(&key).and_then(|v| v.as_array_mut()).into_iter().flatten())
+            .find(|n| n.get("obj").is_some_and(|o| i(o) == who as i64));
+        let Some(one) = one else { return };
+        if let Some(n) = kinds {
+            one["when"] = json!(format!("Gives it once you've caught {n} kinds of Pokémon"));
+        }
+        match one.get_mut("gives").and_then(|g| g.as_array_mut()) {
+            Some(g) => if !g.iter().any(|x| x["item"] == item) { g.push(gift) },
+            None => one["gives"] = json!([gift]),
+        }
+    }
+
+    /// Which text's code is running at `at`: the text it stands in, or the one that calls the
+    /// routine it stands in (a Gym Leader's badge and TM).
+    fn text_running(&self, rom: &Gb1Rom, m: &MapInfo, at: usize) -> Option<u8> {
+        let d = &rom.data;
+        let texts = self.all_texts(rom, m);
+        let mut best: Option<(usize, u8)> = None; // where the routine starts, and its text
+        let mut nearer = |start: usize, n: usize| {
+            if start <= at && at - start < 0x200 && best.is_none_or(|b| start > b.0) {
+                best = Some((start, (n + 1) as u8));
+            }
+        };
+        for (n, &o) in texts.iter().enumerate() {
+            nearer(o, n);
+            if d[o] != TX_ASM {
+                continue;
+            }
+            let end = texts.iter().copied().filter(|&x| x > o).min().unwrap_or(o + 0x100).min(o + 0x100);
+            for j in o..end {
+                if [0xCD, 0xCC, 0xC4, 0xC3].contains(&d[j]) && (0x4000..0x8000).contains(&rom.u16(j + 1)) {
+                    nearer(Gb1Rom::offset(m.bank, rom.u16(j + 1)), n);
+                }
+            }
+        }
+        best.map(|b| b.1)
+    }
+
     fn party_gifts(&mut self, cx: &Cx, m: &MapInfo, lo: usize, hi: usize) {
         let (rom, d) = (cx.rom, &cx.rom.data);
         let a = |n: &str| rom.addr(n);
@@ -827,7 +931,8 @@ impl Things {
         if self.class_names[cls as usize - 1].contains("Rival") {
             return m.people.iter().position(|p| p.sprite == SPRITE_BLUE && p.kind != "item");
         }
-        m.people.iter().enumerate().filter(|(_, p)| p.kind == "person")
+        // the sprites from the item ball on are things: Yellow's fossils are as rare as Jessie and James
+        m.people.iter().enumerate().filter(|(_, p)| p.kind == "person" && self.ball_sprite.is_none_or(|b| p.sprite < b))
             .min_by_key(|(k, p)| (self.sprite_maps.get(&p.sprite).map(|s| s.len()).unwrap_or(0), *k))
             .map(|(k, _)| k)
     }

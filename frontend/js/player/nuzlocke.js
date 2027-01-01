@@ -15,7 +15,7 @@ function nuzData() {
   try { return JSON.parse(localStorage.getItem(nuzKey()) || "{}"); } catch { return {}; }
 }
 function nuzSave(data) {
-  localStorage.setItem(nuzKey(), JSON.stringify(data));
+  keep(nuzKey(), JSON.stringify(data));
 }
 
 // The place a map belongs to: its own name without the floor number, so every floor of
@@ -61,7 +61,7 @@ function nuzlockeHtml(m) {
     .map(([sp, n]) => `<option value="${sp}"${entry && entry.species === sp ? " selected" : ""}>${esc(n)}</option>`).join("");
   return `<div class="nuz" data-area="${esc(name)}">
     <div class="nuz-head"><b>Nuzlocke · ${esc(name)}</b>${entry ? `<span class="nuz-tag" style="background:${NUZ_STATUS[entry.status].color}">${NUZ_STATUS[entry.status].label}</span>` : `<span class="nuz-tag open">Open</span>`}</div>
-    <div class="nuz-row">${entry ? `<img src="${iconUrl(entry.species)}" alt="" width="32" height="32">` : ""}
+    <div class="nuz-row">${entry && entry.species ? `<img src="${iconUrl(entry.species)}" alt="" width="32" height="32">` : ""}
       <select class="nuz-species"><option value="">First encounter…</option>${options}</select></div>
     <div class="nuz-row">${Object.entries(NUZ_STATUS).map(([k, s]) =>
       `<button type="button" data-nuz="${k}" class="${entry && entry.status === k ? "on" : ""}" style="--c:${s.color}">${s.label}</button>`).join("")}
@@ -92,8 +92,9 @@ $("#details").addEventListener("click", (e) => {
   const area = box.dataset.area;
   if (b.dataset.nuz === "clear") return nuzSet(area, null);
   const sp = +box.querySelector(".nuz-species").value;
-  if (!sp) { box.querySelector(".nuz-species").focus(); return; }
-  nuzSet(area, { species: sp, status: b.dataset.nuz });
+  // You can miss an encounter without knowing what it was
+  if (!sp && b.dataset.nuz !== "missed") { box.querySelector(".nuz-species").focus(); return; }
+  nuzSet(area, { species: sp || null, status: b.dataset.nuz });
 }, true);
 
 // Outline every area: its status colour, or dashed yellow while it's still open.
@@ -111,13 +112,15 @@ function drawNuzlocke(w) {
     if (entry) {
       L.marker(ll(m.x * MT + 4, m.y * MT + 4), {
         interactive: false,
-        icon: L.divIcon({ className: "nuz-badge", html: `<div style="--c:${NUZ_STATUS[entry.status].color}"><img src="${iconUrl(entry.species)}" alt=""><b>${NUZ_STATUS[entry.status].label}</b></div>`, iconSize: [0, 0] }),
+        icon: L.divIcon({ className: "nuz-badge", html: `<div style="--c:${NUZ_STATUS[entry.status].color}">${entry.species ? `<img src="${iconUrl(entry.species)}" alt="">` : ""}<b>${NUZ_STATUS[entry.status].label}</b></div>`, iconSize: [0, 0] }),
       }).addTo(nuzlockeLayer);
     }
   }
 }
 
+$("#opt-nuzlocke").checked = localStorage.getItem("pokemap-nuzlocke") === "1"; // a run lasts longer than a visit
 $("#opt-nuzlocke").addEventListener("change", () => {
+  keep("pokemap-nuzlocke", nuzOn() ? "1" : "0");
   drawNuzlocke(state.world);
   if (state.selected) selectMap(state.selected);
 });

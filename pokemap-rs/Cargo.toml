@@ -24,4 +24,3 @@ png = "0.17"  # the tests read the PNGs back with it
 lto = true
 codegen-units = 1
 opt-level = 3
-panic = "abort"

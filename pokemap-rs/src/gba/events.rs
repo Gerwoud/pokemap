@@ -95,7 +95,7 @@ impl MapEvents {
         let d = &rom.data;
         let Some(ev) = rom.ptr(m.header_offset + 4) else { return vec![] };
         let mut out = Vec::new();
-        if let Some(objs) = rom.ptr(ev + 4).filter(|_| d[ev] < 128) {
+        if let Some(objs) = rom.ptr(ev + 4).filter(|_| rom.u8(ev) < 128) {
             for i in 0..d[ev] as usize {
                 let o = objs + i * OBJECT_SIZE;
                 let Some(script) = rom.ptr(o + 16) else { continue };
@@ -109,8 +109,8 @@ impl MapEvents {
                 if let Some(mut e) = entry.filter(|_| 0 <= x && x < m.width as i64 && 0 <= y && y < m.height as i64) {
                     e["x"] = json!(x);
                     e["y"] = json!(y);
-                    e["gfx"] = json!(d[o + 1]);
-                    e["facing"] = json!(facing(d[o + 9])[0]);
+                    e["gfx"] = json!(rom.u8(o + 1));
+                    e["facing"] = json!(facing(rom.u8(o + 9))[0]);
                     let flag = rom.u16(o + 20);
                     if flag != 0 {
                         e["flag"] = json!(flag);
@@ -120,7 +120,7 @@ impl MapEvents {
             }
         }
         let mut seen: HashSet<Vec<i64>> = HashSet::new();
-        if let Some(coords) = rom.ptr(ev + 12).filter(|_| d[ev + 2] < 128) {
+        if let Some(coords) = rom.ptr(ev + 12).filter(|_| rom.u8(ev + 2) < 128) {
             for i in 0..d[ev + 2] as usize {
                 let o = coords + i * COORD_SIZE;
                 let Some(script) = rom.ptr(o + 12) else { continue };
@@ -141,10 +141,10 @@ impl MapEvents {
             }
         }
         // signs that start a battle (Southern Island's Latias or Latios)
-        if let Some(bgs) = rom.ptr(ev + 16).filter(|_| d[ev + 3] < 128) {
+        if let Some(bgs) = rom.ptr(ev + 16).filter(|_| rom.u8(ev + 3) < 128) {
             for i in 0..d[ev + 3] as usize {
                 let o = bgs + i * BG_SIZE;
-                let Some(script) = rom.ptr(o + 8).filter(|_| d[o + 5] < BG_SCRIPT_KINDS) else { continue };
+                let Some(script) = rom.ptr(o + 8).filter(|_| rom.u8(o + 5) < BG_SCRIPT_KINDS) else { continue };
                 let Some(mut e) = ctx.entry(&walker.walk(rom, script, 3000)) else { continue };
                 if e["kind"] != "wild" {
                     continue;

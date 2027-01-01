@@ -6,7 +6,7 @@
 //! area's texture set, named by the map header that owns the grid cell.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::rc::Rc;
 
 use super::nds::{Bytes, Narc, NdsRom};
@@ -32,6 +32,9 @@ pub struct Header {
     pub wild: usize,
     pub events: usize,
     pub tex: usize,
+    pub music: u16,
+    pub open: bool,    // under the open sky
+    pub indoors: bool, // in a building
 }
 
 pub struct Matrix {
@@ -84,6 +87,7 @@ pub struct Placed {
 pub struct World {
     pub id: String,
     pub name: String,
+    pub base: String, // the place it belongs to: "Castelia City" for its Gym
     pub kind: &'static str,
     pub matrix: Matrix,
     pub header: i64, // the owning header for single-header worlds (interiors)
@@ -194,6 +198,7 @@ pub struct Maps {
     faces: RefCell<HashMap<usize, Rc<Vec<[[f64; 3]; 3]>>>>,
     warps: RefCell<HashMap<i64, Rc<Vec<Warp>>>>,
     tops: RefCell<HashMap<String, i32>>,
+    world_of: HashMap<i64, usize>, // the world each header's map is drawn in
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -226,6 +231,9 @@ impl Maps {
                     area: 0,
                     wild: table.u16_at(o + 0x14).unwrap() as usize,
                     events: 0,
+                    music: table.u16_at(o + 12).unwrap(),
+                    open: table[o + 31] & 0x80 != 0,
+                    indoors: table[o + 31] & 0x80 == 0,
                 });
             }
         } else {
@@ -246,6 +254,10 @@ impl Maps {
                     wild: if f_wild == 0 { byte(o)? as usize } else { word(o + f_wild)? as usize },
                     events: word(o + f_ev)? as usize,
                     tex: 0,
+                    music: word(o + if pf.land_extra { 12 } else { 10 })?,
+                    // HeartGold and SoulSilver: where you can fly from, and a building or a gate
+                    open: if pf.land_extra { byte(o + 23)? & 0x10 != 0 } else { matches!(byte(o + 22)? & 0xF, 1 | 2) },
+                    indoors: if pf.land_extra { matches!(byte(o + 23)? & 0x1F, 4 | 6) } else { byte(o + 22)? & 0xF == 4 },
                 });
             }
         }
@@ -273,10 +285,16 @@ impl Maps {
         let events = rom.narc(pf.events);
         let mut maps = Maps {
             rom, gen5, pf, headers, place_names, matrices, land, areas, map_tex, build_tex, build_models, indoor_models, build_packs, indoor_packs, indoor_tex, events,
-            worlds: Vec::new(), texsets: Default::default(), any_tex: Default::default(), buildings: Default::default(), tops: Default::default(), chunks: Default::default(),
+            worlds: Vec::new(), texsets: Default::default(), any_tex: Default::default(), buildings: Default::default(), tops: Default::default(), world_of: Default::default(), chunks: Default::default(),
             packs: Default::default(), faces: Default::default(), warps: Default::default(),
         };
         maps.worlds = maps.build_worlds()?;
+        maps.index_worlds();
+        for (id, (place, name)) in super::buildings::names(&maps) {
+            let w = maps.worlds.iter_mut().find(|w| w.id == id).unwrap();
+            w.placed[0].map.name = name.clone();
+            (w.base, w.name) = (place, name);
+        }
         Ok(maps)
     }
 
@@ -349,7 +367,7 @@ impl Maps {
     fn build_worlds(&self) -> Result<Vec<World>, String> {
         let mut worlds = Vec::new();
         let over = self.matrix(0)?;
-        let mut w = World { id: "w0".into(), name: self.pf.region.into(), kind: "overworld", matrix: over, header: 0, placed: Vec::new() };
+        let mut w = World { id: "w0".into(), name: self.pf.region.into(), base: self.pf.region.into(), kind: "overworld", matrix: over, header: 0, placed: Vec::new() };
         if let Some(hs) = &w.matrix.headers {
             let mut cells: BTreeMap<i64, Vec<(i64, i64)>> = BTreeMap::new();
             for y in 0..w.matrix.height {
@@ -378,12 +396,13 @@ impl Maps {
                 by_matrix.entry(h.matrix).or_default().push(hid as i64);
             }
         }
+        let rooms = self.rooms(&worlds[0].matrix)?;
         for (mid, hids) in by_matrix {
             let mx = self.matrix(mid)?;
             if !mx.chunks.iter().any(|&c| c >= 0) {
                 continue;
             }
-            let hid = hids[0];
+            let hid = hids.iter().copied().find(|h| rooms.contains(h)).unwrap_or(hids[0]);
             // The first header can be one the game leaves unnamed (Pal Park's, Floaroma Meadow's):
             // the place is called by the first that has a name.
             let name = hids.iter().map(|&h| self.header_name(h)).find(|n| !n.starts_with("Unnamed map")).unwrap_or_else(|| self.header_name(hid));
@@ -392,9 +411,57 @@ impl Maps {
             if placed.is_empty() {
                 placed.push(Placed { map: m, x: 0, y: 0 });
             }
-            worlds.push(World { id: format!("m{mid}"), name, kind: "interior", matrix: mx, header: hid, placed });
+            let alone = mx.headers.is_none();
+            worlds.push(World { id: format!("m{mid}"), base: name.clone(), name, kind: "interior", matrix: mx, header: hid, placed });
+            // Houses in different towns can share one floor plan: each has its own people, doors and name.
+            for &h in hids.iter().filter(|&&h| alone && h != hid && rooms.contains(&h)) {
+                let (mx, name) = (self.matrix(mid)?, self.header_name(h));
+                let m = DsMap { key: format!("h{h}"), name: name.clone(), header: h, width: mx.width * CHUNK, height: mx.height * CHUNK, weather: self.weather(h) };
+                worlds.push(World { id: format!("m{mid}-{h}"), base: name.clone(), name, kind: "interior", matrix: mx, header: h, placed: vec![Placed { map: m, x: 0, y: 0 }] });
+            }
         }
         Ok(worlds)
+    }
+
+    /// The headers that are places of their own: those you can walk to from the region through
+    /// doors, and in Gen 5 also rooms with people in them, which an elevator or a scene takes you
+    /// to. What's left is unused (Platinum's spare Turnback Caves) or belongs to the second copy of
+    /// Unova, a grid nobody walks into.
+    fn rooms(&self, over: &Matrix) -> Result<HashSet<i64>, String> {
+        let real = |h: i64| 0 <= h && (h as usize) < self.headers.len();
+        let mut found: HashSet<i64> = over.headers.iter().flatten().copied().filter(|&h| h > 0 && real(h)).collect();
+        let mut queue: Vec<i64> = found.iter().copied().collect();
+        while let Some(h) = queue.pop() {
+            for w in self.warps(h).iter() {
+                if real(w.dest) && found.insert(w.dest) {
+                    queue.push(w.dest);
+                }
+            }
+        }
+        if self.gen5 {
+            let mut copy = HashSet::new();
+            for (h, hd) in self.headers.iter().enumerate() {
+                if hd.matrix != 0 && hd.matrix < self.matrices.len() && !found.contains(&(h as i64)) && self.matrix(hd.matrix)?.headers.is_some() {
+                    copy.insert(h as i64);
+                }
+            }
+            let peopled: Vec<i64> = (0..self.headers.len() as i64)
+                .filter(|h| !copy.contains(h) && self.event_file(*h).is_some_and(|d| d.get(5).is_some_and(|&n| n > 0)))
+                .filter(|&h| !self.warps(h).iter().any(|w| copy.contains(&w.dest)))
+                .collect();
+            found.extend(peopled);
+        }
+        Ok(found)
+    }
+
+    /// Which world each header's map is drawn in: its own, else the one with its floor plan.
+    fn index_worlds(&mut self) {
+        let by_id: HashMap<&str, usize> = self.worlds.iter().enumerate().map(|(i, w)| (w.id.as_str(), i)).collect();
+        self.world_of = (0..self.headers.len() as i64).filter_map(|h| {
+            let mid = self.headers[h as usize].matrix;
+            let plan = if mid == 0 { "w0".to_string() } else { format!("m{mid}") };
+            by_id.get(format!("{plan}-{h}").as_str()).or_else(|| by_id.get(plan.as_str())).map(|&i| (h, i))
+        }).collect();
     }
 
     /// One place split in areas that each have a header on the grid (Platinum's Great Marsh),
@@ -678,12 +745,12 @@ impl Maps {
 
     /// The id of the world a header's map is drawn in.
     pub fn world_of_header(&self, hid: i64) -> Option<usize> {
-        if !(0 <= hid && (hid as usize) < self.headers.len()) {
-            return None;
-        }
-        let mid = self.headers[hid as usize].matrix;
-        let wid = if mid == 0 { "w0".to_string() } else { format!("m{mid}") };
-        self.worlds.iter().position(|w| w.id == wid)
+        self.world_of.get(&hid).copied()
+    }
+
+    /// Every header drawn in a world: a room's own, and its unused copies.
+    pub fn headers_of(&self, w: &World) -> Vec<i64> {
+        (0..self.headers.len() as i64).filter(|&h| self.world_of_header(h).is_some_and(|i| self.worlds[i].id == w.id)).collect()
     }
 
     /// (32, 32) u16 tile permissions of a Gen 4 chunk: low byte behaviour, bit 15 blocked.
@@ -887,8 +954,7 @@ impl Maps {
         let mx = &world.matrix;
         let sf = CHUNK as f64 * UNITS;
         let size = sf as usize;
-        let mut cv = Canvas::new(3 * size, 2 * size, -1.5 * sf, -1.5 * sf, TILT);
-        cv.measure = true;
+        let mut cv = Canvas::measuring(3 * size, 2 * size, -1.5 * sf, -1.5 * sf, TILT);
         for cx in 0..mx.width as i64 {
             let c = mx.chunk(cx, 0);
             if c < 0 {

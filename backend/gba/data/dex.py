@@ -433,8 +433,10 @@ class Dex:
     def _chain(self, sp: int) -> list[list[dict]]:
         """Whole family as stages: [[base], [stage 1...], [stage 2...]], each with how it evolves."""
         root = sp
-        while self._pre_evolution(root):
-            root = self._pre_evolution(root)["species"]
+        seen = {root}  # a changed game can have Pokémon that evolve in a circle
+        while (pre := self._pre_evolution(root)) and pre["species"] not in seen:
+            root = pre["species"]
+            seen.add(root)
         stages = [[{"species": root, "name": self.species_names.get(root, f"#{root}"), "how": ""}]]
         while len(stages) < 4:
             nxt = [e for mon in stages[-1] for e in self._evo_list(mon["species"])]

@@ -231,6 +231,49 @@ impl Things {
         }
     }
 
+    /// What each person and sign hands over, with the coins or money it costs: (map, is it a sign,
+    /// where, items). Python doesn't read these.
+    fn gifts(&self, maps: &Maps, ev: &Events) -> Vec<(String, bool, (i64, i64), Vec<Value>)> {
+        let mut out = Vec::new();
+        for m in maps.values() {
+            let e = &self.events[&m.key];
+            let people = e.people.iter().filter(|p| p.kind != OBJ_TRAINER && p.kind != OBJ_ITEMBALL).map(|p| (false, (p.x as i64, p.y as i64), p.script));
+            let signs = e.signs.iter().filter(|s| s.kind != BG_ITEM && s.kind <= 4).map(|s| (true, (s.x as i64, s.y as i64), s.script));
+            for (sign, at, script) in people.chain(signs) {
+                let mut gives: Vec<Value> = Vec::new();
+                for f in ev.walk(m.scripts_bank, script).iter().filter(|f| f.kind == "giveitem") {
+                    let mut g = json!({"item": f.item, "name": self.item(f.item), "qty": f.value});
+                    if let Some(c) = f.coins {
+                        g["coins"] = json!(c);
+                    } else if let Some(p) = f.price {
+                        g["price"] = json!(p);
+                    }
+                    if !gives.iter().any(|x| x["item"] == g["item"]) {
+                        gives.push(g);
+                    }
+                }
+                if !gives.is_empty() {
+                    out.push((m.key.clone(), sign, at, gives));
+                }
+            }
+        }
+        out
+    }
+
+    fn hand_out(&mut self, gifts: Vec<(String, bool, (i64, i64), Vec<Value>)>) {
+        for (key, sign, at, gives) in gifts {
+            let lists = [
+                self.npcs_by_map.get_mut(&key).and_then(|v| v.get_mut(if sign { "signs" } else { "npcs" })),
+                self.trainers_by_map.get_mut(&key).filter(|_| !sign), // a Gym Leader
+            ];
+            for one in lists.into_iter().flatten().filter_map(|l| l.as_array_mut()).flatten() {
+                if xy(one) == at && one.get("gives").is_none() {
+                    one["gives"] = json!(gives);
+                }
+            }
+        }
+    }
+
     // ----- obstacles.py -----
     fn item_named(&self, prefix: &str) -> usize {
         self.item_names.iter().position(|n| n.starts_with(prefix)).map(|k| k + 1).unwrap_or(0)
@@ -557,20 +600,21 @@ impl Things {
         }
         t.obstacles(rom, maps, grids);
         // GbcEvents, then the assembly in web/gbc_game.py
-        let (sets, by_map, script_trainers, calls, weekdays) = {
+        let (sets, by_map, script_trainers, calls, weekdays, gifts) = {
             let species = |sp: i64| t.species(sp);
             let item = |it: i64| t.item(it);
             let label = |g: u8, n: u8| t.trainer_label(rom, g, n);
             let ev = Events::new(rom, maps, &species, &item, &label);
             let weekdays: Vec<(String, BTreeMap<u8, Vec<u8>>)> = maps.values().map(|m| (m.key.clone(), ev.weekdays(m))).collect();
             let by_map: Vec<(String, Vec<Value>)> = ev.by_map.iter().map(|(k, es)| (k.clone(), es.iter().map(|e| e.v.clone()).collect())).collect();
-            (ev.sprite_sets.clone(), by_map, ev.script_trainers.clone(), ev.swarm_calls(), weekdays)
+            (ev.sprite_sets.clone(), by_map, ev.script_trainers.clone(), ev.swarm_calls(), weekdays, t.gifts(maps, &ev))
         };
         t.events_by_map = by_map.into_iter().map(|(k, v)| (k, json!(v))).collect();
         t.roamers = super::events::read_roamers(rom, maps);
         t.add_swarms(rom, maps, &calls);
         t.add_script_trainers(rom, &script_trainers);
         t.pick_variable_sprites(rom, maps, &sets);
+        t.hand_out(gifts);
         // people only there on some days: say when (gbc_game.py: _weekday_people)
         for (key, days) in &weekdays {
             if days.is_empty() || !t.npcs_by_map.contains_key(key) {

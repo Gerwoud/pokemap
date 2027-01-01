@@ -51,6 +51,8 @@ pub enum Reply {
     Wav(Vec<u8>),
     NotFound(String),
     NotPorted,
+    /// The reader gave up: something in this game isn't where it should be.
+    Broken,
 }
 
 pub struct Game {
@@ -78,16 +80,18 @@ pub fn rom_id(file: &str) -> String {
             dash = true;
         }
     }
-    out.trim_matches('-').to_string()
+    let id = out.trim_matches('-');
+    if id.is_empty() { "game".into() } else { id.into() } // a name without Latin letters
 }
 
 impl Library {
-    /// Read a game file; false if it isn't one the Rust engine reads (or the id is taken).
+    /// Read a game file; false if it isn't one the Rust engine reads (or has it already).
     pub fn add(&mut self, file: &str, data: Vec<u8>) -> bool {
-        let id = rom_id(file);
-        if self.games.iter().any(|g| g.id == id) {
+        if self.games.iter().any(|g| g.file == file) {
             return false;
         }
+        let base = rom_id(file);
+        let id = (1..).map(|n| if n == 1 { base.clone() } else { format!("{base}-{n}") }).find(|id| self.games.iter().all(|g| g.id != *id)).unwrap();
         let read = if crate::gb1::rom::known(&data) {
             Gb1Game::new(data).map(Engine::Gb1)
         } else if crate::gbc::rom::known(&data) {
@@ -166,6 +170,7 @@ pub fn pack(reply: Reply) -> Vec<u8> {
         Reply::Png(b) => (200, 1, b),
         Reply::Wav(b) => (200, 2, b),
         Reply::NotFound(msg) => (404, 0, serde_json::to_vec(&json!({"error": msg})).unwrap()),
+        Reply::Broken => (500, 0, b"{\"error\":\"this part of the game could not be read\"}".to_vec()),
         Reply::NotPorted => (501, 0, b"{\"error\":\"not in the Rust engine yet\"}".to_vec()),
     };
     let mut out = Vec::with_capacity(body.len() + 3);

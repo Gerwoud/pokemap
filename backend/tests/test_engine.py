@@ -106,3 +106,42 @@ def test_fallback(library):
     rid = next(iter(library.rust))
     game = library.fallback(rid)
     assert game.id == rid and library.fallback(rid) is game
+
+
+def test_rooms_have_their_own_name(library):
+    """DS: two buildings never share a name, and a Gym can be found by it."""
+    ds = [r for r in library.to_json()["roms"] if r["code"][:3] in ("CPU", "IPK", "IPG", "IRB", "IRA")]
+    if not ds:
+        pytest.skip("no DS game")
+    for rom in ds:
+        names = [w["name"] for w in rom["worlds"]]
+        assert len(names) == len(set(names)), sorted(n for n in set(names) if names.count(n) > 1)
+        assert sum(n.endswith(" Gym") for n in names) >= 8, rom["id"]
+
+
+def test_people_give_the_hms(library):
+    """Game Boy: each HM is on the ground or with someone (Gold's Whirlpool comes from a scene)."""
+    gb = [r for r in library.to_json()["roms"] if r["code"] and r["game"] in ("Red", "Blue", "Yellow", "Gold", "Silver", "Crystal")]
+    if not gb:
+        pytest.skip("no Game Boy game")
+    for rom in gb:
+        maps = lambda name: _json(library, f"{rom['id']}/{name}")[1]["maps"].values()
+        names = [g["name"] for m in maps("npcs") for who in m["npcs"] + m["signs"] for g in who.get("gives", [])]
+        names += [it["name"] for m in maps("items") for it in m]
+        wanted = range(1, 6) if rom["game"] in ("Red", "Blue", "Yellow") else (1, 2, 3, 4, 7)
+        assert not [n for n in wanted if not any(x.startswith(f"HM0{n}") for x in names)], rom["game"]
+
+
+def test_damaged_games(library, tmp_path):
+    """A file cut short or full of rubbish is refused or answered; the engine goes on."""
+    from web.engine import RustEngine
+    path = next((p for p in library.rust.values() if p.stat().st_size <= 32 << 20), None)
+    if path is None:
+        pytest.skip("no small game")
+    good = path.read_bytes()
+    for k, hurt in enumerate((b"", good[:100], good[:len(good) // 2], good[:0x1000] + bytes(range(256)) * 64 + good[0x5000:])):
+        engine, copy = RustEngine.load(), tmp_path / f"hurt {k}{path.suffix}"
+        copy.write_bytes(hurt)
+        if engine.add("hurt", copy):
+            for what in ("encounters", "trainers", "npcs", "items", "dex/25"):
+                assert engine.request(f"hurt/{what}")[0] in (200, 404, 500, 501), what

@@ -17,6 +17,7 @@ class Gen5(Gen4):
     names its terrain texture set directly. Building models carry their own textures."""
 
     HEADER5 = 48
+    gen5 = True
 
     def __init__(self, rom: NdsRom):
         from ds.text5 import decode_msgs5
@@ -45,6 +46,7 @@ class Gen5(Gen4):
         self.areas = []
         self._texsets, self._buildings, self._chunks, self._faces, self._tops = {}, {}, {}, {}, {}
         self.lock = threading.RLock()
+        self._world_ids: set[str] | None = None
         self.worlds = self._build_worlds()
 
     def collision(self, cid: int) -> list[np.ndarray]:

@@ -52,17 +52,22 @@ layer shows every ledge, and your save file greys out what you've picked up and 
 Crystal adds its own: the Battle Tower, Suicune in Tin Tower, Celebi, the Dragon Shrine's Dratini,
 and the Odd Egg with each Pokémon's chance.
 
-## Game Boy Advance: FireRed, LeafGreen, Emerald
+## Game Boy Advance: FireRed, LeafGreen, Ruby, Sapphire, Emerald
 
 Everything PokéMap does is in these, including the save file, the team simulator,
 Ruby, Sapphire and Emerald's secret bases and Emerald's partial weather. Reading a Ruby or Sapphire
-save is in, but hasn't been tried with a real one. Other English revisions use the same engine and
+save is in, but hasn't been tried with a real one, and these two have no pictures of items: an item
+ball stands in. The HMs a story scene gives you (Strength in all three Hoenn games, Surf in Emerald)
+aren't marked yet. Other English revisions use the same engine and
 should work. Games in other languages load their maps but lose most names.
 
 ## DS: Platinum, HeartGold, SoulSilver, Black, White
 
-The whole overworld (Sinnoh, Johto with Kanto, Unova) and every indoor map, drawn from the games'
-3D models as the games' camera sees them, with doors and exits that lead to the right spot.
+The whole overworld (Sinnoh, Johto with Kanto, Unova) and the indoor maps its doors lead to, drawn from
+the games' 3D models as the games' camera sees them, with doors and exits that lead to the right spot.
+Gyms, Pokémon Centers and Poké Marts have their name; other buildings are numbered ("Castelia City
+House 3"), and a few maps stay "Unnamed map". Black and White need the Rust engine for everything but
+the maps and wild Pokémon.
 
 All five have their wild Pokémon, drawn on the grass, cave floor and water: by morning, day and
 night in Platinum and HeartGold/SoulSilver, with the radio's extra Pokémon, swarms, the Poké Radar
@@ -73,11 +78,12 @@ Platinum, HeartGold and SoulSilver show their trainers (with teams, pictures, wh
 they see and rematch teams) and their items.
 
 Black and White show their people and signs, with what they say and the items they give, and have the
-Pokédex: all 649 with their stats, moves, evolutions, entries and pictures. Every trainer is there with
+Pokédex: all 649 with their stats, moves, evolutions, entries and pictures. Trainers are there with
 their team, picture, lines and how far they see, and so are the battles the story starts: gym leaders,
 Team Plasma, N, and Cheren and Bianca with their team for each starter. Items on the ground and hidden,
 the legendaries and the Pokémon you're given are marked too. The teams of the Battle Subway and of the
-visitors to Nimbasa's sports domes, which change by the day, aren't shown.
+visitors to Nimbasa's sports domes, which change by the day, aren't shown, and some gift TMs and the
+trainers on the Royal Unova are missing.
 
 **Not yet:** people, signs and the Pokédex in Platinum, HeartGold and SoulSilver; shops in
 any of the five; Diamond, Pearl, Black 2 and White 2.

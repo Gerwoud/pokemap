@@ -9,6 +9,8 @@ use std::collections::HashMap;
 pub const TILE: usize = 256;
 pub const MIN_ZOOM: i32 = -6;
 pub const MAX_ZOOM: i32 = 3;
+/// How many moving tiles (PNGs) a game keeps.
+pub const ANIM_TILES: usize = 1024;
 
 pub type Pixels = Vec<u8>; // TILE × TILE × 4
 
@@ -75,10 +77,12 @@ pub fn on_world(width: i32, height: i32, top: i32, z: i32, x: i64, y: i64) -> bo
     !(x < 0 || (y + 1) as f64 * span <= -(top as f64) || x as f64 * span >= (width * 16) as f64 || y as f64 * span >= (height * 16) as f64)
 }
 
-/// Tiles already built, by (world, z, x, y): their pixels, for the tiles above them.
+/// Tiles already built, by (world, z, x, y): their pixels (256 KB each), for the tiles above them.
+/// The zoomed-out ones have a store of their own: each took many full-size tiles to build.
 #[derive(Default)]
 pub struct Pyramid {
-    pixels: HashMap<(String, i32, i64, i64), Option<Pixels>>,
+    near: HashMap<(String, i32, i64, i64), Option<Pixels>>,
+    far: HashMap<(String, i32, i64, i64), Option<Pixels>>,
     /// Pixels above each world's first row that its tiles cover (the DS games' tall things).
     pub top: i32,
 }
@@ -92,7 +96,7 @@ impl Pyramid {
     /// The tile's pixels, built with `native(x, y)` for the full-size tiles under it.
     pub fn tile(&mut self, world: &str, width: i32, height: i32, z: i32, x: i64, y: i64, native: &mut dyn FnMut(i64, i64) -> Option<Pixels>) -> Option<Pixels> {
         let key = (world.to_string(), z, x, y);
-        if let Some(p) = self.pixels.get(&key) {
+        if let Some(p) = if z < 0 { &self.far } else { &self.near }.get(&key) {
             return p.clone();
         }
         let out = if !on_world(width, height, self.top, z, x, y) {
@@ -106,10 +110,14 @@ impl Pyramid {
             let kids: Vec<Option<Pixels>> = [(0, 0), (1, 0), (0, 1), (1, 1)].iter().map(|&(dx, dy)| self.tile(world, width, height, z + 1, x * 2 + dx, y * 2 + dy, native)).collect();
             reduce([kids[0].as_ref(), kids[1].as_ref(), kids[2].as_ref(), kids[3].as_ref()])
         };
-        if self.pixels.len() > 4096 {
-            self.pixels.clear(); // a few hundred MB at most; they're quick to build again
+        if z <= 0 {
+            // at most about 350 MB together; a closer zoom is quickly cut from its full-size tile
+            let (store, most) = if z < 0 { (&mut self.far, 1024) } else { (&mut self.near, 384) };
+            if store.len() >= most {
+                store.clear();
+            }
+            store.insert(key, out.clone());
         }
-        self.pixels.insert(key, out.clone());
         out
     }
 }

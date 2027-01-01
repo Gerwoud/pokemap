@@ -115,6 +115,13 @@ function levelOf(mon) {
   return n;
 }
 
+// Which games a GBA save can be from: FireRed and LeafGreen keep a 1 where Ruby and Sapphire have
+// nothing and Emerald the key its money is scrambled with. The pairs can't be told apart.
+function saveGames(sb2) {
+  const v = sb2.getUint32(0xac, true);
+  return v === 1 ? ["FireRed", "LeafGreen"] : v === 0 ? ["Ruby", "Sapphire"] : ["Emerald"];
+}
+
 function parseSave(buf) {
   const L = { ...SAVE, ...saveLayout() };
   const dv = new DataView(buf);
@@ -131,10 +138,12 @@ function parseSave(buf) {
     }
     if ([0, 1, 2, 3, 4].every((id) => id in secs)) slots.push({ secs, counter });
   }
-  if (!slots.length) throw new Error("That doesn't look like a FireRed or LeafGreen save file.");
+  if (!slots.length) throw new Error(`That doesn't look like a ${state.rom.game} save file.`);
   slots.sort((a, b) => b.counter - a.counter); // the newer save of the two
   const { secs } = slots[0];
   const sb2 = new DataView(buf, secs[0], L.sectionData);
+  const games = saveGames(sb2);
+  if (!games.includes(state.rom.game)) throw new Error(`This save is from ${games.join(" or ")}, and you're looking at ${state.rom.game}. Pick that game first.`);
   const sb1Bytes = new Uint8Array(4 * L.sectionData);
   for (let i = 1; i <= 4; i++) sb1Bytes.set(new Uint8Array(buf, secs[i], L.sectionData), (i - 1) * L.sectionData);
   const sb1 = new DataView(sb1Bytes.buffer);
@@ -204,16 +213,23 @@ const trainerBeaten = (t) => !!state.save && (t.flag !== undefined
   : [t, ...(t.variants || [])].some((v) => saveFlag(SAVE.trainerFlagsStart + v.trainerId)));
 
 async function useSave(save) {
+  const mine = uncatch(caughtSet(), state.save); // without what an earlier save added
   state.save = save;
-  localStorage.setItem(saveKey(), JSON.stringify(save));
   // The save's Pokédex joins the checklist: what you'd ticked yourself stays ticked.
   const bySpecies = new Map(state.dex.map((d) => [d.no, d.species]));
   // the Pokédex counts by number; your party and boxes (not eggs) already name their species
   const held = [...save.party, ...(save.boxes || []).flatMap((b) => b.mons)].filter((p) => !p.egg).map((p) => p.species);
-  const caught = [...caughtSet(), ...save.owned.map((no) => bySpecies.get(no)).filter(Boolean), ...held];
-  localStorage.setItem(caughtKey(), JSON.stringify([...new Set(caught)]));
+  const theirs = new Set([...save.owned.map((no) => bySpecies.get(no)).filter(Boolean), ...held]);
+  save.added = [...theirs].filter((sp) => !mine.has(sp)); // what "Forget" takes off again
+  keep(saveKey(), JSON.stringify(save));
+  keep(caughtKey(), JSON.stringify([...mine, ...save.added]));
   renderSaveCard();
   await goToPlayer();
+}
+
+function uncatch(caught, save) {
+  const added = new Set((save && save.added) || []);
+  return new Set([...caught].filter((sp) => !added.has(sp)));
 }
 
 async function goToPlayer() {
@@ -228,6 +244,7 @@ async function goToPlayer() {
 }
 
 function forgetSave() {
+  keep(caughtKey(), JSON.stringify([...uncatch(caughtSet(), state.save)]));
   localStorage.removeItem(saveKey());
   state.save = null;
   renderSaveCard();

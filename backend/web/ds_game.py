@@ -9,7 +9,8 @@ from pathlib import Path
 import numpy as np
 
 from ds.encounters import open_encounters
-from ds.maps import CHUNK, open_maps, prerender
+from ds.maps import CHUNK, open_maps
+from ds.prerender import prerender
 from ds.nds import NdsRom
 from ds.people import PROFILES, open_people
 from web.config import CACHE_DIR, MAX_ZOOM, MIN_ZOOM, TILE
@@ -127,24 +128,16 @@ class DsGame(Game):
 
     def _warps(self, w, p) -> list[dict]:
         """Doors, stairs and exits of a placed map, with where each one leads. Warp tiles are
-        on the map's matrix, which is also the world's grid. An interior world shows the warps
-        of every header that uses its matrix, its own first; there each warp names its header
-        (h<id>), since one Pokémon Center room is every town's, with each town's way out."""
+        on the map's matrix, which is also the world's grid."""
         g = self.maps4
-        hids = [p.map.header]
-        if len(w.placed) == 1:
-            mid = g.headers[p.map.header]["matrix"]
-            hids += [h for h, hd in enumerate(g.headers) if hd["matrix"] == mid and h != p.map.header]
         out, seen = [], set()
-        for hid in hids:
+        for hid in [p.map.header]:
             for wp in g.warps(hid):
                 x, y = wp["x"], wp["y"]
                 if (hid, x, y) in seen or not (p.x <= x < p.x + p.map.width and p.y <= y < p.y + p.map.height):
                     continue
                 seen.add((hid, x, y))
                 entry = {"x": x, "y": y, "destMap": f"h{wp['dest']}", "lift": g.lift(w, x, y)}
-                if len(hids) > 1:
-                    entry["header"] = f"h{hid}"
                 dw = g.world_of_header(wp["dest"])
                 dest_world = self.world_by_id.get(dw) if dw else None
                 if dest_world is not None:
@@ -153,7 +146,6 @@ class DsGame(Game):
                         tx, ty = there[wp["anchor"]]["x"], there[wp["anchor"]]["y"]
                     else:
                         tx, ty = dest_world.width // 2, dest_world.height // 2
-                    # interiors can share a grid with other towns' houses: name the header itself
                     entry.update(destWorld=dest_world.id, destName=g.header_name(wp["dest"]), destX=tx, destY=ty)
                 out.append(entry)
         return out

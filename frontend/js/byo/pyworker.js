@@ -16,9 +16,9 @@ async function loadTiles() {
   try { tiles = (await WebAssembly.instantiateStreaming(fetch(WASM))).instance.exports; } catch { tiles = null; }
 }
 self.encodePng = (rgba, width, height) => {
-  const n = rgba.length, at = tiles.tiles_alloc(n), lenAt = tiles.tiles_alloc(4);
+  const n = rgba.length, at = tiles.tiles_alloc(n) >>> 0, lenAt = tiles.tiles_alloc(4) >>> 0;
   new Uint8Array(tiles.memory.buffer, at, n).set(rgba);
-  const out = tiles.tiles_encode_png(at, width, height, lenAt);
+  const out = tiles.tiles_encode_png(at, width, height, lenAt) >>> 0;
   const len = new DataView(tiles.memory.buffer).getUint32(lenAt, true);
   const png = new Uint8Array(tiles.memory.buffer, out, len).slice();
   tiles.tiles_free(at, n); tiles.tiles_free(out, len); tiles.tiles_free(lenAt, 4);

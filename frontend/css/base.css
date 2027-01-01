@@ -116,7 +116,7 @@ details .sub { padding-left: 14px; }
 @media (prefers-reduced-motion: no-preference) { #title-chip { animation: sign-in .3s steps(6); } @keyframes sign-in { from { transform: translateY(-80px); } } }
 #escape { flex: none; margin: 0 -6px 0 0; }
 #escape[hidden] { display: none; }
-#escape i { width: 24px; height: 24px; margin: -4px 0; }
+#escape i { width: 24px; height: 24px; margin: -4px 0; background-position: center; background-repeat: no-repeat; }
 #escape.drawn i { background: currentColor; -webkit-mask: var(--i-rope) center / contain no-repeat; mask: var(--i-rope) center / contain no-repeat; }
 
 /* Show: a Start menu, top right like in the games */

@@ -1,6 +1,7 @@
 """The games found in the ROM folder."""
 from __future__ import annotations
 
+import itertools
 import re
 from pathlib import Path
 
@@ -16,6 +17,18 @@ from gb1.rom import known as is_gen1
 KINDS = {".gba": GbaGame, ".nds": DsGame, ".gbc": GbcGame, ".gb": GbcGame}
 
 
+def rom_files(folder: Path) -> list[Path]:
+    """The game files in the ROM folder and the folders in it, by name."""
+    inside = lambda d: [p for p in d.iterdir() if p.suffix.lower() in KINDS and p.is_file()]
+    found = inside(folder)
+    for sub in folder.iterdir():
+        try:
+            found += inside(sub) if sub.is_dir() else []
+        except OSError:  # a folder we may not look into
+            continue
+    return sorted(found, key=lambda p: p.name)
+
+
 class Library:
     """The games in the ROM folder. With the Rust engine, it reads every game it can (Red to Emerald
     and the DS games) and the Python readers the rest; without it, Python reads them all."""
@@ -28,16 +41,15 @@ class Library:
         self.errors: list[dict] = []
         self._rust_roms: dict[str, dict] | None = None
         self._fallback: dict[str, Game] = {}
-        for path in sorted(p for p in ROM_DIR.iterdir() if p.suffix.lower() in KINDS):
-            rid = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-")
-            if rid in self.games or rid in self.rust:
-                continue
-            if engine is not None and engine.add(path):
-                self.rust[rid] = path
-                self.order.append(rid)
-                print(f"Loaded {path.name} (Rust engine)")
-                continue
+        for path in rom_files(ROM_DIR):
+            base = re.sub(r"[^a-z0-9]+", "-", path.stem.lower()).strip("-") or "game"
+            rid = next(i for i in itertools.chain([base], (f"{base}-{n}" for n in itertools.count(2))) if i not in self.order)
             try:
+                if engine is not None and engine.add(rid, path):
+                    self.rust[rid] = path
+                    self.order.append(rid)
+                    print(f"Loaded {path.name} (Rust engine)")
+                    continue
                 game = self._python_game(rid, path)
             except Exception as e:  # unsupported or corrupt ROM
                 self.errors.append({"file": path.name, "error": str(e)})
@@ -68,22 +80,20 @@ class Library:
             self._fallback[rid] = self._python_game(rid, self.rust[rid])
         return self._fallback[rid]
 
-    def counterpart(self, game: Game) -> str | None:
+    def counterpart(self, code: str) -> str | None:
         """The other version of the same game and language (FireRed <-> LeafGreen), if loaded."""
-        other = COUNTERPART.get(game.rom.code[:3])
-        for g in self.games.values():
-            if other and g.rom.code[:3] == other and g.rom.code[3:] == game.rom.code[3:]:
-                return g.id
-        return None
+        other = COUNTERPART.get(code[:3])
+        codes = {rid: g.rom.code for rid, g in self.games.items()} | {rid: r["code"] for rid, r in (self._rust_roms or {}).items()}
+        return next((rid for rid in self.order if other and codes.get(rid) == other + code[3:]), None)
 
     def to_json(self) -> dict:
         if self.rust and self._rust_roms is None:
-            self._rust_roms = self.engine.summaries()
+            self._rust_roms = {rid: self.engine.summary(rid) for rid in self.rust}
         roms = []
         for rid in self.order:
             if rid in self.rust:
-                if rid in self._rust_roms:
-                    roms.append(self._rust_roms[rid])
+                rom = self._rust_roms[rid]
+                roms.append({**rom, "counterpart": self.counterpart(rom["code"])})
             else:
-                roms.append(self.games[rid].summary(self.counterpart(self.games[rid])))
+                roms.append(self.games[rid].summary(self.counterpart(self.games[rid].rom.code)))
         return {"roms": roms, "errors": self.errors}

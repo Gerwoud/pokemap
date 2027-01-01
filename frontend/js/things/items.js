@@ -2,6 +2,11 @@
 "use strict";
 
 const itemIconUrl = (id) => `api/${state.rom.id}/itemicon/${id}.png`;
+// Ruby and Sapphire have no pictures of items: an item ball stands in.
+document.addEventListener("error", (e) => {
+  const pic = e.target;
+  if (pic.tagName === "IMG" && /\/itemicon\//.test(pic.src)) pic.src = pic.src.replace(/itemicon\/.*$/, "itemball.png");
+}, true);
 const qty = (it) => (it.qty > 1 ? ` ×${it.qty}` : "");
 
 function itemTooltip(it) {
@@ -108,9 +113,10 @@ async function goToItem(key, x, y) {
   const w = state.rom.worlds.find((ww) => ww.maps.some((m) => m.key === key));
   if (!w) return;
   // A hidden item: show the hidden-items layer, or there'd be nothing to see where we go
-  const it = (state.items.maps[key] || []).find((i) => i.x === x && i.y === y);
+  const here = (state.items.maps[key] || []).filter((i) => i.x === x && i.y === y);
+  const it = here.length && here.every((i) => i.hidden) ? here[0] : null;
   const opt = $("#opt-hidden");
-  if (it && it.hidden && opt && !opt.checked) {
+  if (it && opt && !opt.checked) {
     opt.checked = true;
     opt.dispatchEvent(new Event("change", { bubbles: true }));
   }

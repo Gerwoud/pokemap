@@ -3,13 +3,15 @@
 
 // A game takes a moment to open (its data, then its first world): the loading chip says so.
 async function selectRom(id, view = {}) {
-  const rom = state.roms.find((r) => r.id === id) || state.roms[0];
+  const asked = romOf(id), rom = asked || state.roms[0];
+  if (!asked) view = {}; // the link's place is another game's
   const done = busy(`Loading ${rom.game || "the game"}…`);
   try { await openRom(rom, view); } finally { done(); }
 }
 
 async function openRom(entry, view) {
   state.rom = entry;
+  map.closePopup(); // a pin you were writing belongs to the other game
   $("#rom-select").value = state.rom.id;
   $("#chip-game").textContent = state.rom.game || "";
   try { localStorage.setItem("pokemap-rom", state.rom.id); } catch {} // where the next visit starts
@@ -87,11 +89,13 @@ $("#rom-select").addEventListener("change", (e) => {
   fillRomSelect();
   const h = readHash();
   applyLayerOpts(h);
-  state.heat = h.heat;
+  state.heat = romOf(h.rom) ? h.heat : null;
   let last = null;
   try { last = localStorage.getItem("pokemap-rom"); } catch {}
-  await selectRom(h.rom || last, h);
-  if (h.dex) openDex(h.dex);
+  const linked = romOf(h.rom);
+  await selectRom(linked ? h.rom : last, linked ? h : {});
+  if (h.rom && !linked) setTimeout(busy("That link is to a game you don't have here."), 6000);
+  if (h.dex && linked) openDex(h.dex);
   showHint();
 })();
 

@@ -180,14 +180,15 @@ impl Rom {
     pub fn size(&self) -> usize {
         self.data.len()
     }
+    // Reads past the end give 0: a changed or damaged game can point anywhere.
     pub fn u8(&self, o: usize) -> u8 {
-        self.data[o]
+        self.data.get(o).copied().unwrap_or(0)
     }
     pub fn u16(&self, o: usize) -> u16 {
-        u16::from_le_bytes([self.data[o], self.data[o + 1]])
+        self.data.get(o..o + 2).map_or(0, |b| u16::from_le_bytes(b.try_into().unwrap()))
     }
     pub fn u32(&self, o: usize) -> u32 {
-        u32::from_le_bytes(self.data[o..o + 4].try_into().unwrap())
+        self.data.get(o..o + 4).map_or(0, |b| u32::from_le_bytes(b.try_into().unwrap()))
     }
     pub fn s32(&self, o: usize) -> i32 {
         self.u32(o) as i32

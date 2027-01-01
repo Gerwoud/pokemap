@@ -62,7 +62,7 @@ function renderList() {
     html += itemSearchHtml(q);
     const hits = mapSearch(worlds, q);
     if (hits.length) html += `<h2>${hits.length} map${hits.length === 1 ? "" : "s"}</h2>`;
-    else if (!html) html += `<h2>Nothing found</h2>`;
+    else if (!html) html += `<h2>${busyJobs.length ? "Still reading the game…" : "Nothing found"}</h2>`;
     for (const { w, n } of hits.slice(0, 300)) {
       const sub = w.maps.length > 1 ? w.name : (w.kind === "interior" ? "interior" : "");
       html += `<div class="item" data-world="${esc(w.id)}" data-map-name="${esc(n)}"><span>${esc(w.maps.length > 1 ? n : w.name)}</span><small>${esc(sub)}</small></div>`;

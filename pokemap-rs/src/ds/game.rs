@@ -74,7 +74,7 @@ impl DsGame {
             _ => (self.maps.rom.title.as_str(), ""),
         };
         let worlds: Vec<Value> = self.maps.worlds.iter().map(|w| json!({
-            "id": w.id, "name": w.name, "kind": w.kind, "width": w.width(), "height": w.height(),
+            "id": w.id, "name": w.name, "base": w.base, "kind": w.kind, "width": w.width(), "height": w.height(),
             "maps": w.placed.iter().map(|p| json!({"key": p.map.key, "name": p.map.name})).collect::<Vec<_>>(),
         })).collect();
         json!({"id": id, "file": file, "title": self.maps.rom.title, "code": code, "version": self.maps.rom.version,
@@ -298,47 +298,33 @@ impl DsGame {
                "minZoom": MIN_ZOOM, "maxZoom": MAX_ZOOM, "animStepMs": ANIM_STEP_MS, "maps": maps_out, "escape": esc, "top": self.maps.top(w)})
     }
 
-    /// Doors, stairs and exits of a placed map, with where each one leads. An interior world
-    /// shows the warps of every header that uses its matrix, its own first; there each warp
-    /// names its header, since one Pokémon Center room is every town's.
+    /// Doors, stairs and exits of a placed map, with where each one leads.
     fn warps_json(&self, wi: usize, pi: usize) -> Vec<Value> {
         let g = &self.maps;
         let w = &g.worlds[wi];
         let p = &w.placed[pi];
-        let mut hids = vec![p.map.header];
-        if w.placed.len() == 1 {
-            let mid = g.headers[p.map.header as usize].matrix;
-            let own = p.map.header;
-            hids.extend((0..g.headers.len()).filter(|&h| g.headers[h].matrix == mid && h as i64 != own).map(|h| h as i64));
-        }
         let mut out = Vec::new();
         let mut seen = std::collections::HashSet::new();
-        for &hid in &hids {
-            for wp in g.warps(hid).iter() {
-                let (x, y) = (wp.x, wp.y);
-                if seen.contains(&(hid, x, y)) || !(p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height) {
-                    continue;
-                }
-                seen.insert((hid, x, y));
-                let mut entry = json!({"x": x, "y": y, "destMap": format!("h{}", wp.dest), "lift": g.lift(w, x, y, false)});
-                if hids.len() > 1 {
-                    entry["header"] = json!(format!("h{hid}"));
-                }
-                if let Some(dwi) = g.world_of_header(wp.dest) {
-                    let dw = &g.worlds[dwi];
-                    let there = g.warps(wp.dest);
-                    let (tx, ty) = match there.get(wp.anchor) {
-                        Some(t) => (t.x, t.y),
-                        None => (dw.width() / 2, dw.height() / 2),
-                    };
-                    // interiors can share a grid with other towns' houses: name the header itself
-                    entry["destWorld"] = json!(dw.id);
-                    entry["destName"] = json!(g.header_name(wp.dest));
-                    entry["destX"] = json!(tx);
-                    entry["destY"] = json!(ty);
-                }
-                out.push(entry);
+        for wp in g.warps(p.map.header).iter() {
+            let (x, y) = (wp.x, wp.y);
+            if !(p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height) || !seen.insert((x, y)) {
+                continue;
             }
+            let mut entry = json!({"x": x, "y": y, "destMap": format!("h{}", wp.dest), "lift": g.lift(w, x, y, false)});
+            if let Some(dwi) = g.world_of_header(wp.dest) {
+                let dw = &g.worlds[dwi];
+                let there = g.warps(wp.dest);
+                let (tx, ty) = match there.get(wp.anchor) {
+                    Some(t) => (t.x, t.y),
+                    None => (dw.width() / 2, dw.height() / 2),
+                };
+                entry["destWorld"] = json!(dw.id);
+                // one of the region's places, else the room itself
+                entry["destName"] = json!(if dwi == 0 || dw.placed.len() > 1 { g.header_name(wp.dest) } else { dw.name.clone() });
+                entry["destX"] = json!(tx);
+                entry["destY"] = json!(ty);
+            }
+            out.push(entry);
         }
         out
     }
@@ -407,7 +393,7 @@ impl DsGame {
         let at = self.nodes(wi).into_iter().find_map(|n| found.get(&n).cloned());
         let worlds = &self.maps.worlds;
         let Some((node, x, y)) = at else {
-            let name = &worlds[wi].placed[0].map.name;
+            let name = &worlds[wi].base;
             if let Some(p) = worlds[0].placed.iter().find(|p| &p.map.name == name) {
                 return json!({"world": worlds[0].id, "name": p.map.name, "x": p.x + p.map.width / 2, "y": p.y + p.map.height / 2});
             }

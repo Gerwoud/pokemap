@@ -3,6 +3,12 @@
 Ideas for what PokéMap could do next, roughly in order of how much a Pokémon fan would miss
 them. Everything here is stored in the ROM, so it can all be read from the game like the rest.
 
+## Next
+
+- "What opened up?": pick an HM or badge and see what you can now reach, what still blocks you, and
+  the way through a cave. Then ticking off items and trainers.
+- Randomized ROMs: try a few.
+
 ## Finding things
 
 - Route planner: shortest walk between two places, following warps and connections, with
@@ -21,16 +27,17 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Team simulator
 
-- It's in for all five GBA games, double battles too. Next: Nuzlocke odds. See [SIMULATOR.md](SIMULATOR.md).
+- It's in for all five GBA games, double battles too, and it says who is likely to faint. See [SIMULATOR.md](SIMULATOR.md).
 
 ## More games
 
 - Ruby and Sapphire: checking a save file against a real one; their layout is in, from pret.
+- Ruby, Sapphire and Emerald: the HMs that story scenes give you.
 - DS games: the maps, doors and wild Pokémon of Platinum, HG/SS and B/W are in, the trainers
   and items of Platinum and HG/SS, and everything but the shops of B/W. Next: people, signs and
   the Pokédex for Platinum and HG/SS, shops, icons for Basculin's blue stripe, Platinum's
-  Great Marsh and Trophy Garden daily Pokémon, HG/SS swarms, apricorn and headbutt trees, Rock
-  Smash rocks, and clear names for gyms and shops like the GBA games have. Also Diamond and
+  Great Marsh and Trophy Garden daily Pokémon, HG/SS swarms, apricorn and headbutt trees, and Rock
+  Smash rocks. Also Diamond and
   Pearl (other paths and header table), Black 2/White 2, drawing B/W's maps per season, and animated water.
 - Non-English ROMs: some tables are found by searching for English text ("PALLET TOWN",
   "MASTER BALL", "YOUNGSTER", "POUND"); they need per-language strings or text-free anchors.

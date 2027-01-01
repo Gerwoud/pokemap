@@ -76,6 +76,11 @@ impl Canvas {
         Canvas { w, h, x0, z0, tilt, rgb: vec![0.0; w * h * 3], height: vec![f32::NEG_INFINITY; w * h], cover: vec![false; w * h], translucent: Vec::new(), measure: false, highest: f64::INFINITY }
     }
 
+    /// A canvas without pixels that only keeps how high up it anything is drawn.
+    pub fn measuring(w: usize, h: usize, x0: f64, z0: f64, tilt: f64) -> Self {
+        Canvas { w, h, measure: true, ..Canvas::new(0, 0, x0, z0, tilt) }
+    }
+
     fn screen(&self, p: &[f64; 3]) -> (f64, f64) {
         (p[0] - self.x0, p[2] - self.tilt * p[1] - self.z0) // scale 1
     }

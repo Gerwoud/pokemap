@@ -212,6 +212,9 @@ impl GbcGame {
             }
             (frames > 0).then(|| crate::png::encode_png(&strip, TILE as u32, (TILE * frames) as u32))
         };
+        if self.anim_tiles.len() >= tiles::ANIM_TILES {
+            self.anim_tiles.clear();
+        }
         self.anim_tiles.insert(key, png.clone());
         png
     }

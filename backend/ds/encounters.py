@@ -12,7 +12,8 @@ import numpy as np
 
 from common.names import title_name as _pretty
 from common.spawns import place_spawns
-from ds.maps import CHUNK, Gen4, decode_msgs
+from ds.maps import CHUNK, Gen4
+from ds.text4 import decode_msgs
 from ds.text5 import decode_msgs5
 
 GRASS_RATES = [20, 20, 10, 10, 10, 10, 5, 5, 4, 4, 1, 1]
@@ -301,8 +302,8 @@ class DsEncounters:
                 continue
             level = lambda methods: max(m["max"] for x in methods if x["method"] == "land" for m in x["mons"])
             tables = [first["methods"]]
-            for h in self.maps.headers:
-                if h["matrix"] == w.matrix.id and h["wild"] not in (0xFF, 0xFFFF) and h["wild"] < len(arc):
+            for hid, h in enumerate(self.maps.headers):
+                if h["matrix"] == w.matrix.id and self.maps.world_of_header(hid) == w.id and h["wild"] not in (0xFF, 0xFFFF) and h["wild"] < len(arc):
                     methods = self._methods(arc, h["wild"], w, w.placed[0])
                     if any(x["method"] == "land" for x in methods) and level(methods) > max(map(level, tables)) + 2:
                         tables.append(methods)

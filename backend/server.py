@@ -2,7 +2,7 @@
 
 Run:  python backend/server.py   then open http://localhost:8000
 
-The Rust engine (pokemap-rs/, when built) reads Red to Emerald and the DS games; Python reads
+The Rust engine (pokemap-rs/, when built) reads every game; Python reads
 anything the engine doesn't. web/ turns them into the API.
 """
 from __future__ import annotations

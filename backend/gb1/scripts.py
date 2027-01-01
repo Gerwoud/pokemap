@@ -412,7 +412,8 @@ class Scripts:
     def _who(self, m: MapInfo, cls: int) -> int | None:
         """The person a script battle is with: the rival's sprite for the rival, else the plain
         person whose sprite is the rarest in the game (Jessie, James)."""
-        plain = [(i, p) for i, p in enumerate(m.people) if p["kind"] == "person"]
+        things = self.ball_sprite or 256  # from the item ball on, sprites are things (fossils)
+        plain = [(i, p) for i, p in enumerate(m.people) if p["kind"] == "person" and p["sprite"] < things]
         if "Rival" in self.class_names[cls - 1]:
             return next((i for i, p in enumerate(m.people) if p["sprite"] == SPRITE_BLUE and p["kind"] != "item"), None)
         if not plain:
