@@ -1,9 +1,12 @@
 # Architecture
 
-PokéMap reads Pokémon ROMs and shows what's in them on a map in the browser. This file says how
+Better Town Map reads Pokémon ROMs and shows what's in them on a map in the browser. This file says how
 the code is laid out, the rules that keep it that way, and where it doesn't follow them yet. The
 rules are meant to be checked: by a person, by `backend/tests` (`test_architecture.py` reads the
 code for the rules a machine can check), and by the architect agent (`.claude/agents/architect.md`).
+
+The app is called Better Town Map. Its first name, `pokemap`, stays inside the code: folders, environment
+variables (`POKEMAP_…`) and the keys browsers keep saves, pins and teams under, which people would lose.
 
 ## The layers
 

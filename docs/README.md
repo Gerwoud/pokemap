@@ -1,9 +1,9 @@
-# PokéMap documentation
+# Better Town Map documentation
 
 ## For players
 
 - [Getting started](user/getting-started.md): install, run, settings, sharing
-- [Using PokéMap](user/using-pokemap.md): every feature, by what you want to do
+- [Using Better Town Map](user/using-pokemap.md): every feature, by what you want to do
 - [Supported games](user/supported-games.md): what works in each game
 - [Questions and problems](user/faq.md)
 

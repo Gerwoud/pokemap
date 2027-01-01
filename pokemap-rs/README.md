@@ -1,6 +1,6 @@
-# pokemap-rs: PokéMap's engine in Rust
+# pokemap-rs: Better Town Map's engine in Rust
 
-It reads your own Pokémon ROM and answers PokéMap's API with **the same JSON and pictures** as the
+It reads your own Pokémon ROM and answers Better Town Map's API with **the same JSON and pictures** as the
 Python backend. Built to WebAssembly it lets the static site skip Python (about 10 MB) for the
 games it reads; built as a native library it serves the server. It reads Red to Emerald and
 the DS games (Platinum, HeartGold, SoulSilver, Black, White), so the static site needs no Python for

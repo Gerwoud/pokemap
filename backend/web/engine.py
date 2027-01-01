@@ -1,4 +1,4 @@
-"""PokéMap's Rust engine (pokemap-rs/) as the server's reader: the native library reads Red to
+"""Better Town Map's Rust engine (pokemap-rs/) as the server's reader: the native library reads Red to
 Emerald and the DS games and answers their /api requests with the same JSON and pictures as the
 Python readers, several times faster, plus what only it has (the Game Boy games' music). The Python
 readers stay for any request the engine answers 501 (not in Rust yet).

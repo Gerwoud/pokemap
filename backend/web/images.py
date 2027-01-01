@@ -19,7 +19,7 @@ def _pillow_png(arr: np.ndarray) -> bytes:
     return buf.getvalue()
 
 
-# PokéMap's picture writer in Rust (pokemap-rs/): indexed PNGs with fast compression, several times
+# Better Town Map's picture writer in Rust (pokemap-rs/): indexed PNGs with fast compression, several times
 # faster than Pillow and smaller. The server loads the native library when it's been built (or
 # POKEMAP_TILES_LIB names it); the static site's worker hands in the WebAssembly one
 # (use_encoder). Without either, Pillow writes them.

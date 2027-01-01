@@ -1,4 +1,4 @@
-# A new look for PokéMap
+# A new look for Better Town Map
 
 Open [index.html](index.html) first. This file says why, and how to get there.
 

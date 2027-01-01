@@ -1,6 +1,6 @@
 # Personal guidebook
 
-You say which Pokémon you want to play with, and PokéMap makes you a guidebook for exactly that run:
+You say which Pokémon you want to play with, and Better Town Map makes you a guidebook for exactly that run:
 maps, who to catch, how to win every hard battle, with pictures from your own game. This is the plan
 for it, for **FireRed and LeafGreen** first. Nothing here is built yet. *To check* means it's from
 memory and needs checking against the game first.

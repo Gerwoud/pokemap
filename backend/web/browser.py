@@ -1,4 +1,4 @@
-"""PokéMap in the browser: Pyodide (Python built for WebAssembly) runs the same readers on the
+"""Better Town Map in the browser: Pyodide (Python built for WebAssembly) runs the same readers on the
 visitor's own ROMs, which the page writes into Pyodide's in-memory file system. Nothing leaves
 the browser. The page's service worker hands each /api request to `handle`, which answers it as
 the HTTP server would."""

@@ -55,7 +55,7 @@ jobs:
         working-directory: engine-rs
 
   pokemap-rs:
-    name: PokéMap engine (Rust) tests, and builds for WebAssembly
+    name: Better Town Map engine (Rust) tests, and builds for WebAssembly
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

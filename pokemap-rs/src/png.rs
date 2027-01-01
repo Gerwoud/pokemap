@@ -1,4 +1,4 @@
-//! PokéMap's picture writer: RGBA pixels in, a PNG out, fast.
+//! Better Town Map's picture writer: RGBA pixels in, a PNG out, fast.
 //!
 //! Map tiles and sprites use few colours (a tile of Kanto has about 20), so a picture with 256
 //! colours or fewer is written as an indexed PNG: one byte per pixel instead of four (half a byte

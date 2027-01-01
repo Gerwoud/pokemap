@@ -119,7 +119,7 @@ async function exportPoster() {
     ctx.font = `${title}px ${tok("font-game")}`;
     const tw = ctx.measureText(w.name).width;
     ctx.font = `${sub}px ${tok("font-body")}`;
-    const credit = `${state.rom.game ? `Pokémon ${state.rom.game}` : state.rom.id} · made with PokéMap`;
+    const credit = `${state.rom.game ? `Pokémon ${state.rom.game}` : state.rom.id} · made with Better Town Map`;
     const bw = Math.ceil(Math.max(tw, ctx.measureText(credit).width) + pad * 2), bh = Math.ceil(title + sub * 1.4 + pad * 1.6);
     const bx = Math.round(pad), by = Math.round(canvas.height - bh - pad);
     posterFrame(ctx, bx, by, bw, bh, Math.round(pixel * 2 * k), posterWindow(t), t.paper);

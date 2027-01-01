@@ -385,6 +385,6 @@ async function storyHtml(pages, { starter, wishes }, progress = () => {}) {
     <section class="page cover"><div class="title"><small>Pokémon ${esc(game)}</small><h1>The journey of ${esc(starter)}</h1>
       <p>${pages.length} battles, from the lab to the Champion${wishes.length ? `, with ${list(wishes.map((sp) => esc(name(sp))))} at your side` : ""}.</p></div>
       ${cover ? `<figure class="shot cover-shot"><img src="${cover.map}" alt=""></figure>` : ""}
-      <p class="fine">Every battle in this book was played out by the PokéMap simulator, with the trainers thinking the way the game's own AI does. The places, people and battle screens come from your own copy of the game.</p></section>
+      <p class="fine">Every battle in this book was played out by the Better Town Map simulator, with the trainers thinking the way the game's own AI does. The places, people and battle screens come from your own copy of the game.</p></section>
     ${chapters.map(chapter).join("")}${hall}<script type="application/json" id="story-facts">${facts}</script><!-- writer: ${esc(JSON.stringify(chapters.map((c) => c.troubles || [])))} --></body></html>`;
 }

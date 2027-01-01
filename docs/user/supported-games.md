@@ -1,6 +1,6 @@
 # Supported games
 
-English versions. Bring your own copy: PokéMap reads everything (maps, graphics, names, data) from
+English versions. Bring your own copy: Better Town Map reads everything (maps, graphics, names, data) from
 your file while it runs, and includes none of it.
 
 | Game | Map | Wild Pokémon | Trainers | Items | People & signs | Special Pokémon | Pokédex | Save file | Team simulator |
@@ -14,7 +14,7 @@ your file while it runs, and includes none of it.
 | Platinum, HeartGold, SoulSilver (US) | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – |
 | Black, White (US) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
 
-Games PokéMap doesn't know are skipped and listed on the page.
+Games Better Town Map doesn't know are skipped and listed on the page.
 
 ## Game Boy: Red, Blue, Yellow
 
@@ -54,7 +54,7 @@ and the Odd Egg with each Pokémon's chance.
 
 ## Game Boy Advance: FireRed, LeafGreen, Ruby, Sapphire, Emerald
 
-Everything PokéMap does is in these, including the save file, the team simulator,
+Everything Better Town Map does is in these, including the save file, the team simulator,
 Ruby, Sapphire and Emerald's secret bases and Emerald's partial weather. Reading a Ruby or Sapphire
 save is in, but hasn't been tried with a real one, and these two have no pictures of items: an item
 ball stands in. The HMs a story scene gives you (Strength in all three Hoenn games, Surf in Emerald)

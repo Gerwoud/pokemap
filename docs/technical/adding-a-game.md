@@ -1,17 +1,17 @@
 # Adding a game
 
-Most new games are another version of an engine PokéMap already reads. That's mostly a new
+Most new games are another version of an engine Better Town Map already reads. That's mostly a new
 **layout**: where each table sits in that ROM. A new generation is a new package.
 
 The `rom-researcher` agent does the finding-out part of both (see [agents.md](agents.md)).
 
 ## Rule one
 
-Only **addresses, sizes and constants** go into PokéMap. Every species, map, text and picture is
+Only **addresses, sizes and constants** go into Better Town Map. Every species, map, text and picture is
 read from the user's ROM while it runs. pret's disassemblies and symbol files are where the
 addresses come from; download them to a scratch folder, never into the repository.
 
-## Another version of a game PokéMap knows
+## Another version of a game Better Town Map knows
 
 Gold after Silver, Crystal after Gold, Yellow after Red. The steps, with Gold as the example:
 

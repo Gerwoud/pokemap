@@ -1,4 +1,4 @@
-//! pokesim: PokéMap's Gen 3 battle engine in Rust, for long simulation runs. The JavaScript engine in
+//! pokesim: Better Town Map's Gen 3 battle engine in Rust, for long simulation runs. The JavaScript engine in
 //! frontend/js/sim stays the reference; this one must give the same battle for the same seed
 //! (research/validation/rust.js checks it).
 //!

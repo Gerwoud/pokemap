@@ -38,7 +38,7 @@ pub fn sha1_hex(data: &[u8]) -> String {
     sha1_smol::Sha1::from(data).digest().to_string()
 }
 
-/// Whether these bytes are one of the Red, Blue or Yellow ROMs PokéMap knows.
+/// Whether these bytes are one of the Red, Blue or Yellow ROMs Better Town Map knows.
 pub fn known(data: &[u8]) -> bool {
     data.len() <= GB_MAX && tables::layout(&sha1_hex(data)).is_some()
 }

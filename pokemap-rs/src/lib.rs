@@ -1,4 +1,4 @@
-//! PokéMap's engine in Rust. It reads your own Pokémon ROM and answers PokéMap's API with the same
+//! Better Town Map's engine in Rust. It reads your own Pokémon ROM and answers Better Town Map's API with the same
 //! JSON and pictures as the Python backend: for the static site as WebAssembly (no Python to
 //! download), and for the server as a native library. Red to Emerald and the DS games; the PNG writer (png.rs)
 //! serves every game.

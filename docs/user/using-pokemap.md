@@ -1,6 +1,6 @@
-# Using PokéMap
+# Using Better Town Map
 
-Pick a game at the top left (PokéMap opens on the one you used last). The map shows its whole world: drag to move, scroll or pinch to zoom.
+Pick a game at the top left (Better Town Map opens on the one you used last). The map shows its whole world: drag to move, scroll or pinch to zoom.
 The list on the left has the outdoor areas first, then every building, cave and floor. Click a place
 for its panel: what's there, where it leads, its wild Pokémon and trainers.
 

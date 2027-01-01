@@ -1,6 +1,6 @@
 # Data analysis roadmap
 
-PokéMap already reads almost everything in the game and can play thousands of battles per second.
+Better Town Map already reads almost everything in the game and can play thousands of battles per second.
 This is the plan for turning that into numbers: which starter has the easiest run, which trainer is
 unfairly strong, what's worth catching, and how much is just luck.
 

@@ -1,6 +1,6 @@
 # Working with agents
 
-PokéMap is built with [Claude Code](https://claude.com/claude-code). Besides the main session, four
+Better Town Map is built with [Claude Code](https://claude.com/claude-code). Besides the main session, four
 **agents** (in `.claude/agents/`) each do one job in the workflow. They start with a fresh context,
 do their job, and report back; the main session decides what to do with it. Ask for one by name
 ("have the architect review this", "use the rom-researcher to find…").

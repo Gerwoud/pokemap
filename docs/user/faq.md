@@ -2,12 +2,12 @@
 
 ### Where do I get the games?
 
-From your own cartridges. PokéMap includes no game files and never will. It's a fan project, not
+From your own cartridges. Better Town Map includes no game files and never will. It's a fan project, not
 affiliated with or endorsed by Nintendo, Game Freak or The Pokémon Company.
 
 ### My game doesn't show up.
 
-Open <http://localhost:8000/api/roms>: games PokéMap couldn't read are listed under `errors` with
+Open <http://localhost:8000/api/roms>: games Better Town Map couldn't read are listed under `errors` with
 the reason. The usual ones:
 
 - **Not a supported version.** The Game Boy and Game Boy Color games are recognised by their exact file
@@ -17,7 +17,7 @@ the reason. The usual ones:
 - **Wrong folder.** It goes in the `roms` folder next to `backend/` (or where `POKEMAP_ROM_DIR`
   points).
 
-Restart PokéMap after adding a game: it looks in the folder when it starts.
+Restart Better Town Map after adding a game: it looks in the folder when it starts.
 
 ### A game in another language loads, but the names are missing.
 
@@ -25,7 +25,7 @@ Some tables are found through their English text, so other languages lose most n
 
 ### The first start of a DS game takes long.
 
-Without the Rust engine, PokéMap draws the whole overworld once from the game's 3D models (a minute or
+Without the Rust engine, Better Town Map draws the whole overworld once from the game's 3D models (a minute or
 two per game; with the engine it draws what you look at, as you look) and keeps the
 pictures in `cache/`. Later starts are quick. Deleting `cache/` makes it draw them again.
 
@@ -34,7 +34,7 @@ pictures in `cache/`. Later starts are quick. Deleting `cache/` makes it draw th
 No. A save file is read in your browser, on your own computer. The same goes for your pins, your
 Pokédex checklist and your Nuzlocke: they're kept in your browser, per game.
 
-### Can other people use my PokéMap?
+### Can other people use my Better Town Map?
 
 Only on your computer, unless you share it. See
 [Show it to someone else](getting-started.md#show-it-to-someone-else).
@@ -51,5 +51,5 @@ Start it on another port: `PORT=8080 python backend/server.py`, or change the po
 
 ### Something looks wrong compared to the game.
 
-Please open an issue on GitHub with the game, the place and a screenshot. Most of what PokéMap shows
+Please open an issue on GitHub with the game, the place and a screenshot. Most of what Better Town Map shows
 is checked against pret's disassemblies of the games, so a difference is worth knowing about.

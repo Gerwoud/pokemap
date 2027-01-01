@@ -107,7 +107,7 @@ $("#pins-export").addEventListener("click", (e) => {
   const blob = new Blob([JSON.stringify({ game: state.rom.game, pins: pinData() }, null, 2)], { type: "application/json" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `pokemap-pins-${(state.rom.game || state.rom.id).replace(/\W+/g, "-").toLowerCase()}.json`;
+  a.download = `town-map-pins-${(state.rom.game || state.rom.id).replace(/\W+/g, "-").toLowerCase()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
@@ -124,6 +124,6 @@ $("#pins-import").addEventListener("change", async (e) => {
     $("#opt-pins").checked = true;
     pinSave(pins);
   } catch {
-    alert("That file isn't a PokéMap pins export.");
+    alert("That file isn't a Better Town Map pins export.");
   }
 });

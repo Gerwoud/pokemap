@@ -1,4 +1,4 @@
-// Records a demo of PokéMap frame by frame, so it plays smoothly however long a frame takes to draw:
+// Records a demo of Better Town Map frame by frame, so it plays smoothly however long a frame takes to draw:
 // the camera moves a fixed step, every tile finishes loading, the moving tiles step on a virtual
 // clock, then the frame is saved. Needs Chrome, ffmpeg and puppeteer-core:
 //

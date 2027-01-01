@@ -1,7 +1,7 @@
 # Research
 
 Questions about FireRed, LeafGreen and Emerald answered by simulating many battles with
-PokéMap's own battle engine. The app's simulator files (`frontend/js/sim/`) run here unchanged,
+Better Town Map's own battle engine. The app's simulator files (`frontend/js/sim/`) run here unchanged,
 so the numbers match what the app shows. The analysis lives in notebooks, away from the app.
 
 ## Running a study

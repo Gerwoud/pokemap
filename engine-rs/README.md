@@ -1,6 +1,6 @@
 # pokesim (engine-rs)
 
-A Rust port of PokéMap's Generation 3 battle engine, for long simulation runs. It covers the battle
+A Rust port of Better Town Map's Generation 3 battle engine, for long simulation runs. It covers the battle
 itself (`frontend/js/sim/battle.js`) and the trainers' AI (`frontend/js/sim/ai.js`), including the
 interpreter for the AI scripts read from the ROM. Single battles only: double battles
 (`frontend/js/sim/double.js`) are JavaScript alone.

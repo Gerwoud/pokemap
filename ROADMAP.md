@@ -1,6 +1,6 @@
 # Roadmap
 
-Ideas for what PokéMap could do next, roughly in order of how much a Pokémon fan would miss
+Ideas for what Better Town Map could do next, roughly in order of how much a Pokémon fan would miss
 them. Everything here is stored in the ROM, so it can all be read from the game like the rest.
 
 ## Next

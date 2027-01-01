@@ -1,5 +1,5 @@
 // The static site: bring your own game. The visitor chooses their game files; they stay in this
-// browser (IndexedDB), and a Python worker (pyworker.js) reads them with PokéMap's own readers.
+// browser (IndexedDB), and a Python worker (pyworker.js) reads them with Better Town Map's own readers.
 // A service worker (sw.js) hands the page's api/... requests to it. Nothing is uploaded.
 "use strict";
 
@@ -39,22 +39,22 @@ function byoWelcome(stored = []) {
     box.id = "byo";
     box.innerHTML = `<div class="state byo-box" role="dialog" aria-labelledby="byo-title">
       <img src="logo.svg" alt="" width="48" height="48">
-      <b id="byo-title">PokéMap</b>
+      <b id="byo-title">Better Town Map</b>
       <p>The whole world of your Pokémon game as one map: every route, cave and building, with its
         wild Pokémon, trainers, items and people.</p>
       <label class="byo-pick"><input type="file" multiple accept=".gb,.gbc,.gba,.nds" hidden>Choose your game file</label>
       <small class="byo-drop">or drop it here</small>
       ${stored.length ? `<div class="byo-list"><small>Your games in this browser</small>${stored.map((f) => `
         <div><span>${esc(f.name)}</span><button type="button" data-remove="${esc(f.name)}" title="Forget this file">Remove</button></div>`).join("")}
-        <button type="button" class="byo-go">Open PokéMap</button></div>` : ""}
-      <p class="byo-note"><b>Your file stays on your device.</b> PokéMap reads it right here in your
+        <button type="button" class="byo-go">Open Better Town Map</button></div>` : ""}
+      <p class="byo-note"><b>Your file stays on your device.</b> Better Town Map reads it right here in your
         browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.</p>
       <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
         Crystal</b> (.gbc), <b>Ruby, Sapphire, Emerald, FireRed, LeafGreen</b> (.gba), <b>Platinum, HeartGold, SoulSilver,
         Black</b> and <b>White</b> (.nds). Unzip it first if
         it's a .zip. On a phone, your emulator keeps its games in a folder (often "ROMs"): pick it from there.</p>
       <p class="byo-note">Why your own? The games belong to Nintendo, Game Freak and The Pokémon
-        Company. PokéMap contains none of them, so it can only show a game you have.</p>
+        Company. Better Town Map contains none of them, so it can only show a game you have.</p>
       <span class="busy" aria-hidden="true"></span>
       <p class="byo-status" aria-live="polite"></p>
     </div>`;
@@ -63,7 +63,7 @@ function byoWelcome(stored = []) {
     const take = async (list) => {
       const files = [...list].filter((f) => BYO_KINDS.test(f.name) && f.size <= BYO_MAX);
       const skipped = [...list].length - files.length;
-      if (!files.length) { status.textContent = "That isn't a game file PokéMap reads: choose a .gb, .gbc, .gba or .nds file."; return; }
+      if (!files.length) { status.textContent = "That isn't a game file Better Town Map reads: choose a .gb, .gbc, .gba or .nds file."; return; }
       box.firstElementChild.classList.add("working");
       status.textContent = "Keeping your file in this browser…";
       const read = await Promise.all(files.map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
@@ -110,7 +110,7 @@ async function byoClaim() {
 
 async function byoStart() {
   if (!("serviceWorker" in navigator)) {
-    showEmpty("This browser can't run PokéMap", "It needs a browser that supports service workers: a recent Chrome, Edge, Firefox or Safari, outside a private window.");
+    showEmpty("This browser can't run Better Town Map", "It needs a browser that supports service workers: a recent Chrome, Edge, Firefox or Safari, outside a private window.");
     return false;
   }
   const sw = navigator.serviceWorker.register("sw.js");
@@ -182,7 +182,7 @@ async function byoStart() {
 function byoLoading() {
   const box = document.createElement("div");
   box.id = "byo";
-  box.innerHTML = `<div class="state byo-box working"><img src="logo.svg" alt="" width="48" height="48"><b>PokéMap</b>
+  box.innerHTML = `<div class="state byo-box working"><img src="logo.svg" alt="" width="48" height="48"><b>Better Town Map</b>
     <span class="busy" aria-hidden="true"></span><p class="byo-status" aria-live="polite">Starting…</p></div>`;
   document.body.appendChild(box);
   return box;

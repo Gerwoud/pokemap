@@ -49,7 +49,7 @@ async function openWorld(id, view = {}) {
   const name = own && view.name ? view.name : w.name;
   state.worldName = name;
   $("#title-text").textContent = name;
-  document.title = `${name} · PokéMap`; // tabs and bookmarks say where you are
+  document.title = `${name} · Better Town Map`; // tabs and bookmarks say where you are
   updateEscape();
   $("#download").href = `api/${state.rom.id}/world/${encodeURIComponent(w.id)}.png`;
   $("#download").download = `${w.name}.png`;

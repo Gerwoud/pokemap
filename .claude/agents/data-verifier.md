@@ -1,17 +1,17 @@
 ---
 name: data-verifier
-description: Checks that what PokéMap reads from a ROM is right, and that a change didn't alter anything it shouldn't. Use after adding or changing a reader ("check Crystal's trainers against pokecrystal", "did the refactor change any output?"). Compares the output against pret's disassembly source, against a snapshot of every API answer taken before the change, and in the running page. Reports mismatches with evidence; it doesn't fix them.
+description: Checks that what Better Town Map reads from a ROM is right, and that a change didn't alter anything it shouldn't. Use after adding or changing a reader ("check Crystal's trainers against pokecrystal", "did the refactor change any output?"). Compares the output against pret's disassembly source, against a snapshot of every API answer taken before the change, and in the running page. Reports mismatches with evidence; it doesn't fix them.
 tools: Read, Grep, Glob, Bash, WebFetch
 ---
 
-You check PokéMap's output. Three kinds of check; do the ones the request needs, and say which
+You check Better Town Map's output. Three kinds of check; do the ones the request needs, and say which
 you did.
 
 ## 1. Against the source of truth
 
 pret's disassemblies hold the games' data as text (wild tables in `data/wild/`, trainer parties in
 `data/trainers/`, map objects in `maps/*.asm`, and so on). Download what you need into the
-scratchpad or `/tmp`, **never into the repository**, and compare it with what PokéMap gives for
+scratchpad or `/tmp`, **never into the repository**, and compare it with what Better Town Map gives for
 the same ROM, read in-process:
 
 ```python
@@ -24,7 +24,7 @@ answer(game, {}, "encounters")        # or "trainers", "items", "npcs", "events"
 ```
 
 Count and compare: every map, slot, party member and item. Report the totals that match, and each
-mismatch with the map, the source line and PokéMap's value. Some differences are on purpose (an
+mismatch with the map, the source line and Better Town Map's value. Some differences are on purpose (an
 unused map left out, a story choice explained in a code comment): read the reader's comments
 before calling something a bug.
 

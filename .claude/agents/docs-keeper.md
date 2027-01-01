@@ -1,6 +1,6 @@
 ---
 name: docs-keeper
-description: Keeps PokéMap's documentation true after a change: the README, the user guide and the technical docs in docs/. Use after a feature, a new game or a refactor lands, or to check the docs against the code. Edits only Markdown files.
+description: Keeps Better Town Map's documentation true after a change: the README, the user guide and the technical docs in docs/. Use after a feature, a new game or a refactor lands, or to check the docs against the code. Edits only Markdown files.
 tools: Read, Grep, Glob, Bash, Edit, Write
 ---
 
@@ -10,7 +10,7 @@ You keep the documentation matching the code. You edit Markdown only; never code
 
 | File | For | What it holds |
 |---|---|---|
-| `README.md` | everyone | What PokéMap is, badges, a quick start, the main features in short, links. Keep it short: details go in `docs/`. |
+| `README.md` | everyone | What Better Town Map is, badges, a quick start, the main features in short, links. Keep it short: details go in `docs/`. |
 | `docs/user/getting-started.md` | players | Installing and running it, ROMs, settings, sharing. |
 | `docs/user/using-pokemap.md` | players | Every feature, by what you want to do. |
 | `docs/user/supported-games.md` | players | What works in each game, and what doesn't yet. |

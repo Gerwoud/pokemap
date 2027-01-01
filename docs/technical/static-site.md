@@ -1,7 +1,7 @@
 # The static site: bring your own game
 
-`python3 tools/build_site.py` builds `dist/`, a site of plain files that needs no PokéMap server.
-Each visitor chooses their own game file; PokéMap reads it in their browser: with its Rust engine built to
+`python3 tools/build_site.py` builds `dist/`, a site of plain files that needs no Better Town Map server.
+Each visitor chooses their own game file; Better Town Map reads it in their browser: with its Rust engine built to
 WebAssembly, or, for what the engine doesn't answer, with the Python code the server runs. The site holds no game data, and nothing a visitor chooses is uploaded.
 
 Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, FireRed, LeafGreen, Emerald, Platinum, HeartGold,
@@ -24,7 +24,7 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
 
 - **`frontend/js/mode.js`** says which kind of site this is. The repository's copy says server;
   the build writes `POKEMAP_STATIC = true`.
-- **`frontend/js/byo/byo.js`** shows the welcome window (what PokéMap is, choose or drop a file,
+- **`frontend/js/byo/byo.js`** shows the welcome window (what Better Town Map is, choose or drop a file,
   that it stays on the device, which games work, why your own), keeps the files in IndexedDB for
   the next visit, starts the worker and passes it the service worker's requests. "Your game
   files" in the sidebar adds or removes files.
@@ -34,7 +34,7 @@ the page ── api/roms, api/{rom}/tiles/... ──▶ sw.js (service worker)
 - **`frontend/js/byo/pyworker.js`** loads Pyodide, unpacks `py/pokemap.zip` (the backend's Python,
   packed by the build) and writes the files to `/roms`.
 - **`backend/web/browser.py`** is the HTTP server's `api()` without HTTP.
-- **`frontend/js/byo/rsworker.js`** runs PokéMap's Rust engine (`pokemap-rs/`, built to
+- **`frontend/js/byo/rsworker.js`** runs Better Town Map's Rust engine (`pokemap-rs/`, built to
   `wasm/pokemap.wasm`). It reads Red to Emerald and the DS games completely, so a visitor with
   only those never downloads Python. A DS game is 128 to 256 MB: the worker hands it to the engine
   with `pk_take`, which keeps the bytes where they are instead of copying them. The page gives Python (`pyworker.js`) only the files Rust
@@ -59,7 +59,7 @@ chosen (measured in headless Chrome on a desktop). The Rust engine reads FireRed
 (the team simulator's data and art, Fly spots and roamers, Mirage Island) are read when first
 asked for.
 
-Python, numpy, Pillow and PokéMap's code (about 9 s the first time) load only for games the Rust
+Python, numpy, Pillow and Better Town Map's code (about 9 s the first time) load only for games the Rust
 engine doesn't read. Each worker answers one request at
 a time, so requests wait their turn. The first view's tiles take 2 to 3 s more on a first visit
 and are instant afterwards (kept by the service worker).

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use super::nds::Bytes;
 
-/// A Gen 4 character, or "" for the ones PokéMap doesn't show.
+/// A Gen 4 character, or "" for the ones Better Town Map doesn't show.
 pub fn gen4_char(c: u32) -> &'static str {
     const DIGITS: [&str; 10] = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
     const UPPER: [&str; 26] = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];

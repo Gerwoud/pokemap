@@ -77,7 +77,7 @@ $("#rom-select").addEventListener("change", (e) => {
   try {
     data = await api("api/roms");
   } catch (err) {
-    showEmpty("Can't reach the PokéMap server", `Is it still running? Start it again (<code>python backend/server.py</code> or <code>start.bat</code>), then reload this page.<br><small>${esc(err.message)}</small>`);
+    showEmpty("Can't reach the Better Town Map server", `Is it still running? Start it again (<code>python backend/server.py</code> or <code>start.bat</code>), then reload this page.<br><small>${esc(err.message)}</small>`);
     return;
   }
   state.roms = data.roms;

@@ -1,4 +1,4 @@
-# Style rules for PokéMap
+# Style rules for Better Town Map
 
 These rules apply to `design/` for now. They are meant to govern `frontend/` too, once a direction is
 picked. They describe the recommended direction, "Field menu": the windows, place signs and ▶ cursor of

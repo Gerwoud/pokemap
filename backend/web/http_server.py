@@ -22,7 +22,7 @@ mimetypes.add_type("font/woff2", ".woff2")  # not known to every Python version
 
 class Handler(BaseHTTPRequestHandler):
     library: Library  # set by serve()
-    server_version = "PokeMap/1.0"
+    server_version = "BetterTownMap/1.0"
     protocol_version = "HTTP/1.1"  # keep connections open: a drag asks for dozens of tiles
     disable_nagle_algorithm = True  # don't hold back the body of a reply until its header is confirmed
     timeout = 60  # seconds an unused connection stays open
@@ -139,7 +139,7 @@ def serve(library: Library, host: str, port: int):
             threading.Thread(target=httpd6.serve_forever, daemon=True).start()
         except OSError:
             pass
-    print(f"PokéMap running at http://localhost:{port}")
+    print(f"Better Town Map running at http://localhost:{port}")
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

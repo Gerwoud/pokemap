@@ -1,4 +1,4 @@
-"""PokéMap backend: reads the ROMs in ../roms and serves their maps.
+"""Better Town Map backend: reads the ROMs in ../roms and serves their maps.
 
 Run:  python backend/server.py   then open http://localhost:8000
 

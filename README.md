@@ -1,6 +1,6 @@
-<p align="center"><img src="docs/logo.png" width="96" height="96" alt="PokéMap logo: a brass pixel compass"></p>
+<p align="center"><img src="docs/logo.png" width="96" height="96" alt="Better Town Map logo: a folded pixel map with a red pin"></p>
 
-# PokéMap
+# Better Town Map
 
 [![CI](https://github.com/Gerwoud/pokemap/actions/workflows/ci.yml/badge.svg)](https://github.com/Gerwoud/pokemap/actions/workflows/ci.yml)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.12-3776AB?logo=python&logoColor=white)](docs/user/getting-started.md)
@@ -14,7 +14,7 @@ A "Google Maps" for Pokémon games. Point it at your own game files and it reads
 graphics and data, and serves the whole world as one zoomable map in your browser: every route,
 building and cave, with the wild Pokémon, trainers, items and people where they really are.
 
-[![PokéMap in FireRed: Kanto, a trainer's team, wild Pokémon and the Pokédex](demos/firered.gif)](demos/firered.mp4)
+[![Better Town Map in FireRed: Kanto, a trainer's team, wild Pokémon and the Pokédex](demos/firered.gif)](demos/firered.mp4)
 
 *FireRed: from all of Kanto down to Nugget Bridge, a trainer's team, Route 24's wild Pokémon and
 Pikachu's Pokédex page. [Watch the video](demos/firered.mp4), or see every generation [below](#games).*
@@ -34,7 +34,7 @@ Pikachu's Pokédex page. [Watch the video](demos/firered.mp4), or see every gene
   a checklist and drop pins; in the Game Boy Advance games, see whether your team can beat any
   trainer.
 
-Everything is read from your ROM while it runs. More in [Using PokéMap](docs/user/using-pokemap.md).
+Everything is read from your ROM while it runs. More in [Using Better Town Map](docs/user/using-pokemap.md).
 
 ## Games
 
@@ -44,7 +44,7 @@ Click a generation to see it in action.
 <summary><b>Generation 1</b> · Red, Blue, Yellow (Game Boy)</summary>
 <br>
 
-[![PokéMap in Red: Kanto in Super Game Boy colours, Route 1 and Oak's Lab](demos/red.gif)](demos/red.mp4)
+[![Better Town Map in Red: Kanto in Super Game Boy colours, Route 1 and Oak's Lab](demos/red.gif)](demos/red.mp4)
 
 Kanto in each game's own colours, every trainer and their teams, items, people, the starters, the
 Game Corner, fossils and trades, the Pokédex, HM obstacles, ledges and your save file. [Video](demos/red.mp4)
@@ -54,7 +54,7 @@ Game Corner, fossils and trades, the Pokédex, HM obstacles, ledges and your sav
 <summary><b>Generation 2</b> · Gold, Silver, Crystal (Game Boy Color)</summary>
 <br>
 
-[![PokéMap in Crystal: moving water, Sudowoodo and what it waits for, a swarm](demos/crystal.gif)](demos/crystal.mp4)
+[![Better Town Map in Crystal: moving water, Sudowoodo and what it waits for, a swarm](demos/crystal.gif)](demos/crystal.mp4)
 
 Johto and Kanto, wild Pokémon by morning, day and night, swarms and the phone call that starts each,
 and the special Pokémon with what they wait for (here: Sudowoodo needs the SquirtBottle).
@@ -65,9 +65,9 @@ and the special Pokémon with what they wait for (here: Sudowoodo needs the Squi
 <summary><b>Generation 3</b> · FireRed, LeafGreen, Emerald (Game Boy Advance)</summary>
 <br>
 
-[![PokéMap in Emerald: ash on Route 113, diving at Sootopolis](demos/emerald.gif)](demos/emerald.mp4)
+[![Better Town Map in Emerald: ash on Route 113, diving at Sootopolis](demos/emerald.gif)](demos/emerald.mp4)
 
-Everything PokéMap does, including your save file and the team simulator. Here Emerald: the ash on
+Everything Better Town Map does, including your save file and the team simulator. Here Emerald: the ash on
 Route 113 and diving into Sootopolis. Videos: [FireRed](demos/firered.mp4) ·
 [Emerald](demos/emerald.mp4) · [LeafGreen](demos/leafgreen.mp4) (an earlier version)
 </details>
@@ -76,7 +76,7 @@ Route 113 and diving into Sootopolis. Videos: [FireRed](demos/firered.mp4) ·
 <summary><b>Generation 4</b> · Platinum, HeartGold, SoulSilver (DS)</summary>
 <br>
 
-[![PokéMap in Platinum: Sinnoh drawn from the game's 3D models](demos/platinum.gif)](demos/platinum.mp4)
+[![Better Town Map in Platinum: Sinnoh drawn from the game's 3D models](demos/platinum.gif)](demos/platinum.mp4)
 
 The whole map drawn from the games' 3D models at their own camera angle, wild Pokémon, trainers and
 items. Videos: [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4) ·
@@ -87,7 +87,7 @@ items. Videos: [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4
 <summary><b>Generation 5</b> · Black, White (DS)</summary>
 <br>
 
-[![PokéMap in Black: Unova](demos/black.gif)](demos/black.mp4)
+[![Better Town Map in Black: Unova](demos/black.gif)](demos/black.mp4)
 
 Unova's map, people, trainers and wild Pokémon, by season where they differ. Videos: [Black](demos/black.mp4) ·
 [White](demos/white.mp4)
@@ -108,7 +108,7 @@ Then open <http://localhost:8000>. Without Docker: `pip install -r requirements.
 `python backend/server.py`. Settings, sharing and more: [Getting started](docs/user/getting-started.md).
 
 **No server at all:** `python3 tools/build_site.py` builds a static site in `dist/` where each
-visitor chooses their own game file and PokéMap reads it in their browser (Red to Emerald, Platinum, HeartGold, SoulSilver, Black and White). Serve
+visitor chooses their own game file and Better Town Map reads it in their browser (Red to Emerald, Platinum, HeartGold, SoulSilver, Black and White). Serve
 it with any static host, or try it with `python3 -m http.server -d dist`.
 
 ## Documentation
@@ -116,7 +116,7 @@ it with any static host, or try it with `python3 -m http.server -d dist`.
 | For players | For developers |
 |---|---|
 | [Getting started](docs/user/getting-started.md) | [How it works](docs/technical/overview.md) |
-| [Using PokéMap](docs/user/using-pokemap.md) | [Architecture](ARCHITECTURE.md) |
+| [Using Better Town Map](docs/user/using-pokemap.md) | [Architecture](ARCHITECTURE.md) |
 | [Supported games](docs/user/supported-games.md) | [The API](docs/technical/api.md) |
 | [Questions and problems](docs/user/faq.md) | [Adding a game](docs/technical/adding-a-game.md) |
 | [Team simulator](SIMULATOR.md) | [Testing](docs/technical/testing.md) |
@@ -140,10 +140,10 @@ push. How the Claude Code agents fit into the work: [Working with agents](docs/t
 ## Legal
 
 **No game files are included**, and none ever will be: you need your own legally obtained ROMs.
-PokéMap is a fan project, not affiliated with or endorsed by Nintendo, Game Freak or The Pokémon
+Better Town Map is a fan project, not affiliated with or endorsed by Nintendo, Game Freak or The Pokémon
 Company.
 
-The code is under the [MIT License](LICENSE). That covers PokéMap's source only; the games and all
+The code is under the [MIT License](LICENSE). That covers Better Town Map's source only; the games and all
 graphics and data read from them belong to their owners. `frontend/vendor/` holds two things made by
 others, under their own licences (included there): [Leaflet](https://leafletjs.com) (BSD 2-Clause)
 and the VT323 font (SIL Open Font License).

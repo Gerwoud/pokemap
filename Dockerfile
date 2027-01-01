@@ -1,4 +1,4 @@
-# PokéMap: no ROMs are baked into the image. Mount your own folder of game files at /app/roms.
+# Better Town Map: no ROMs are baked into the image. Mount your own folder of game files at /app/roms.
 
 # The Rust engine (pokemap-rs/): reads Red to Emerald for the server, as a native library.
 # Built on the same Debian as the image below, so it runs against the same C library.

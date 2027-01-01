@@ -2,7 +2,7 @@
 name = "pokesim"
 version = "0.1.0"
 edition = "2021"
-description = "A Rust port of PokéMap's Gen 3 battle engine (frontend/js/sim/battle.js and ai.js), battle for battle identical"
+description = "A Rust port of Better Town Map's Gen 3 battle engine (frontend/js/sim/battle.js and ai.js), battle for battle identical"
 
 [lib]
 crate-type = ["cdylib", "rlib"]

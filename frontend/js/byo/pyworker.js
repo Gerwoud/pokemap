@@ -1,6 +1,6 @@
-// The static site's Python: Pyodide (Python built for WebAssembly) runs PokéMap's own ROM readers
+// The static site's Python: Pyodide (Python built for WebAssembly) runs Better Town Map's own ROM readers
 // on the visitor's game files, in this worker so the page stays smooth. Python, numpy, Pillow and
-// PokéMap's code load as soon as the worker starts, while the visitor is still choosing a file;
+// Better Town Map's code load as soon as the worker starts, while the visitor is still choosing a file;
 // then the page sends "start" with the files, and each api request with a port to answer on.
 "use strict";
 
@@ -24,7 +24,7 @@ self.encodePng = (rgba, width, height) => {
   tiles.tiles_free(at, n); tiles.tiles_free(out, len); tiles.tiles_free(lenAt, 4);
   return png;
 };
-let python = null; // the loaded interpreter, with PokéMap imported
+let python = null; // the loaded interpreter, with Better Town Map imported
 let ready = null; // the games read
 let started = null; // set to ready once "start" comes
 const startedOnce = new Promise((ok) => { started = ok; });
@@ -43,7 +43,7 @@ import os, sys
 os.environ["POKEMAP_ROM_DIR"] = "/roms"
 os.environ["POKEMAP_CACHE_DIR"] = "/tmp/cache"
 sys.path.insert(0, "/app")
-import web.browser  # PokéMap and what it uses (numpy, Pillow): a few seconds, done before the files come
+import web.browser  # Better Town Map and what it uses (numpy, Pillow): a few seconds, done before the files come
 `);
   await wasm;
   if (tiles) py.runPython(`
