@@ -59,7 +59,9 @@ def test_people_have_pictures(library):
         picture = lambda path: library.engine.request(f"{rid}/{path}")
         maps = _json(library, f"{rid}/npcs")[1]["maps"].values()
         people = [n for m in maps for n in m["npcs"]]
-        gifts = {g["item"] for m in maps for who in m["npcs"] + m["signs"] for g in who.get("gives", [])}
+        fighters = [t for m in _json(library, f"{rid}/trainers")[1]["maps"].values() for t in m]
+        givers = [who for m in maps for who in m["npcs"] + m["signs"]] + fighters
+        gifts = {g["item"] for who in givers for g in who.get("gives", [])}
         assert len(people) > 900 and len(gifts) > 100
         asks = [f"npcsheet/{gfx}.png" for gfx in {n["gfx"] for n in people}] + [f"itemicon/{i}.png" for i in gifts]
         species = [d["species"] for d in _json(library, f"{rid}/dex")[1]["species"]]
@@ -69,6 +71,35 @@ def test_people_have_pictures(library):
             asks += [f"pokepic/{sp}.png", f"pokepic/{sp}-shiny.png"]
         bad = [a for a in asks if picture(a)[2][:4] != b"\x89PNG"]
         assert not bad, bad[:20]
+
+
+def test_trainers_of_black_and_white(library):
+    """Every trainer has a team, a picture and, standing on the map, a sprite; the first rival
+    battle depends on your starter; and a class looks the same wherever it stands (a trainer
+    number read one off would give a Lass the sprite of a Hiker)."""
+    ds = [r for r in library.to_json()["roms"] if r["code"][:3] in ("IRB", "IRA")]
+    if not ds:
+        pytest.skip("no Black or White")
+    for rom in ds:
+        rid = rom["id"]
+        read = lambda name: [t for m in _json(library, f"{rid}/{name}")[1]["maps"].values() for t in m]
+        trainers, items = read("trainers"), read("items")
+        assert len(trainers) > 400 and len(items) > 400 and all(t["party"] for t in trainers)
+        asks = {f"trainerpic/{t['pic']}.png" for t in trainers} | {f"itemicon/{i['item']}.png" for i in items} | {"itemball.png"}
+        asks |= {f"npc/{t['gfx']}/down.png" for t in trainers if t["gfx"] is not None}
+        bad = [a for a in asks if library.engine.request(f"{rid}/{a}")[2][:4] != b"\x89PNG"]
+        assert not bad, bad[:20]
+        leader = {t["name"] for t in trainers if t["class"] == "Leader"} & {"Drayden", "Iris"}
+        assert leader == {"Drayden" if rom["code"][:3] == "IRB" else "Iris"}
+        first = next(t for t in trainers if t["name"] == "Cheren" and t["party"][0]["level"] == 5)
+        assert {v["label"]: v["party"][0]["name"] for v in first["variants"]} == {
+            "If you chose Snivy": "Tepig", "If you chose Tepig": "Oshawott", "If you chose Oshawott": "Snivy"}
+        sprites = {}
+        for t in trainers:
+            if t["sight"] and t["gfx"] is not None:
+                sprites.setdefault(t["pic"], []).append(t["gfx"])
+        usual = sum(max(map(g.count, g)) for g in sprites.values())
+        assert usual > 0.9 * sum(map(len, sprites.values()))
 
 
 def test_fallback(library):

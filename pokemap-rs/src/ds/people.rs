@@ -12,8 +12,9 @@ use serde_json::{json, Value};
 
 use super::maps::{Maps, World, CHUNK, HEADER_SIZE};
 use super::nds::{blz_decompress, Bytes, Narc};
+use super::dex5::{front, unpack};
 use super::nsbmd::load_texset;
-use super::text::{decode_msgs, decode_names, py_strip};
+use super::text::{decode_msgs, decode_msgs5, decode_names, dialogue5, py_strip};
 
 struct Profile {
     text: &'static str,
@@ -121,7 +122,7 @@ fn looks(movement: i64) -> Option<Vec<&'static str>> {
 }
 
 pub fn has_people(code: &str) -> bool {
-    matches!(code, "IPKE" | "IPGE" | "CPUE")
+    matches!(code, "IPKE" | "IPGE" | "CPUE") || code.starts_with("IRB") || code.starts_with("IRA")
 }
 
 fn profile(code: &str) -> Option<&'static Profile> {
@@ -368,6 +369,8 @@ pub struct DsTrainers {
     parties: Narc,
     pics: Narc,
     pics_forward: bool,
+    /// Black and White: a picture number per class, and 8 bytes per Pokémon.
+    gen5: Option<Vec<u8>>,
     names: Vec<String>,
     classes: Vec<String>,
     moves: Vec<String>,
@@ -393,15 +396,38 @@ impl DsTrainers {
         }
         Some(DsTrainers {
             data: rom.narc(pf.trainers)?, parties: rom.narc(pf.parties)?, pics: rom.narc(pf.pics)?, pics_forward: pf.pics_forward,
-            names, classes, moves, talk, species, by_map: Vec::new(),
+            names, classes, moves, talk, species, by_map: Vec::new(), gen5: None,
         })
     }
 
-    fn count(&self) -> i64 {
+    pub fn gen5(maps: &Maps, moves: Vec<String>, species: &[String]) -> Option<Self> {
+        let rom = &maps.rom;
+        let texts = rom.narc("a/0/0/2")?;
+        // the font's own letters: the small PK and MN, and two for which of a pair it is
+        let plain = |t: String| t.replace('⒆', "PK").replace('⒇', "MN").replace('⑭', "♂").replace('⑮', "♀");
+        let text = |i: usize| rom.sub(&texts, i).and_then(decode_msgs5).map(|all| all.into_iter().map(plain).collect::<Vec<_>>());
+        let (narc, said) = (rom.narc("a/0/9/0")?, rom.sub(&texts, 189)?);
+        let table = rom.sub(&narc, 0)?;
+        let talk = (0..table.len() / 4)
+            .filter_map(|k| Some(((table.u16_at(k * 4)?, table.u16_at(k * 4 + 2)?), dialogue5(said, k, &HashMap::new())?)))
+            .collect();
+        // One picture per class up to 46; then N's class shares his own, and the rest move up one.
+        let a9 = rom.arm9_ref();
+        let first: Vec<u8> = (0..=46).collect();
+        let classes = text(191)?;
+        let at = memchr::memmem::find_iter(a9, &first).find(|&at| a9.get(at + 48..at + 51) == Some(&[47, 48, 49]))?;
+        Some(DsTrainers {
+            data: rom.narc("a/0/9/2")?, parties: rom.narc("a/0/9/3")?, pics: rom.narc("a/0/7/2")?, pics_forward: false,
+            gen5: Some(a9.get(at..at + classes.len())?.to_vec()), names: text(190)?, classes, moves, talk,
+            species: species.iter().enumerate().map(|(i, n)| (i as i64, n.clone())).collect(), by_map: Vec::new(),
+        })
+    }
+
+    pub fn count(&self) -> i64 {
         self.data.len() as i64
     }
 
-    fn trainer(&self, maps: &Maps, items: &DsItems, tid: i64) -> Option<Value> {
+    pub fn trainer(&self, maps: &Maps, items: &DsItems, tid: i64) -> Option<Value> {
         let d = maps.rom.sub(&self.data, tid as usize)?;
         let p = maps.rom.sub(&self.parties, tid as usize)?;
         let (flags, cls, size) = (*d.first()?, *d.get(1)? as usize, *d.get(3)?);
@@ -411,7 +437,7 @@ impl DsTrainers {
             let level = p.u16_at(o + 2)?;
             let sp = p.u16_at(o + 4)? as i64 & 0x3FF;
             p.u16_at(o)?;
-            o += 6;
+            o += if self.gen5.is_some() { 8 } else { 6 };
             let mut mon = json!({"species": sp, "name": self.species.get(&sp).cloned().unwrap_or_else(|| format!("#{sp}")), "level": level});
             if flags & 2 != 0 {
                 let item = p.u16_at(o)? as i64;
@@ -431,7 +457,9 @@ impl DsTrainers {
                 mon["moves"] = json!(mv);
                 o += 8;
             }
-            o += 2; // ball seals
+            if self.gen5.is_none() {
+                o += 2; // ball seals
+            }
             party.push(mon);
         }
         let cls_name = py_strip(self.classes.get(cls)?).to_string();
@@ -443,10 +471,24 @@ impl DsTrainers {
                 its.push(items.name(i));
             }
         }
-        Some(json!({"trainerId": tid, "class": cls_name, "name": if name.is_empty() { &cls_name } else { name }, "pic": cls,
-                    "double": d.u32_at(16)? != 0, "items": its, "party": party,
+        let style = if self.gen5.is_some() { *d.get(2)? as u32 } else { d.u32_at(16)? };
+        let mut out = json!({"trainerId": tid, "class": cls_name, "name": if name.is_empty() { &cls_name } else { name }, "pic": cls,
+                    "double": style != 0, "items": its, "party": party,
                     "intro": self.talk.get(&(tid as u16, 0)).cloned().unwrap_or_default(),
-                    "defeat": self.talk.get(&(tid as u16, 1)).cloned().unwrap_or_default()}))
+                    "defeat": self.talk.get(&(tid as u16, 1)).cloned().unwrap_or_default()});
+        if self.gen5.is_some() {
+            if let Some(kind) = [(2, "triple"), (3, "rotation")].iter().find(|k| k.0 == style) {
+                out["style"] = json!(kind.1);
+            }
+            // Two who fight together each have their own lines.
+            let lines = |which: [u16; 3]| which.iter().filter_map(|&w| self.talk.get(&(tid as u16, w)).cloned()).filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n\n");
+            out["intro"] = json!(lines([0, 3, 7]));
+            let after = lines([2, 5, 9]);
+            if !after.is_empty() {
+                out["after"] = json!(after);
+            }
+        }
+        Some(out)
     }
 
     /// One marker for the battles a script can start: the rival's team per starter, or a first
@@ -483,6 +525,11 @@ impl DsTrainers {
 
     /// A class's portrait: five files each, the last an encrypted 160×80 picture (two poses).
     pub fn pic_rgba(&self, maps: &Maps, cls: i64) -> Option<(usize, usize, Vec<u8>)> {
+        if let Some(pictures) = &self.gen5 {
+            // eight files each: the picture first, its colours last
+            let k = *pictures.get(usize::try_from(cls).ok()?)? as usize * 8;
+            return front(&unpack(maps.rom.sub(&self.pics, k)?)?, maps.rom.sub(&self.pics, k + 7)?);
+        }
         if cls < 0 || (cls * 5 + 4) as usize >= self.pics.len() {
             return None;
         }

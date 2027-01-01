@@ -57,9 +57,9 @@ def ask_py(gid, *parts, query=None):
         return 404, b""
 
 
-# Black and White's people, signs and Pokédex are read by Rust alone: nothing to compare with.
+# Black and White's people, trainers, items and Pokédex are read by Rust alone: nothing to compare with.
 # backend/tests/test_engine.py checks their shape and pictures.
-RUST_ONLY = {"npcs", "npcsheet", "npc", "itemicon", "dex", "move", "pokepic"}
+RUST_ONLY = {"npcs", "npcsheet", "npc", "itemicon", "dex", "move", "pokepic", "trainers", "trainerpic", "items", "itemball.png", "events"}
 rust_only = lambda gid, name: games[gid].rom.code[:3] in ("IRB", "IRA") and name in RUST_ONLY
 
 px = lambda b: np.asarray(Image.open(io.BytesIO(b)).convert("RGBA"))
@@ -98,6 +98,8 @@ if part("summary"):
     for gid, g in games.items():
         want = json.loads(json.dumps(g.summary(None)))
         got = dict(mine[gid], counterpart=None)
+        if rust_only(gid, "trainers"):
+            want["people"] = True
         check(f"{gid} summary", 200, json.dumps(got).encode(), 200, json.dumps(want).encode())
 
 times = {"rs": 0.0, "py": 0.0}
@@ -139,17 +141,19 @@ for gid, g in games.items() if part("people") else []:
     t = time.perf_counter(); s1, a = ask_rs(f"{gid}/trainers"); t_rs = time.perf_counter() - t
     t = time.perf_counter(); s2, b = ask_py(gid, "trainers"); t_py = time.perf_counter() - t
     print(f"{gid}: people read by Rust in {t_rs:.2f}s, Python {t_py:.2f}s")
-    check(f"{gid}/trainers", s1, a, s2, b)
+    if not rust_only(gid, "trainers"):
+        check(f"{gid}/trainers", s1, a, s2, b)
     for name in ("items", "npcs", "events"):
         if rust_only(gid, name):
             continue
         s1, a = ask_rs(f"{gid}/{name}")
         s2, b = ask_py(gid, name)
         check(f"{gid}/{name}", s1, a, s2, b)
-    s1, a = ask_rs(f"{gid}/itemball.png")
-    s2, b = ask_py(gid, "itemball.png")
-    check(f"{gid}/itemball", s1, a, s2, b, picture=True)
-    for n in range(0, 130, 3):
+    if not rust_only(gid, "itemball.png"):
+        s1, a = ask_rs(f"{gid}/itemball.png")
+        s2, b = ask_py(gid, "itemball.png")
+        check(f"{gid}/itemball", s1, a, s2, b, picture=True)
+    for n in [] if rust_only(gid, "trainerpic") else range(0, 130, 3):
         s1, a = ask_rs(f"{gid}/trainerpic/{n}.png")
         s2, b = ask_py(gid, "trainerpic", f"{n}.png")
         check(f"{gid}/trainerpic/{n}", s1, a, s2, b, picture=True)

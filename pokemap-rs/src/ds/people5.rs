@@ -13,14 +13,14 @@ use super::maps::{Maps, Placed, World, CHUNK};
 use super::nds::{Bytes, Narc};
 use super::nsbmd::load_texset;
 use super::people::DsItems;
-use super::script5::{Found, Scripts};
+use super::script5::{Found, Scripts, Start};
 
-const SIGN_SIZE: usize = 20;
-const PERSON_SIZE: usize = 36;
+pub const SIGN_SIZE: usize = 20;
+pub const PERSON_SIZE: usize = 36;
 const NOT_TALK: std::ops::Range<u16> = 3000..9000; // trainers, item balls, hidden items
 const SPRITE_ROW: usize = 28;
 const MAX_TEXTS: usize = 12;
-const FACING: [&str; 4] = ["up", "down", "left", "right"];
+pub const FACING: [&str; 4] = ["up", "down", "left", "right"];
 /// The page's sheet has a row per direction in this order, and standing and two steps in each.
 const SHEET: [&str; 4] = ["down", "up", "left", "right"];
 
@@ -75,19 +75,8 @@ impl People5 {
         let d = maps.event_data(hid).unwrap_or(&[]);
         let (Some(n_signs), Some(n_people)) = (d.u8_at(4), d.u8_at(5)) else { return (vec![], vec![]) };
         let people_at = 8 + n_signs as usize * SIGN_SIZE;
-        // Where it is on this map, or None for a neighbour's copy across the border.
-        let place = |x: i64, y: i64| {
-            let here = p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height
-                && !(w.placed.len() > 1 && w.matrix.header_at(x.div_euclid(CHUNK), y.div_euclid(CHUNK)).is_some_and(|h| h != hid));
-            here.then(|| (x - p.x, y - p.y))
-        };
-        // So high or so deep that the picture doesn't reach it: stay on the floor.
-        let top = maps.top(w) as f64;
-        let lift = |x: i64, y: i64| {
-            let l = maps.lift(w, x, y, false);
-            let drawn = -top / 16.0..=w.height() as f64;
-            if drawn.contains(&(y as f64 - l)) { l } else { 0.0 }
-        };
+        let place = |x: i64, y: i64| spot(w, p, x, y);
+        let lift = |x: i64, y: i64| ground(maps, w, x, y);
         let (mut npcs, mut signs) = (Vec::new(), Vec::new());
         let mut taken: HashSet<(i64, i64)> = HashSet::new();
         let mut walkers: Vec<(usize, (i64, i64), (i64, i64))> = Vec::new();
@@ -121,6 +110,10 @@ impl People5 {
             let Some((mx, my)) = place(x, y) else { continue };
             taken.insert((mx, my));
             if NOT_TALK.contains(&script) {
+                continue;
+            }
+            // Who battles you is a trainer, and a Pokémon to battle a special one: things5 has those.
+            if scripts.scenes(&maps.rom, hid as usize, script, 0).iter().any(|s| !matches!(s.start, Start::Gift(..))) {
                 continue;
             }
             let (said, given) = self.talk(maps, scripts, hid, script);
@@ -160,7 +153,7 @@ impl People5 {
         (npcs, signs)
     }
 
-    fn talk(&self, maps: &Maps, scripts: &Scripts, hid: i64, script: u16) -> (Vec<String>, Vec<Value>) {
+    pub fn talk(&self, maps: &Maps, scripts: &Scripts, hid: i64, script: u16) -> (Vec<String>, Vec<Value>) {
         let (mut said, mut given) = (Vec::new(), Vec::new());
         for f in scripts.read(&maps.rom, hid as usize, script) {
             match f {
@@ -188,7 +181,7 @@ impl People5 {
 
     // ---------- sprites ----------
     /// The file of a sprite; None for an unseen one (no drawing in its row) or a 3D model.
-    fn sprite_file<'a>(&self, maps: &'a Maps, gfx: u16) -> Option<&'a [u8]> {
+    pub fn sprite_file<'a>(&self, maps: &'a Maps, gfx: u16) -> Option<&'a [u8]> {
         let row = *self.rows.get(&gfx)?;
         let file = self.table.u16_at(row + 16)?;
         maps.rom.sub(&self.sprites, file as usize).filter(|d| d.get(..4) == Some(b"BTX0") && self.table.get(row + 3) != Some(&0))
@@ -259,6 +252,20 @@ impl People5 {
         let (fw, fh) = (w / 3, h / 4);
         Some((fw, fh, (0..fh).flat_map(|y| px[(row * fh + y) * w * 4..][..fw * 4].to_vec()).collect()))
     }
+}
+
+/// Where a spot of the world is on this map, or None for a neighbour's copy across the border.
+pub fn spot(w: &World, p: &Placed, x: i64, y: i64) -> Option<(i64, i64)> {
+    let here = p.x <= x && x < p.x + p.map.width && p.y <= y && y < p.y + p.map.height
+        && !(w.placed.len() > 1 && w.matrix.header_at(x.div_euclid(CHUNK), y.div_euclid(CHUNK)).is_some_and(|h| h != p.map.header));
+    here.then(|| (x - p.x, y - p.y))
+}
+
+/// How high the ground is drawn; 0 where it's so high or so deep that the picture doesn't reach it.
+pub fn ground(maps: &Maps, w: &World, x: i64, y: i64) -> f64 {
+    let l = maps.lift(w, x, y, false);
+    let drawn = -(maps.top(w) as f64) / 16.0..=w.height() as f64;
+    if drawn.contains(&(y as f64 - l)) { l } else { 0.0 }
 }
 
 /// The tiles someone can reach without leaving their range.

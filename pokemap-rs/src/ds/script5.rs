@@ -48,11 +48,33 @@ const GIVES: std::ops::Range<u16> = 2800..2820;
 const VAR_ITEM: u16 = 0x8000;
 const VAR_COUNT: u16 = 0x8001;
 const FIRST_VAR: u16 = 0x4000;
+const PUSH: u16 = 0x08;
+const PUSH_VAR: u16 = 0x09;
+const PUSH_FLAG: u16 = 0x10;
+const COMPARE: u16 = 0x11;
+const EQUAL: u32 = 1;
+const IF_NOT: u32 = 0xFF; // GOTO_IF: when the comparison doesn't hold
+const SPEAK: u16 = 0x3C;
+const NAME_SPECIES: u16 = 0x57;
+const BATTLE: u16 = 0x85;
+const TAG_BATTLE: u16 = 0x86; // your partner, then the two against you
+const GET_VERSION: u16 = 0xE0;
+const GIVE_MON: u16 = 0x10C;
+const GIVE_MON_2: u16 = 0x10E;
+const GIVE_EGG: u16 = 0x10F;
+const WILD_BATTLE: u16 = 0x178;
+const WHITE: u16 = 20;
+const BLACK: u16 = 21;
+/// Holds which starter you chose: 0 Snivy, 1 Tepig, 2 Oshawott.
+const VAR_STARTER: u16 = 0x4030;
+/// The scripts behind item balls and hidden items set the item and how many, in one of these pairs.
+const ITEM_VARS: [(u16, u16); 2] = [(0x8000, 0x8001), (0x800C, 0x800D)];
 /// A script longer than this isn't one.
 const MAX_STEPS: usize = 6000;
 /// The shared scripts are numbered from here on; below it's the map's own.
 const FIRST_SHARED: u16 = 2000;
 const HEADER_SIZE: usize = 48;
+const LIST_END: u16 = 0xFD13; // after the last script in a file's list
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Found {
@@ -81,11 +103,33 @@ pub struct Scripts {
     moves: Vec<String>,
 }
 
+/// What a script starts.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Start {
+    Battle(Vec<i64>), // the trainers against you
+    Wild(i64, i64),   // species, level
+    Gift(Vec<i64>, i64), // one of these species, at this level
+}
+
+/// A battle or a gift, the last thing said before it, and who said it (their number on the map).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Scene {
+    pub start: Start,
+    pub said: Option<String>,
+    pub who: Option<u16>,
+}
+
 /// What the script has set by the time it gets to a command.
 #[derive(Clone, Default)]
 struct State {
     vars: HashMap<u16, u16>,
     names: HashMap<u16, String>, // the blanks in the texts
+    // What a comparison can be settled with: the version and your starter.
+    known: HashMap<u16, u16>,
+    stack: Vec<Option<u16>>,
+    holds: Option<bool>,
+    said: Option<String>,
+    who: Option<u16>,
 }
 
 impl Scripts {
@@ -103,7 +147,37 @@ impl Scripts {
         self.find(rom, header, number).unwrap_or_default()
     }
 
+    /// The battles and gift Pokémon script `number` of a map can start if you chose this starter.
+    pub fn scenes(&self, rom: &NdsRom, header: usize, number: u16, starter: u16) -> Vec<Scene> {
+        self.start_of(rom, header, number).map(|(d, texts, at)| self.walk_scenes(d, texts, at, starter)).unwrap_or_default()
+    }
+
+    /// How many scripts a map has of its own.
+    pub fn count(&self, rom: &NdsRom, header: usize) -> u16 {
+        let d = self.files.get(header).and_then(|f| rom.sub(&self.scripts, f.0)).unwrap_or(&[]);
+        (0..FIRST_SHARED).take_while(|&k| d.u16_at(k as usize * 4).is_some_and(|v| v != LIST_END)).count() as u16
+    }
+
+    /// The item in a ball or hidden on the ground, and how many.
+    pub fn item(&self, rom: &NdsRom, number: u16) -> Option<(i64, i64)> {
+        let (d, _, mut at) = self.start_of(rom, 0, number)?;
+        let mut vars = HashMap::new();
+        while let Some((op, a, next)) = self.command(d, at).filter(|c| c.0 != END && c.0 != GOTO && c.0 != SHARED) {
+            if op == SET || op == SET_2 {
+                vars.insert(a[0] as u16, a[1] as i64);
+            }
+            at = next;
+        }
+        ITEM_VARS.iter().find_map(|(i, n)| Some((*vars.get(i)?, *vars.get(n)?))).filter(|g| 0 < g.0 && (g.0 as usize) < self.items.len())
+    }
+
     fn find(&self, rom: &NdsRom, header: usize, number: u16) -> Option<Vec<Found>> {
+        let (d, texts, at) = self.start_of(rom, header, number)?;
+        Some(self.walk(d, texts, at))
+    }
+
+    /// A script's file, its texts and where in the file it starts.
+    fn start_of<'a>(&self, rom: &'a NdsRom, header: usize, number: u16) -> Option<(&'a [u8], &'a [u8], usize)> {
         let ((file, texts), index) = if number < FIRST_SHARED {
             (*self.files.get(header)?, number.checked_sub(1)?)
         } else {
@@ -112,11 +186,88 @@ impl Scripts {
         };
         let d = rom.sub(&self.scripts, file)?;
         let at = index as usize * 4;
-        // the list of scripts ends with 0xFD13
-        if (0..=at / 4).any(|k| d.u16_at(k * 4).is_none_or(|v| v == 0xFD13)) {
+        if (0..=at / 4).any(|k| d.u16_at(k * 4).is_none_or(|v| v == LIST_END)) {
             return None;
         }
-        Some(self.walk(d, rom.sub(&self.texts, texts)?, at + 4 + d.u32_at(at)? as usize))
+        Some((d, rom.sub(&self.texts, texts)?, at + 4 + d.u32_at(at)? as usize))
+    }
+
+    fn walk_scenes(&self, d: &[u8], texts: &[u8], start: usize, starter: u16) -> Vec<Scene> {
+        let mut out: Vec<Scene> = Vec::new();
+        let mut named: Vec<i64> = Vec::new(); // species the script names: the starters, where it gives you one
+        let mut seen: HashSet<usize> = HashSet::new();
+        let first = State { known: HashMap::from([(VAR_STARTER, starter)]), ..State::default() };
+        let mut todo = VecDeque::from([(start, first)]);
+        while let Some((mut at, mut st)) = todo.pop_front() {
+            while seen.len() < MAX_STEPS && seen.insert(at) {
+                let Some((op, a, next)) = self.command(d, at) else { break };
+                at = next;
+                let jump = |k: usize| next.wrapping_add_signed(a[k] as i32 as isize);
+                let number = |k: usize| st.value(a[k] as u16).map(|v| v as i64);
+                let start = match op {
+                    END | RETURN | SHARED_END => break,
+                    GOTO => { at = jump(0); None }
+                    GOTO_IF => {
+                        match st.holds.take().filter(|_| a[0] == IF_NOT) {
+                            Some(true) => {}
+                            Some(false) => at = jump(1),
+                            None => todo.push_back((jump(1), st.clone())),
+                        }
+                        None
+                    }
+                    CALL => { todo.push_back((jump(0), st.clone())); None }
+                    PUSH => { st.stack.push(Some(a[0] as u16)); None }
+                    PUSH_VAR => { st.stack.push(st.known.get(&(a[0] as u16)).copied()); None }
+                    PUSH_FLAG => { st.stack.push(None); None }
+                    COMPARE => {
+                        let two = (st.stack.pop().flatten(), st.stack.pop().flatten());
+                        st.holds = if let ((Some(x), Some(y)), EQUAL) = (two, a[0]) { Some(x == y) } else { None };
+                        None
+                    }
+                    GET_VERSION => { st.known.insert(a[0] as u16, if self.black { BLACK } else { WHITE }); None }
+                    SET | SET_2 => {
+                        if a[0] as u16 != VAR_STARTER {
+                            st.known.remove(&(a[0] as u16)); // (the script that lets you choose sets that one)
+                        }
+                        match st.value(a[1] as u16) {
+                            Some(v) => st.vars.insert(a[0] as u16, v),
+                            None => st.vars.remove(&(a[0] as u16)),
+                        };
+                        None
+                    }
+                    BATTLE => number(0).map(|t| Start::Battle(vec![t])),
+                    TAG_BATTLE => number(1).zip(number(2)).map(|(t, u)| Start::Battle(vec![t, u])),
+                    WILD_BATTLE => number(0).zip(number(1)).map(|(s, l)| Start::Wild(s, l)),
+                    GIVE_MON | GIVE_MON_2 => number(3).map(|l| Start::Gift(number(1).filter(|_| (a[1] as u16) < FIRST_VAR).into_iter().collect(), l)),
+                    GIVE_EGG => number(1).map(|s| Start::Gift(vec![s], 1)),
+                    _ => {
+                        if op == NAME_SPECIES {
+                            if let Some(s) = number(1).filter(|s| !named.contains(s)) {
+                                named.push(s);
+                            }
+                        }
+                        self.name(op, &a, &mut st);
+                        if let Some(t) = self.message(op, &a).and_then(|v| st.value(v)).and_then(|i| dialogue5(texts, i as usize, &st.names)) {
+                            st.said = Some(t);
+                            st.who = if op == SPEAK { Some(a[2] as u16) } else { st.who };
+                        }
+                        None
+                    }
+                };
+                if let Some(start) = start.filter(|s| !out.iter().any(|o| o.start == *s)) {
+                    out.push(Scene { start, said: st.said.clone(), who: st.who });
+                }
+            }
+        }
+        for s in &mut out {
+            if let Start::Gift(one_of, _) = &mut s.start {
+                if one_of.is_empty() {
+                    *one_of = named.clone();
+                    one_of.sort();
+                }
+            }
+        }
+        out
     }
 
     fn walk(&self, d: &[u8], texts: &[u8], start: usize) -> Vec<Found> {

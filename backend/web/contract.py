@@ -39,7 +39,8 @@ MOVE_DETAIL = {
 PARTY_MON = {"species": INT, "name": STR, "level": INT, "item?": STR, "moves?": [STR]}
 GIVE = {"item": INT, "name": STR, "qty": INT, "price?": INT, "coins?": INT}  # what a person or sign hands you
 TEAM = {"class": STR, "name": STR, "pic": INT, "double": BOOL, "items": [STR], "party": [PARTY_MON],
-        "trainerId": INT, "money?": INT}
+        "trainerId": INT, "money?": INT,
+        "style?": STR}  # triple or rotation: Black and White's battles with three at a time
 
 # ----- /api/roms: the loaded games -----
 ROMS = {

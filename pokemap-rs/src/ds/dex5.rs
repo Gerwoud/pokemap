@@ -293,25 +293,38 @@ impl Dex5 {
         // the male's; where only the female has one, hers
         let d = [0, 1].iter().find_map(|k| rom.sub(&self.pictures, sp * PICTURES + k).and_then(unpack))?;
         let pal = rom.sub(&self.pictures, sp * PICTURES + if shiny { 19 } else { 18 })?;
-        let px = d.get(0x30..0x30 + PIC * PIC / 2)?;
-        let mut out = vec![0u8; PIC * PIC * 4];
-        for y in 0..PIC {
-            for x in 0..PIC {
-                let (first, width) = match (x < 64, y < 64) { (true, true) => (0, 8), (false, true) => (64, 4), (true, false) => (96, 8), (false, false) => (128, 4) };
-                let at = (first + y % 64 / 8 * width + x % 64 / 8) * 64 + y % 8 * 8 + x % 8;
-                let c = px[at / 2] >> (at % 2 * 4) & 15;
+        front(&d, pal)
+    }
+}
+
+/// The pieces of a battle picture in tiles of 8×8: x, y, width, height, as they follow each other.
+type Piece = (usize, usize, usize, usize);
+const POKEMON: [Piece; 4] = [(0, 0, 8, 8), (8, 0, 4, 8), (0, 8, 8, 4), (8, 8, 4, 4)]; // 96×96
+const TRAINER: [Piece; 6] = [(0, 0, 8, 8), (8, 0, 2, 4), (8, 4, 2, 4), (0, 8, 4, 2), (4, 8, 4, 2), (8, 8, 2, 2)]; // 80×80
+
+/// A Pokémon's or trainer's battle picture: which, by how much there is of it.
+pub fn front(d: &[u8], pal: &[u8]) -> Option<(usize, usize, Vec<u8>)> {
+    let px = d.get(0x30..)?;
+    let (side, pieces): (usize, &[Piece]) = if px.len() >= PIC * PIC / 2 { (PIC, &POKEMON) } else { (80, &TRAINER) };
+    let colours: Vec<u16> = (0..16).map(|c| pal.u16_at(0x28 + c * 2)).collect::<Option<_>>()?;
+    let mut out = vec![0u8; side * side * 4];
+    let mut pixels = px.iter().flat_map(|b| [b & 15, b >> 4]);
+    for &(px0, py0, w, h) in pieces {
+        for tile in 0..w * h {
+            for k in 0..64 {
+                let c = pixels.next()? as usize;
                 if c != 0 {
-                    let v = pal.u16_at(0x28 + c as usize * 2)?;
-                    let o = (y * PIC + x) * 4;
-                    for k in 0..3 {
-                        out[o + k] = ((v >> (k * 5) & 31) as u32 * 255 / 31) as u8;
+                    let (x, y) = ((px0 + tile % w) * 8 + k % 8, (py0 + tile / w) * 8 + k / 8);
+                    let o = (y * side + x) * 4;
+                    for j in 0..3 {
+                        out[o + j] = ((colours[c] >> (j * 5) & 31) as u32 * 255 / 31) as u8;
                     }
                     out[o + 3] = 255;
                 }
             }
         }
-        Some((PIC, PIC, out))
     }
+    Some((side, side, out))
 }
 
 fn machine(k: usize) -> String {
@@ -319,7 +332,7 @@ fn machine(k: usize) -> String {
 }
 
 /// The DS's LZ11 packing: copies of what came before, their lengths in 4, 8 or 16 bits.
-fn unpack(d: &[u8]) -> Option<Vec<u8>> {
+pub fn unpack(d: &[u8]) -> Option<Vec<u8>> {
     if d.first() != Some(&0x11) {
         return None;
     }

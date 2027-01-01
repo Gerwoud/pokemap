@@ -143,7 +143,15 @@ fn gen5_codes(d: &[u8], i: usize) -> Option<Vec<u32>> {
         *c ^= key;
         key = ((key >> 3) | (key << 13)) & 0xFFFF;
     }
-    Some(codes)
+    Some(if codes[0] == PACKED { unpacked(&codes[1..]) } else { codes })
+}
+
+/// Trainers' names are packed: 9 bits a letter, all ones at the end.
+const PACKED: u32 = 0xF100;
+
+fn unpacked(words: &[u32]) -> Vec<u32> {
+    let bit = |k: usize| words.get(k / 16).map_or(1, |w| w >> (k % 16) & 1);
+    (0..words.len() * 16 / 9).map(|i| (0..9).map(|b| bit(i * 9 + b) << b).sum()).take_while(|&c| c != 0x1FF).collect()
 }
 
 /// A Gen 5 message file, without the control codes (names, pauses, colours).

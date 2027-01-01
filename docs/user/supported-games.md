@@ -12,7 +12,7 @@ your file while it runs, and includes none of it.
 | Emerald | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ruby, Sapphire | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | not tested | ✓ |
 | Platinum, HeartGold, SoulSilver (US) | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – |
-| Black, White (US) | ✓ | ✓ | – | – | ✓ | – | ✓ | – | – |
+| Black, White (US) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
 
 Games PokéMap doesn't know are skipped and listed on the page.
 
@@ -73,8 +73,11 @@ Platinum, HeartGold and SoulSilver show their trainers (with teams, pictures, wh
 they see and rematch teams) and their items.
 
 Black and White show their people and signs, with what they say and the items they give, and have the
-Pokédex: all 649 with their stats, moves, evolutions, entries and pictures. Trainers and item balls
-aren't marked yet, so the people on a route are the ones you can talk to.
+Pokédex: all 649 with their stats, moves, evolutions, entries and pictures. Every trainer is there with
+their team, picture, lines and how far they see, and so are the battles the story starts: gym leaders,
+Team Plasma, N, and Cheren and Bianca with their team for each starter. Items on the ground and hidden,
+the legendaries and the Pokémon you're given are marked too. The teams of the Battle Subway and of the
+visitors to Nimbasa's sports domes, which change by the day, aren't shown.
 
-**Not yet:** people, signs and the Pokédex in Platinum, HeartGold and SoulSilver; trainers and items in
-Black and White; shops in any of the five; Diamond, Pearl, Black 2 and White 2.
+**Not yet:** people, signs and the Pokédex in Platinum, HeartGold and SoulSilver; shops in
+any of the five; Diamond, Pearl, Black 2 and White 2.

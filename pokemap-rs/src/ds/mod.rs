@@ -12,3 +12,4 @@ pub mod people5;
 pub mod raster;
 pub mod script5;
 pub mod text;
+pub mod things5;

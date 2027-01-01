@@ -10,9 +10,10 @@ use super::dex5::Dex5;
 use super::encounters::{DsEncounters, Masks};
 use super::maps::{Maps, World, CHUNK};
 use super::nds::NdsRom;
-use super::people::{has_people, DsItems, DsPeople};
+use super::people::{has_people, DsItems, DsPeople, DsTrainers};
 use super::people5::People5;
 use super::script5::Scripts;
+use super::things5::Things5;
 use crate::api::Reply;
 use crate::tiles::{Pyramid, MAX_ZOOM, MIN_ZOOM, TILE};
 
@@ -32,7 +33,7 @@ pub struct DsGame {
     people: Option<Option<DsPeople>>,
     /// Black and White's Pokédex, and their people and signs, each read when first asked for.
     dex5: Option<Option<Dex5>>,
-    people5: Option<Option<People5>>,
+    people5: Option<Option<(People5, DsTrainers, Things5)>>,
 }
 
 /// Python's `bytes.fromhex`, or yellow if it isn't hex (web/images.py: rgb_of).
@@ -161,7 +162,7 @@ impl DsGame {
         self.dex5.as_ref().unwrap().as_ref()
     }
 
-    fn people5(&mut self) -> Option<&People5> {
+    fn people5(&mut self) -> Option<&(People5, DsTrainers, Things5)> {
         if self.people5.is_none() {
             self.dex5();
             self.people5 = Some(self.read_people5());
@@ -169,13 +170,16 @@ impl DsGame {
         self.people5.as_ref().unwrap().as_ref()
     }
 
-    fn read_people5(&self) -> Option<People5> {
+    fn read_people5(&self) -> Option<(People5, DsTrainers, Things5)> {
         let (maps, dex) = (&self.maps, self.dex5.as_ref()?.as_ref()?);
         let headers = maps.rom.sub(&maps.rom.narc("a/0/1/2")?, 0)?;
         let items = DsItems::gen5(maps, &dex.item_names, &dex.item_texts, &dex.machine_names())?;
         let names = (0..dex.item_names.len() as i64).map(|i| items.name(i)).collect();
         let scripts = Scripts::new(&maps.rom, headers, names, dex.names.clone(), dex.move_names.clone())?;
-        People5::new(maps, &scripts, items)
+        let people = People5::new(maps, &scripts, items)?;
+        let teams = DsTrainers::gen5(maps, dex.move_names.clone(), &dex.names)?;
+        let things = Things5::new(maps, &scripts, &people, &teams);
+        Some((people, teams, things))
     }
 
     /// The routes of Black and White's own readers; None for the other games and routes.
@@ -201,14 +205,26 @@ impl DsGame {
                 let (sp, shiny) = name.trim_end_matches(".png").split_once('-').map_or((number(name), false), |(n, _)| (number(n), true));
                 png_of(sp.and_then(|sp| self.dex5.as_ref()?.as_ref()?.picture(&self.maps.rom, sp, shiny)), "no image")
             }
-            ["npcs"] => Reply::Json(json!({"maps": self.people5()?.by_map, "badges": [], "fly": [], "roamers": {"routes": [], "who": {}, "level": 0}})),
-            ["npcsheet", _] | ["npc", _, _] | ["itemicon", _] => {
+            ["npcs"] => Reply::Json(json!({"maps": self.people5()?.0.by_map, "badges": [], "fly": [], "roamers": {"routes": [], "who": {}, "level": 0}})),
+            ["trainers"] => Reply::Json(json!({"maps": self.people5()?.2.trainers})),
+            ["events"] => Reply::Json(json!({"maps": self.people5()?.2.events})),
+            ["items"] => {
+                let (p, _, things) = self.people5()?;
+                Reply::Json(json!({"maps": things.items, "rope": p.items.items.iter().find(|(_, v)| v.0 == "Escape Rope").map(|i| i.0)}))
+            }
+            ["itemball.png"] => {
                 self.people5()?;
-                let p = self.people5.as_ref()?.as_ref()?;
-                let n = number(parts[1]);
+                let (p, _, things) = self.people5.as_ref()?.as_ref()?;
+                png_of(things.ball.and_then(|g| p.standing(&self.maps, g, "down")), "no image")
+            }
+            ["npcsheet", _] | ["npc", _, _] | ["itemicon", _] | ["trainerpic", _] => {
+                self.people5()?;
+                let (p, teams, _) = self.people5.as_ref()?.as_ref()?;
+                let n = number(parts.get(1).unwrap_or(&""));
                 png_of(n.and_then(|n| match parts {
                     ["npcsheet", _] => p.sheet(&self.maps, n as u16),
                     ["npc", _, facing] => p.standing(&self.maps, n as u16, facing.trim_end_matches(".png")),
+                    ["trainerpic", _] => teams.pic_rgba(&self.maps, n as i64),
                     _ => p.items.icon_rgba(&self.maps, n as i64),
                 }), "no image")
             }

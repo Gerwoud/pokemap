@@ -27,8 +27,7 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 - Ruby and Sapphire: checking a save file against a real one; their layout is in, from pret.
 - DS games: the maps, doors and wild Pokémon of Platinum, HG/SS and B/W are in, the trainers
-  and items of Platinum and HG/SS, and the people, signs and Pokédex of B/W. Next: trainers and
-  items for B/W (their script numbers count from 3000 and 7000, as in Platinum), people, signs and
+  and items of Platinum and HG/SS, and everything but the shops of B/W. Next: people, signs and
   the Pokédex for Platinum and HG/SS, shops, icons for Basculin's blue stripe, Platinum's
   Great Marsh and Trophy Garden daily Pokémon, HG/SS swarms, apricorn and headbutt trees, Rock
   Smash rocks, and clear names for gyms and shops like the GBA games have. Also Diamond and

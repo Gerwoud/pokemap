@@ -26,7 +26,7 @@ function trainerTooltip(t) {
   return `<div class="tr-tip">
     <div class="tr-head"><img src="api/${state.rom.id}/trainerpic/${t.pic}.png" alt="" width="64" height="64">
       <div><small>${esc(t.class)}</small><b>${esc(t.name)}</b>
-        <div>${trainerBeaten(t) ? `<span class="tag beaten">Beaten</span>` : ""}${t.double ? `<span class="tag">Double battle</span>` : ""}${t.sight ? `<span class="tag sight">Sight ${t.sight}</span>` : ""}${t.trigger ? `<span class="tag">Starts on the marked tile</span>` : ""}</div>
+        <div>${trainerBeaten(t) ? `<span class="tag beaten">Beaten</span>` : ""}${t.double ? `<span class="tag">${{ triple: "Triple", rotation: "Rotation" }[t.style] || "Double"} battle</span>` : ""}${t.sight ? `<span class="tag sight">Sight ${t.sight}</span>` : ""}${t.trigger ? `<span class="tag">Starts on the marked tile</span>` : ""}</div>
         ${t.items.length ? `<small>Uses ${t.items.map(esc).join(", ")}</small>` : ""}</div></div>
     ${t.intro ? `<p class="tr-quote">“${esc(t.intro)}”</p>` : ""}
     <div class="tr-party">${body}</div>
