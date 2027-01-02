@@ -49,7 +49,7 @@ checklists, teams and saves come along. You choose your game file once more.
 ### Is my save file uploaded?
 
 No. A save file is read in your browser, on your own computer. The same goes for your pins, your
-Pokédex checklist and your Nuzlocke: they're kept in your browser, per game.
+Pokédex checklist, what you ticked off and your Nuzlocke: they're kept in your browser, per game.
 
 ### Can other people use my Better Town Map?
 

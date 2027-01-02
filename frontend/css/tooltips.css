@@ -32,7 +32,8 @@
 .tr-mon img { margin: -6px 0 -2px; }
 .tr-mon .moves { display: block; line-height: 1.3; }
 .tr-mon .lv { white-space: nowrap; font-variant-numeric: tabular-nums; }
-.trainer-row small { margin-left: auto; white-space: nowrap; }
+.trainer-row span:not(.npc-mini) { flex: 1; min-width: 0; line-height: 1.3; }
+.trainer-row small { display: block; }
 .battle-btn { flex: none; min-height: 24px; padding: 2px 8px; font-size: var(--text-s); }
 .npc-mini { width: 16px; height: 32px; object-fit: cover; object-position: top; margin: -6px 4px; flex: none; }
 .team { margin-top: 6px; }

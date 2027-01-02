@@ -87,7 +87,9 @@ details > summary .item::after { display: none; }
 details .sub { padding-left: 14px; }
 
 /* the place you picked: its name on a sign, then what's there */
-#details { flex: none; max-height: 62%; overflow-y: auto; margin-top: 18px; padding: 0 8px 12px; border: 0; }
+#sidebar { overflow-y: auto; } /* a very low window */
+#sidebar #details { min-height: 120px; } /* gives way in a low window, or the whole page would scroll */
+#details { flex: 0 1 auto; max-height: 62%; overflow-y: auto; margin-top: 18px; padding: 0 8px 12px; border: 0; }
 #details h3 { position: sticky; top: 0; z-index: 2; margin: 0 -8px; padding: 6px 10px 8px; font: 400 var(--game-m)/1 var(--font-game); text-shadow: 2px 2px 0 var(--deep); }
 #details .meta { margin: 6px 4px; color: var(--ink-2); font-size: var(--text-s); }
 #details ul { margin: 0; padding: 0; list-style: none; }

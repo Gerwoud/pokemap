@@ -30,13 +30,13 @@ function itemRow(key, it, place) {
   return `<div class="item-row" data-item-map="${esc(key)}" data-x="${it.x}" data-y="${it.y}" title="${esc(it.desc)}">
     <img src="${itemIconUrl(it.item)}" alt="" width="24" height="24">
     <span>${esc(place || it.name)}${place ? "" : qty(it)}</span>
-    ${it.hidden ? `<small class="tag">Hidden</small>` : ""}</div>`;
+    ${it.hidden ? `<small class="tag">Hidden</small>` : ""}${tickHtml("items", key, it, it.name)}</div>`;
 }
 
 function itemsHtml(m) {
   const list = state.items.maps[m.key];
   if (!list || !list.length) return "";
-  return `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Items</span><small>${list.length}</small></div>
+  return `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Items</span>${leftHtml("items", m.key)}</div>
     ${list.map((it) => itemRow(m.key, it)).join("")}</div></div>`;
 }
 

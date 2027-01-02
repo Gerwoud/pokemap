@@ -36,6 +36,7 @@ function drawOverlays(w) {
   npcsLayer.clearLayers();
   signsLayer.clearLayers();
   obstaclesLayer.clearLayers();
+  clearDoneMarks();
   walkers.length = 0;
   occupied.clear();
   sightLayer.clearLayers();
@@ -132,15 +133,16 @@ function drawOverlays(w) {
     for (const it of state.items.maps[m.key] || []) {
       const mk = L.marker(ll((m.x + it.x) * MT + MT / 2, (m.y + it.y - (it.lift || 0)) * MT + MT / 2), {
         icon: L.divIcon({
-          className: `item-ball${it.hidden ? " hidden" : ""}${saveFlag(it.flag) ? " taken" : ""}`,
+          className: `item-ball${it.hidden ? " hidden" : ""}`,
           html: `<div class="ball" style="background-image:url(api/${state.rom.id}/itemball.png)"></div>`,
           iconSize: [0, 0],
         }),
         riseOnHover: true,
       });
-      mk.bindTooltip(itemTooltip(it) + (saveFlag(it.flag) ? `<div class="save-note">Already picked up</div>` : ""),
-        { direction: "top", offset: [0, -10], className: "item-tooltip" });
+      const tip = () => itemTooltip(it) + (isDone("items", m.key, it) ? `<div class="save-note">Already picked up</div>` : "");
+      mk.bindTooltip(tip(), { direction: "top", offset: [0, -10], className: "item-tooltip" });
       mk.on("click", () => selectMap(m.key));
+      tickable(mk, "items", m.key, it, tip);
       mk.addTo(it.hidden ? hiddenItemsLayer : itemsLayer);
     }
     baseMarkers(m); // Emerald's secret bases
@@ -152,17 +154,19 @@ function drawOverlays(w) {
         ? `<div class="trigger-mark">!</div>`
         : `<img src="api/${state.rom.id}/npc/${t.gfx}/${t.facing}.png" alt="">`;
       const mk = L.marker(ll(tx * MT + MT / 2, (ty + 1) * MT), {
-        icon: L.divIcon({ className: `npc${trainerBeaten(t) ? " beaten" : ""}`, html, iconSize: [0, 0] }),
+        icon: L.divIcon({ className: "npc", html, iconSize: [0, 0] }),
         riseOnHover: true,
       });
       // Several teams make a tall tooltip: open it beside the trainer so it stays on screen.
       const tall = (t.variants && t.variants.length > 2) || (t.rematches && t.rematches.length > 1);
-      mk.bindTooltip(trainerTooltip(t), tall
+      const tip = () => trainerTooltip(t, isDone("trainers", m.key, t));
+      mk.bindTooltip(tip(), tall
         ? { direction: "right", offset: [14, -16], className: "trainer-tooltip" }
         : { direction: "top", offset: [0, -30], className: "trainer-tooltip" });
       mk.on("mouseover", () => showSight(t, tx, ty, m));
       mk.on("mouseout", () => sightLayer.clearLayers());
       mk.on("click", () => selectMap(m.key));
+      tickable(mk, "trainers", m.key, t, tip);
       mk.addTo(trainersLayer);
     }
     for (const ev of state.events.maps[m.key] || []) {
@@ -179,10 +183,13 @@ function drawOverlays(w) {
         icon: L.divIcon({ className: `npc event ${ev.kind}${saveFlag(ev.flag) ? " gone" : ""}`, html, iconSize: [0, 0] }),
         riseOnHover: true,
       });
-      mk.bindTooltip((shop ? shopTooltip(ev) : eventTooltip(ev)) + (saveFlag(ev.flag) ? `<div class="save-note">Not there in your save</div>` : ""), {
+      const tip = () => (shop ? shopTooltip(ev) : eventTooltip(ev)) + (saveFlag(ev.flag) ? `<div class="save-note">Not there in your save</div>`
+        : !shop && isDone("specials", m.key, ev) ? `<div class="save-note">Done</div>` : "");
+      mk.bindTooltip(tip(), {
         direction: "top", offset: [0, -30], className: shop ? "item-tooltip shop-tooltip" : "trainer-tooltip",
       });
       mk.on("click", () => { selectMap(m.key); if (!shop) openDex(ev.mons[0].species); });
+      if (!shop && ev.kind !== "prize") tickable(mk, "specials", m.key, ev, tip);
       mk.addTo(shop ? shopsLayer : specialsLayer);
     }
     const people = state.npcs.maps[m.key] || { npcs: [], signs: [] };

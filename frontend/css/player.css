@@ -28,6 +28,20 @@
 .player-pin.has-sprite .pin { bottom: calc(var(--h, 32) * 1px * var(--tile-scale, 1) + 2px); pointer-events: none; }
 .player-pin.has-sprite .pin::after { border-width: 6px; }
 
+/* ---------- ticking off ---------- */
+.tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; min-height: 24px; margin-left: auto; padding: 0; color: #fff; background: var(--paper); border: 2px solid var(--edge); border-radius: 0; box-shadow: none; cursor: pointer; }
+.tick:hover:not(:disabled) { border-color: var(--good); background: var(--good-bg); }
+.tick[aria-pressed="true"] { border-color: var(--nuz-caught); background: var(--nuz-caught); }
+.tick[aria-pressed="true"]::before { content: ""; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }
+.tick:disabled { cursor: default; color: #fff; opacity: .7; }
+:is(.item-row, .mon.ev):has(> .tick[aria-pressed="true"]) > :is(img, span, small) { opacity: .55; }
+.mon.ev:has(> .tick) { grid-template-columns: 32px 1fr auto 24px; }
+.hide-done .is-done { display: none; }
+.tick-here button { position: absolute; left: 0; top: 4px; transform: translateX(-50%); white-space: nowrap; }
+#done-total { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 10px 2px 22px; }
+#done-total[hidden] { display: none; }
+#done-total button { padding: 2px 8px; font-size: var(--text-s); }
+
 /* party, boxes and bag */
 .sv-mon { display: grid; grid-template-columns: 32px 1fr 104px; align-items: center; gap: 8px; min-height: 44px; padding: 2px 6px 2px 20px; border-top: 1px solid var(--rule); cursor: pointer; }
 .sv-mon > span:nth-child(2) { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }

@@ -56,15 +56,15 @@ const REACH_ROD = /^(old_rod|good_rod|super_rod)$/; // you can fish from the sho
 function reachFinds(o) {
   const spots = new Set(o.things.map(([x, y]) => `${x},${y}`));
   const on = (list) => (list || []).filter((t) => spots.has(`${t.x},${t.y}`));
-  const items = on(state.items.maps[o.map]).filter((i) => !saveFlag(i.flag));
+  const items = on(state.items.maps[o.map]).filter((i) => !isDone("items", o.map, i));
   const events = on(state.events.maps[o.map]);
-  const mons = events.filter((e) => e.mons && e.mons.length && !saveFlag(e.flag)).map((e) => e.mons[0]);
+  const mons = events.filter((e) => e.mons && e.mons.length && !saveFlag(e.flag) && !isDone("specials", o.map, e)).map((e) => e.mons[0]);
   const wild = new Map();
   for (const meth of (state.enc.maps[o.map] || { methods: [] }).methods) {
     if (meth.swarm || !(REACH_ROD.test(meth.method) ? o.new && o.water : meth.method === "water" ? o.water : o.land)) continue;
     for (const m of meth.mons) wild.set(m.species, m.name);
   }
-  return { items, mons, wild, shops: events.filter((e) => e.kind === "shop").length, trainers: on(state.trainers.maps[o.map]).filter((t) => !trainerBeaten(t)).length };
+  return { items, mons, wild, shops: events.filter((e) => e.kind === "shop").length, trainers: on(state.trainers.maps[o.map]).filter((t) => !isDone("trainers", o.map, t)).length };
 }
 
 const reachName = (key) => {

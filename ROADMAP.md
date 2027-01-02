@@ -5,8 +5,8 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Next
 
-- "What opened up?": pick an HM or badge and see what you can now reach, what still blocks you, and
-  the way through a cave. Then ticking off items and trainers.
+- "What opened up?" is in: what still blocks you, and the way through a cave. Ticking off items, trainers and gifts is
+  in too: next, the things people hand you, and moving your progress to another browser.
 - Randomized ROMs: try a few.
 
 ## Finding things

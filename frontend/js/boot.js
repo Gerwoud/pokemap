@@ -60,6 +60,7 @@ async function openRom(entry, view) {
   closeBase();
   loadStoredSave();
   renderSaveCard();
+  showDoneTotal();
   const wid = view.world && state.rom.worlds.some((w) => w.id === view.world) ? view.world : state.rom.worlds[0].id;
   hashLock = true;
   try {

@@ -100,7 +100,7 @@ uses only what files before it define (code that runs later, in event handlers, 
 | `js/map/` | The Leaflet map: tiles and their animation, worlds, markers, heatmaps, sight lines, walkers, terrain. |
 | `js/things/` | The layers for what's on the map: wild Pokémon, catching, events, items, people, trainers, secret bases, Mirage Island. |
 | `js/panels/` | The side panel, the place panel, the Pokédex, options, keyboard. |
-| `js/player/` | The player's own data: save file, Nuzlocke, pins, poster. |
+| `js/player/` | The player's own data: save file, what's ticked off, Nuzlocke, pins, poster. |
 | `js/sim/` | The battle simulator, its AI, teams, the guide and the story. |
 | `js/boot.js` | Starting up and switching games. Loaded last. |
 

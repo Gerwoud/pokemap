@@ -41,8 +41,11 @@ function placeSummary(m) {
   const enc = state.enc.maps[m.key];
   const mons = new Set(enc ? enc.methods.flatMap((meth) => meth.mons.map((x) => x.species)) : []).size;
   const count = (n, one, many = `${one}s`) => (n ? `${n} ${n === 1 ? one : many}` : "");
-  const parts = [count(mons, "Pokémon", "Pokémon"), count((state.trainers.maps[m.key] || []).length, "trainer"),
-    count((state.items.maps[m.key] || []).length, "item")].filter(Boolean);
+  const todo = (kind) => {
+    const { all, left } = countLeft(kind, m.key), { one, many } = DONE[kind];
+    return left === all ? count(all, one, many) : left ? `${count(left, one, many)} left` : `${many} done`;
+  };
+  const parts = [count(mons, "Pokémon", "Pokémon"), todo("trainers"), todo("items")].filter(Boolean);
   return parts.length ? parts.join(" · ") : "Tap for details";
 }
 

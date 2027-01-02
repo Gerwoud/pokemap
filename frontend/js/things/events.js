@@ -60,12 +60,13 @@ function specialRow({ key, ev, mon }) {
 function eventsHtml(m) {
   const list = (state.events.maps[m.key] || []).filter((ev) => ev.kind !== "shop");
   if (!list.length) return "";
-  return `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Special Pokémon</span><small>${list.length}</small></div>
+  return `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Special Pokémon</span>${leftHtml("specials", m.key)}</div>
     ${list.flatMap((ev) => ev.mons.map((p) => `
       <div class="mon ev" data-species="${p.species}" title="Open ${esc(p.name)} in the Pokédex">
         <img src="${iconUrl(p.species)}" alt="" width="32" height="32">
         <span class="mon-name">${esc(p.name)}<small>${EVENT_LABEL[ev.kind]}${ev.when ? ` · ${esc(ev.when)}` : ""}</small></span>
         <span class="mon-lv">${esc(eventMonLine(p))}</span>
+        ${ev.kind === "prize" ? "" : tickHtml("specials", m.key, ev, p.name)}
       </div>`)).join("")}</div></div>`;
 }
 
