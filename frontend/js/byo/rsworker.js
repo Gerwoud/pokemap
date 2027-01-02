@@ -44,9 +44,14 @@ function take(f) {
 // a new one with the games that were fine.
 let good = []; // the files it has read
 async function restart(files) {
-  await begin();
-  good = files;
-  for (const f of files) take(f);
+  try {
+    await begin();
+    good = files;
+    for (const f of files) take(f);
+  } catch { // even that fails, mostly for lack of memory: the page says so
+    rs = null;
+    self.postMessage({ stopped: true });
+  }
 }
 
 // What's asked waits in a queue: first what the page can't do without (and quick tiles), then tiles,
@@ -96,10 +101,12 @@ async function work() {
 }
 async function handle({ m, port }) {
   if (m.type === "add") {
-    for (const f of rs ? m.files : []) {
-      try { if (take(f)) good.push(f); } catch { await restart(good); }
+    const halted = []; // reading these stopped halfway
+    for (const f of m.files) {
+      if (!rs) break;
+      try { if (take(f)) good.push(f); } catch { halted.push(f.name); await restart(good); }
     }
-    self.postMessage({ started: !!rs, taken: good.map((f) => f.name) });
+    self.postMessage({ started: !!rs, taken: good.map((f) => f.name), halted });
   } else if (m.type === "api") {
     let r = { status: 501, ctype: "application/json", body: new ArrayBuffer(0) };
     try { if (rs) r = request(m.path + (m.query || "")); } catch {

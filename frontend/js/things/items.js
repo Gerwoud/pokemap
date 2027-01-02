@@ -74,7 +74,7 @@ function itemSearchHtml(q) {
     const n = places.length + shops.length + gifts.length;
     html += `<div class="mon-result"><div class="mon-title"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><b>${esc(name)}</b><small>${n} place${n === 1 ? "" : "s"}</small></div>`;
     for (const s of shops) {
-      html += `<div class="item-row" data-item-map="${esc(s.key)}" data-x="${s.ev.x}" data-y="${s.ev.y}"><img src="${itemIconUrl(s.it.id)}" alt="" width="24" height="24"><span>${esc(mapName(s.key))}</span><small class="price">Sold · ${money(s.it.price)}</small></div>`;
+      html += `<div class="item-row" data-item-map="${esc(s.key)}" data-x="${s.ev.x}" data-y="${s.ev.y}"><img src="${itemIconUrl(s.it.id)}" alt="" width="24" height="24">${soldItem(s.it, mapName(s.key))}<small class="price">Sold · ${money(s.it.price)}</small></div>`;
     }
     for (const g of gifts) {
       html += `<div class="item-row" data-item-map="${esc(g.key)}" data-x="${g.x}" data-y="${g.y}"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><span>${esc(mapName(g.key))}</span><small class="price">${esc(g.label)}</small></div>`;

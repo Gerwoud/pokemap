@@ -9,6 +9,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use super::nds::{Bytes, NdsRom, Narc};
 use super::script5::{push, Found};
+use super::shops::Stock;
 use super::text::dialogue4;
 
 // Each command's arguments, from command 0: h a 16-bit number (or a variable, from 0x4000 on),
@@ -105,6 +106,14 @@ enum Name {
     Other, // found out as you play: a Pokémon of yours, the friend who isn't you
 }
 
+/// How a clerk's script opens the common shop and a town's own.
+enum Opens {
+    /// Commands, which say the shop's number.
+    Commands(u16, u16),
+    /// Shared scripts, which find it in VAR_ITEM.
+    Shared(u16, u16),
+}
+
 /// What differs between Platinum and the two others.
 struct Game {
     args: &'static str,
@@ -116,6 +125,8 @@ struct Game {
     gives: [u16; 2],
     /// Who in your team knows a move: into a variable, the move.
     who_knows: u16,
+    /// What opens the common shop, and one of a town's own.
+    shops: Opens,
     /// Whether you have a badge (from 0): the badge, into a variable. Then: you get one.
     has_badge: u16,
     get_badge: u16,
@@ -150,6 +161,7 @@ const PLATINUM: Game = Game {
              (0xD3, Name::Other), (0xD4, Name::Move), (0xD5, Name::Number), (0xD6, Name::Other), (0xDA, Name::Species)],
     gives: [2016, 2044],
     who_knows: 0x9A,
+    shops: Opens::Commands(0x147, 0x148),
     has_badge: 0x15B,
     get_badge: 0x15C,
     battle: 0xE5,
@@ -180,6 +192,7 @@ const HGSS: Game = Game {
              (0xC4, Name::Other), (0xC5, Name::Move), (0xC6, Name::Number), (0xC7, Name::Other), (0xCA, Name::Species)],
     gives: [2008, 2033],
     who_knows: 0x8D,
+    shops: Opens::Shared(2048, 2052),
     has_badge: 0x126,
     get_badge: 0x127,
     battle: 0xD5,
@@ -250,6 +263,15 @@ fn goes(op: u16, comparison: u32, st: &mut State) -> Option<bool> {
         (GOTO_IF, EQUAL) => Some(same),
         (GOTO_IF, NOT_EQUAL) => Some(!same),
         _ => None,
+    }
+}
+
+/// The shop `opens` leads to, if it's what opens one.
+fn shop(out: &mut Vec<Found>, opens: u16, common: u16, own: u16, number: Option<u16>) {
+    if opens == common {
+        push(out, Found::Shop(Stock::Common));
+    } else if let Some(n) = number.filter(|_| opens == own) {
+        push(out, Found::Shop(Stock::Own(n)));
     }
 }
 
@@ -430,6 +452,9 @@ impl Scripts4 {
                         None => todo.push_back((jump(1), st.clone())),
                     },
                     RUN_SHARED => {
+                        if let Opens::Shared(common, own) = g.shops {
+                            shop(&mut out, a[0] as u16, common, own, st.vars.get(&VAR_ITEM).copied());
+                        }
                         if g.gives.contains(&(a[0] as u16)) {
                             let (item, n) = (st.vars.get(&VAR_ITEM).copied().unwrap_or(0), st.vars.get(&VAR_COUNT).copied().unwrap_or(1));
                             if self.items.contains_key(&item) {
@@ -450,6 +475,9 @@ impl Scripts4 {
                         }
                     }
                     _ => {
+                        if let Opens::Commands(common, own) = g.shops {
+                            shop(&mut out, op, common, own, a.first().and_then(|&v| st.value(v as u16)));
+                        }
                         if let Some((_, kind)) = g.names.iter().find(|n| n.0 == op) {
                             self.name(*kind, &a, &mut st);
                         }

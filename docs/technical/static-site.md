@@ -51,6 +51,18 @@ Browsers and Cloudflare keep scripts for hours. The build puts a version behind 
 The browser may restart the service worker while the page is asking for something, often about 2 seconds
 into a first visit. The request is lost then, so `ask` (`state.js`) and the map tiles try again.
 
+## When something goes wrong
+
+- **A page that doesn't exist** gets `frontend/404.html`: Cloudflare and GitHub Pages serve it for any address that
+  isn't a file. Its links start from `/`, since that address can be any folder deep.
+- **`frontend/js/problem.js`**, loaded first, has the two windows: `showEmpty` in place of the map (no game, no
+  engine, a script that didn't load) and `showProblem` over it, for an error nobody caught: reload, or report it with
+  the message filled in. It leaves out what isn't ours: browser extensions, a blocked visitor counter, requests
+  stopped because you left. It shows once per visit, and sends nothing by itself.
+- **The engine stops on a damaged game**: `rsworker.js` starts it afresh with the games that were fine. The request
+  gets a 500, and `boot.js` says which part of the game is missing. If even a fresh engine can't start (mostly for
+  lack of memory), the page says that and offers to reload.
+
 ## Speed
 
 A DS map is drawn as it's looked at. The whole overworld takes `pokemap.wasm` 6 to 11 s (Node), so
@@ -91,7 +103,7 @@ Any other static host works the same way: build, then upload `dist/`.
 3. Run the Pages workflow. It makes the project `better-town-map` the first time, at a `pages.dev` address.
 4. In that project, under **Custom domains**, add the domain.
 
-Without the secrets this part skips itself. The build writes `_headers` and `404.html` for it. A file may
+Without the secrets this part skips itself. The build writes `_headers` for it. A file may
 be at most 25 MiB there; the biggest, `pokemap.wasm`, is about 4 MB.
 
 **GitHub Pages**, at `https://<user>.github.io/<repo>/`. Turn it on once in the repository:

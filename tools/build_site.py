@@ -24,12 +24,6 @@ HEADERS = """/*
 /sw.js
   Cache-Control: no-cache
 """
-# Without it Cloudflare answers a missing file with the front page.
-NOT_FOUND = """<!DOCTYPE html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Not found · Better Town Map</title>
-<body style="font:16px/1.5 system-ui;text-align:center;padding:20vh 20px"><h1>There's nothing here</h1><p>This page doesn't exist on Better Town Map.</p></body></html>
-"""
-
 
 def build(out: Path) -> None:
     wasm = _engine_wasm()
@@ -42,7 +36,6 @@ def build(out: Path) -> None:
     shutil.copy(wasm, out / "wasm" / "pokemap.wasm")
     _version(out)
     (out / "_headers").write_text(HEADERS)
-    (out / "404.html").write_text(NOT_FOUND, encoding="utf-8")
     (out / ".nojekyll").write_text("")  # GitHub Pages: serve every file as it is
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"Built {out} ({size / 1e6:.1f} MB)")
@@ -55,8 +48,8 @@ def _version(out: Path) -> None:
     version = "?v=" + hashlib.sha1(b"".join(f.read_bytes() for f in files)).hexdigest()[:10]
     (out / "js" / "mode.js").write_text(
         f'"use strict";\nwindow.POKEMAP_STATIC = true; // the visitor brings their own game\nwindow.POKEMAP_VERSION = "{version}";\n')
-    page = out / "index.html"
-    page.write_text(re.sub(r'((?:src|href)="(?:js|css|vendor)/[^"?]+)"', rf'\1{version}"', page.read_text(encoding="utf-8")), encoding="utf-8")
+    for page in (out / "index.html", out / "404.html"):  # without a 404.html Cloudflare answers a missing file with the front page
+        page.write_text(re.sub(r'((?:src|href)="(?:js|css|vendor)/[^"?]+)"', rf'\1{version}"', page.read_text(encoding="utf-8")), encoding="utf-8")
 
 
 def _engine_wasm() -> Path | None:

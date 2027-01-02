@@ -153,7 +153,8 @@ EVENTS = {
                    "shiny?": BOOL,
                    "needs?": STR,  # what you bring for it (a fossil)
                    "chance?": FLOAT, "shinyChance?": FLOAT}],  # one of several at random (the Odd Egg)
-        "items?": [{"id": INT, "name": STR, "price": INT}],
+        "items?": [{"id": INT, "name": STR, "price": INT,  # what a shop sells
+                    "badges?": INT}],  # how many badges you need before it does (DS)
         "when?": STR,  # what it waits for: the day, Surf, an item, a battle, the story
         "days?": [INT], "flag?": INT, "obj?": INT,
         "trigger?": BOOL,  # a spot you step on or read, not a person

@@ -7,6 +7,7 @@
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use super::nds::{blz_decompress, Bytes, NdsRom, Narc};
+use super::shops::Stock;
 use super::text::dialogue5;
 
 /// Each command's arguments, from command 0: h a 16-bit number (or a variable, from 0x4000 on),
@@ -45,6 +46,9 @@ const SET: u16 = 0x28;
 const SET_2: u16 = 0x2A;
 /// The shared scripts that hand you an item: which in VAR_ITEM, how many in VAR_COUNT.
 const GIVES: std::ops::Range<u16> = 2800..2820;
+/// The shop, whose number is in the first variable: 255 is the common one.
+const SHOP: u16 = 10110;
+const COMMON_SHOP: u16 = 255;
 const VAR_ITEM: u16 = 0x8000;
 const VAR_COUNT: u16 = 0x8001;
 const FIRST_VAR: u16 = 0x4000;
@@ -80,6 +84,7 @@ const LIST_END: u16 = 0xFD13; // after the last script in a file's list
 pub enum Found {
     Text(String),
     Give(i64, i64), // item, how many
+    Shop(Stock),
 }
 
 /// Scripts first..=last of the game are those of one file, with its own texts.
@@ -295,6 +300,11 @@ impl Scripts {
                         let (item, n) = (st.vars.get(&VAR_ITEM).copied().unwrap_or(0), st.vars.get(&VAR_COUNT).copied().unwrap_or(1));
                         if 0 < item && (item as usize) < self.items.len() {
                             push(&mut out, Found::Give(item as i64, n.max(1) as i64));
+                        }
+                    }
+                    SHARED if args[0] as u16 == SHOP => {
+                        if let Some(&n) = st.vars.get(&VAR_ITEM) {
+                            push(&mut out, Found::Shop(if n == COMMON_SHOP { Stock::Common } else { Stock::Own(n) }));
                         }
                     }
                     _ => {

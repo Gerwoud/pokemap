@@ -24,7 +24,11 @@ async function openRom(entry, view) {
   document.body.classList.toggle("no-picture", !state.rom.worldPicture); // the poster and the map picture
   document.body.classList.toggle("no-people", !!state.rom.ds && !state.rom.people);
   // All at once: one after the other adds up on a slow connection. What a game lacks stays empty.
-  const rom = state.rom.id, get = (path, empty) => api(path).catch(() => empty);
+  const rom = state.rom.id, broken = [];
+  const get = (path, empty) => api(path).catch((err) => {
+    if (err.status === 500) broken.push(path.split("/").pop()); // it's in this game, but reading it went wrong
+    return empty;
+  });
   const [enc, items, trainers, events, npcs, otherEnc, dex] = await Promise.all([
     get(`api/${rom}/encounters`, { maps: {}, species: {} }),
     get(`api/${rom}/items`, { maps: {} }),
@@ -35,6 +39,7 @@ async function openRom(entry, view) {
     get(`api/${rom}/dex`, null),
   ]);
   if (state.rom.id !== rom) return; // another game was picked while this one loaded
+  if (broken.length && !pageBroken) tellBroken(broken);
   Object.assign(state, { enc, items, trainers, events, npcs, otherEnc });
   loadReach(); // whether this game can tell what a move opens
   loadMusic(); // which song each map plays, if the game has music here
@@ -65,20 +70,29 @@ async function openRom(entry, view) {
   }
 }
 
+// A changed (randomized) or damaged file can hold something the reader trips over: say what's missing.
+const PART_NAMES = { encounters: "wild Pokémon", items: "items", trainers: "trainers", events: "gifts and shops", npcs: "people and signs", dex: "the Pokédex" };
+function tellBroken(parts) {
+  const names = [...new Set(parts.map((p) => PART_NAMES[p] || p))];
+  showProblem("Part of this game couldn't be read", `Missing from the map: ${names.join(", ")}. This can happen with a changed or damaged game file.`, `${state.rom.game || state.rom.file}: ${parts.join(", ")} can't be read`);
+}
+
 $("#rom-select").addEventListener("change", (e) => {
   state.heat = null; // "Show on map" darkens the rest: don't carry that into another game
   selectRom(e.target.value);
   if (narrow()) document.body.classList.remove("sidebar-open");
 });
 
-(async function boot() {
+async function boot() {
+  if (pageBroken) return; // problem.js says so
   // The static site: the visitor's own game files, read in this browser (js/byo/).
   if (window.POKEMAP_STATIC && !(await byoStart())) return;
   let data;
   try {
     data = await api("api/roms");
   } catch (err) {
-    if (window.POKEMAP_STATIC) return showEmpty("Your game didn't open", `Something went wrong in this browser. Reload the page to try again: your game files are still here.<br><small>${esc(err.message)}</small>`);
+    if (pageBroken) return;
+    if (window.POKEMAP_STATIC) return showEmpty("Your game didn't open", `Something went wrong in this browser. Reload the page to try again: your game files are still here.<br><small>${esc(err.message)}</small>`, true);
     showEmpty("Can't reach the Better Town Map server", `Is it still running? Start it again (<code>python backend/server.py</code> or <code>start.bat</code>), then reload this page.<br><small>${esc(err.message)}</small>`);
     return;
   }
@@ -99,10 +113,10 @@ $("#rom-select").addEventListener("change", (e) => {
   if (h.rom && !linked) setTimeout(busy("That link is to a game you don't have here."), 6000);
   if (h.dex && linked) openDex(h.dex);
   showHint();
-})();
-
-// Nothing to show: what's going on, then what to do (the .state window of the design).
-function showEmpty(title, html) {
-  $("#empty").innerHTML = `<div class="state" role="alert"><b>${esc(title)}</b><p>${html}</p></div>`;
-  $("#empty").hidden = false;
 }
+
+boot().catch((err) => {
+  if (!isOurs(err)) return;
+  $("#byo")?.remove();
+  showEmpty("Better Town Map didn't open", `Something went wrong. Reload the page to try again: your games, pins and saves are kept. If it keeps happening, <a href="${REPORT_URL}" target="_blank" rel="noopener">tell us</a>.<br><small>${esc(err.message || err)}</small>`, true);
+});

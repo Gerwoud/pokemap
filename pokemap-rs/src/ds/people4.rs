@@ -12,6 +12,7 @@ use super::people::{looks, DsPeople, DsSprites, BALL_SCRIPT, DIRS, HIDDEN_ITEM, 
 use super::people5::{ground, put_sign, sheet_of, spot, walk_about, Picture, MAX_TEXTS};
 use super::script4::Scripts4;
 use super::script5::Found;
+use super::shops::{Shops, Stock};
 
 const SHARED_SCRIPT: i64 = 2000;
 const FIRST_TALK_AGAIN: i64 = 8800; // after the scripts of trainers, item balls and hidden items
@@ -67,11 +68,12 @@ pub type People4 = (serde_json::Map<String, Value>, Vec<(String, Vec<Value>)>);
 pub fn people4(maps: &Maps, scripts: &Scripts4, p: &mut DsPeople) -> People4 {
     let (mut by_map, mut handed) = (serde_json::Map::new(), Vec::new());
     let gifts = Gifts::new(&maps.rom, p);
+    let shops = Shops::gen4(&maps.rom, maps.rom.code.starts_with("CPU"));
     let mut drawn: HashMap<i64, bool> = HashMap::new();
     let needs = obstacles(maps, scripts, p);
     for w in &maps.worlds {
         for placed in &w.placed {
-            let (npcs, signs, obstacles, events) = on_map(maps, scripts, &gifts, p, &mut drawn, &needs, w, placed);
+            let (npcs, signs, obstacles, events) = on_map(maps, scripts, &gifts, shops.as_ref(), p, &mut drawn, &needs, w, placed);
             if !events.is_empty() {
                 handed.push((placed.map.key.clone(), events));
             }
@@ -84,7 +86,7 @@ pub fn people4(maps: &Maps, scripts: &Scripts4, p: &mut DsPeople) -> People4 {
 }
 
 #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-fn on_map(maps: &Maps, scripts: &Scripts4, gifts: &Gifts, dp: &mut DsPeople, drawn: &mut HashMap<i64, bool>, needs: &HashMap<i64, Value>, w: &World, p: &Placed) -> (Vec<Value>, Vec<Value>, Vec<Value>, Vec<Value>) {
+fn on_map(maps: &Maps, scripts: &Scripts4, gifts: &Gifts, shops: Option<&Shops>, dp: &mut DsPeople, drawn: &mut HashMap<i64, bool>, needs: &HashMap<i64, Value>, w: &World, p: &Placed) -> (Vec<Value>, Vec<Value>, Vec<Value>, Vec<Value>) {
     let hid = p.map.header;
     let (sign_list, people, triggers) = DsPeople::events(maps, hid);
     let (mut npcs, mut signs, mut found) = (Vec::new(), Vec::new(), Vec::new());
@@ -92,10 +94,11 @@ fn on_map(maps: &Maps, scripts: &Scripts4, gifts: &Gifts, dp: &mut DsPeople, dra
     // from two spots once.
     let mut events: Vec<Value> = Vec::new();
     let mut hand = |script: i64, x: i64, y: i64, person: Option<(Value, &str)>| -> Option<Value> {
-        let (given, trade) = if script < SHARED_SCRIPT { gifts.of(maps, scripts, dp, hid, script) } else { return None };
+        let (mut given, trade) = if script < SHARED_SCRIPT { gifts.of(maps, scripts, dp, hid, script) } else { return None };
+        given.extend(shops_of(maps, scripts, shops, dp, hid, script));
         let (mx, my) = spot(w, p, x, y)?;
         for mut e in given {
-            if events.iter().any(|o| o["mons"] == e["mons"]) {
+            if e["kind"] != "shop" && events.iter().any(|o| o["mons"] == e["mons"]) {
                 continue;
             }
             e["x"] = json!(mx);
@@ -197,12 +200,19 @@ fn on_map(maps: &Maps, scripts: &Scripts4, gifts: &Gifts, dp: &mut DsPeople, dra
     (npcs, signs, found, events)
 }
 
+/// The shops a script opens, as events without their spot.
+fn shops_of(maps: &Maps, scripts: &Scripts4, shops: Option<&Shops>, dp: &DsPeople, hid: i64, script: i64) -> Vec<Value> {
+    let Some(shops) = shops else { return vec![] };
+    let opened: Vec<Stock> = scripts.read(&maps.rom, hid as usize, script as u16).into_iter().filter_map(|f| if let Found::Shop(s) = f { Some(s) } else { None }).collect();
+    opened.into_iter().filter_map(|s| Some(json!({"kind": "shop", "items": shops.stock(maps, &dp.items, s)?}))).collect()
+}
+
 fn talk(maps: &Maps, scripts: &Scripts4, dp: &DsPeople, hid: i64, script: i64) -> (Vec<String>, Vec<Value>) {
     let (mut said, mut given) = (Vec::new(), Vec::new());
     for f in scripts.read(&maps.rom, hid as usize, script as u16) {
         match f {
             Found::Text(t) if said.len() < MAX_TEXTS => said.push(t),
-            Found::Text(_) => {}
+            Found::Text(_) | Found::Shop(_) => {}
             Found::Give(item, n) => given.push(json!({"item": item, "name": dp.items.name(item), "qty": n})),
         }
     }

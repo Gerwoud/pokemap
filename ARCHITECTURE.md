@@ -95,7 +95,8 @@ uses only what files before it define (code that runs later, in event handlers, 
 
 | Folder | What it does |
 |---|---|
-| `js/state.js` | The shared `state`, coordinate helpers, small utilities. Loaded first. |
+| `js/problem.js` | The windows for when something goes wrong, and errors nobody caught. Loaded first; needs no other file. |
+| `js/state.js` | The shared `state`, coordinate helpers, small utilities. Loaded next. |
 | `js/map/` | The Leaflet map: tiles and their animation, worlds, markers, heatmaps, sight lines, walkers, terrain. |
 | `js/things/` | The layers for what's on the map: wild Pokémon, catching, events, items, people, trainers, secret bases, Mirage Island. |
 | `js/panels/` | The side panel, the place panel, the Pokédex, options, keyboard. |

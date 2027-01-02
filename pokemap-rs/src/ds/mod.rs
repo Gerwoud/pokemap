@@ -17,5 +17,6 @@ pub mod people5;
 pub mod raster;
 pub mod script4;
 pub mod script5;
+pub mod shops;
 pub mod text;
 pub mod things5;

@@ -13,7 +13,8 @@ use super::maps::{Maps, Placed, World, CHUNK};
 use super::nds::Bytes;
 use super::people::DsTrainers;
 use super::people5::{ground, spot, People5, FACING, PERSON_SIZE, SIGN_SIZE};
-use super::script5::{Scene, Scripts, Start};
+use super::script5::{Found, Scene, Scripts, Start};
+use super::shops::Shops;
 
 const WARP_SIZE: usize = 20;
 const TRIGGER_SIZE: usize = 22;
@@ -82,11 +83,12 @@ struct Reader<'a> {
     scripts: &'a Scripts,
     people: &'a People5,
     teams: &'a DsTrainers,
+    shops: Option<Shops>,
 }
 
 impl Things5 {
     pub fn new(maps: &Maps, scripts: &Scripts, people: &People5, teams: &DsTrainers) -> Self {
-        let r = Reader { maps, scripts, people, teams };
+        let r = Reader { maps, scripts, people, teams, shops: Shops::gen5(&maps.rom) };
         let mut out = Things5 { trainers: BTreeMap::new(), items: BTreeMap::new(), events: BTreeMap::new(), ball: None };
         let mut balls: BTreeMap<u16, usize> = BTreeMap::new();
         for w in &maps.worlds {
@@ -154,6 +156,7 @@ impl Reader<'_> {
                 }
             } else {
                 self.started(w, p, &from, one.script, &mut fought, &mut trainers, &mut events);
+                self.sells(w, p, one, &mut events);
             }
         }
         let mut told: HashSet<u16> = people.iter().map(|one| one.script).collect();
@@ -173,6 +176,20 @@ impl Reader<'_> {
             }
         }
         Some((trainers, items, events))
+    }
+
+    /// The shop someone keeps.
+    fn sells(&self, w: &World, p: &Placed, one: &Person, events: &mut Vec<Value>) {
+        let (Some(shops), Some((mx, my))) = (&self.shops, spot(w, p, one.at.0, one.at.1)) else { return };
+        if one.script >= FIRST_SHARED {
+            return;
+        }
+        let gfx = self.people.sprite_file(self.maps, one.gfx).map(|_| one.gfx);
+        for f in self.scripts.read(&self.maps.rom, p.map.header as usize, one.script) {
+            let Found::Shop(which) = f else { continue };
+            let Some(items) = shops.stock(self.maps, &self.people.items, which) else { continue };
+            events.push(self.lifted(w, one.at.0, one.at.1, json!({"x": mx, "y": my, "gfx": gfx, "facing": one.facing, "kind": "shop", "items": items})));
+        }
     }
 
     fn lifted(&self, w: &World, x: i64, y: i64, mut v: Value) -> Value {

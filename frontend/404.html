@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Off the map · Better Town Map</title>
+  <base href="/"> <!-- the address that wasn't found can be any folder deep -->
+  <script>
+    // The old address has no pages of its own: on to the new one (js/byo/moved.js).
+    if (location.hostname === "gerwoud.github.io") location.replace("https://bettertownmap.com/");
+    try { if (localStorage.getItem("pokemap-night") === "1") document.documentElement.dataset.time = "night"; } catch {}
+  </script>
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="vendor/vt323/vt323.css">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+  <main id="byo">
+    <div class="state byo-box">
+      <img src="logo.svg" alt="" width="96" height="96">
+      <b>You've walked off the map</b>
+      <p>There's no page at this address. The link may be old, or have a typo in it.</p>
+      <a class="byo-pick" href="./">Back to Better Town Map</a>
+      <small><a href="https://github.com/Gerwoud/pokemap/issues/new?template=problem.yml">Report a broken link</a> (on GitHub)</small>
+    </div>
+  </main>
+</body>
+</html>

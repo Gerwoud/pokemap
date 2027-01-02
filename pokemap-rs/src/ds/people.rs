@@ -32,6 +32,7 @@ struct Profile {
     sprites: &'static str,
     scripts: &'static str,
     item_icons: &'static str,
+    item_data: &'static str,
     ball_scripts: usize,
     /// Where a header has its script file, and where its texts.
     script_field: usize,
@@ -48,14 +49,14 @@ struct Profile {
 
 const HGSS: Profile = Profile {
     text: "a/0/2/7", names: 729, classes: 730, items: 222, item_text: 221, moves: 750, talk: 728, trainers: "a/0/5/5", parties: "a/0/5/6",
-    talk_table: "a/0/5/7", pics: "a/0/5/8", sprites: "a/0/8/1", scripts: "a/0/1/2", item_icons: "a/0/1/8", ball_scripts: 141,
+    talk_table: "a/0/5/7", pics: "a/0/5/8", sprites: "a/0/8/1", scripts: "a/0/1/2", item_icons: "a/0/1/8", item_data: "a/0/1/7", ball_scripts: 141,
     script_field: 6, text_field: 10, battle: 0xD5, setvar: 0x29, wild: &[0x24D], get_version: Some(0x1EF), headers_at: 0xF6BE0, pics_forward: false,
 };
 const PT: Profile = Profile {
     text: "msgdata/pl_msg.narc", names: 618, classes: 619, items: 392, item_text: 391, moves: 647, talk: 613,
     trainers: "poketool/trainer/trdata.narc", parties: "poketool/trainer/trpoke.narc", talk_table: "poketool/trmsg/trtbl.narc",
     pics: "poketool/trgra/trfgra.narc", sprites: "data/mmodel/mmodel.narc", scripts: "fielddata/script/scr_seq.narc",
-    item_icons: "itemtool/itemdata/item_icon.narc", ball_scripts: 404, script_field: 4, text_field: 8, battle: 0xE5, setvar: 0x28, wild: &[0x2BD, 0x124], get_version: None, headers_at: 0xE601C,
+    item_icons: "itemtool/itemdata/item_icon.narc", item_data: "itemtool/itemdata/pl_item_data.narc", ball_scripts: 404, script_field: 4, text_field: 8, battle: 0xE5, setvar: 0x28, wild: &[0x2BD, 0x124], get_version: None, headers_at: 0xE601C,
     pics_forward: true,
 };
 
@@ -304,9 +305,14 @@ impl DsSprites {
     }
 }
 
+/// How many numbers a row of the icon table has in Platinum, HeartGold and SoulSilver.
+const ROW_WITH_DATA: usize = 4;
+
 pub struct DsItems {
     pub items: BTreeMap<i64, (String, String)>, // name, description
     icons: Narc,
+    /// A file per item that starts with its price.
+    data: Option<Narc>,
     /// Where the icon table is, and how many 16-bit numbers a row has.
     icon_table: Option<(usize, usize)>,
     pub ball_gfx_id: Option<i64>,
@@ -340,8 +346,8 @@ impl DsItems {
                 }
             }
         }
-        let icon_table = Self::find_icons(maps, &icons, &a9, names.len(), 4);
-        Some(DsItems { items, icons, icon_table, ball_gfx_id: None, by_map: Vec::new() })
+        let icon_table = Self::find_icons(maps, &icons, &a9, names.len(), ROW_WITH_DATA);
+        Some(DsItems { items, icons, data: maps.rom.narc(pf.item_data), icon_table, ball_gfx_id: None, by_map: Vec::new() })
     }
 
     pub fn name(&self, item: i64) -> String {
@@ -356,7 +362,19 @@ impl DsItems {
             let name = machines.iter().find(|m| &m.0 == n).map_or(n.clone(), |m| format!("{n} {}", m.1));
             (i as i64, (name, descs.get(i).map(|d| one_line(d)).unwrap_or_default()))
         }).collect();
-        Some(DsItems { items, icons, icon_table, ball_gfx_id: None, by_map: Vec::new() })
+        Some(DsItems { items, icons, data: maps.rom.narc("a/0/2/4"), icon_table, ball_gfx_id: None, by_map: Vec::new() })
+    }
+
+    /// What a shop asks for an item.
+    pub fn price(&self, maps: &Maps, item: i64) -> Option<i64> {
+        let (table, width) = self.icon_table?;
+        let price = |file: usize| maps.rom.sub(self.data.as_ref()?, file)?.u16_at(0).map(|v| v as i64);
+        if width == ROW_WITH_DATA {
+            // the row's first number is the item's file, before those of its picture
+            price(maps.rom.arm9_ref().u16_at((table + item as usize * width * 2).checked_sub(2)?)? as usize)
+        } else {
+            price(item as usize).map(|v| v * 10) // Black and White leave out the last 0
+        }
     }
 
     /// One row per item, holding its picture and palette file numbers.

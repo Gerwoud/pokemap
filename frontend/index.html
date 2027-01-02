@@ -57,7 +57,7 @@
         <summary>More</summary>
         <h4>On the map</h4>
         <label class="gamedata ds-too has-people" title="Starters, fossils, sleeping Snorlax, legendary birds…"><input type="checkbox" id="opt-specials" checked> Gifts &amp; legendaries</label>
-        <label class="gamedata"><input type="checkbox" id="opt-shops" checked> Shops</label>
+        <label class="gamedata ds-too has-people"><input type="checkbox" id="opt-shops" checked> Shops</label>
         <label class="gamedata ds-too has-npcs"><input type="checkbox" id="opt-signs" checked> Signs</label>
         <label class="gamedata ds-too has-npcs" title="Trees to Cut, boulders to push, rocks to smash"><input type="checkbox" id="opt-obstacles" checked> HM obstacles</label>
         <label class="gamedata ds-too"><input type="checkbox" id="opt-warps" checked> Doors &amp; exits</label>
@@ -85,11 +85,13 @@
     </div>
     <div id="hint" hidden><span></span><button type="button" title="Got it" aria-label="Got it">×</button></div>
     <div id="empty" hidden></div>
+    <noscript><div id="no-js"><div class="state"><b>Better Town Map needs JavaScript</b><p>It reads your game right here in your browser. Turn JavaScript on for this site, then reload the page.</p></div></div></noscript>
     <aside id="dex" class="panel" hidden></aside>
     <aside id="sim" class="panel" hidden></aside>
     <aside id="base" class="panel" hidden aria-label="Secret base"></aside>
   </main>
 
+  <script src="js/problem.js"></script>
   <script src="vendor/leaflet-1.9.4/leaflet.js"></script>
   <!-- Plain scripts that share one scope; the order matters: state first, boot last. -->
   <script src="js/mode.js"></script>

@@ -91,4 +91,8 @@ the legendaries and the Pokémon you're given are marked too. The teams of the B
 visitors to Nimbasa's sports domes, which change by the day, aren't shown, and some gift TMs and the
 trainers on the Royal Unova are missing.
 
-**Not yet:** shops in any of the five; Diamond, Pearl, Black 2 and White 2.
+All five have their shops, with what every clerk sells and for how much. The shop every town has sells more as
+you win badges: each item says from how many. Shops that work another way aren't marked: the ones that take Battle
+Points, seals and things for the Underground in Platinum, and the five traders of Black City, whose stock changes.
+
+**Not yet:** Diamond, Pearl, Black 2 and White 2.

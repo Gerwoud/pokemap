@@ -141,7 +141,7 @@ impl People5 {
         for f in scripts.read(&maps.rom, hid as usize, script) {
             match f {
                 Found::Text(t) if said.len() < MAX_TEXTS => said.push(t),
-                Found::Text(_) => {}
+                Found::Text(_) | Found::Shop(_) => {}
                 Found::Give(item, n) => given.push(json!({"item": item, "name": self.items.name(item), "qty": n})),
             }
         }

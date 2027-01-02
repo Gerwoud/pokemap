@@ -35,6 +35,8 @@ const byoRemove = (name) => byoStore("readwrite", (s) => s.delete(name));
 // ---------- a file the engine doesn't read: why ----------
 let byoUnread = new Map(); // file name -> why, for the files it didn't take
 
+const HALTED = "Reading this file stopped halfway. It may be damaged, or this device has too little memory free: close other tabs and try again.";
+
 // What the cartridge calls itself says what it is: a game we know in another version, or another game.
 function byoWhyNot(f) {
   const head = new Uint8Array(f.data, 0, Math.min(f.data.byteLength, 0x200));
@@ -108,7 +110,12 @@ function byoWelcome(stored = [], open = false, moved = "") {
       if (!files.length) { status.textContent = "That isn't a game file Better Town Map reads: choose a .gb, .gbc, .gba or .nds file."; return; }
       box.firstElementChild.classList.add("working");
       status.textContent = "Keeping your file in this browser…";
-      const read = await Promise.all(files.map(async (f) => ({ name: f.name, data: await f.arrayBuffer() })));
+      let read;
+      try { read = await Promise.all(files.map(async (f) => ({ name: f.name, data: await f.arrayBuffer() }))); } catch {
+        box.firstElementChild.classList.remove("working");
+        status.textContent = "This device couldn't open that file. If it's in a cloud folder, download it first, then choose it again.";
+        return;
+      }
       byoForgetPictures(); // pictures drawn from the old files
       try { await byoSave(read); } catch { status.textContent = "This browser won't keep the file (private window?): it works until you close the page."; }
       if (skipped) status.textContent = `${skipped} file${skipped > 1 ? "s" : ""} skipped: not a .gb, .gbc, .gba or .nds game.`;
@@ -160,27 +167,30 @@ async function byoStart() {
   }
   const sw = navigator.serviceWorker.register("sw.js");
   const engine = new Worker(`js/byo/rsworker.js${window.POKEMAP_VERSION}`); // about 1 MB compressed
+  const noEngine = new Promise((ok) => { engine.onerror = () => ok({ started: false }); }); // its own file didn't load
   let files = await byoFiles();
   let box = null;
   if (!files.length) ({ box, files } = await byoWelcome([], false, moved));
   else box = byoLoading();
   for (;;) {
     box.querySelector(".byo-status").textContent = `Reading your game${files.length > 1 ? "s" : ""}…`;
-    const added = await new Promise((done) => {
+    const added = await Promise.race([noEngine, new Promise((done) => {
       engine.onmessage = (e) => done(e.data);
       engine.postMessage({ type: "add", files });
-    });
+    })]);
     if (!added.started) {
       box.remove();
-      showEmpty("Better Town Map couldn't start", "A part of the site didn't load, or this browser is too old for it. Check your connection and reload the page, or try a recent Chrome, Edge, Firefox or Safari.");
+      if (added.stopped) engineStopped();
+      else showEmpty("Better Town Map couldn't start", "A part of the site didn't load, or this browser is too old for it. Check your connection and reload the page, or try a recent Chrome, Edge, Firefox or Safari.", true);
       return false;
     }
-    byoUnread = new Map(files.filter((f) => !added.taken.includes(f.name)).map((f) => [f.name, byoWhyNot(f)]));
+    byoUnread = new Map(files.filter((f) => !added.taken.includes(f.name)).map((f) => [f.name, added.halted.includes(f.name) ? HALTED : byoWhyNot(f)]));
     if (added.taken.length) break;
     // Nothing to show: say why, and let them choose another file
     box.remove();
     ({ box, files } = await byoWelcome(files));
   }
+  engine.onmessage = (e) => { if (e.data.stopped) engineStopped(); };
   // The service worker must control the page before the map asks for anything.
   await sw;
   if (!navigator.serviceWorker.controller) await byoClaim();
@@ -191,6 +201,13 @@ async function byoStart() {
   document.body.classList.add("byo");
   if (byoUnread.size) $("#byo-files").textContent += ` (${byoUnread.size} can't be read)`; // the window says why
   return true;
+}
+
+// The engine can't go on, even after starting afresh.
+function engineStopped() {
+  pageBroken = true; // what goes wrong after this comes from this
+  $("#problem")?.remove();
+  showEmpty("The map stopped", "Your browser probably ran out of memory: DS games need a lot of it. Close other tabs and reload the page, or open it on a computer. Your games, pins and saves are kept.", true);
 }
 
 // A small window while a returning visitor's games load.

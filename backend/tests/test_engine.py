@@ -131,7 +131,7 @@ def test_gifts_of_platinum_and_heartgold(library):
         pytest.skip("no Platinum, HeartGold or SoulSilver")
     for rom in ds:
         rid, platinum = rom["id"], rom["code"] == "CPUE"
-        events = [e for m in _json(library, f"{rid}/events")[1]["maps"].values() for e in m if e["kind"] != "wild"]
+        events = [e for m in _json(library, f"{rid}/events")[1]["maps"].values() for e in m if e["kind"] not in ("wild", "shop")]
         assert not validate({"maps": {"x": events}}, ROUTES["events"])
         given = {(e["kind"], tuple(m["name"] for m in e["mons"]), e["mons"][0]["level"]) for e in events}
         trades = {(n["trade"]["name"], n["trade"]["nickname"], n["trade"]["ot"], n["trade"]["requestName"])
@@ -149,6 +149,38 @@ def test_gifts_of_platinum_and_heartgold(library):
                     ("gift", ("Shuckle",), 20), ("gift", ("Spearow",), 20), ("egg", ("Togepi",), 1),
                     ("gift", ("Treecko", "Torchic", "Mudkip"), 5)} <= given
             assert len(trades) == 9 and ("Onix", "Rocky", "Rudy", "Bellsprout") in trades
+
+
+# A shop of each DS game with something only it sells, and how many shops there are: (code, map, item, price, shops)
+SHOPS = [("CPU", "Veilstone Store (3)", "TM15 Hyper Beam", 7500, 35), ("CPU", "Canalave City Poké Mart", "Repeat Ball", 1000, 35),
+         ("IPK", "Mahogany Town House 1", "TinyMushroom", 500, 47), ("IPG", "Goldenrod City Poké Mart, room 5", "TM70 Flash", 1000, 47),
+         ("IRB", "Undella Town Pokémon Center", "Dive Ball", 1000, 36), ("IRA", "Icirrus City Pokémon Center", "TM14 Blizzard", 70000, 36)]
+# What the shop every town has sells from how many badges, in Generation IV and V.
+STEPS = {"Poké Ball": (0, 0), "Super Potion": (1, 1), "Great Ball": (3, 1), "Hyper Potion": (5, 3), "Ultra Ball": (5, 5),
+         "Max Potion": (7, 7), "Full Restore": (8, 8)}
+
+
+def test_shops_of_the_ds_games(library):
+    """Every clerk has their stock, with prices and icons, and the shop every town has says what it only
+    sells from a number of badges."""
+    ds = [r for r in library.to_json()["roms"] if r["code"][:3] in {s[0] for s in SHOPS}]
+    if not ds:
+        pytest.skip("no DS game")
+    for rom in ds:
+        rid, code = rom["id"], rom["code"][:3]
+        names = {m["key"]: m["name"] for w in rom["worlds"] for m in w["maps"]}
+        shops = [(names[k], e) for k, m in _json(library, f"{rid}/events")[1]["maps"].items() for e in m if e["kind"] == "shop"]
+        assert not validate({"maps": {"x": [e for _, e in shops]}}, ROUTES["events"])
+        for _, where, item, price, count in [s for s in SHOPS if s[0] == code]:
+            assert len(shops) == count
+            assert any(n == where and i["name"] == item and i["price"] == price for n, e in shops for i in e["items"]), (where, item)
+        assert all(e["gfx"] is not None for _, e in shops)
+        bad = [i for i in {i["id"] for _, e in shops for i in e["items"]} if library.engine.request(f"{rid}/itemicon/{i}.png")[2][:4] != b"\x89PNG"]
+        assert not bad, bad
+        common = [e["items"] for _, e in shops if any("badges" in i for i in e["items"])]
+        assert len(common) > 10 and all(c == common[0] and len(c) == 19 for c in common)
+        badges = {i["name"]: i.get("badges", 0) for i in common[0]}
+        assert all(badges[name] == steps[code in ("IRB", "IRA")] for name, steps in STEPS.items()), badges
 
 
 def test_trainers_of_black_and_white(library):

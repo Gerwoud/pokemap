@@ -58,7 +58,8 @@
 .shop-tooltip { width: 280px; }
 .shop-list { margin-top: 4px; }
 .shop-list div { display: grid; grid-template-columns: 24px 1fr auto; align-items: center; gap: 8px; min-height: 28px; border-top: 1px solid var(--rule); }
-.shop-list small, .item-row .price { margin-left: auto; color: var(--ink); font-size: var(--text-m); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.from-badges { display: block; line-height: 1.1; }
+.shop-list .price, .item-row .price { margin-left: auto; color: var(--ink); font-size: var(--text-m); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* people and signs: the speech box (its colours are in base.css, shared with the hint) */
 .npc.person .walker { position: absolute; left: 0; bottom: 0; image-rendering: pixelated; cursor: pointer; background-repeat: no-repeat; transform-origin: 50% 100%; transform: translateX(-50%) scale(var(--tile-scale, 1)); }

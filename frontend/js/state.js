@@ -85,7 +85,7 @@ async function ask(path) {
 }
 async function api(path) {
   const r = await ask(path);
-  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`${path}: ${r.status}`), { status: r.status });
   return r.json();
 }
 

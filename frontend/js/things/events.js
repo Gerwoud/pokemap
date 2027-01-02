@@ -26,10 +26,13 @@ function eventTooltip(ev) {
         <span class="lv">${esc(eventMonLine(p))}</span></div>`).join("")}</div></div>`;
 }
 
+// Some shops sell more with every few badges.
+const soldItem = (it, title = it.name) => `<span>${esc(title)}${it.badges ? `<small class="from-badges">from ${it.badges} badge${it.badges === 1 ? "" : "s"}</small>` : ""}</span>`;
+
 function shopTooltip(ev) {
   return `<div class="item-tip"><div class="item-tip-head"><b>Shop</b><span class="tag">${ev.items.length} items</span></div>
     <div class="shop-list">${ev.items.map((it) => `
-      <div><img src="${itemIconUrl(it.id)}" alt="" width="24" height="24"><span>${esc(it.name)}</span><small>${money(it.price)}</small></div>`).join("")}</div></div>`;
+      <div><img src="${itemIconUrl(it.id)}" alt="" width="24" height="24">${soldItem(it)}<small class="price">${money(it.price)}</small></div>`).join("")}</div></div>`;
 }
 
 // Every static/gift event with a species: [{key, ev, mon}]
@@ -70,7 +73,7 @@ function shopsHtml(m) {
   const list = (state.events.maps[m.key] || []).filter((ev) => ev.kind === "shop");
   return list.map((ev, i) => `<div class="enc"><div class="enc-method"><div class="enc-head"><span>Shop${list.length > 1 ? ` ${i + 1}` : ""}</span><small>${ev.items.length} items</small></div>
     ${ev.items.map((it) => `<div class="item-row" data-item-map="${esc(m.key)}" data-x="${ev.x}" data-y="${ev.y}">
-      <img src="${itemIconUrl(it.id)}" alt="" width="24" height="24"><span>${esc(it.name)}</span><small class="price">${money(it.price)}</small></div>`).join("")}
+      <img src="${itemIconUrl(it.id)}" alt="" width="24" height="24">${soldItem(it)}<small class="price">${money(it.price)}</small></div>`).join("")}
     </div></div>`).join("");
 }
 

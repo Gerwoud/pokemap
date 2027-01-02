@@ -154,11 +154,15 @@ body.no-music #layers .has-music { display: none; } /* api/{rom}/music: the Game
 #cursor-info b { color: var(--ink); }
 
 /* nothing to show, busy, or something went wrong */
-#empty { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 40px 24px; font-size: var(--text-l); }
-#empty { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
+:is(#empty, #no-js) { position: absolute; inset: 0; z-index: 1001; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 40px 24px; font-size: var(--text-l); }
+:is(#empty, #no-js) { background: repeating-linear-gradient(var(--desk) 0 4px, var(--desk-2) 4px 8px); color: #fff; }
 .state { display: grid; justify-items: center; gap: 8px; max-width: 420px; padding: 20px 24px; background: var(--paper); color: var(--ink); box-shadow: var(--window); }
 .state b { font: 400 var(--game-m)/1.1 var(--font-game); }
 .state p { margin: 0; color: var(--ink-2); }
+#problem { position: fixed; z-index: 2000; bottom: 24px; left: 50%; transform: translateX(-50%); width: min(420px, calc(100% - 32px)); display: grid; gap: 8px; padding: 14px 18px; }
+#problem b { font: 400 var(--game-m)/1.1 var(--font-game); }
+#problem p { margin: 0; }
+#problem div { display: flex; flex-wrap: wrap; gap: 4px; }
 #loading { position: absolute; z-index: 1000; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px;
   padding: 6px 14px 6px 8px; background: var(--paper); color: var(--ink); box-shadow: var(--window); font-weight: 700; white-space: nowrap; pointer-events: none; }
 #loading[hidden] { display: none; }
@@ -176,7 +180,7 @@ body.byo #byo-files { display: block; }
 #byo .byo-box { position: relative; }
 #byo .byo-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; padding: 0; font-size: 22px; line-height: 1; }
 #byo .byo-box img { image-rendering: pixelated; }
-#byo .byo-pick { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; margin-top: 6px; cursor: pointer; color: #fff; background: var(--desk); box-shadow: var(--line); font-weight: 700; }
+#byo .byo-pick { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 20px; margin-top: 6px; cursor: pointer; color: #fff; background: var(--desk); box-shadow: var(--line); font-weight: 700; text-decoration: none; }
 #byo .byo-pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 #byo.dragging .byo-box { outline: 4px dashed var(--desk); outline-offset: 6px; }
 #byo .byo-drop { color: var(--ink-2); }

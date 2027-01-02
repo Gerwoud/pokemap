@@ -38,7 +38,7 @@ function tmSources(foe = sim.foe) {
   }
   for (const [key, list] of Object.entries(state.events.maps)) {
     for (const ev of list) {
-      if (ev.kind === "shop") for (const it of ev.items) add(it.name, key, `Shop · ${money(it.price)}`, placeBadges(key), ev, true);
+      if (ev.kind === "shop") for (const it of ev.items) add(it.name, key, `Shop · ${money(it.price)}`, Math.max(placeBadges(key), it.badges || 0), ev, true);
     }
   }
   return out;
