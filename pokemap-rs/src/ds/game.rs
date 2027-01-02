@@ -33,12 +33,13 @@ pub struct DsGame {
     pub enc: Option<DsEncounters>,
     masks: HashMap<String, std::rc::Rc<Masks>>,
     escapes: Option<HashMap<i64, (i64, i64, i64)>>,
-    people: Option<Option<DsPeople>>,
+    pub(super) people: Option<Option<DsPeople>>,
     /// What everyone else there says, and the signs.
     talk: Option<People4>,
     /// The Pokédex, and Black and White's people and signs, each read when first asked for.
     dex: Option<Option<Dex>>,
     people5: Option<Option<(People5, DsTrainers, Things5)>>,
+    atlas: Option<crate::reach::Atlas>, // for /reach
 }
 
 /// Python's `bytes.fromhex`, or yellow if it isn't hex (web/images.py: rgb_of).
@@ -61,7 +62,7 @@ impl DsGame {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
         let mut maps = Maps::new(NdsRom::new(data)?)?;
         let enc = DsEncounters::new(&mut maps);
-        Ok(DsGame { maps, pyramid: Pyramid::default(), quick: HashMap::new(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None, talk: None, dex: None, people5: None })
+        Ok(DsGame { maps, pyramid: Pyramid::default(), quick: HashMap::new(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None, talk: None, dex: None, people5: None, atlas: None })
     }
 
     pub fn code(&self) -> &str {
@@ -191,7 +192,7 @@ impl DsGame {
         self.people.as_mut().unwrap().as_mut()
     }
 
-    fn talk(&mut self) -> &People4 {
+    pub(super) fn talk(&mut self) -> &People4 {
         if self.talk.is_none() {
             self.people();
             let found = self.people.as_mut().and_then(|p| p.as_mut()).and_then(|p| Some(people4(&self.maps, &p.talk_scripts(&self.maps)?, p)));
@@ -558,7 +559,13 @@ impl DsGame {
             }
             ["arrow.png"] | ["door", _, _, _] | ["dex" | "move" | "pokepic", ..] | ["battle"] | ["battleart", _]
             | ["summaryart", _] | ["savelayout"] | ["secretbases"] | ["secretbase", _] => Some(Reply::NotFound("not available for this game".into())),
-            ["terrain", _] | ["tileinfo", _] | ["reach", ..] => Some(Reply::NotFound("no terrain for this game".into())),
+            ["terrain", _] | ["tileinfo", _] => Some(Reply::NotFound("no terrain for this game".into())),
+            ["reach", rest @ ..] => {
+                let Some(mut atlas) = self.atlas.take().or_else(|| self.atlas4()) else { return Some(Reply::NotFound("not available for this game".into())) };
+                let reply = crate::reach::reply(&mut atlas, rest);
+                self.atlas = Some(atlas);
+                Some(reply)
+            }
             ["mirage"] | ["mirage.png"] => Some(Reply::NotFound("no Mirage Island".into())),
             ["encounters"] => Some(Reply::Json(self.enc.as_ref().map(|e| e.to_json()).unwrap_or_else(|| json!({"maps": {}, "species": {}})))),
             [kind @ ("icon" | "iconsheet"), name] => {

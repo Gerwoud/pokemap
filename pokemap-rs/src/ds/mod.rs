@@ -7,6 +7,7 @@ pub mod dex4;
 pub mod gifts4;
 pub mod encounters;
 pub mod game;
+pub mod ground4;
 pub mod maps;
 pub mod nds;
 pub mod nsbmd;

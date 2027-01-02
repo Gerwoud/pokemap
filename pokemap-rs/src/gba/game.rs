@@ -383,7 +383,7 @@ impl GbaGame {
                 let Some((to, tx, ty)) = self.world_of_map.get(&b.0) else { continue };
                 out.doors.push(((world.clone(), x + a.0, y + a.1), (to.clone(), tx + b.1, ty + b.2), reach::bit("dive") | if dive { reach::bit("surf") } else { 0 }));
             }
-            out.areas.push(Area { key: key.clone(), world, x, y, w: m.width, h: m.height, town: matches!(m.map_type, 1 | 2), cells: super::ground::cells(&self.rom, m, &enc), apart: vec![] });
+            out.areas.push(Area { key: key.clone(), world, x, y, w: m.width, h: m.height, town: matches!(m.map_type, 1 | 2), cells: super::ground::cells(&self.rom, m, &enc), floors: None, apart: vec![] });
         }
         let people = self.npcs_json()["maps"].clone();
         out.note_obstacles(&people);

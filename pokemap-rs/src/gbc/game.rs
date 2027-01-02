@@ -269,7 +269,7 @@ impl GbcGame {
             let (wi, x, y) = self.world_of_map[key];
             let land = wild::land_mask(m, g);
             let cells = (0..g.w * g.h).map(|i| Cell { wild: if g.coll[i] == wild::COLL_WATER { 2 } else { land[i] as u8 }, ..wild::cell(g.coll[i], g.walk[i]) }).collect();
-            out.areas.push(Area { key: key.clone(), world: self.worlds[wi].id.clone(), x, y, w: m.width(), h: m.height(), town: map_type(&self.rom, m) == 1, cells, apart: vec![] });
+            out.areas.push(Area { key: key.clone(), world: self.worlds[wi].id.clone(), x, y, w: m.width(), h: m.height(), town: map_type(&self.rom, m) == 1, cells, floors: None, apart: vec![] });
             for wp in &self.events[key].warps {
                 let Some(&(dwi, dx, dy)) = self.world_of_map.get(&wp.dest) else { continue };
                 let (tx, ty) = self.arrival(&wp.dest, wp.warp_id);

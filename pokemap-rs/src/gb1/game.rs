@@ -268,7 +268,7 @@ impl Gb1Game {
                 cells[ly * g.w + lx].ground = Ground::Over(match way { "down" => reach::DOWN, "up" => reach::UP, "left" => reach::LEFT, _ => reach::RIGHT });
             }
             out.areas.push(Area { key: m.key(), world: self.worlds[wi].id.clone(), x, y, w: m.width(), h: m.height(), town: Self::map_type(m) == TOWN,
-                                  cells, apart: wild::floors_apart(&self.rom, m.tileset) });
+                                  cells, floors: None, apart: wild::floors_apart(&self.rom, m.tileset) });
             for wp in &m.warps {
                 let Some((dk, n)) = self.warp_dest(m, wp) else { continue };
                 let (Some(&(dwi, dx, dy)), Some(t)) = (self.world_of_map.get(&dk), self.map(dk).warps.get(n)) else { continue };

@@ -116,7 +116,8 @@ function renderReach() {
   box.scrollTop = at;
 }
 
-// The new ground, tinted on the map: one picture per map, a pixel per step.
+// The new ground, tinted on the map: one picture per map, a pixel per step. The DS maps are seen at an angle, which
+// draws hills higher up (a row's `lift`, in pixels): there it's finer, and as much taller as the highest hill.
 function drawReach(w) {
   reachLayer.clearLayers();
   if (!w || !reach || !reach.opened.size) return;
@@ -124,10 +125,13 @@ function drawReach(w) {
     const o = reach.opened.get(m.key);
     if (!o) continue;
     const c = document.createElement("canvas"), g = c.getContext("2d");
-    c.width = m.w; c.height = m.h;
+    const lifts = o.rows.map((r) => r[3] || 0), up = Math.max(0, ...lifts), down = Math.max(0, ...lifts.map((l) => -l));
+    const k = up || down ? 4 : 1, px = MT / k; // dots per step, and map pixels per dot
+    const over = Math.ceil(up / px), under = Math.ceil(down / px);
+    c.width = m.w * k; c.height = m.h * k + over + under;
     g.fillStyle = tok("odds-2"); // magenta: no tileset uses it
-    for (const [y, x, to] of o.rows) g.fillRect(x, y, to - x + 1, 1);
-    L.imageOverlay(c.toDataURL(), L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT), ll((m.x + m.w) * MT, m.y * MT)), { className: "reach-mask", opacity: 0.5 }).addTo(reachLayer);
+    for (const [y, x, to, lift = 0] of o.rows) g.fillRect(x * k, y * k + over - Math.round(lift / px), (to - x + 1) * k, k);
+    L.imageOverlay(c.toDataURL(), L.latLngBounds(ll(m.x * MT, (m.y + m.h) * MT + under * px), ll((m.x + m.w) * MT, m.y * MT - over * px)), { className: "reach-mask", opacity: 0.5 }).addTo(reachLayer);
   }
 }
 
@@ -135,9 +139,9 @@ function drawReach(w) {
 async function goToReach(key) {
   const o = reach.opened.get(key), w = state.rom.worlds.find((x) => x.maps.some((m) => m.key === key));
   if (!o || !w) return;
-  const [y, from, to] = o.rows.reduce((a, b) => (b[2] - b[1] > a[2] - a[1] ? b : a));
+  const [y, from, to, lift = 0] = o.rows.reduce((a, b) => (b[2] - b[1] > a[2] - a[1] ? b : a));
   const m = (await getWorld(w.id)).maps.find((x) => x.key === key);
-  await openWorld(w.id, { x: m.x + (from + to) / 2, y: m.y + y, zoom: 0, select: key });
+  await openWorld(w.id, { x: m.x + (from + to) / 2, y: m.y + y - lift / MT, zoom: 0, select: key });
 }
 
 $("#reach-open").addEventListener("click", openReach);

@@ -27,7 +27,7 @@ game is in [Supported games](supported-games.md).
 - **Search.** Type a place, a Pokémon, an item or a trainer. A type ("water") finds every Pokémon
   of that type you can catch, `ability:levitate` and `egg:monster` find abilities and egg groups,
   and a Pokémon's name also lists the trainers who use it.
-- **What opened up?** (Red to Emerald) Pick an HM you just got, say which ones you already have, and see every new
+- **What opened up?** (not in Black and White yet) Pick an HM you just got, say which ones you already have, and see every new
   place, item, trainer and wild Pokémon it lets you reach, nearest first. The new ground is tinted on the map. It
   follows the land and the few blocks that decide your way, like Snorlax; the story can still hold you up.
 - **Links.** The address bar always holds what you're looking at (place, Pokédex entry, heatmap,

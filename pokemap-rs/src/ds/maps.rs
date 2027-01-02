@@ -760,6 +760,14 @@ impl Maps {
         (0..(CHUNK * CHUNK) as usize).map(|i| d.u16_at(base + i * 2).unwrap_or(0)).collect()
     }
 
+    /// Gen 4: what you can stand on in a chunk, and how high it is (BDHC).
+    pub fn surface_data(&self, cid: usize) -> Option<&[u8]> {
+        let d = self.rom.sub(&self.land, cid)?;
+        let size = |k: usize| d.u32_at(k * 4).map(|n| n as usize);
+        let at = self.land_base(d) + size(0)? + size(1)? + size(2)?;
+        Some(d.cut(at, at + size(3)?)).filter(|d| d.starts_with(b"BDHC"))
+    }
+
     /// Gen 5: the chunk's collision layers, 32×32×4 u16 each: slope, height, behaviour, flags.
     pub fn collision(&self, cid: usize) -> Vec<Vec<u16>> {
         let d = self.rom.sub(&self.land, cid).unwrap_or(&[]);

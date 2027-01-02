@@ -216,14 +216,14 @@ TILEINFO = {
 # /api/{rom}/music/{song}.wav is the song itself, looping from the "smpl" chunk's loop
 MUSIC = {"maps": Map(STR)}  # map key -> song (a map without music is left out)
 
-# ----- /api/{rom}/reach: the moves that clear the way (the Rust engine, Red to Emerald; 404 elsewhere) -----
+# ----- /api/{rom}/reach: the moves that clear the way (the Rust engine; 404 for Black and White) -----
 REACH = {"moves": [{"id": STR, "moveName": STR, "hm?": INT, "hmItem?": INT, "badge?": INT, "leader?": STR}]}
 # /api/{rom}/reach/{have}/{new}: what the move `new` opens for someone who has `have` (ids joined by commas, or
 # "none"). Places are in the order you'd get to them.
 REACH_OPENED = {
     "opened": [{
         "map": STR, "new": BOOL,  # new: nothing of this map was reachable before
-        "rows": [[INT]],  # the new ground, as [y, first x, last x]
+        "rows": [[INT]],  # the new ground, as [y, first x, last x]; on the DS also how many pixels up it's drawn, if any
         "things": [[INT]],  # [x, y] of each item, person, trainer and special Pokémon now within reach
         "land": BOOL, "water": BOOL,  # its first ground or water where wild Pokémon can appear
     }],

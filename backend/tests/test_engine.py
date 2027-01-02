@@ -250,7 +250,15 @@ OPENS = {
               ("cut,strength", "surf", ["Cinnabar Island", "Power Plant", "Seafoam Islands"], ["Lavender Town"], [])],
     "Johto": [("none", "cut", ["Goldenrod City", "Ecruteak City"], ["Cianwood City", "Saffron City"], []),
               ("cut,strength", "surf", ["Cianwood City", "Route 27"], ["Goldenrod City", "Whirl Islands"], []),
-              ("cut,strength,surf", "whirlpool", ["Whirl Islands"], ["Cianwood City"], [])],
+              ("cut,strength,surf", "whirlpool", ["Whirl Islands"], ["Cianwood City"], []),
+              ("cut,rocksmash,strength,surf,whirlpool", "waterfall", ["Victory Road", "Saffron City"], ["Blackthorn City"], []),
+              ("cut,rocksmash,strength,surf,whirlpool,waterfall", "rockclimb", ["Embedded Tower"], ["Mt. Moon"], [("National Park", "Shiny Stone")])],
+    "Sinnoh": [("none", "rocksmash", ["Oreburgh Gate"], ["Eterna City", "Hearthome City"], [("Oreburgh Gate (2)", "TM70 Flash")]),
+               ("rocksmash", "cut", ["Old Chateau"], ["Canalave City", "Celestic Town"], [("Route 212", "Zinc")]),
+               ("rocksmash,cut", "surf", ["Canalave City", "Iron Island"], ["Snowpoint City", "Victory Road"], []),
+               ("rocksmash,cut,surf", "strength", ["Snowpoint City"], ["Lake Acuity", "Spear Pillar"], [("Route 217", "HM08 Rock Climb")]),
+               ("rocksmash,cut,surf,strength", "rockclimb", ["Lake Acuity", "Spear Pillar"], ["Victory Road"], []),
+               ("rocksmash,cut,surf,strength,rockclimb", "waterfall", ["Victory Road", "Fight Area", "Stark Mountain"], [], [])],
     "Hoenn": [("none", "cut", [], ["Dewford Town", "Mauville City", "Fortree City"], []),
               ("cut,rocksmash,strength", "surf", ["Fortree City", "Mossdeep City"], ["Sootopolis City", "Mauville City"], []),
               ("cut,rocksmash,strength,surf", "dive", ["Sootopolis City", "Underwater"], ["Fortree City"], []),
@@ -271,6 +279,8 @@ def test_what_a_move_opens(library):
         ids = [m["id"] for m in _json(library, f"{rid}/reach")[1]["moves"]]
         assert {"cut", "strength", "surf"} <= set(ids), (rid, ids)
         for have, new, opens, closed, finds in OPENS[rom["region"]]:
+            if new == "rockclimb" and new not in ids:
+                continue  # not in Gold, Silver and Crystal
             status, got = _json(library, f"{rid}/reach/{have}/{new}")
             assert status == 200 and not validate(got, ROUTES["reach/{have}/{new}"]), (rid, new)
             fresh = [names[o["map"]] for o in got["opened"] if o["new"]]

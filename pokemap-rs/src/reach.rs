@@ -22,23 +22,25 @@ const fn back(way: Way) -> Way {
 }
 
 /// The moves that clear the way, in the order of `Atlas::moves`' bits.
-pub const MOVES: [&str; 7] = ["cut", "rocksmash", "strength", "surf", "whirlpool", "dive", "waterfall"];
+pub const MOVES: [&str; 8] = ["cut", "rocksmash", "strength", "surf", "whirlpool", "dive", "waterfall", "rockclimb"];
 pub fn bit(id: &str) -> u8 {
     MOVES.iter().position(|m| *m == id).map_or(0, |k| 1 << k)
 }
 
 /// A move's number, the same in every game, as one of MOVES.
 pub fn id_of(number: i64) -> Option<&'static str> {
-    Some(MOVES[[15, 249, 70, 57, 250, 291, 127].iter().position(|n| *n == number)?])
+    Some(MOVES[[15, 249, 70, 57, 250, 291, 127, 431].iter().position(|n| *n == number)?])
 }
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Ground {
+    Void,           // another map's, inside this one's box
     Wall,
     Floor,
     Water,
     Waterfall,      // down it goes by itself, up needs the move
     Whirlpool,
+    Climb,          // a rock face, for Rock Climb: `shut` says which way it goes
     Current(Way),   // water that only lets you go on one way
     Over(Way),      // a ledge: from the step before it you land on the step after it
     Edge(u8),       // you stand on it and jump over the next step, these ways
@@ -47,7 +49,7 @@ pub enum Ground {
 #[derive(Clone, Copy)]
 pub struct Cell {
     pub ground: Ground,
-    pub height: u8, // GBA: the step's elevation (0 joins any two, 15 is a bridge); 0 elsewhere
+    pub height: u8, // GBA, DS: the step's elevation (0 joins any two, 15 is a bridge); 0 elsewhere
     pub shut: u8,   // sides you can't cross
     pub tile: u8,   // for `Atlas::apart`
     pub wild: u8,   // 1 land encounters, 2 water, 0 none
@@ -59,6 +61,16 @@ impl Cell {
     }
 }
 
+/// The DS games' surfaces you can stand on.
+pub struct Floors {
+    pub heights: Vec<[i16; 4]>, // by step, lowest first, in 16ths of a step: as many as there are, then NO_FLOOR
+    pub moving: bool,           // lifts and the like: height doesn't stop you
+    pub tilt: f32,              // how much of its height moves a step up in the picture
+}
+pub const NO_FLOOR: i16 = i16::MIN;
+const TOO_HIGH: i16 = 20; // a step up or down you can't make
+const HIGH_BANK: i16 = 32; // the same onto the water and off it; any higher is a bridge
+
 pub struct Area {
     pub key: String,
     pub world: String,
@@ -68,6 +80,7 @@ pub struct Area {
     pub h: i32,
     pub town: bool,
     pub cells: Vec<Cell>,
+    pub floors: Option<Floors>, // the DS games; elsewhere a cell's height decides
     pub apart: Vec<(u8, u8)>, // tiles you can't step between (Red to Yellow: a cave's upper and lower floor)
 }
 
@@ -104,7 +117,7 @@ struct Ready {
 /// Where you can stand.
 #[derive(Clone)]
 struct Reached {
-    at: Vec<Vec<u16>>, // per area and step: the heights you stand there at, as bits
+    at: Vec<Vec<u16>>, // per area and step: the heights (or on the DS, which of its floors) you stand there at, as bits
     order: Vec<usize>, // the areas, in the order you get to new ground there
 }
 
@@ -224,15 +237,55 @@ impl Atlas {
         r.by_world.get(world)?.iter().copied().find_map(|i| {
             let a = &self.areas[i];
             let (lx, ly) = (x - a.x, y - a.y);
-            (lx >= 0 && ly >= 0 && lx < a.w && ly < a.h).then(|| (i, (ly * a.w + lx) as usize))
+            (lx >= 0 && ly >= 0 && lx < a.w && ly < a.h).then(|| (i, (ly * a.w + lx) as usize)).filter(|&(_, c)| a.cells[c].ground != Ground::Void)
         })
+    }
+
+    /// The heights of a step's floors, on the DS.
+    fn floors(&self, a: usize, c: usize) -> Option<&[i16; 4]> {
+        self.areas[a].floors.as_ref().map(|f| &f.heights[c])
+    }
+
+    /// The heights you can be at when a door, a jump or a boat puts you on a step.
+    fn landing(&self, (a, c): (usize, usize)) -> Vec<u8> {
+        match self.floors(a, c) {
+            Some(f) => (0..4).filter(|&k| k == 0 || f[k as usize] != NO_FLOOR).collect(),
+            None => vec![self.areas[a].cells[c].height],
+        }
+    }
+
+    /// The floor of the next step that's nearest to where you are (`from`), unless that's too far up or down.
+    /// Rock faces and waterfalls take you up any height.
+    fn floor_beside(&self, (a, c, h): (usize, usize, u8), from: i16, next: (usize, usize), there: &[i16; 4]) -> Option<u8> {
+        let steep = |a: usize, c: usize| matches!(self.areas[a].cells[c].ground, Ground::Climb | Ground::Waterfall);
+        if from == NO_FLOOR || there[0] == NO_FLOOR {
+            return Some(0);
+        }
+        let far = |k: usize| there[k].saturating_sub(from).saturating_abs();
+        let k = (0..4).filter(|&k| there[k] != NO_FLOOR).min_by_key(|&k| far(k))?;
+        let limit = if self.afloat((a, c, h)) != self.afloat((next.0, next.1, k as u8)) { HIGH_BANK } else { TOO_HIGH };
+        let moving = self.areas[a].floors.as_ref().is_some_and(|f| f.moving);
+        (far(k) < limit || moving || steep(a, c) || steep(next.0, next.1)).then_some(k as u8)
+    }
+
+    /// On the water, or under a bridge over it.
+    fn afloat(&self, (a, c, h): (usize, usize, u8)) -> bool {
+        let cell = self.areas[a].cells[c];
+        let under = match self.floors(a, c) {
+            Some(f) => h == 0 && f[1] != NO_FLOOR,
+            None => h == 1,
+        };
+        matches!(cell.ground, Ground::Water | Ground::Waterfall | Ground::Whirlpool | Ground::Current(_)) || (cell.height == 15 && under)
     }
 
     fn beside(&self, r: &Ready, (a, c): (usize, usize), way: Way) -> Option<(usize, usize)> {
         let area = &self.areas[a];
         let (x, y) = (c as i32 % area.w + STEPS[way].0, c as i32 / area.w + STEPS[way].1);
         if x >= 0 && y >= 0 && x < area.w && y < area.h {
-            return Some((a, (y * area.w + x) as usize));
+            let c = (y * area.w + x) as usize;
+            if area.cells[c].ground != Ground::Void {
+                return Some((a, c));
+            }
         }
         self.at(r, &area.world, area.x + x, area.y + y)
     }
@@ -277,18 +330,18 @@ impl Atlas {
         let doors = |seen: &mut Reached, todo: &mut VecDeque<_>, at: (usize, usize)| {
             for &(a, c, needs) in r.doors.get(&at).into_iter().flatten() {
                 if can(needs) {
-                    go(seen, todo, (a, c), self.areas[a].cells[c].height);
+                    self.landing((a, c)).into_iter().for_each(|h| go(seen, todo, (a, c), h));
                 }
             }
         };
         for &s in starts {
-            go(seen, todo, s, self.areas[s.0].cells[s.1].height);
+            self.landing(s).into_iter().for_each(|h| go(seen, todo, s, h));
         }
         let surf = bit("surf");
         while let Some((a, c, h)) = todo.pop_front() {
             let here = self.areas[a].cells[c];
             doors(seen, todo, (a, c));
-            let afloat = matches!(here.ground, Ground::Water | Ground::Waterfall | Ground::Whirlpool | Ground::Current(_)) || (here.height == 15 && h == 1);
+            let afloat = self.afloat((a, c, h));
             for way in 0..4 {
                 if matches!(here.ground, Ground::Current(w) if w != way) || here.shut & (1 << way) != 0 {
                     continue;
@@ -302,7 +355,7 @@ impl Atlas {
                 };
                 if hop {
                     if let Some(land) = self.beside(r, next, way).filter(|l| self.areas[l.0].cells[l.1].ground != Ground::Wall) {
-                        go(seen, todo, land, self.areas[land.0].cells[land.1].height);
+                        self.landing(land).into_iter().for_each(|h| go(seen, todo, land, h));
                     }
                     continue;
                 }
@@ -313,9 +366,10 @@ impl Atlas {
                     continue;
                 }
                 let wet = match there.ground {
-                    Ground::Wall | Ground::Over(_) => continue,
+                    Ground::Void | Ground::Wall | Ground::Over(_) => continue,
                     Ground::Floor | Ground::Edge(_) => 0,
                     Ground::Water | Ground::Current(_) => surf,
+                    Ground::Climb => bit("rockclimb"),
                     Ground::Whirlpool => surf | bit("whirlpool"),
                     Ground::Waterfall if way == UP => surf | bit("waterfall"),
                     Ground::Waterfall => surf,
@@ -325,6 +379,13 @@ impl Atlas {
                 }
                 let area = &self.areas[a];
                 if next.0 == a && area.apart.iter().any(|&(p, q)| (p, q) == (here.tile, there.tile) || (q, p) == (here.tile, there.tile)) {
+                    continue;
+                }
+                if let (Some(from), Some(to)) = (self.floors(a, c), self.floors(next.0, next.1)) {
+                    let Some(k) = self.floor_beside((a, c, h), from[h as usize], next, to) else { continue };
+                    if can(surf) || afloat || wet != 0 || !self.afloat((next.0, next.1, k)) {
+                        go(seen, todo, next, k);
+                    }
                     continue;
                 }
                 // The GBA games' floors: you stay on yours, but get on and off the water at the shore (3).
@@ -355,14 +416,20 @@ impl Atlas {
             let a = &self.areas[i];
             let (before, after) = (&before.at[i], &after.at[i]);
             let fresh = |c: usize| after[c] != 0 && before[c] == 0;
-            let mut rows: Vec<[i32; 3]> = Vec::new(); // y, first x, last x
+            // On the DS, how many pixels up the picture its highest new floor is drawn.
+            let lift = |c: usize| a.floors.as_ref().map_or(0, |f| {
+                let top = f.heights[c][15 - after[c].leading_zeros() as usize];
+                if top == NO_FLOOR { 0 } else { (top as f32 * f.tilt).round() as i32 }
+            });
+            let mut rows: Vec<[i32; 4]> = Vec::new(); // y, first x, last x, lift
             for c in (0..a.cells.len()).filter(|&c| fresh(c)) {
                 let (x, y) = (c as i32 % a.w, c as i32 / a.w);
                 match rows.last_mut() {
-                    Some(l) if l[0] == y && l[2] == x - 1 => l[2] = x,
-                    _ => rows.push([y, x, x]),
+                    Some(l) if l[0] == y && l[2] == x - 1 && l[3] == lift(c) => l[2] = x,
+                    _ => rows.push([y, x, x, lift(c)]),
                 }
             }
+            let rows: Vec<&[i32]> = rows.iter().map(|r| if r[3] == 0 { &r[..3] } else { &r[..] }).collect();
             // A thing is yours if you can stand on it or, when it's set in a wall or on a counter, beside it.
             let touches = |seen: &[u16], x: i32, y: i32| {
                 let at = |x: i32, y: i32| x >= 0 && y >= 0 && x < a.w && y < a.h && seen[(y * a.w + x) as usize] != 0;

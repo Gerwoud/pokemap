@@ -34,21 +34,29 @@ fn obstacle_name(mv: u16) -> Option<&'static str> {
     })
 }
 
+/// What you need for the move one of the scripts every map shares is about: the HM, the badge, and who has it.
+/// `badge` is for a move whose script doesn't ask for one.
+pub fn needs(maps: &Maps, scripts: &Scripts4, p: &DsPeople, leaders: &HashMap<u16, u16>, script: u16, badge: Option<u16>) -> Option<(u16, Value)> {
+    let (mv, asked) = scripts.obstacle(&maps.rom, script)?;
+    let move_name = p.trainers.move_name(mv)?;
+    let (item, hm) = p.items.items.iter().find(|(_, v)| v.0.starts_with("HM") && v.0.get(5..) == Some(move_name))?;
+    let mut out = json!({"move": mv, "moveName": move_name, "hm": hm.0.get(2..4)?.parse::<i64>().ok()?, "hmItem": item});
+    if let Some(badge) = asked.or(badge) {
+        out["badge"] = json!(badge);
+        if let Some(leader) = leaders.get(&badge).and_then(|&t| p.trainers.name(t)) {
+            out["leader"] = json!(leader);
+        }
+    }
+    Some((mv, out))
+}
+
 /// What it takes to get past each of them, by script: everything of its entry but where it is.
 fn obstacles(maps: &Maps, scripts: &Scripts4, p: &DsPeople) -> HashMap<i64, Value> {
     let leaders = scripts.leaders(&maps.rom);
-    let machine = |mv: &str| p.items.items.iter().find(|(_, v)| v.0.starts_with("HM") && v.0.get(5..) == Some(mv));
     OBSTACLES.filter_map(|s| {
-        let (mv, badge) = scripts.obstacle(&maps.rom, s as u16)?;
-        let move_name = p.trainers.move_name(mv)?;
-        let (item, hm) = machine(move_name)?;
-        let mut out = json!({"name": obstacle_name(mv)?, "hidden": false, "move": mv, "moveName": move_name, "hm": hm.0.get(2..4)?.parse::<i64>().ok()?, "hmItem": item});
-        if let Some(badge) = badge {
-            out["badge"] = json!(badge);
-            if let Some(leader) = leaders.get(&badge).and_then(|&t| p.trainers.name(t)) {
-                out["leader"] = json!(leader);
-            }
-        }
+        let (mv, mut out) = needs(maps, scripts, p, &leaders, s as u16, None)?;
+        out["name"] = json!(obstacle_name(mv)?);
+        out["hidden"] = json!(false);
         Some((s, out))
     }).collect()
 }
