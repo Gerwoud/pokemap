@@ -16,7 +16,7 @@ async function openRom(entry, view) {
   $("#chip-game").textContent = state.rom.game || "";
   try { localStorage.setItem("pokemap-rom", state.rom.id); } catch {} // where the next visit starts
   // Colours of the game (css/tokens.css); an unknown game keeps the FireRed ones.
-  document.documentElement.dataset.game = (state.rom.game || "").toLowerCase().replace(/[^a-z]/g, "");
+  document.documentElement.dataset.game = (state.rom.game || "").toLowerCase().replace(/[^a-z0-9]/g, "");
   document.documentElement.style.setProperty("--ball", `url(${new URL(`api/${state.rom.id}/itemball.png`, location.href)})`); // the Pokédex's "caught" mark (a whole address: CSS would read it from the stylesheet's folder)
   // DS games have maps but no game data yet: hide the toggles that would do nothing.
   document.body.classList.toggle("ds-rom", !!state.rom.ds);

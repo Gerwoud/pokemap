@@ -43,10 +43,10 @@ function byoWhyNot(f) {
   const text = (from, to) => String.fromCharCode(...head.slice(from, to));
   const kind = f.name.split(".").pop().toLowerCase();
   const code = kind === "nds" ? text(0x0C, 0x10) : text(0xAC, 0xB0);
-  if (kind === "nds" && /^(CPU|IPK|IPG|IRB|IRA)/.test(code) && !/^(CPU|IPK|IPG)E|^IR[AB]O/.test(code)) {
+  if (kind === "nds" && /^(CPU|IPK|IPG|IR[ABDE])/.test(code) && !/^(CPU|IPK|IPG)E|^IR[ABDE]O/.test(code)) {
     return "This is a version in another language. Better Town Map only reads the English DS games.";
   }
-  if (kind === "nds" ? /^(CPU|IPK|IPG|IRB|IRA)/.test(code) : kind === "gba" && /^(BPR|BPG|BPE|AXV|AXP)/.test(code)) {
+  if (kind === "nds" ? /^(CPU|IPK|IPG|IR[ABDE])/.test(code) : kind === "gba" && /^(BPR|BPG|BPE|AXV|AXP)/.test(code)) {
     return "This looks like the right game, but the file seems damaged or incomplete, or changed too much to read.";
   }
   if (/^gbc?$/.test(kind) && /^POKEMON|^PM_CRYSTAL/.test(text(0x134, 0x144))) {
@@ -80,7 +80,7 @@ function byoWelcome(stored = [], open = false, moved = "") {
         We count visits, without cookies, and nothing about you or your games.</p>
       <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
         Crystal</b> (.gbc), <b>Ruby, Sapphire, Emerald, FireRed, LeafGreen</b> (.gba), <b>Platinum, HeartGold, SoulSilver,
-        Black</b> and <b>White</b> (.nds). Unzip it first if
+        Black, White, Black 2</b> and <b>White 2</b> (.nds). Unzip it first if
         it's a .zip. On a phone, your emulator keeps its games in a folder (often "ROMs"): pick it from there.</p>
       <p class="byo-note">A free, unofficial fan project, not made or endorsed by Nintendo, Game Freak, Creatures or
         The Pokémon Company, who own Pokémon and its games. Better Town Map contains none of the games, which is

@@ -129,6 +129,8 @@ impl Library {
             "IPG" => "IPK",
             "IRB" => "IRA",
             "IRA" => "IRB",
+            "IRE" => "IRD",
+            "IRD" => "IRE",
             _ => return None,
         };
         self.games.iter().find(|o| {

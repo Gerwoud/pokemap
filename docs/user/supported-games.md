@@ -13,6 +13,7 @@ your file while it runs, and includes none of it.
 | Ruby, Sapphire | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | not tested | ✓ |
 | Platinum, HeartGold, SoulSilver (US) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
 | Black, White (US) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
+| Black 2, White 2 (US) ¹ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
 
 Randomized copies usually work too ([more](faq.md#does-a-randomized-game-work)).
 Games Better Town Map doesn't know are skipped and listed on the page.
@@ -62,18 +63,20 @@ ball stands in. The HMs a story scene gives you (Strength in all three Hoenn gam
 aren't marked yet. Other English revisions use the same engine and
 should work. Games in other languages load their maps but lose most names.
 
-## DS: Platinum, HeartGold, SoulSilver, Black, White
+## DS: Platinum, HeartGold, SoulSilver, Black, White, Black 2, White 2
+
+¹ Black 2 was checked with a real game file. White 2 is built the same way, but hasn't been tried with one yet.
 
 The whole overworld (Sinnoh, Johto with Kanto, Unova) and the indoor maps its doors lead to, drawn from
 the games' 3D models as the games' camera sees them, with doors and exits that lead to the right spot.
 Gyms, Pokémon Centers and Poké Marts have their name; other buildings are numbered ("Castelia City
-House 3"), and a few maps stay "Unnamed map". Black and White need the Rust engine for everything but
-the maps and wild Pokémon, and the other three for their people, signs and
+House 3"), and a few maps stay "Unnamed map". Black 2 and White 2 need the Rust engine for everything,
+Black and White for everything but the maps and wild Pokémon, and the other three for their people, signs and
 Pokédex.
 
-All five have their wild Pokémon, drawn on the grass, cave floor and water: by morning, day and
+All seven have their wild Pokémon, drawn on the grass, cave floor and water: by morning, day and
 night in Platinum and HeartGold/SoulSilver, with the radio's extra Pokémon, swarms, the Poké Radar
-and the Pokémon a GBA game in the DS's slot brings. Black and White have dark grass, rustling grass,
+and the Pokémon a GBA game in the DS's slot brings. The four Unova games have dark grass, rustling grass,
 dust clouds and rippling water, and a table per season where those differ.
 
 Platinum, HeartGold and SoulSilver show their trainers (with teams, pictures, what they say, how far
@@ -91,8 +94,13 @@ the legendaries and the Pokémon you're given are marked too. The teams of the B
 visitors to Nimbasa's sports domes, which change by the day, aren't shown, and some gift TMs and the
 trainers on the Royal Unova are missing.
 
-All five have their shops, with what every clerk sells and for how much. The shop every town has sells more as
+Black 2 and White 2 have all of that too. Gym Leaders and others whose team depends on the difficulty show their
+Normal Mode and Challenge Mode teams, and your rival has a team for each starter. The opponents of the Black Tower,
+the White Treehollow and the Pokémon World Tournament aren't shown, nor are the Hidden Grottoes, and levels are those of Normal Mode
+unless a team says otherwise.
+
+All seven have their shops, with what every clerk sells and for how much. The shop every town has sells more as
 you win badges: each item says from how many. Shops that work another way aren't marked: the ones that take Battle
 Points, seals and things for the Underground in Platinum, and the five traders of Black City, whose stock changes.
 
-**Not yet:** Diamond, Pearl, Black 2 and White 2.
+**Not yet:** Diamond and Pearl.

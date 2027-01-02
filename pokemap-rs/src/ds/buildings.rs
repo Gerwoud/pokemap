@@ -11,14 +11,17 @@ struct Themes {
     center: u16,
     mart: u16,
     gym: &'static [u16],
+    /// Nothing but a Gym plays those.
+    only_gyms: bool,
 }
 
 fn themes(code: &str) -> Themes {
     match code.get(..3).unwrap_or("") {
-        "CPU" => Themes { center: 0x43D, mart: 0x442, gym: &[0x43F] },
-        "IPK" | "IPG" => Themes { center: 0x427, mart: 0x428, gym: &[0x429] },
-        // the Poké Mart is a counter in the Pokémon Center
-        _ => Themes { center: 0x424, mart: 0, gym: &[0x426, 0x427] },
+        "CPU" => Themes { center: 0x43D, mart: 0x442, gym: &[0x43F], only_gyms: false },
+        "IPK" | "IPG" => Themes { center: 0x427, mart: 0x428, gym: &[0x429], only_gyms: false },
+        // the Poké Mart is a counter in the Pokémon Center; in Black 2 and White 2 every Gym has a tune of its own
+        "IRE" | "IRD" => Themes { center: 0x424, mart: 0, gym: &[0x426, 0x427, 0x448, 0x44A, 0x44C, 0x4C4, 0x4C5, 0x4C6], only_gyms: true },
+        _ => Themes { center: 0x424, mart: 0, gym: &[0x426, 0x427], only_gyms: false },
     }
 }
 
@@ -54,7 +57,7 @@ pub fn names(maps: &Maps) -> HashMap<String, (String, String)> {
     let outside = |h: i64| maps.world_of_header(h) == Some(0) || maps.headers.get(h as usize).is_some_and(|hd| hd.open);
     let plays = |h: i64, themes: &[u16]| maps.headers.get(h as usize).is_some_and(|hd| themes.contains(&hd.music));
     // a flat in Jubilife City plays the Gym's music: a Gym's rooms lead outside or to each other
-    let gym = |h: i64| plays(h, t.gym) && (maps.warps(h).is_empty() || maps.warps(h).iter().any(|w| outside(w.dest) || plays(w.dest, t.gym)));
+    let gym = |h: i64| plays(h, t.gym) && (t.only_gyms || maps.warps(h).is_empty() || maps.warps(h).iter().any(|w| outside(w.dest) || plays(w.dest, t.gym)));
     let mut kind: HashMap<i64, &'static str> = HashMap::new();
     for (&h, place) in &rooms {
         let hd = &maps.headers[h as usize];

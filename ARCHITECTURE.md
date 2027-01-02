@@ -32,8 +32,8 @@ in a worker and answers the API, and a service worker (`frontend/sw.js`) hands t
 requests to it. The frontend
 can't tell the difference. See [docs/technical/static-site.md](docs/technical/static-site.md).
 `pokemap-rs/` is the same engine in Rust for Red to Emerald and the DS games (Platinum, HeartGold,
-SoulSilver, Black, White), compared answer for answer with the Python one. Python is frozen: it gets
-fixes, not features. What only Rust reads (most of Black and White, the
+SoulSilver, Black, White, Black 2, White 2), compared answer for answer with the Python one. Python is frozen: it gets
+fixes, not features. What only Rust reads (Black 2 and White 2, most of Black and White, the
 people, signs, gifts and Pokédex of the other DS games, the names of DS buildings, the items
 people give in the Game Boy games, the badge for waterfalls) is left out of the comparison. The server
 (`web/engine.py`, when it's built) asks it first and the Python readers answer anything it doesn't (a

@@ -34,10 +34,10 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 - Ruby and Sapphire: checking a save file against a real one; their layout is in, from pret.
 - Ruby, Sapphire and Emerald: the HMs that story scenes give you.
 - DS games: the maps, doors, wild Pokémon, trainers, items, people, signs, shops and Pokédex of Platinum,
-  HG/SS and B/W are in. Next: "What opened up?" for B/W, icons for Basculin's blue stripe, Platinum's
+  HG/SS, B/W and Black 2 are in (White 2 too, but not tried with a real one). Next: "What opened up?" for the four Unova games, Black 2's Hidden Grottoes, icons for Basculin's blue stripe, Platinum's
   Great Marsh and Trophy Garden daily Pokémon, HG/SS swarms, apricorn and headbutt trees, and Rock
   Smash rocks. Also Diamond and
-  Pearl (other paths and header table), Black 2/White 2, drawing B/W's maps per season, and animated water.
+  Pearl (other paths and header table), drawing B/W's maps per season, and animated water.
 - Non-English ROMs: some tables are found by searching for English text ("PALLET TOWN",
   "MASTER BALL", "YOUNGSTER", "POUND"); they need per-language strings or text-free anchors.
 

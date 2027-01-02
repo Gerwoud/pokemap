@@ -41,7 +41,7 @@ docker run -d -p 8000:8000 -v "$(pwd)/roms:/app/roms:ro" pokemap
 3. Recommended: with [Rust](https://rustup.rs) installed, run `cargo build --release` in
    `pokemap-rs/`. The server then reads Red to Emerald and the DS games with Better Town Map's Rust engine
    (a few times faster, and with the Game Boy games' music). Without it Python reads every game, but
-   Black and White then have only their maps and wild Pokémon, and some gifts and the names of DS
+   Black 2 and White 2 then don't work, Black and White have only their maps and wild Pokémon, and some gifts and the names of DS
    buildings are missing.
 4. Start it: `python backend/server.py` (on Windows you can double-click `start.bat`).
 5. Open <http://localhost:8000>.

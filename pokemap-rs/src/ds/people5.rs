@@ -1,4 +1,4 @@
-//! The people and signs of Black and White, with the sprites to draw them.
+//! The people and signs of the Unova games, with the sprites to draw them.
 //!
 //! A map's event file lists its signs (20 bytes each) and its people (36). The script number of
 //! each says what it is: 3000 and up is a trainer, 7000 and up an item ball, 8000 and up a hidden
@@ -9,11 +9,12 @@ use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use serde_json::{json, Value};
 
 use super::encounters::{BW_BLOCKED, BW_WATER};
+use super::gen5;
 use super::maps::{Maps, Placed, World, CHUNK};
 use super::nds::{Bytes, Narc};
 use super::nsbmd::load_texset;
 use super::people::DsItems;
-use super::script5::{Found, Scripts, Start};
+use super::script5::{Found, Player, Scripts, Start};
 
 pub const SIGN_SIZE: usize = 20;
 pub const PERSON_SIZE: usize = 36;
@@ -54,9 +55,10 @@ pub struct People5 {
 impl People5 {
     pub fn new(maps: &Maps, scripts: &Scripts, items: DsItems) -> Option<Self> {
         let rom = &maps.rom;
-        let table = rom.sub(&rom.narc("a/0/4/8")?, 0)?.to_vec();
+        let files = gen5::files(&rom.code)?;
+        let table = rom.sub(&rom.narc(files.sprite_table)?, 0)?.to_vec();
         let rows = (0..table.u16_at(0)? as usize).map_while(|k| Some((table.u16_at(4 + k * SPRITE_ROW)?, 4 + k * SPRITE_ROW))).collect();
-        let mut p = People5 { table, rows, sprites: rom.narc("a/0/4/9")?, items, by_map: BTreeMap::new() };
+        let mut p = People5 { table, rows, sprites: rom.narc(files.sprites)?, items, by_map: BTreeMap::new() };
         let mut by_map = BTreeMap::new();
         for w in &maps.worlds {
             for placed in &w.placed {
@@ -103,7 +105,7 @@ impl People5 {
                 continue;
             }
             // Who battles you is a trainer, and a Pokémon to battle a special one: things5 has those.
-            if scripts.scenes(&maps.rom, hid as usize, script, 0).iter().any(|s| !matches!(s.start, Start::Gift(..))) {
+            if scripts.scenes(&maps.rom, hid as usize, script, Player::default()).iter().any(|s| !matches!(s.start, Start::Gift(..) | Start::Egg(_))) {
                 continue;
             }
             let (said, given) = self.talk(maps, scripts, hid, script);

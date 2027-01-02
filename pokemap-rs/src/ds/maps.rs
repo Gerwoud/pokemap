@@ -22,6 +22,8 @@ pub const HEADER_SIZE: usize = 24;
 /// Pixels above a world's first row its tall things can reach, seen at the TILT angle.
 pub const TOP: i32 = 192;
 const HEADER5: usize = 48;
+const AREA5: usize = 10;
+const WILD5: u16 = 0x1FFF; // Black 2 and White 2 keep something else in the bits above
 
 #[derive(Clone, Debug)]
 pub struct Header {
@@ -126,6 +128,8 @@ struct Profile {
     indoor_packs: &'static str,
     indoor_tex: &'static str,
     indoor_from: usize,
+    /// Which building pack goes with a texture set; the first pair goes by the set's number.
+    area_table: &'static str,
 }
 
 const PT: Profile = Profile {
@@ -134,18 +138,22 @@ const PT: Profile = Profile {
     map_tex: "fielddata/areadata/area_map_tex/map_tex_set.narc", build_tex: "fielddata/areadata/area_build_model/areabm_texset.narc",
     headers_at: 0xE601C, count: 593, areas: "fielddata/areadata/area_data.narc", build_models: "fielddata/build_model/build_model.narc",
     fields: (0, 2, 14, 16, 18, Some(20)), land_extra: false, indoor_models: "",
-    headers_narc: "", build_packs: "", indoor_packs: "", indoor_tex: "", indoor_from: 0,
+    headers_narc: "", build_packs: "", indoor_packs: "", indoor_tex: "", indoor_from: 0, area_table: "",
 };
 const HGSS: Profile = Profile {
     region: "Johto & Kanto", names: ("a/0/2/7", 279), events: "a/0/3/2", matrix: "a/0/4/1", land: "a/0/6/5",
     map_tex: "a/0/4/4", build_tex: "a/0/7/0", headers_at: 0xF6BE0, count: 540, areas: "a/0/4/2", build_models: "a/0/4/0",
     fields: (1, 4, 0, 16, 18, None), land_extra: true, indoor_models: "a/1/4/8",
-    headers_narc: "", build_packs: "", indoor_packs: "", indoor_tex: "", indoor_from: 0,
+    headers_narc: "", build_packs: "", indoor_packs: "", indoor_tex: "", indoor_from: 0, area_table: "",
 };
 const BW: Profile = Profile {
     region: "Unova", names: ("a/0/0/2", 89), events: "a/1/2/5", matrix: "a/0/0/9", land: "a/0/0/8", map_tex: "a/0/1/4",
     build_tex: "a/1/7/6", headers_at: 0, count: 0, areas: "", build_models: "", fields: (0, 0, 0, 0, 0, None), land_extra: false, indoor_models: "",
-    headers_narc: "a/0/1/2", build_packs: "a/2/2/9", indoor_packs: "a/2/3/0", indoor_tex: "a/1/7/7", indoor_from: 210,
+    headers_narc: "a/0/1/2", build_packs: "a/2/2/9", indoor_packs: "a/2/3/0", indoor_tex: "a/1/7/7", indoor_from: 210, area_table: "",
+};
+const BW2: Profile = Profile {
+    names: ("a/0/0/2", 109), events: "a/1/2/6", build_tex: "a/1/7/4", build_packs: "a/2/2/5", indoor_packs: "a/2/2/6", indoor_tex: "a/1/7/5",
+    indoor_from: 282, area_table: "a/0/1/3", ..BW
 };
 
 fn profile(code: &str) -> Option<&'static Profile> {
@@ -153,6 +161,7 @@ fn profile(code: &str) -> Option<&'static Profile> {
         "CPUE" => Some(&PT),
         "IPKE" | "IPGE" => Some(&HGSS),
         "IRBO" | "IRAO" => Some(&BW),
+        "IREO" | "IRDO" => Some(&BW2),
         _ => None,
     }
 }
@@ -189,6 +198,7 @@ pub struct Maps {
     indoor_packs: Narc,
     indoor_tex: Narc,
     events: Option<Narc>,
+    packs_of: Vec<u8>,
     pub worlds: Vec<World>,
     texsets: RefCell<HashMap<(u8, usize), Option<Rc<TexSet>>>>,
     any_tex: RefCell<HashMap<(String, Option<String>), Option<Rc<Image>>>>,
@@ -229,8 +239,8 @@ impl Maps {
                     name: table[o + 0x1A] as usize,
                     weather: 0,
                     area: 0,
-                    wild: table.u16_at(o + 0x14).unwrap() as usize,
-                    events: 0,
+                    wild: (table.u16_at(o + 0x14).unwrap() & WILD5) as usize,
+                    events: table.u16_at(o + 0x16).unwrap() as usize,
                     music: table.u16_at(o + 12).unwrap(),
                     open: table[o + 31] & 0x80 != 0,
                     indoors: table[o + 31] & 0x80 == 0,
@@ -283,8 +293,9 @@ impl Maps {
         let indoor_packs = narc(pf.indoor_packs)?;
         let indoor_tex = narc(pf.indoor_tex)?;
         let events = rom.narc(pf.events);
+        let packs_of = rom.file(pf.area_table).unwrap_or_default().to_vec();
         let mut maps = Maps {
-            rom, gen5, pf, headers, place_names, matrices, land, areas, map_tex, build_tex, build_models, indoor_models, build_packs, indoor_packs, indoor_tex, events,
+            rom, gen5, pf, headers, place_names, matrices, land, areas, map_tex, build_tex, build_models, indoor_models, build_packs, indoor_packs, indoor_tex, events, packs_of,
             worlds: Vec::new(), texsets: Default::default(), any_tex: Default::default(), buildings: Default::default(), tops: Default::default(), world_of: Default::default(), chunks: Default::default(),
             packs: Default::default(), faces: Default::default(), warps: Default::default(),
         };
@@ -568,6 +579,9 @@ impl Maps {
             // indoor sets (from 210 on) have a pack each, numbered from 1000 here.
             let tex = if valid { self.headers[hid as usize].tex } else { 0 };
             let first = self.pf.indoor_from;
+            if let Some(pack) = self.packs_of.u16_at(tex * AREA5) {
+                return (pack as usize + if tex >= first { 1000 } else { 0 }, tex);
+            }
             if tex >= first {
                 return (1000 + tex - first, tex);
             }
@@ -683,11 +697,8 @@ impl Maps {
 
     // ---------- warps ----------
     fn event_file(&self, hid: i64) -> Option<&[u8]> {
-        let i = if self.gen5 { hid } else { self.headers.get(hid as usize)?.events as i64 }; // Gen 5: one event file per header
-        if i < 0 {
-            return None;
-        }
-        self.rom.sub(self.events.as_ref()?, i as usize)
+        let i = self.headers.get(usize::try_from(hid).ok()?)?.events;
+        self.rom.sub(self.events.as_ref()?, i)
     }
 
     pub fn event_data(&self, hid: i64) -> Option<&[u8]> {

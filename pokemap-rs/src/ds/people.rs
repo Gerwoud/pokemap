@@ -11,6 +11,7 @@ use regex::bytes::Regex;
 use serde_json::{json, Value};
 
 use super::maps::{Maps, World, CHUNK, HEADER_SIZE};
+use super::gen5;
 use super::nds::{blz_decompress, Bytes, Narc};
 use super::dex::{front, unpack};
 use super::nsbmd::{load_texset, TexSet};
@@ -126,7 +127,7 @@ pub fn looks(movement: i64) -> Option<Vec<&'static str>> {
 }
 
 pub fn has_people(code: &str) -> bool {
-    matches!(code, "IPKE" | "IPGE" | "CPUE") || code.starts_with("IRB") || code.starts_with("IRA")
+    matches!(code, "IPKE" | "IPGE" | "CPUE") || gen5::files(code).is_some()
 }
 
 fn profile(code: &str) -> Option<&'static Profile> {
@@ -356,13 +357,14 @@ impl DsItems {
 
     /// Black and White's items: TM83 -> "TM83 Work Up", from the moves the Pokédex found for them.
     pub fn gen5(maps: &Maps, names: &[String], descs: &[String], machines: &[(String, String)]) -> Option<Self> {
-        let icons = maps.rom.narc("a/0/2/5")?;
+        let files = gen5::files(&maps.rom.code)?;
+        let icons = maps.rom.narc(files.item_icons)?;
         let icon_table = Self::find_icons(maps, &icons, maps.rom.arm9_ref(), names.len(), 2);
         let items = names.iter().enumerate().skip(1).filter(|(_, n)| !n.trim_matches(|c| c == '?' || c == ' ').is_empty()).map(|(i, n)| {
             let name = machines.iter().find(|m| &m.0 == n).map_or(n.clone(), |m| format!("{n} {}", m.1));
             (i as i64, (name, descs.get(i).map(|d| one_line(d)).unwrap_or_default()))
         }).collect();
-        Some(DsItems { items, icons, data: maps.rom.narc("a/0/2/4"), icon_table, ball_gfx_id: None, by_map: Vec::new() })
+        Some(DsItems { items, icons, data: maps.rom.narc(files.items), icon_table, ball_gfx_id: None, by_map: Vec::new() })
     }
 
     /// What a shop asks for an item.
@@ -456,23 +458,27 @@ impl DsTrainers {
 
     pub fn gen5(maps: &Maps, moves: Vec<String>, species: &[String]) -> Option<Self> {
         let rom = &maps.rom;
-        let texts = rom.narc("a/0/0/2")?;
+        let files = gen5::files(&rom.code)?;
+        let texts = rom.narc(files.texts)?;
         // the font's own letters: the small PK and MN, and two for which of a pair it is
         let plain = |t: String| t.replace('⒆', "PK").replace('⒇', "MN").replace('⑭', "♂").replace('⑮', "♀");
         let text = |i: usize| rom.sub(&texts, i).and_then(decode_msgs5).map(|all| all.into_iter().map(plain).collect::<Vec<_>>());
-        let (narc, said) = (rom.narc("a/0/9/0")?, rom.sub(&texts, 189)?);
+        let (narc, said) = (rom.narc(files.talk_table)?, rom.sub(&texts, files.trainer_talk)?);
         let table = rom.sub(&narc, 0)?;
         let talk = (0..table.len() / 4)
             .filter_map(|k| Some(((table.u16_at(k * 4)?, table.u16_at(k * 4 + 2)?), dialogue5(said, k, &HashMap::new())?)))
             .collect();
         // One picture per class up to 46; then N's class shares his own, and the rest move up one.
         let a9 = rom.arm9_ref();
-        let first: Vec<u8> = (0..=46).collect();
-        let classes = text(191)?;
-        let at = memchr::memmem::find_iter(a9, &first).find(|&at| a9.get(at + 48..at + 51) == Some(&[47, 48, 49]))?;
+        // Black 2 and White 2 have three more bytes after each.
+        let row = if files.second { 4 } else { 1 };
+        let is = |at: usize, class: usize, picture: u8| a9.get(at + class * row) == Some(&picture);
+        let classes = text(files.trainer_classes)?;
+        let at = (0..a9.len()).step_by(row).find(|&at| (0..=46).all(|k| is(at, k, k as u8)) && (48..=50).all(|k| is(at, k, k as u8 - 1)))?;
+        let pictures = (0..classes.len()).map(|k| a9.get(at + k * row).copied()).collect::<Option<_>>()?;
         Some(DsTrainers {
-            data: rom.narc("a/0/9/2")?, parties: rom.narc("a/0/9/3")?, pics: rom.narc("a/0/7/2")?, pics_forward: false,
-            gen5: Some(a9.get(at..at + classes.len())?.to_vec()), names: text(190)?, classes, moves, talk,
+            data: rom.narc(files.trainers)?, parties: rom.narc(files.parties)?, pics: rom.narc(files.trainer_pics)?, pics_forward: false,
+            gen5: Some(pictures), names: text(files.trainer_names)?, classes, moves, talk,
             species: species.iter().enumerate().map(|(i, n)| (i as i64, n.clone())).collect(), by_map: Vec::new(),
         })
     }

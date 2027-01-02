@@ -86,12 +86,12 @@ items, people and what they say, gifts and trades, and the Pokédex. Videos: [Pl
 </details>
 
 <details>
-<summary><b>Generation 5</b> · Black, White (DS)</summary>
+<summary><b>Generation 5</b> · Black, White, Black 2, White 2 (DS)</summary>
 <br>
 
 [![Better Town Map in Black: Unova](demos/black.gif)](demos/black.mp4)
 
-Unova's map, people, trainers, the Pokédex and wild Pokémon, by season where they differ. Videos: [Black](demos/black.mp4) ·
+Unova's map, people, trainers, shops, the Pokédex and wild Pokémon, by season where they differ. Black 2 and White 2 show the teams of Normal and Challenge Mode. Videos: [Black](demos/black.mp4) ·
 [White](demos/white.mp4)
 </details>
 
@@ -110,7 +110,7 @@ Then open <http://localhost:8000>. Without Docker: `pip install -r requirements.
 `python backend/server.py`. Settings, sharing and more: [Getting started](docs/user/getting-started.md).
 
 **No server at all:** `python3 tools/build_site.py` builds a static site in `dist/` where each
-visitor chooses their own game file and Better Town Map reads it in their browser (Red to Emerald, Platinum, HeartGold, SoulSilver, Black and White). Serve
+visitor chooses their own game file and Better Town Map reads it in their browser (Red to Emerald, Platinum, HeartGold, SoulSilver, Black, White, Black 2 and White 2). Serve
 it with any static host, or try it with `python3 -m http.server -d dist`.
 
 ## Documentation

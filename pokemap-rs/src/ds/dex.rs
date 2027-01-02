@@ -1,12 +1,13 @@
 //! The DS games' Pokédex: stats, moves, evolutions, texts and portraits.
 //! Each kind of data is an archive with a file per Pokémon, per move or per item. This file reads
-//! Black and White's; dex4.rs has what Platinum, HeartGold and SoulSilver store in another way.
+//! the Unova games'; dex4.rs has what Platinum, HeartGold and SoulSilver store in another way.
 
 use serde_json::{json, Map, Value};
 
 use crate::gba::encounters::title_name;
 
 use super::dex4::Dex4;
+use super::gen5;
 use super::nds::{Bytes, Narc, NdsRom};
 use super::people::one_line;
 use super::text::{decode_msgs, decode_msgs5};
@@ -92,12 +93,10 @@ pub struct Dex {
 impl Dex {
     /// Needs the main program unpacked (NdsRom::arm9) for the list of TMs.
     pub fn new(rom: &NdsRom) -> Option<Self> {
-        if !matches!(rom.code.as_str(), "IRBO" | "IRAO") {
-            return Self::gen4(rom);
-        }
-        let texts = rom.narc("a/0/0/2")?;
+        let Some(files) = gen5::files(&rom.code) else { return Self::gen4(rom) };
+        let texts = rom.narc(files.texts)?;
         let text = |i: usize| rom.sub(&texts, i).and_then(decode_msgs5);
-        let move_names = text(203)?;
+        let move_names = text(files.move_names)?;
         // The list of machines starts with Hone Claws, Dragon Claw, Psyshock, Calm Mind.
         // It has TM01-92, the HMs, then the three TMs this generation added.
         let first: Vec<u8> = [468u16, 337, 473, 347].iter().flat_map(|v| v.to_le_bytes()).collect();
@@ -105,11 +104,11 @@ impl Dex {
         let listed: Vec<u16> = (0..TMS + 6).map(|k| rom.arm9_ref().u16_at(at + k * 2)).collect::<Option<_>>()?;
         let machines = [&listed[..92], &listed[98..], &listed[92..98]].concat();
         let mut dex = Dex {
-            gen4: None, last: LAST, tms: TMS, personal: rom.narc("a/0/1/6")?, learnsets: rom.narc("a/0/1/8")?, evolutions: rom.narc("a/0/1/9")?, eggs: Some((rom.narc("a/1/2/3")?, rom.narc("a/0/2/0")?)),
-            moves: rom.narc("a/0/2/1")?, pictures: rom.narc("a/0/0/4")?, machines, move_names,
-            names: text(70)?, item_names: text(54)?, item_texts: text(53)?, move_texts: text(202)?, abilities: text(182)?, types: text(199)?,
-            // the entry you see in the Pokédex: Black's and White's have their own
-            texts: text(if rom.code.starts_with("IRB") { 236 } else { 235 })?, categories: text(260)?, evolves: Vec::new(),
+            gen4: None, last: LAST, tms: TMS, personal: rom.narc(files.personal)?, learnsets: rom.narc(files.learnsets)?, evolutions: rom.narc(files.evolutions)?, eggs: Some((rom.narc(files.egg_moves)?, rom.narc(files.babies)?)),
+            moves: rom.narc(files.moves)?, pictures: rom.narc(files.pictures)?, machines, move_names,
+            names: text(files.species)?, item_names: text(files.item_names)?, item_texts: text(files.item_texts)?, move_texts: text(files.move_texts)?, abilities: text(files.abilities)?, types: text(files.types)?,
+            // the entry you see in the Pokédex: each game of a pair has its own
+            texts: text(files.entries[!gen5::black(&rom.code) as usize])?, categories: text(files.categories)?, evolves: Vec::new(),
         };
         dex.evolves = (1..=LAST).flat_map(|sp| dex.read_evolutions(rom, sp)).collect();
         Some(dex)

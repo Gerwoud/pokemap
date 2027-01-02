@@ -2,8 +2,10 @@
 //! The maps are 3D models, drawn here by a software rasterizer as the Python reader draws them.
 
 pub mod buildings;
+pub mod commands5;
 pub mod dex;
 pub mod dex4;
+pub mod gen5;
 pub mod gifts4;
 pub mod encounters;
 pub mod game;

@@ -98,7 +98,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(status, body, ctype, cache=status == 200 and ctype != "application/json")
             if (parts[1], len(parts) - 2) not in ROUTES:
                 raise NotFound("not found")
-            game = lib.fallback(parts[0])  # not in Rust yet: the Python reader answers
+            try:
+                game = lib.fallback(parts[0])  # not in Rust yet: the Python reader answers
+            except ValueError:  # a game Python doesn't read (Black 2, White 2)
+                raise NotFound("not available for this game") from None
         elif len(parts) >= 2 and parts[0] in lib.games:
             game = lib.games[parts[0]]
         else:

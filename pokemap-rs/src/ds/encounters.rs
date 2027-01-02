@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, HashMap};
 use regex::Regex;
 use serde_json::{json, Value};
 
+use super::gen5;
 use super::maps::{Maps, Placed, World, CHUNK};
 use super::nds::{Bytes, Narc};
 use super::text::{decode_msgs, decode_msgs5};
@@ -83,8 +84,7 @@ fn profile(code: &str) -> Option<((&'static str, usize), &'static str, &'static 
         "IPKE" => Some((("a/0/2/7", 237), "a/0/2/0", "a/0/3/7", Layout::Hgss)),
         "IPGE" => Some((("a/0/2/7", 237), "a/0/2/0", "a/1/3/6", Layout::Hgss)),
         "CPUE" => Some((("msgdata/pl_msg.narc", 412), "poketool/icongra/pl_poke_icon.narc", "fielddata/encountdata/pl_enc_data.narc", Layout::Pt)),
-        "IRBO" | "IRAO" => Some((("a/0/0/2", 70), "a/0/0/7", "a/1/2/6", Layout::Bw)),
-        _ => None,
+        _ => gen5::files(code).map(|f| ((f.texts, f.species), f.icons, f.wild, Layout::Bw)),
     }
 }
 

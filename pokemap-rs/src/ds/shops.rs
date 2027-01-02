@@ -7,6 +7,7 @@
 
 use serde_json::{json, Value};
 
+use super::gen5::files;
 use super::maps::Maps;
 use super::nds::{blz_decompress, Bytes, NdsRom};
 use super::people::DsItems;
@@ -36,6 +37,8 @@ const HGSS_SIZES: [usize; 30] = [2, 3, 3, 11, 12, 8, 6, 12, 4, 3, 3, 5, 3, 7, 4,
 /// the towns' own.
 const SIZES5: [u8; 26] = [2, 11, 14, 17, 18, 19, 7, 8, 9, 11, 7, 11, 4, 3, 11, 8, 8, 9, 8, 8, 4, 9, 16, 2, 16, 6];
 const STEPS5: usize = 6;
+/// Black 2 and White 2's step for 0 to 8 badges.
+const STEPS_2: [u8; 9] = [0, 1, 1, 2, 2, 3, 3, 4, 5];
 /// Where the code that looks a shop up names the tables, counted back from the one above.
 const BADGES_BEFORE: usize = 12;
 const LISTS_BEFORE: usize = 8;
@@ -57,7 +60,14 @@ impl Shops {
     }
 
     /// Black and White: the tables are in one of the pieces of code the games load when needed.
+    /// Black 2 and White 2 have a file for each instead, in the same order.
     pub fn gen5(rom: &NdsRom) -> Option<Self> {
+        let at = files(&rom.code)?.shops;
+        if !at.is_empty() {
+            let shops = rom.narc(at)?;
+            let list = |k: usize| rom.sub(&shops, k).map(|d| d.chunks_exact(2).filter_map(|i| i.u16_at(0)).collect::<Vec<_>>());
+            return Self::of_lists(&STEPS_2, shops.len(), list);
+        }
         let (table, size) = (rom.data.u32_at(0x50)? as usize, rom.data.u32_at(0x54)? as usize);
         (0..size / 32).find_map(|i| {
             let row = |k: usize| rom.data.u32_at(table + i * 32 + k).map(|v| v as usize);
@@ -77,9 +87,15 @@ impl Shops {
             let at = (d.u32_at(lists + k * 4)? as usize).checked_sub(ram)?;
             (0..SIZES5[k] as usize).map(|j| d.u16_at(at + j * 2)).collect()
         };
+        Self::of_lists(d.get(badges..badges + 9)?, SIZES5.len(), list)
+    }
+
+    /// From the list of each shop: the common one's at each step, then the towns' own. `steps` has the
+    /// common shop's step for 0 to 8 badges.
+    fn of_lists(steps: &[u8], count: usize, list: impl Fn(usize) -> Option<Vec<u16>>) -> Option<Self> {
         let mut common: Vec<(u16, u8)> = Vec::new();
-        for n in 0..=8 {
-            for item in list((d.u8_at(badges + n)? as usize).min(STEPS5 - 1))? {
+        for (n, &step) in steps.iter().enumerate() {
+            for item in list((step as usize).min(STEPS5 - 1))? {
                 if !common.iter().any(|c| c.0 == item) {
                     common.push((item, n as u8));
                 }
@@ -88,7 +104,7 @@ impl Shops {
         // in the order the full shop has them
         let full = list(STEPS5 - 1)?;
         common.sort_by_key(|c| full.iter().position(|&i| i == c.0).unwrap_or(full.len()));
-        Some(Shops { common, own: (STEPS5..SIZES5.len()).map(list).collect::<Option<_>>()? })
+        Some(Shops { common, own: (STEPS5..count).map(list).collect::<Option<_>>()? })
     }
 
     /// What a shop sells, for the page. None for one that isn't in the tables.

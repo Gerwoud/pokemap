@@ -1,4 +1,4 @@
-//! A loaded DS game (Platinum, HeartGold, SoulSilver, Black, White): the map drawn from its 3D
+//! A loaded DS game (Platinum, HeartGold, SoulSilver and the four Unova games): the map drawn from its 3D
 //! models, answering the routes the way backend/web/ds_game.py and web/routes.py do. A route it
 //! doesn't answer yet comes back None (501), and Python answers it.
 
@@ -7,6 +7,7 @@ use std::collections::{HashMap, VecDeque};
 use serde_json::{json, Value};
 
 use super::dex::Dex;
+use super::gen5;
 use super::encounters::{DsEncounters, Masks};
 use super::maps::{Maps, World, CHUNK};
 use super::nds::NdsRom;
@@ -77,6 +78,8 @@ impl DsGame {
             "IPG" => ("SoulSilver", "Johto"),
             "IRB" => ("Black", "Unova"),
             "IRA" => ("White", "Unova"),
+            "IRE" => ("Black 2", "Unova"),
+            "IRD" => ("White 2", "Unova"),
             _ => (self.maps.rom.title.as_str(), ""),
         };
         let worlds: Vec<Value> = self.maps.worlds.iter().map(|w| json!({
@@ -219,7 +222,7 @@ impl DsGame {
 
     fn read_people5(&self) -> Option<(People5, DsTrainers, Things5)> {
         let (maps, dex) = (&self.maps, self.dex.as_ref()?.as_ref()?);
-        let headers = maps.rom.sub(&maps.rom.narc("a/0/1/2")?, 0)?;
+        let headers = maps.rom.sub(&maps.rom.narc(gen5::files(self.code())?.headers)?, 0)?;
         let items = DsItems::gen5(maps, &dex.item_names, &dex.item_texts, &dex.machine_names())?;
         let names = (0..dex.item_names.len() as i64).map(|i| items.name(i)).collect();
         let scripts = Scripts::new(&maps.rom, headers, names, dex.names.clone(), dex.move_names.clone())?;

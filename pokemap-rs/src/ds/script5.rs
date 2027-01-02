@@ -1,39 +1,16 @@
-//! Black and White's scripts: what a person or a sign says, and what they hand over.
+//! The Unova games' scripts: what a person or a sign says, and what they hand over.
 //!
 //! A map's script file starts with where each script begins, and a script is a row of commands:
 //! a 16-bit number, then its arguments. How long those are is only known to the code that runs
-//! each command, so the lengths are listed here.
+//! each command, so the lengths are listed in commands5.rs.
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
+use super::commands5::{ARGS, ARGS_2, FIRST_OWN, OWN_2};
+use super::gen5;
 use super::nds::{blz_decompress, Bytes, NdsRom, Narc};
 use super::shops::Stock;
 use super::text::dialogue5;
-
-/// Each command's arguments, from command 0: h a 16-bit number (or a variable, from 0x4000 on),
-/// w a 32-bit one, b a byte, "." none. "-" is a command no script of the games uses.
-const ARGS: &str = "\
-    . - . h w . h - h h h - - - - - h h - hh - - - - - hh - - h . w bw \
-    - h h h h hh hh hh hh hh hh hh - - . . . . . h hh hh . h hb . hhhh h hhhhh hhhh . . \
-    hh . . hh . - - h hhhhhh hhhhhh hb . b bh bhhb bh bh bh bh bh bh - bh bh - - bh bh bhh bbh bh bh \
-    bh bh - bh hw . hh hhh hh hhhhhh hh h h hhhhh h hh hhhhh - - hh . h hhhh . h hhh h hhhh hhh - h hh \
-    h . hh h h hhh hhhh hhh hhh - hh h . h . - - - hh hh hhhh h h hh h - - - - - . h \
-    . h hh h h hh h . . h . hh . - - hhh . . bhbhb hhhh . hhh hhh hhh hhh hh hh hh h hh hhhh hhhh \
-    - hhh hhhh . hhhhh . h . h - - hh h h h h hh hh h h hh hh h - hh h hhh . hhhhh hh hh hhh \
-    h h h . h hh hh h hh h h h . . h h h h hh hh hh hh hh h hh h h hh hh hhh hh hh \
-    h hh hh hh . hhh h hhh hh hhhh hhh hhh hhhh hh hhhhhhhhh hhh hhh hhh hh hh hh hhh hh hh hhh - hhhh hhh hhh h h hh \
-    hh hh - - hh . hhhh hhhh h hh h hhh h hhhh hhh h . . h - . . hh h hhh h h h . . . . \
-    . . . hhwwwwh h . hh h hhhhhhhh hh . . - hh hhh hh h hh . h hh h h . hh . hhhh h . h . h \
-    h . . - hh h . hb h bhh hbh hhhh h h hh . h . . h h h h . hhh . . h h . . hh \
-    h h h - - h h h h h . . h h h hhhhhhhh h h h h h h . hh h h hh h h . h h \
-    h h h h h . . hh hh hhhh hhhh h . . . . - . . - . . . . . hh hh . h hh hh hhh \
-    . bh . . hh . hhh . . hh - w . h hh hhh . h . hhh . . h h hh h hh h hh hh hh hhh \
-    hhhh h h h hh hhh hhh hhh hh hh hhhh hhhh hhhhh hhhh hh hh hh hh . hhhh . . hhh hhhhhh . . . h hhh hh hh . \
-    h - h h hh h h hh h hhhh hhhh hh hhhh hhhh hh hhh hhhh . h hhh hh hh h - h h - - hh . h . \
-    hhhh hhhhhh hhhh h h hhh h hhhh hh hh h hh hh hh . hh h h hh hh hh h hh hhh h h hh hh . hh hh . \
-    h h hh hh h hh h hhhh hh hhhh hh h h hh . . . hhh . hh h hhhhhh hhh . . h hhhhh hhhh hhhhhh h . . \
-    . \
-";
 
 const END: u16 = 0x02;
 const CALL: u16 = 0x04;
@@ -63,12 +40,15 @@ const NAME_SPECIES: u16 = 0x57;
 const BATTLE: u16 = 0x85;
 const TAG_BATTLE: u16 = 0x86; // your partner, then the two against you
 const GET_VERSION: u16 = 0xE0;
+/// Black 2 and White 2: 0 Easy, 1 Normal or 2 Challenge Mode.
+const GET_MODE: u16 = 0x2AF;
+const CHALLENGE: u16 = 2;
 const GIVE_MON: u16 = 0x10C;
 const GIVE_MON_2: u16 = 0x10E;
 const GIVE_EGG: u16 = 0x10F;
 const WILD_BATTLE: u16 = 0x178;
-const WHITE: u16 = 20;
-const BLACK: u16 = 21;
+const WILD_BATTLE_2: u16 = 0x174;
+const FIRST_VERSION: u16 = 20; // White; then Black, White 2 and Black 2
 /// Holds which starter you chose: 0 Snivy, 1 Tepig, 2 Oshawott.
 const VAR_STARTER: u16 = 0x4030;
 /// The scripts behind item balls and hidden items set the item and how many, in one of these pairs.
@@ -95,14 +75,28 @@ struct Shared {
     texts: usize,
 }
 
+/// The arguments of each command; None for one that isn't used.
+type Args = Vec<Option<&'static str>>;
+
+fn listed(args: &'static str) -> Args {
+    args.split_whitespace().map(|a| match a { "-" => None, "." => Some(""), a => Some(a) }).collect()
+}
+
 pub struct Scripts {
     scripts: Narc,
     texts: Narc,
     shared: Vec<Shared>,
     /// Each map header's script file and text file.
     files: Vec<(usize, usize)>,
-    args: Vec<Option<&'static str>>,
+    args: Args,
+    /// The commands some maps have of their own, by map header.
+    own: HashMap<usize, Args>,
+    /// What the scripts get when they ask which game this is.
+    version: u16,
+    /// Black 2 and White 2 have their strongest trainers in two strengths.
+    pub modes: bool,
     black: bool,
+    wild_battle: u16,
     items: Vec<String>,
     species: Vec<String>,
     moves: Vec<String>,
@@ -114,6 +108,14 @@ pub enum Start {
     Battle(Vec<i64>), // the trainers against you
     Wild(i64, i64),   // species, level
     Gift(Vec<i64>, i64), // one of these species, at this level
+    Egg(i64),
+}
+
+/// What a battle can depend on: your starter, and whether you play in Challenge Mode.
+#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub struct Player {
+    pub starter: u16,
+    pub challenge: bool,
 }
 
 /// A battle or a gift, the last thing said before it, and who said it (their number on the map).
@@ -140,10 +142,13 @@ struct State {
 impl Scripts {
     pub fn new(rom: &NdsRom, headers: &[u8], items: Vec<String>, species: Vec<String>, moves: Vec<String>) -> Option<Self> {
         let files = (0..headers.len() / HEADER_SIZE).map(|h| Some((headers.u16_at(h * HEADER_SIZE + 6)? as usize, headers.u16_at(h * HEADER_SIZE + 10)? as usize))).collect::<Option<_>>()?;
+        let own = gen5::files(&rom.code)?;
         Some(Scripts {
-            scripts: rom.narc("a/0/5/7")?, texts: rom.narc("a/0/0/3")?, shared: find_shared(rom)?, files,
-            args: ARGS.split_whitespace().map(|a| match a { "-" => None, "." => Some(""), a => Some(a) }).collect(),
-            black: rom.code.starts_with("IRB"), items, species, moves,
+            scripts: rom.narc(own.scripts)?, texts: rom.narc(own.script_texts)?, shared: find_shared(rom)?, files,
+            args: listed(if own.second { ARGS_2 } else { ARGS }),
+            own: OWN_2.iter().filter(|_| own.second).flat_map(|(maps, args)| maps.iter().map(|&m| (m as usize, listed(args)))).collect(),
+            modes: own.second, version: FIRST_VERSION + own.second as u16 * 2 + gen5::black(&rom.code) as u16,
+            black: gen5::black(&rom.code), wild_battle: if own.second { WILD_BATTLE_2 } else { WILD_BATTLE }, items, species, moves,
         })
     }
 
@@ -152,9 +157,9 @@ impl Scripts {
         self.find(rom, header, number).unwrap_or_default()
     }
 
-    /// The battles and gift Pokémon script `number` of a map can start if you chose this starter.
-    pub fn scenes(&self, rom: &NdsRom, header: usize, number: u16, starter: u16) -> Vec<Scene> {
-        self.start_of(rom, header, number).map(|(d, texts, at)| self.walk_scenes(d, texts, at, starter)).unwrap_or_default()
+    /// The battles and gift Pokémon script `number` of a map can start for this player.
+    pub fn scenes(&self, rom: &NdsRom, header: usize, number: u16, player: Player) -> Vec<Scene> {
+        self.start_of(rom, header, number).map(|(d, texts, at)| self.walk_scenes(header, d, texts, at, player)).unwrap_or_default()
     }
 
     /// How many scripts a map has of its own.
@@ -167,7 +172,7 @@ impl Scripts {
     pub fn item(&self, rom: &NdsRom, number: u16) -> Option<(i64, i64)> {
         let (d, _, mut at) = self.start_of(rom, 0, number)?;
         let mut vars = HashMap::new();
-        while let Some((op, a, next)) = self.command(d, at).filter(|c| c.0 != END && c.0 != GOTO && c.0 != SHARED) {
+        while let Some((op, a, next)) = self.command(0, d, at).filter(|c| c.0 != END && c.0 != GOTO && c.0 != SHARED) {
             if op == SET || op == SET_2 {
                 vars.insert(a[0] as u16, a[1] as i64);
             }
@@ -178,7 +183,7 @@ impl Scripts {
 
     fn find(&self, rom: &NdsRom, header: usize, number: u16) -> Option<Vec<Found>> {
         let (d, texts, at) = self.start_of(rom, header, number)?;
-        Some(self.walk(d, texts, at))
+        Some(self.walk(header, d, texts, at))
     }
 
     /// A script's file, its texts and where in the file it starts.
@@ -197,15 +202,15 @@ impl Scripts {
         Some((d, rom.sub(&self.texts, texts)?, at + 4 + d.u32_at(at)? as usize))
     }
 
-    fn walk_scenes(&self, d: &[u8], texts: &[u8], start: usize, starter: u16) -> Vec<Scene> {
+    fn walk_scenes(&self, header: usize, d: &[u8], texts: &[u8], start: usize, player: Player) -> Vec<Scene> {
         let mut out: Vec<Scene> = Vec::new();
         let mut named: Vec<i64> = Vec::new(); // species the script names: the starters, where it gives you one
         let mut seen: HashSet<usize> = HashSet::new();
-        let first = State { known: HashMap::from([(VAR_STARTER, starter)]), ..State::default() };
+        let first = State { known: HashMap::from([(VAR_STARTER, player.starter)]), ..State::default() };
         let mut todo = VecDeque::from([(start, first)]);
         while let Some((mut at, mut st)) = todo.pop_front() {
             while seen.len() < MAX_STEPS && seen.insert(at) {
-                let Some((op, a, next)) = self.command(d, at) else { break };
+                let Some((op, a, next)) = self.command(header, d, at) else { break };
                 at = next;
                 let jump = |k: usize| next.wrapping_add_signed(a[k] as i32 as isize);
                 let number = |k: usize| st.value(a[k] as u16).map(|v| v as i64);
@@ -229,7 +234,8 @@ impl Scripts {
                         st.holds = if let ((Some(x), Some(y)), EQUAL) = (two, a[0]) { Some(x == y) } else { None };
                         None
                     }
-                    GET_VERSION => { st.known.insert(a[0] as u16, if self.black { BLACK } else { WHITE }); None }
+                    GET_VERSION => { st.known.insert(a[0] as u16, self.version); None }
+                    GET_MODE => { st.known.insert(a[0] as u16, if player.challenge { CHALLENGE } else { CHALLENGE - 1 }); None }
                     SET | SET_2 => {
                         if a[0] as u16 != VAR_STARTER {
                             st.known.remove(&(a[0] as u16)); // (the script that lets you choose sets that one)
@@ -242,9 +248,9 @@ impl Scripts {
                     }
                     BATTLE => number(0).map(|t| Start::Battle(vec![t])),
                     TAG_BATTLE => number(1).zip(number(2)).map(|(t, u)| Start::Battle(vec![t, u])),
-                    WILD_BATTLE => number(0).zip(number(1)).map(|(s, l)| Start::Wild(s, l)),
+                    _ if op == self.wild_battle => number(0).zip(number(1)).map(|(s, l)| Start::Wild(s, l)),
                     GIVE_MON | GIVE_MON_2 => number(3).map(|l| Start::Gift(number(1).filter(|_| (a[1] as u16) < FIRST_VAR).into_iter().collect(), l)),
-                    GIVE_EGG => number(1).map(|s| Start::Gift(vec![s], 1)),
+                    GIVE_EGG => number(1).map(Start::Egg),
                     _ => {
                         if op == NAME_SPECIES {
                             if let Some(s) = number(1).filter(|s| !named.contains(s)) {
@@ -275,13 +281,13 @@ impl Scripts {
         out
     }
 
-    fn walk(&self, d: &[u8], texts: &[u8], start: usize) -> Vec<Found> {
+    fn walk(&self, header: usize, d: &[u8], texts: &[u8], start: usize) -> Vec<Found> {
         let mut out: Vec<Found> = Vec::new();
         let mut seen: HashSet<usize> = HashSet::new();
         let mut todo = VecDeque::from([(start, State::default())]);
         while let Some((mut at, mut st)) = todo.pop_front() {
             while seen.len() < MAX_STEPS && seen.insert(at) {
-                let Some((op, args, next)) = self.command(d, at) else { break };
+                let Some((op, args, next)) = self.command(header, d, at) else { break };
                 at = next;
                 match op {
                     END | RETURN | SHARED_END => break,
@@ -320,11 +326,15 @@ impl Scripts {
     }
 
     /// The command at `at`, its arguments and where the next one is.
-    fn command(&self, d: &[u8], at: usize) -> Option<(u16, Vec<u32>, usize)> {
+    fn command(&self, header: usize, d: &[u8], at: usize) -> Option<(u16, Vec<u32>, usize)> {
         let op = d.u16_at(at)?;
         let mut o = at + 2;
         let mut args = Vec::new();
-        for kind in self.args.get(op as usize).copied()??.bytes() {
+        let kinds = match op.checked_sub(FIRST_OWN) {
+            Some(k) => self.own.get(&header)?.get(k as usize),
+            None => self.args.get(op as usize),
+        };
+        for kind in (*kinds?)?.bytes() {
             let (v, n) = match kind {
                 b'b' => (d.u8_at(o)? as u32, 1),
                 b'h' => (d.u16_at(o)? as u32, 2),

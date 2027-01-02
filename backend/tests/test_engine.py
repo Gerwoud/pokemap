@@ -38,6 +38,9 @@ def test_roms(library):
     assert [r["id"] for r in roms["roms"]] == [rid for rid in library.order if rid in library.rust or rid in library.games]
 
 
+GEN5 = ("IRB", "IRA", "IRE", "IRD")  # Black, White, Black 2, White 2
+
+
 @pytest.mark.parametrize("route", ["encounters", "trainers", "npcs", "events", "items", "dex", "dex/25", "move/33", "music", "reach"])
 def test_answers(library, route):
     for rid in library.rust:
@@ -52,7 +55,7 @@ def test_answers(library, route):
 def test_people_have_pictures(library):
     """Black and White: everyone standing on a map has a sprite, every gift an icon, and the
     Pokédex a page and a portrait for each Pokémon."""
-    ds = [r["id"] for r in library.to_json()["roms"] if r["code"][:3] in ("IRB", "IRA")]
+    ds = [r["id"] for r in library.to_json()["roms"] if r["code"][:3] in GEN5]
     if not ds:
         pytest.skip("no Black or White")
     for rid in ds:
@@ -154,7 +157,8 @@ def test_gifts_of_platinum_and_heartgold(library):
 # A shop of each DS game with something only it sells, and how many shops there are: (code, map, item, price, shops)
 SHOPS = [("CPU", "Veilstone Store (3)", "TM15 Hyper Beam", 7500, 35), ("CPU", "Canalave City Poké Mart", "Repeat Ball", 1000, 35),
          ("IPK", "Mahogany Town House 1", "TinyMushroom", 500, 47), ("IPG", "Goldenrod City Poké Mart, room 5", "TM70 Flash", 1000, 47),
-         ("IRB", "Undella Town Pokémon Center", "Dive Ball", 1000, 36), ("IRA", "Icirrus City Pokémon Center", "TM14 Blizzard", 70000, 36)]
+         ("IRB", "Undella Town Pokémon Center", "Dive Ball", 1000, 36), ("IRA", "Icirrus City Pokémon Center", "TM14 Blizzard", 70000, 36),
+         ("IRE", "Humilau City Pokémon Center", "Dive Ball", 1000, 48), ("IRD", "Humilau City Pokémon Center", "Dive Ball", 1000, 48)]
 # What the shop every town has sells from how many badges, in Generation IV and V.
 STEPS = {"Poké Ball": (0, 0), "Super Potion": (1, 1), "Great Ball": (3, 1), "Hyper Potion": (5, 3), "Ultra Ball": (5, 5),
          "Max Potion": (7, 7), "Full Restore": (8, 8)}
@@ -180,14 +184,14 @@ def test_shops_of_the_ds_games(library):
         common = [e["items"] for _, e in shops if any("badges" in i for i in e["items"])]
         assert len(common) > 10 and all(c == common[0] and len(c) == 19 for c in common)
         badges = {i["name"]: i.get("badges", 0) for i in common[0]}
-        assert all(badges[name] == steps[code in ("IRB", "IRA")] for name, steps in STEPS.items()), badges
+        assert all(badges[name] == steps[code in GEN5] for name, steps in STEPS.items()), badges
 
 
 def test_trainers_of_black_and_white(library):
     """Every trainer has a team, a picture and, standing on the map, a sprite; the first rival
     battle depends on your starter; and a class looks the same wherever it stands (a trainer
     number read one off would give a Lass the sprite of a Hiker)."""
-    ds = [r for r in library.to_json()["roms"] if r["code"][:3] in ("IRB", "IRA")]
+    ds = [r for r in library.to_json()["roms"] if r["code"][:3] in GEN5]
     if not ds:
         pytest.skip("no Black or White")
     for rom in ds:
@@ -200,10 +204,14 @@ def test_trainers_of_black_and_white(library):
         bad = [a for a in asks if library.engine.request(f"{rid}/{a}")[2][:4] != b"\x89PNG"]
         assert not bad, bad[:20]
         leader = {t["name"] for t in trainers if t["class"] == "Leader"} & {"Drayden", "Iris"}
-        assert leader == {"Drayden" if rom["code"][:3] == "IRB" else "Iris"}
-        first = next(t for t in trainers if t["name"] == "Cheren" and t["party"][0]["level"] == 5)
+        assert leader == {"Iris" if rom["code"][:3] == "IRA" else "Drayden"}
+        second = rom["game"].endswith("2")
+        first = next(t for t in trainers if t["name"] == ("Rival" if second else "Cheren") and t["party"][0]["level"] == 5)
         assert {v["label"]: v["party"][0]["name"] for v in first["variants"]} == {
             "If you chose Snivy": "Tepig", "If you chose Tepig": "Oshawott", "If you chose Oshawott": "Snivy"}
+        if second:  # the Gym Leaders have a team for each mode, with a number of their own
+            modes = [[v["label"] for v in t["variants"]] for t in trainers if t["class"] == "Leader"]
+            assert modes == [["Normal Mode", "Challenge Mode"]] * 8
         sprites = {}
         for t in trainers:
             if t["sight"] and t["gfx"] is not None:
@@ -213,14 +221,16 @@ def test_trainers_of_black_and_white(library):
 
 
 def test_fallback(library):
-    rid = next(iter(library.rust))
+    rid = next((r["id"] for r in library.to_json()["roms"] if r["id"] in library.rust and not r["game"].endswith(" 2")), None)
+    if rid is None:
+        pytest.skip("only games Python doesn't read")
     game = library.fallback(rid)
     assert game.id == rid and library.fallback(rid) is game
 
 
 def test_rooms_have_their_own_name(library):
     """DS: two buildings never share a name, and a Gym can be found by it."""
-    ds = [r for r in library.to_json()["roms"] if r["code"][:3] in ("CPU", "IPK", "IPG", "IRB", "IRA")]
+    ds = [r for r in library.to_json()["roms"] if r["code"][:3] in ("CPU", "IPK", "IPG", *GEN5)]
     if not ds:
         pytest.skip("no DS game")
     for rom in ds:

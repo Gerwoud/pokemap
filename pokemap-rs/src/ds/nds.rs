@@ -57,7 +57,7 @@ pub struct NdsRom {
 
 /// Whether a file is a DS game the engine might read (its header names a Pokémon game code).
 pub fn known(data: &[u8]) -> bool {
-    data.len() >= 0x200 && matches!(&data[0x0C..0x10], b"CPUE" | b"IPKE" | b"IPGE" | b"IRBO" | b"IRAO")
+    data.len() >= 0x200 && matches!(&data[0x0C..0x10], b"CPUE" | b"IPKE" | b"IPGE" | b"IRBO" | b"IRAO" | b"IREO" | b"IRDO")
 }
 
 impl NdsRom {

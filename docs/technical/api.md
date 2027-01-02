@@ -31,7 +31,7 @@ of data answers **404** with a message ("not available for this game").
 | `GET /api/{rom}/tileinfo/{map}` | Each step's metatile (or block), behaviour, collision and elevation |
 | `GET /api/{rom}/mirage`, `/mirage.png` | Mirage Island's overlay and its Pokémon (Ruby, Sapphire, Emerald) |
 | `GET /api/{rom}/music` | Each map's song (Red to Emerald; the Rust engine only: a server without it answers 404) |
-| `GET /api/{rom}/reach` | The moves that clear the way, with their HM and badge (not for Black and White; the Rust engine only) |
+| `GET /api/{rom}/reach` | The moves that clear the way, with their HM and badge (not for the four Unova games; the Rust engine only) |
 | `GET /api/{rom}/reach/{have}/{new}` | What the move `new` opens for someone who has `have` (joined by commas, or `none`): new ground, things and wild Pokémon per map, nearest first |
 | `GET /api/{rom}/music/{song}.wav` | The song, played by the game's own sound engine (on the GBA with its sampled instruments and reverb, plus the Game Boy channels): 16-bit stereo at 32768 Hz, up to where it starts over; its `smpl` chunk gives the loop |
 

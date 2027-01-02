@@ -5,7 +5,7 @@ Each visitor chooses their own game file; Better Town Map reads it in their brow
 WebAssembly. The site holds no game data, and nothing a visitor chooses is uploaded.
 
 Red, Blue, Yellow, Gold, Silver, Crystal, Ruby, Sapphire, FireRed, LeafGreen, Emerald, Platinum, HeartGold,
-SoulSilver, Black and White work. The story's writer (a language model on the server) isn't there.
+SoulSilver, Black, White, Black 2 and White 2 work. The story's writer (a language model on the server) isn't there.
 
 ## How it works
 
@@ -116,6 +116,12 @@ old one. A copy of the site at any other address stays where it is.
 
 **Counting visits.** In Cloudflare, under **Workers & Pages → better-town-map → Metrics → Web Analytics**, press
 Enable: Cloudflare adds its cookie-free counter from the next deploy on. There's nothing to add to the code.
+
+## Being found
+
+`frontend/index.html` has the title, the description, the address that counts as the real one (`canonical`, so the copy on
+GitHub Pages doesn't compete with it) and what a shared link shows, with `frontend/card.png` as its picture.
+`robots.txt` and `sitemap.xml` are for search engines. If the address ever changes, change it in all three.
 
 ## Changing it
 

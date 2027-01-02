@@ -13,7 +13,7 @@ use super::maps::{Maps, Placed, World, CHUNK};
 use super::nds::Bytes;
 use super::people::DsTrainers;
 use super::people5::{ground, spot, People5, FACING, PERSON_SIZE, SIGN_SIZE};
-use super::script5::{Found, Scene, Scripts, Start};
+use super::script5::{Found, Player, Scene, Scripts, Start};
 use super::shops::Shops;
 
 const WARP_SIZE: usize = 20;
@@ -76,6 +76,26 @@ fn looks(p: &Person) -> Vec<&'static str> {
         46 => vec!["left", "right"],
         _ => vec![p.facing],
     }
+}
+
+/// What to call each of someone's teams, by the players who meet it.
+fn labels(teams: &[&HashSet<Player>]) -> Vec<String> {
+    let starter = |t: &HashSet<Player>| t.iter().next().filter(|a| t.iter().all(|b| b.starter == a.starter)).map(|a| a.starter as usize);
+    let mode = |t: &HashSet<Player>| t.iter().next().filter(|a| t.iter().all(|b| b.challenge == a.challenge)).map(|a| a.challenge);
+    let of: Vec<Option<bool>> = teams.iter().map(|t| mode(t)).collect();
+    let by_starter = teams.len() == STARTERS.len() && teams.iter().all(|t| starter(t).is_some());
+    let by_mode = of.contains(&Some(true)) && of.contains(&Some(false)) && !of.contains(&None);
+    teams.iter().enumerate().map(|(k, t)| {
+        if let Some(s) = starter(t).filter(|_| by_starter) {
+            return format!("If you chose {}", STARTERS[s]);
+        }
+        if !by_mode {
+            return format!("Battle {}", k + 1);
+        }
+        let name = if of[k] == Some(true) { "Challenge Mode" } else { "Normal Mode" };
+        let (before, all) = (of[..k].iter().filter(|m| **m == of[k]).count(), of.iter().filter(|m| **m == of[k]).count());
+        if all > 1 { format!("{name}, battle {}", before + 1) } else { name.into() }
+    }).collect()
 }
 
 struct Reader<'a> {
@@ -170,7 +190,7 @@ impl Reader<'_> {
         }
         // What a scene of the map starts: at whoever speaks last before it.
         for script in (1..=self.scripts.count(&self.maps.rom, hid as usize)).filter(|s| !told.contains(s)) {
-            let who = self.scripts.scenes(&self.maps.rom, hid as usize, script, 0).iter().find_map(|s| s.who);
+            let who = self.scripts.scenes(&self.maps.rom, hid as usize, script, Player::default()).iter().find_map(|s| s.who);
             if let Some(one) = people.iter().find(|one| Some(one.id) == who) {
                 self.started(w, p, &From { at: one.at, person: Some(one), trigger: false }, script, &mut fought, &mut trainers, &mut events);
             }
@@ -200,17 +220,19 @@ impl Reader<'_> {
         v
     }
 
-    /// Everything a script of the map starts, whichever starter you have.
+    /// Everything a script of the map starts, whichever starter you have and however hard you play.
     #[allow(clippy::too_many_arguments)]
     fn started(&self, w: &World, p: &Placed, from: &From, script: u16, fought: &mut HashSet<i64>, trainers: &mut Vec<Value>, events: &mut Vec<Value>) {
         if script >= FIRST_SHARED {
             return;
         }
         let hid = p.map.header as usize;
-        let by_starter: Vec<Vec<Scene>> = (0..3).map(|s| self.scripts.scenes(&self.maps.rom, hid, script, s)).collect();
-        // The battles, one group per opponent: their team for each starter.
-        let mut groups: Vec<((String, String), Vec<(Value, HashSet<usize>)>)> = Vec::new();
-        for (s, scenes) in by_starter.iter().enumerate() {
+        let modes = if self.scripts.modes { 2 } else { 1 };
+        let players = (0..modes).flat_map(|m| (0..STARTERS.len()).map(move |s| Player { starter: s as u16, challenge: m == 1 }));
+        let by_player: Vec<(Player, Vec<Scene>)> = players.map(|who| (who, self.scripts.scenes(&self.maps.rom, hid, script, who))).collect();
+        // The battles, one group per opponent: their team for each player.
+        let mut groups: Vec<((String, String), Vec<(Value, HashSet<Player>)>)> = Vec::new();
+        for (player, scenes) in &by_player {
             for scene in scenes {
                 let Start::Battle(ids) = &scene.start else { continue };
                 for &t in ids.iter().filter(|&&t| 0 < t && t < self.teams.count()) {
@@ -224,8 +246,8 @@ impl Reader<'_> {
                         groups.len() - 1
                     });
                     match groups[k].1.iter_mut().find(|x| x.0["trainerId"] == team["trainerId"]) {
-                        Some(x) => { x.1.insert(s); }
-                        None => groups[k].1.push((team, HashSet::from([s]))),
+                        Some(x) => { x.1.insert(*player); }
+                        None => groups[k].1.push((team, HashSet::from([*player]))),
                     }
                 }
             }
@@ -239,13 +261,10 @@ impl Reader<'_> {
             fought.extend(&ids);
             let mut entry = teams[0].0.clone();
             if teams.len() > 1 {
-                let chosen = teams.len() == 3 && teams.iter().all(|t| t.1.len() == 1);
-                entry["variants"] = teams.iter().enumerate().map(|(k, (team, when))| {
+                let labels = labels(&teams.iter().map(|t| &t.1).collect::<Vec<_>>());
+                entry["variants"] = teams.iter().zip(labels).map(|((team, _), label)| {
                     let mut team = team.clone();
-                    team["label"] = json!(match when.iter().next() {
-                        Some(&s) if chosen => format!("If you chose {}", STARTERS[s]),
-                        _ => format!("Battle {}", k + 1),
-                    });
+                    team["label"] = json!(label);
                     team
                 }).collect();
             }
@@ -261,10 +280,11 @@ impl Reader<'_> {
         }
         let Some((mx, my)) = spot(w, p, from.at.0, from.at.1) else { return };
         let mut found: Vec<(&str, Vec<i64>, i64)> = Vec::new();
-        for scene in by_starter.iter().flatten() {
+        for scene in by_player.iter().flat_map(|p| &p.1) {
             let (kind, species, level) = match &scene.start {
                 Start::Wild(s, l) => ("wild", vec![*s], *l),
-                Start::Gift(s, l) => (if *l == 1 { "egg" } else { "gift" }, s.clone(), *l),
+                Start::Gift(s, l) => ("gift", s.clone(), *l),
+                Start::Egg(s) => ("egg", vec![*s], 1),
                 Start::Battle(_) => continue,
             };
             if !found.contains(&(kind, species.clone(), level)) {
