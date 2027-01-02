@@ -94,10 +94,11 @@ the game's own description, its effect's chance and (on the GBA) whether it goes
 
 - **Checklist.** Tick off what you've caught (kept in your browser, per game), filter the dex to
   what you still need, and "Still to catch" outlines every area with a Pokémon you're missing.
-- **Ticking off.** Tick the items, trainers and gift or one-time Pokémon you're done with: with the box in a place's
-  list, or click one on the map and choose "Tick off". They fade, each place counts what's left, and "What opened up?"
+- **Ticking off.** Tick the items, trainers, gifts from people and gift or one-time Pokémon you're done with: with the
+  box in a place's list, or click one on the map and choose "Tick off". Someone with several gifts has one box, for when
+  you're done with them. They fade, each place counts what's left, and "What opened up?"
   skips them. "Hide what's done" in the Show menu leaves them off the map. Kept in your browser, per game. With a save file
-  loaded, the items and trainers it knows about are ticked already.
+  loaded, the items and trainers it knows about are ticked already; gifts from people you tick yourself.
 - **Nuzlocke mode.** Record the first encounter of every area (caught, fainted or missed); the map
   colours each area by how it went and shows which are still open.
 

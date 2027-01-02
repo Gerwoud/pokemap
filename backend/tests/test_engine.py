@@ -252,6 +252,18 @@ def test_people_give_the_hms(library):
         assert not [n for n in wanted if not any(x.startswith(f"HM0{n}") for x in names)], rom["game"]
 
 
+def test_vending_machines_have_prices(library):
+    """GBA: a drink from a machine is bought, not given, and costs what the shops ask for it."""
+    gba = [r for r in library.to_json()["roms"] if r["game"] in ("FireRed", "LeafGreen", "Ruby", "Sapphire", "Emerald")]
+    if not gba:
+        pytest.skip("no GBA game")
+    for rom in gba:
+        machines = [s["gives"] for m in _json(library, f"{rom['id']}/npcs")[1]["maps"].values() for s in m["npcs"] + m["signs"]
+                    if "Lemonade" in [g["name"] for g in s.get("gives", [])]]
+        assert machines and all({g["name"]: g.get("price") for g in gives} == {"Fresh Water": 200, "Soda Pop": 300, "Lemonade": 350}
+                                for gives in machines), rom["game"]
+
+
 def test_damaged_games(library, tmp_path):
     """A file cut short or full of rubbish is refused or answered; the engine goes on."""
     from web.engine import RustEngine

@@ -31,6 +31,7 @@ function selectMap(key) {
     ${eventsHtml(m)}
     ${trainersHtml(m)}
     ${itemsHtml(m)}
+    ${giftsHtml(m)}
     ${shopsHtml(m)}`;
   $("#details").hidden = false;
   writeHash();
@@ -45,7 +46,7 @@ function placeSummary(m) {
     const { all, left } = countLeft(kind, m.key), { one, many } = DONE[kind];
     return left === all ? count(all, one, many) : left ? `${count(left, one, many)} left` : `${many} done`;
   };
-  const parts = [count(mons, "Pokémon", "Pokémon"), todo("trainers"), todo("items")].filter(Boolean);
+  const parts = [count(mons, "Pokémon", "Pokémon"), todo("trainers"), todo("items"), todo("gifts")].filter(Boolean);
   return parts.length ? parts.join(" · ") : "Tap for details";
 }
 

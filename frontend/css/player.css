@@ -21,6 +21,7 @@
 /* what you've already done, on the map */
 .item-ball.taken { opacity: .35; filter: grayscale(1); }
 .npc.beaten > img { filter: grayscale(.8); opacity: .7; }
+.npc.given .walker { opacity: .5; filter: grayscale(.8); }
 .npc.gone :is(.walker, .ev-bubble), .npc.gone > img { opacity: .28; filter: grayscale(1); }
 .player-pin .pin { position: absolute; left: 0; bottom: 0; transform: translate(-50%, 0); display: flex; flex-direction: column; align-items: center; }
 .player-pin .pin span { padding: 2px 8px; font: 700 var(--text-s)/1.4 var(--font-body); color: #fff; background: var(--desk); box-shadow: var(--line); white-space: nowrap; }
@@ -30,6 +31,7 @@
 
 /* ---------- ticking off ---------- */
 .tick { flex: none; display: grid; place-items: center; width: 24px; height: 24px; min-height: 24px; margin-left: auto; padding: 0; color: #fff; background: var(--paper); border: 2px solid var(--edge); border-radius: 0; box-shadow: none; cursor: pointer; }
+.price + .tick { margin-left: 0; }
 .tick:hover:not(:disabled) { border-color: var(--good); background: var(--good-bg); }
 .tick[aria-pressed="true"] { border-color: var(--nuz-caught); background: var(--nuz-caught); }
 .tick[aria-pressed="true"]::before { content: ""; width: 12px; height: 12px; background: currentColor; -webkit-mask: var(--i-check) center / contain no-repeat; mask: var(--i-check) center / contain no-repeat; }

@@ -212,8 +212,10 @@ function drawOverlays(w) {
         icon: L.divIcon({ className: "sign-icon", html: `<div class="sign-spot"></div>`, iconSize: [0, 0] }),
         riseOnHover: true,
       });
-      mk.bindTooltip(talkHtml(sg.texts) + givesHtml(sg.gives), { direction: "top", offset: [0, -2], className: "talk-tooltip" });
+      const tip = () => talkHtml(sg.texts, givenNote(m.key, sg)) + givesHtml(sg.gives);
+      mk.bindTooltip(tip(), { direction: "top", offset: [0, -2], className: "talk-tooltip" });
       mk.on("click", () => selectMap(m.key));
+      if (isGift(sg)) tickable(mk, "gifts", m.key, sg, tip);
       mk.addTo(signsLayer);
     }
   }

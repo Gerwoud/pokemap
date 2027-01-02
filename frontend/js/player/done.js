@@ -1,4 +1,4 @@
-// Ticking things off as you play: items, trainers, and the Pokémon you're given or meet once. Kept per game in this
+// Ticking things off as you play: items, trainers, what people hand you, and the Pokémon you're given or meet once. Kept per game in this
 // browser. What a loaded save says you did counts too, and stays ticked as long as the save is loaded.
 "use strict";
 
@@ -22,6 +22,11 @@ const DONE = {
   trainers: {
     id: (key, t) => `t/${key}/${t.trainerId}${t.flag === undefined ? "" : `/${t.flag}`}`, saved: trainerBeaten,
     list: (key) => state.trainers.maps[key] || [], one: "trainer", many: "trainers", css: "beaten",
+  },
+  // What people hand you (or what you find by reading something). The save isn't asked: it doesn't say who gave you what.
+  gifts: {
+    id: (key, n) => { const g = giftAt(key, n); return `g/${key}/${g.x}/${g.y}`; }, saved: () => false,
+    list: giftsOf, one: "gift", many: "gifts", css: "given",
   },
   // Not from the save: its flag says whether they're there, which is also so before the story brings them.
   // Game Corner prizes can be bought again and again.
@@ -88,7 +93,8 @@ function clearOfTip() {
   const b = document.querySelector(".tick-here button"), tip = document.querySelector(".leaflet-tooltip");
   if (!b || !tip) return;
   const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect(), down = t.bottom + 6 - r.top;
-  const floor = narrow() ? $("#details").getBoundingClientRect().top : map.getContainer().getBoundingClientRect().bottom;
+  const hint = $("#hint").getBoundingClientRect(); // the tip of a first visit, if it's still there
+  const floor = Math.min(narrow() ? $("#details").getBoundingClientRect().top : map.getContainer().getBoundingClientRect().bottom, hint.height ? hint.top : Infinity);
   if (t.top < r.bottom && down > 0 && t.left < r.right && t.right > r.left && r.bottom + down < floor) b.style.marginTop = `${down}px`;
 }
 map.on("click", () => tickLayer.clearLayers());

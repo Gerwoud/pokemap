@@ -55,15 +55,16 @@ function itemSearchHtml(q) {
       for (const it of ev.items) if (looseHas(it.name, q)) entry(it.name, it.id).shops.push({ key, ev, it });
     }
   }
-  // Handed over by people, trainers and vending machines; one row per map and kind.
-  const gift = (key, x, y, g, label) => {
+  // Handed over by people, trainers and vending machines; one row per gift, or per map and kind.
+  const gift = (key, x, y, g, label, from) => {
     if (!looseHas(g.name, q)) return;
     const e = entry(g.name, g.item);
-    if (!e.gifts.some((o) => o.key === key && o.label === label)) e.gifts.push({ key, x, y, label });
+    if (!e.gifts.some((o) => o.key === key && o.label === label && o.from === from)) e.gifts.push({ key, x, y, label, from });
   };
   for (const [key, ppl] of Object.entries(state.npcs.maps)) {
-    for (const n of ppl.npcs) for (const g of n.gives || []) gift(key, n.x, n.y, g, g.coins ? `Prize · ${givePrice(g)}` : g.price ? `Sold · ${givePrice(g)}` : "Gift");
-    for (const sg of ppl.signs) for (const g of sg.gives || []) gift(key, sg.x, sg.y, g, `${g.coins ? "Prize" : "Vending machine"} · ${givePrice(g)}`);
+    for (const one of giftsOf(key)) for (const g of one.gives) if (!givePrice(g)) gift(key, one.x, one.y, g, "Gift", one);
+    for (const n of ppl.npcs) for (const g of n.gives || []) if (givePrice(g)) gift(key, n.x, n.y, g, `${g.coins ? "Prize" : "Sold"} · ${givePrice(g)}`);
+    for (const sg of ppl.signs) for (const g of sg.gives || []) if (givePrice(g)) gift(key, sg.x, sg.y, g, `${g.coins ? "Prize" : "Vending machine"} · ${givePrice(g)}`);
   }
   for (const [key, list] of Object.entries(state.trainers.maps)) {
     for (const t of list) for (const g of t.gives || []) gift(key, t.x, t.y, g, `From ${t.name}`);
@@ -77,7 +78,7 @@ function itemSearchHtml(q) {
       html += `<div class="item-row" data-item-map="${esc(s.key)}" data-x="${s.ev.x}" data-y="${s.ev.y}"><img src="${itemIconUrl(s.it.id)}" alt="" width="24" height="24">${soldItem(s.it, mapName(s.key))}<small class="price">Sold · ${money(s.it.price)}</small></div>`;
     }
     for (const g of gifts) {
-      html += `<div class="item-row" data-item-map="${esc(g.key)}" data-x="${g.x}" data-y="${g.y}"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><span>${esc(mapName(g.key))}</span><small class="price">${esc(g.label)}</small></div>`;
+      html += `<div class="item-row" data-item-map="${esc(g.key)}" data-x="${g.x}" data-y="${g.y}"><img src="${itemIconUrl(item)}" alt="" width="24" height="24"><span>${esc(mapName(g.key))}</span><small class="price">${esc(g.label)}</small>${g.from ? tickHtml("gifts", g.key, g.from, name) : ""}</div>`;
     }
     for (const p of places) html += itemRow(p.key, p.it, `${mapName(p.key)}${qty(p.it)}`);
     html += `</div>`;

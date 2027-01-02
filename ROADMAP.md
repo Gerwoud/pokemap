@@ -5,8 +5,8 @@ them. Everything here is stored in the ROM, so it can all be read from the game 
 
 ## Next
 
-- "What opened up?" is in: what still blocks you, and the way through a cave. Ticking off items, trainers and gifts is
-  in too: next, the things people hand you, and moving your progress to another browser.
+- "What opened up?" is in: what still blocks you, and the way through a cave. Ticking off items, trainers
+  and gifts (Pokémon and items) is in too: next, moving your progress to another browser.
 - Randomized ROMs: try a few.
 
 ## Finding things

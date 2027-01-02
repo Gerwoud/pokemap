@@ -36,8 +36,10 @@ function addWalker(m, n) {
     ? (saveFlag(n.flag) ? `<div class="talk-note">Not there in your save</div>` : `<div class="talk-note">There in your save, but not at every point in the story</div>`)
     : `<div class="talk-note">Only here at some points in the story</div>`;
   const when = n.when ? `<div class="talk-note">${esc(n.when)}</div>` : ""; // weekday people (Gold and Silver)
-  mk.bindTooltip(talkHtml(n.texts, note + when) + givesHtml(n.gives) + tradeHtml(n.trade), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
+  const tip = () => talkHtml(n.texts, note + when + givenNote(m.key, n)) + givesHtml(n.gives) + tradeHtml(n.trade);
+  mk.bindTooltip(tip(), { direction: "top", offset: [0, -30], className: "talk-tooltip" });
   mk.on("click", () => (warpAt.get(`${x},${y}`) || (() => selectMap(m.key)))());
+  if (isGift(n)) tickable(mk, "gifts", m.key, n, tip);
   const wk = { mk, n, m, x, y, lift, facing: n.facing, busy: false, alt: false, size: null,
     tiles: n.tiles ? new Set(n.tiles.map(([tx, ty]) => `${m.x + tx},${m.y + ty}`)) : null };
   mk.on("add", () => {

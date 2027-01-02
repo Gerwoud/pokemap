@@ -104,7 +104,8 @@ class ScriptWalker:
                 if op == OP_CALL:
                     target = rom.ptr(pc + 1)
                     if target is not None:
-                        stack.append((target, vars_))
+                        stack.append((target, dict(vars_)))
+                        vars_["money"] = self._price_at(target) or vars_.get("money")
                     pc += 5
                     continue
                 if op in (OP_GOTO_IF, OP_CALL_IF):
@@ -114,7 +115,14 @@ class ScriptWalker:
                         if op == OP_GOTO_IF and taken:
                             pc = target  # the game always jumps here
                             continue
-                        stack.append((target, vars_))
+                        cmp, there = vars_.get("cmp"), dict(vars_)
+                        # A menu's answer: what it is on this path, followed through its copies, to know which price is asked
+                        equal = (vars_.get(("from", cmp[0]), cmp[0]), cmp[1]) if cmp and d[pc + 1] == 1 else None
+                        if op == OP_GOTO_IF and taken is None and equal:
+                            there["picked"] = equal
+                        stack.append((target, there))
+                        if op == OP_CALL_IF and (taken or (equal and equal == vars_.get("picked"))):
+                            vars_["money"] = self._price_at(target) or vars_.get("money")
                     pc += 6
                     continue
                 if op == OP_TRAINERBATTLE:
@@ -159,6 +167,7 @@ class ScriptWalker:
                     var, arg = struct.unpack_from("<HH", d, pc + 1)
                     if op == OP_SETVAR or (op == OP_SETORCOPYVAR and arg < VAR_START):
                         vars_[var] = arg
+                        vars_.pop(("from", var), None)
                         if SPECIAL_VARS[0] <= var <= SPECIAL_VARS[1]:  # arguments for specials (trades...)
                             entry = {"kind": "setvar", "var": var, "value": arg}
                             if entry not in found:
@@ -168,6 +177,7 @@ class ScriptWalker:
                             entry = {"kind": "copyvar", "var": var, "from": arg}  # e.g. the trade index
                             if entry not in found:
                                 found.append(entry)
+                        vars_[("from", var)] = vars_.get(("from", arg), arg)
                         if arg in vars_:
                             vars_[var] = vars_[arg]
                         else:
@@ -219,9 +229,7 @@ class ScriptWalker:
                     pc += 3
                     continue
                 if op in (OP_REMOVEMONEY, OP_CHECKMONEY):
-                    amount = rom.u32(pc + 1)
-                    if 0 < amount <= 999999:
-                        vars_["money"] = amount
+                    vars_["money"] = self._price_at(pc) or vars_.get("money")
                     pc += 6
                     continue
                 if op == OP_CHECKCOINS:
@@ -258,12 +266,19 @@ class ScriptWalker:
                 pc += length
         return found
 
+    def _price_at(self, at: int) -> int | None:
+        """The money a script checks for or takes right at `at` (Hoenn's vending machines call a script for it)."""
+        if at + 5 > len(self.rom.data) or self.rom.data[at] not in (OP_REMOVEMONEY, OP_CHECKMONEY):
+            return None
+        amount = self.rom.u32(at + 1)
+        return amount if 0 < amount <= 999999 else None
+
     def _add_item(self, found: list[dict], item: int, qty: int, vars_: dict):
         if 0 < item <= self.max_item and not any(f.get("kind") == "giveitem" and f["item"] == item for f in found):
             entry = {"kind": "giveitem", "item": item, "qty": qty if 0 < qty < 100 else 1}
             if "coins" in vars_:
                 entry["coins"] = vars_["coins"]
-            elif "money" in vars_:
+            elif vars_.get("money"):
                 entry["price"] = vars_["money"]
             found.append(entry)
 

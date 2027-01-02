@@ -62,6 +62,14 @@ struct State {
     checkcoins: Option<i64>,
     coins: Option<i64>,
     money: Option<i64>,
+    copies: BTreeMap<i64, i64>, // var -> the var its unknown value (a menu's answer) was copied from
+    picked: Option<(i64, i64)>, // the menu answer this path is for: (its var, the answer)
+}
+
+impl State {
+    fn source(&self, var: i64) -> i64 {
+        self.copies.get(&var).copied().unwrap_or(var)
+    }
 }
 
 pub struct ScriptWalker {
@@ -92,6 +100,14 @@ impl ScriptWalker {
         let (var, b) = st.cmp?;
         let a = *st.vars.get(&var)?;
         match cond { 0 => Some(a < b), 1 => Some(a == b), 2 => Some(a > b), 3 => Some(a <= b), 4 => Some(a >= b), 5 => Some(a != b), _ => None }
+    }
+
+    /// The money a script checks for or takes right at `at`. Hoenn's vending machines call a script of their own for it.
+    fn price_at(rom: &Rom, at: usize) -> Option<i64> {
+        if at + 5 > rom.size() || !matches!(rom.data[at], 0x91 | 0x92) {
+            return None;
+        }
+        Some(rom.u32(at + 1) as i64).filter(|a| (1..=999999).contains(a))
     }
 
     fn add_item(&self, found: &mut Vec<Found>, item: i64, qty: i64, st: &State) {
@@ -168,6 +184,7 @@ impl ScriptWalker {
                     0x04 => {
                         if let Some(t) = rom.ptr(pc + 1) {
                             stack.push((t, st.clone()));
+                            st.money = Self::price_at(rom, t).or(st.money);
                         }
                         pc += 5;
                         continue;
@@ -180,7 +197,15 @@ impl ScriptWalker {
                                 pc = t;
                                 continue;
                             }
-                            stack.push((t, st.clone()));
+                            let equal = st.cmp.filter(|_| d[pc + 1] == 1).map(|(var, b)| (st.source(var), b));
+                            let mut there = st.clone();
+                            if op == 0x06 && taken.is_none() && equal.is_some() {
+                                there.picked = equal;
+                            }
+                            stack.push((t, there));
+                            if op == 0x07 && (taken == Some(true) || (equal.is_some() && equal == st.picked)) {
+                                st.money = Self::price_at(rom, t).or(st.money);
+                            }
                         }
                         pc += 6;
                         continue;
@@ -236,6 +261,7 @@ impl ScriptWalker {
                         let (var, arg) = (u16at(pc + 1), u16at(pc + 3));
                         if op == 0x16 || (op == 0x1A && arg < VAR_START) {
                             st.vars.insert(var, arg);
+                            st.copies.remove(&var);
                             if (0x8000..=0x800F).contains(&var) {
                                 Self::push_unique(&mut found, Found { kind: "setvar", var, value: arg, ..Default::default() });
                             }
@@ -243,6 +269,8 @@ impl ScriptWalker {
                             if op == 0x19 && (0x8000..=0x800F).contains(&var) {
                                 Self::push_unique(&mut found, Found { kind: "copyvar", var, from: arg, ..Default::default() });
                             }
+                            let source = st.source(arg);
+                            st.copies.insert(var, source);
                             match st.vars.get(&arg).copied() {
                                 Some(v) => { st.vars.insert(var, v); }
                                 None => { st.vars.remove(&var); }
@@ -304,10 +332,7 @@ impl ScriptWalker {
                         continue;
                     }
                     0x91 | 0x92 => {
-                        let amount = rom.u32(pc + 1) as i64;
-                        if 0 < amount && amount <= 999999 {
-                            st.money = Some(amount);
-                        }
+                        st.money = Self::price_at(rom, pc).or(st.money);
                         pc += 6;
                         continue;
                     }
