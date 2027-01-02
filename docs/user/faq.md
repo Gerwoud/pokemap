@@ -36,6 +36,16 @@ Without the Rust engine, Better Town Map draws the whole overworld once from the
 two per game; with the engine it draws what you look at, as you look) and keeps the
 pictures in `cache/`. Later starts are quick. Deleting `cache/` makes it draw them again.
 
+### Does the site track me?
+
+No. It counts visits with Cloudflare's Web Analytics, which uses no cookies and doesn't follow you. Which games
+you open and what you do with them never leaves your browser.
+
+### The site used to be at gerwoud.github.io
+
+It moved to [bettertownmap.com](https://bettertownmap.com). The old address sends you on, and your pins,
+checklists, teams and saves come along. You choose your game file once more.
+
 ### Is my save file uploaded?
 
 No. A save file is read in your browser, on your own computer. The same goes for your pins, your

@@ -16,6 +16,7 @@ pub mod music;
 pub mod names;
 pub mod png;
 pub mod pyrandom;
+pub mod reach;
 pub mod spawns;
 pub mod terrain;
 pub mod tiles;

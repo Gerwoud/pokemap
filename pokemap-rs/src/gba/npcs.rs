@@ -17,6 +17,8 @@ const LOOK_AROUND: u8 = 1;
 const SKIP_KINDS: [&str; 5] = ["trainer", "wild", "gift", "egg", "mart"];
 const NUM_TMS: usize = 50;
 const NUM_HMS: usize = 8;
+const SURF: i64 = 57;
+const DIVE: i64 = 291;
 const WATERFALL_HM: usize = 7;
 const MB_WATERFALL: u16 = 0x13;
 const MAX_MOVE: u16 = 354;
@@ -246,6 +248,8 @@ pub struct Npcs {
     pub badges: Badges,
     pub hm_moves: Vec<i64>,
     pub by_map: Map<String, Value>,
+    pub surf: Option<Value>, // what Surf and Dive need, as on an obstacle
+    pub dive: Option<Value>,
 }
 
 /// Dex.move_name: each word capitalized.
@@ -351,7 +355,7 @@ impl Npcs {
         let badges = Badges::new(rom, &mut walker, &checked);
         let hm_moves = find_hm_moves(rom, &obstacle_gfx.iter().map(|e| e.1 .0).collect());
         let field_order = field_moves(rom, &hm_moves);
-        let mut npcs = Npcs { walker, badges, hm_moves, by_map: Map::new() };
+        let mut npcs = Npcs { walker, badges, hm_moves, by_map: Map::new(), surf: None, dive: None };
         let hm = |npcs: &Npcs, mv: i64| -> Map<String, Value> {
             let mut out = Map::new();
             out.insert("moveName".into(), json!(move_name(rom, move_names_base, mv)));
@@ -363,6 +367,16 @@ impl Npcs {
             }
             out
         };
+        for number in [SURF, DIVE] {
+            // FireRed has the HM for Dive but no use for it: it isn't in the party menu's list
+            let Some(k) = field_order.as_ref().and_then(|l| l.iter().position(|&x| x == number)) else { continue };
+            let mut v = Value::Object(hm(&npcs, number));
+            if let Some(&(badge, leader)) = npcs.badges.by_flag.values().find(|b| b.0 == k as i64 + 1) {
+                v["badge"] = json!(badge);
+                v["leader"] = json!(trainers.map(|t| t.trainer(rom, leader)["name"].as_str().unwrap_or("").to_string()).unwrap_or_default());
+            }
+            *(if number == SURF { &mut npcs.surf } else { &mut npcs.dive }) = Some(v);
+        }
         for mp in per_map {
             let m = rom.map(&mp.key).unwrap();
             let (mut people, mut obstacles) = (mp.people, mp.obstacles);

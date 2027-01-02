@@ -217,6 +217,7 @@ function drawOverlays(w) {
   if (typeof drawNuzlocke === "function") drawNuzlocke(w);
   if (typeof drawPins === "function") drawPins(w);
   drawMirage(w);
+  drawReach(w);
   drawPlayer(w);
 }
 

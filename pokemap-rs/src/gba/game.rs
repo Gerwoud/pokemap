@@ -13,6 +13,7 @@ use super::items::Items;
 use super::sprites::ObjectSprites;
 use super::places::{dive_spots, find_fly_spots, find_roamer_routes, roamer_notes, weather_areas, Doors};
 use crate::escape::{self, WorldView};
+use crate::reach::{self, Area, Atlas, Gate};
 use super::npcs::Npcs;
 use super::trainers::Trainers;
 use super::render::{cycle, Renderer};
@@ -112,6 +113,20 @@ fn build_worlds(rom: &Rom) -> Vec<World> {
     worlds
 }
 
+// The towns you start in (pret: MAP_PALLET_TOWN, MAP_LITTLEROOT_TOWN)
+const PALLET_TOWN: &str = "3.0";
+const LITTLEROOT_TOWN: &str = "0.9";
+// The story's blocks and rides that decide which way round you go (reach.rs). Saffron's guards want tea, from
+// Celadon; Snorlax sleeps until you have the Poké Flute, from Lavender.
+const LAVENDER_TOWN: &str = "3.4";
+const CELADON_CITY: &str = "3.6";
+const SAFFRON_GATES: [&str; 4] = ["17.1", "18.0", "19.0", "20.0"]; // on Routes 5, 6, 7 and 8
+const SNORLAX: i64 = 143;
+// Bill takes you to One Island once you've beaten Blaine on Cinnabar; the ferry goes on to the others.
+const SEVII_FERRY: [(&str, &str); 7] = [("3.8", "3.12"), ("3.12", "3.13"), ("3.12", "3.14"), ("3.12", "3.15"), ("3.12", "3.16"), ("3.12", "3.17"), ("3.12", "3.18")];
+// Mr. Briney sails from Route 104 to Dewford, and from there to Slateport.
+const BRINEYS_BOAT: [(&str, &str); 2] = [("0.19", "0.11"), ("0.11", "0.1")];
+
 pub struct GbaGame {
     pub rom: Rom,
     pub worlds: Vec<World>,
@@ -127,6 +142,7 @@ pub struct GbaGame {
     pub events: MapEvents,
     doors: Doors,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
+    atlas: Option<Atlas>,
     fly_roamers: Option<(Vec<Value>, Value)>,
     sprites: ObjectSprites,
     pub dex: Option<Dex>,
@@ -170,7 +186,7 @@ impl GbaGame {
         let sprites = ObjectSprites::new(&rom);
         super::buildings::name_worlds(&rom, &mut worlds, &world_of_map, &npcs, &events, trainers.as_ref());
         Ok(GbaGame { rom, worlds, world_of_map, copies, drawing: Renderer::new(true), pyramid: Pyramid::default(), anim_tiles: HashMap::new(), enc, items, trainers, npcs, events,
-                     doors, escapes: None, fly_roamers: None, sprites, dex, battle: None, battle_art: None, summary_art: None, bases, songs: None })
+                     doors, escapes: None, atlas: None, fly_roamers: None, sprites, dex, battle: None, battle_art: None, summary_art: None, bases, songs: None })
     }
 
     pub fn summary(&self, id: &str, file: &str, counterpart: Option<&str>) -> Value {
@@ -347,6 +363,50 @@ impl GbaGame {
         }
         let (fly, roamers) = self.fly_roamers.clone().unwrap();
         json!({"maps": maps, "badges": self.npcs.badges_json(&self.rom, self.trainers.as_ref()), "fly": fly, "roamers": roamers})
+    }
+
+    // ----- what a field move opens (reach.rs) -----
+    fn atlas(&mut self) -> Atlas {
+        let mut out = Atlas::new(if self.rom.frlg { PALLET_TOWN } else { LITTLEROOT_TOWN }.to_string());
+        for key in self.world_of_map.order.clone() {
+            let (world, x, y) = self.world_of_map.get(&key).unwrap().clone();
+            let (_, _, enc, _) = encounters::map_grids(&mut self.rom, &key);
+            let m = self.rom.map(&key).unwrap();
+            for wp in self.warps(m, x, y) {
+                let (Some(to), Some(tx), Some(ty)) = (wp["destWorld"].as_str(), wp["destX"].as_i64(), wp["destY"].as_i64()) else { continue };
+                out.doors.push(((world.clone(), wp["x"].as_i64().unwrap() as i32, wp["y"].as_i64().unwrap() as i32), (to.to_string(), tx as i32, ty as i32), 0));
+            }
+            if self.copies.iter().any(|c| c.0 == key) {
+                continue; // its ground is the other copy's
+            }
+            for (a, b, dive) in super::ground::dives(&self.rom, m) {
+                let Some((to, tx, ty)) = self.world_of_map.get(&b.0) else { continue };
+                out.doors.push(((world.clone(), x + a.0, y + a.1), (to.clone(), tx + b.1, ty + b.2), reach::bit("dive") | if dive { reach::bit("surf") } else { 0 }));
+            }
+            out.areas.push(Area { key: key.clone(), world, x, y, w: m.width, h: m.height, town: matches!(m.map_type, 1 | 2), cells: super::ground::cells(&self.rom, m, &enc), apart: vec![] });
+        }
+        let people = self.npcs_json()["maps"].clone();
+        out.note_obstacles(&people);
+        for (id, v) in [("surf", &self.npcs.surf), ("dive", &self.npcs.dive)] {
+            if let Some(v) = v.as_ref() {
+                out.add_move(id, v);
+            }
+        }
+        out.note_things(&people, &["npcs"]);
+        for route in ["items", "events", "trainers"] {
+            if let Some(Reply::Json(v)) = self.answer(&[route], "") {
+                out.note_things(&v["maps"], &[]);
+                if route == "events" && self.rom.frlg {
+                    out.sleeper(&v["maps"], SNORLAX, LAVENDER_TOWN);
+                }
+            }
+        }
+        if self.rom.frlg {
+            out.gates.extend(SAFFRON_GATES.iter().map(|g| Gate { map: g.to_string(), step: None, key: CELADON_CITY.into() }));
+        }
+        let rides: &[(&str, &str)] = if self.rom.frlg { &SEVII_FERRY } else { &BRINEYS_BOAT };
+        out.rides = rides.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
+        out
     }
 
     fn terrain(&mut self, key: &str) -> (usize, usize, Vec<u8>) {
@@ -645,6 +705,12 @@ impl GbaGame {
                 Some(wi) => png64(Some(self.world_png(wi))),
                 None => Reply::NotFound("unknown world".into()),
             }),
+            ["reach", rest @ ..] => {
+                let mut atlas = match self.atlas.take() { Some(a) => a, None => self.atlas() };
+                let reply = reach::reply(&mut atlas, rest);
+                self.atlas = Some(atlas);
+                Some(reply)
+            }
             ["terrain", name] => Some(match self.rom.map(name.trim_end_matches(".png")).map(|m| m.key()) {
                 Some(k) => png64(Some(self.terrain(&k))),
                 None => Reply::NotFound("unknown map".into()),

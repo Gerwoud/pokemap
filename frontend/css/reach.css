@@ -1,0 +1,34 @@
+/* "What opened up?": in the sidebar, in place of the list of maps (js/things/reach.js). */
+
+body.reaching :is(#world-list, #search) { display: none; }
+body.reaching #sidebar #details { max-height: 40%; } /* the place you picked, under the list */
+#reach { flex: 1; overflow-y: auto; min-height: 96px; padding: 0 10px 12px; color: var(--ink); background: var(--paper); box-shadow: var(--window); }
+#sidebar #reach :focus-visible { outline-color: var(--focus); outline-offset: -3px; }
+#reach p { margin: 8px 0; line-height: 1.4; }
+.reach-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; margin: 0 -10px; padding: 6px 6px 4px 10px; background: var(--paper); }
+.reach-top h2 { margin: 0; font: 400 var(--game-m)/1 var(--font-game); }
+.reach-close { width: 34px; padding: 0; }
+.reach-moves { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.reach-moves button { justify-content: flex-start; min-height: 40px; padding: 4px 8px; text-align: left; }
+.reach-moves small { display: block; font-weight: 400; }
+.reach-moves button[aria-pressed="true"] { color: #fff; background: var(--desk); }
+.reach-moves button[aria-pressed="true"] small { color: inherit; }
+#reach fieldset { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 12px 0 0; padding: 0; border: 0; }
+#reach legend { margin-bottom: 4px; padding: 0; color: var(--ink-2); font-size: var(--text-s); }
+#reach fieldset label { display: flex; align-items: center; gap: 6px; min-height: 28px; cursor: pointer; }
+#reach ol { margin: 0; padding: 0; list-style: none; }
+#reach li { padding: 4px 0 8px; border-top: 1px solid var(--rule); }
+#reach :is(.reach-place, .item-row) { width: 100%; justify-content: flex-start; margin: 0; text-align: left; background: none; box-shadow: none; }
+#reach .reach-place { flex-wrap: wrap; gap: 2px 4px; padding: 4px 2px; }
+#reach .reach-place small { flex-basis: 100%; color: var(--ink-2); font-weight: 400; }
+#reach .item-row { padding-left: 20px; font-weight: 400; }
+#reach :is(.reach-place, .item-row, .reach-mons button):hover { background: var(--inset); }
+.reach-mons { display: flex; flex-wrap: wrap; padding-left: 14px; }
+.reach-mons button { width: 36px; min-height: 36px; margin: 0; padding: 0; background: none; box-shadow: none; }
+.reach-mons .gift { background: var(--mid-bg); }
+.reach-mons img { margin-top: -6px; }
+.reach-all { width: 100%; margin: 4px 0; }
+#reach summary { min-height: var(--row); padding: 6px 2px; cursor: pointer; }
+.reach-note { color: var(--ink-2); font-size: var(--text-s); }
+.reach-mask { image-rendering: pixelated; pointer-events: none; }
+@media (pointer: coarse) { #reach fieldset label { min-height: 44px; } .reach-mons button { width: 44px; min-height: 44px; } }

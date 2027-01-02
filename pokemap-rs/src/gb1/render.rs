@@ -8,6 +8,7 @@ use super::maps::{outside_of, palette_of, MapInfo, Maps, World};
 use super::rom::Gb1Rom;
 
 const TILESET_SIZE: usize = 12;
+const COLLISION_BANK: u8 = 1; // the lists of walkable tiles: bank 1 in Yellow; Red and Blue have them in the home bank, where any bank will do
 const GFX_TILES: usize = 128;
 const WATER_TILE: usize = 0x14;
 const FLOWER_TILE: usize = 0x03;
@@ -61,7 +62,7 @@ impl Renderer {
     pub fn tileset(rom: &Gb1Rom, t: u8) -> (usize, usize, usize, u8) {
         let o = rom.at("Tilesets") + TILESET_SIZE * t as usize;
         let bank = rom.data[o];
-        (rom.ptr(bank, o + 1), rom.ptr(bank, o + 3), rom.ptr(bank, o + 5), rom.data[o + 10])
+        (rom.ptr(bank, o + 1), rom.ptr(bank, o + 3), rom.ptr(COLLISION_BANK, o + 5), rom.data[o + 10])
     }
 
     /// The tileset's animation: none, water, or water and flowers.

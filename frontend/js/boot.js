@@ -36,6 +36,7 @@ async function openRom(entry, view) {
   ]);
   if (state.rom.id !== rom) return; // another game was picked while this one loaded
   Object.assign(state, { enc, items, trainers, events, npcs, otherEnc });
+  loadReach(); // whether this game can tell what a move opens
   loadMusic(); // which song each map plays, if the game has music here
   await Promise.all([loadBases(), loadMirage()]); // Emerald's secret bases, Mirage Island
   if (state.rom.id !== rom) return;

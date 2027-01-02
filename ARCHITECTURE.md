@@ -38,7 +38,7 @@ people, signs, gifts and Pokédex of the other DS games, the names of DS buildin
 people give in the Game Boy games, the badge for waterfalls) is left out of the comparison. The server
 (`web/engine.py`, when it's built) asks it first and the Python readers answer anything it doesn't (a
 501); the static site has only this engine. It also has what Python
-doesn't: the Game Boy games' music.
+doesn't: the music of Red to Emerald, and what a field move opens (`reach.rs`).
 
 Each layer only talks to the one right below it. The frontend never knows which generation's
 reader made the data; the routes never know how a generation reads its ROM.

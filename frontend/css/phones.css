@@ -42,8 +42,8 @@
 
 /* the game's name on the title chip, and the save button: shown where they help */
 #chip-game { display: none; }
-#save-open { width: 100%; margin-top: 8px; }
-body.ds-rom #save-open { display: none; }
+:is(#save-open, #reach-open) { width: 100%; margin-top: 8px; }
+body.ds-rom :is(#save-open, #reach-open) { display: none; }
 .sheet-sum { display: none; }
 
 @media (max-width: 760px) {

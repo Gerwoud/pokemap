@@ -965,7 +965,7 @@ impl Things {
     }
 
     // ----- obstacles.py -----
-    fn hm(&self, hm: usize) -> Value {
+    pub fn hm(&self, hm: usize) -> Value {
         let mv = self.hm_moves[hm - 1];
         let badge = HM_BADGE[hm];
         let cls = LEADER_CLASS[badge as usize];

@@ -38,7 +38,7 @@ def test_roms(library):
     assert [r["id"] for r in roms["roms"]] == [rid for rid in library.order if rid in library.rust or rid in library.games]
 
 
-@pytest.mark.parametrize("route", ["encounters", "trainers", "npcs", "events", "items", "dex", "dex/25", "move/33", "music"])
+@pytest.mark.parametrize("route", ["encounters", "trainers", "npcs", "events", "items", "dex", "dex/25", "move/33", "music", "reach"])
 def test_answers(library, route):
     for rid in library.rust:
         status, value = _json(library, f"{rid}/{route}")
@@ -241,3 +241,54 @@ def test_changed_copies_are_read(library, tmp_path):
             copy = tmp_path / f"{name}{path.suffix}"
             copy.write_bytes(content)
             assert RustEngine.load().add("copy", copy) == known, (rid, name)
+
+
+# What a move opens, as the games' own walkthroughs have it: (have, new, maps that must open, maps that mustn't,
+# items that must be there), by the game's region.
+OPENS = {
+    "Kanto": [("none", "cut", ["Rock Tunnel", "Lavender Town", "Saffron City"], ["Cinnabar Island"], []),
+              ("cut,strength", "surf", ["Cinnabar Island", "Power Plant", "Seafoam Islands"], ["Lavender Town"], [])],
+    "Johto": [("none", "cut", ["Goldenrod City", "Ecruteak City"], ["Cianwood City", "Saffron City"], []),
+              ("cut,strength", "surf", ["Cianwood City", "Route 27"], ["Goldenrod City", "Whirl Islands"], []),
+              ("cut,strength,surf", "whirlpool", ["Whirl Islands"], ["Cianwood City"], [])],
+    "Hoenn": [("none", "cut", [], ["Dewford Town", "Mauville City", "Fortree City"], []),
+              ("cut,rocksmash,strength", "surf", ["Fortree City", "Mossdeep City"], ["Sootopolis City", "Mauville City"], []),
+              ("cut,rocksmash,strength,surf", "dive", ["Sootopolis City", "Underwater"], ["Fortree City"], []),
+              ("cut,rocksmash,strength,surf,dive", "waterfall", ["Victory Road"], ["Sootopolis City"], [("Route 119", "Rare Candy")])],
+}
+
+
+def test_what_a_move_opens(library):
+    """/reach: walking every map with a move and without it gives the places the real games open."""
+    done = 0
+    for rom in library.to_json()["roms"]:
+        rid = rom["id"]
+        if rid not in library.rust or _json(library, f"{rid}/reach")[0] == 404:
+            continue
+        done += 1
+        names = {m["key"]: m["name"] for w in rom["worlds"] for m in w["maps"]}
+        items = _json(library, f"{rid}/items")[1]["maps"]
+        ids = [m["id"] for m in _json(library, f"{rid}/reach")[1]["moves"]]
+        assert {"cut", "strength", "surf"} <= set(ids), (rid, ids)
+        for have, new, opens, closed, finds in OPENS[rom["region"]]:
+            status, got = _json(library, f"{rid}/reach/{have}/{new}")
+            assert status == 200 and not validate(got, ROUTES["reach/{have}/{new}"]), (rid, new)
+            fresh = [names[o["map"]] for o in got["opened"] if o["new"]]
+            for name in opens:
+                assert any(n.startswith(name) for n in fresh), f"{rid}: {new} should open {name}"
+            for name in closed:
+                assert not any(n.startswith(name) for n in fresh), f"{rid}: {new} shouldn't open {name}"
+            for name, item in finds:
+                spots = [(o["map"], x, y) for o in got["opened"] if names[o["map"]] == name for x, y in o["things"]]
+                assert any(i["name"] == item and (key, i["x"], i["y"]) in spots for key in items for i in items[key]), (rid, name, item)
+        assert _json(library, f"{rid}/reach/none/nothing")[0] == 404
+    if not done:
+        pytest.skip("no game that can tell")
+
+
+def test_walls_are_walls(library):
+    """Yellow keeps its lists of walkable tiles in another bank than Red: every game's first town has walls."""
+    for rom in library.to_json()["roms"]:
+        if rom.get("gb") and rom["id"] in library.rust:
+            steps = _json(library, f"{rom['id']}/tileinfo/0")[1]["collision"]
+            assert 0.25 < sum(steps) / len(steps) < 0.5, rom["id"]

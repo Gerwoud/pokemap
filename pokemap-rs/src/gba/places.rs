@@ -164,8 +164,8 @@ impl Doors {
 // ---------- Dive ----------
 const CONNECTION_DIVE: u8 = 5;
 const CONNECTION_EMERGE: u8 = 6;
-const DIVEABLE: [u16; 3] = [0x11, 0x12, 0x14];
-const NO_SURFACING: [u16; 2] = [0x19, 0x2A];
+pub const DIVEABLE: [u16; 3] = [0x11, 0x12, 0x14];
+pub const NO_SURFACING: [u16; 2] = [0x19, 0x2A];
 const SPACING: usize = 16;
 const MAP_TYPE_UNDERWATER: u8 = 5;
 
@@ -195,6 +195,19 @@ fn fixed_dive_warp(rom: &Rom, m: &MapInfo) -> Option<(String, i64, i64)> {
         o += 5;
     }
     None
+}
+
+/// The map you get to by diving (`down`) or coming up here, and the spot if it's always the same one.
+pub fn dive_to<'a>(rom: &'a Rom, m: &MapInfo, down: bool) -> Option<(&'a MapInfo, Option<(i32, i32)>)> {
+    let kind = if down { CONNECTION_DIVE } else { CONNECTION_EMERGE };
+    if let Some(c) = m.connections.iter().find(|c| c.direction == kind) {
+        return Some((rom.map(&format!("{}.{}", c.group, c.num))?, None));
+    }
+    if down == (m.map_type == MAP_TYPE_UNDERWATER) {
+        return None;
+    }
+    let (dest, x, y) = fixed_dive_warp(rom, m)?;
+    Some((rom.map(&dest)?, Some((x as i32, y as i32))))
 }
 
 /// The spot nearest (cx, cy) among `ok` cells of a w×h grid, row by row (numpy's argmin).

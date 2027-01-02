@@ -180,6 +180,7 @@ body.byo #byo-files { display: block; }
 #byo .byo-pick:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 #byo.dragging .byo-box { outline: 4px dashed var(--desk); outline-offset: 6px; }
 #byo .byo-drop { color: var(--ink-2); }
+#byo .byo-moved { padding: 8px 12px; background: var(--good-bg); color: var(--good); }
 #byo .byo-note { font-size: var(--text-s); text-align: left; }
 #byo .byo-note b { font: inherit; font-weight: 700; }
 #byo .byo-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; text-align: left; }

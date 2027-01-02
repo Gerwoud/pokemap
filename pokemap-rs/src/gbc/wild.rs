@@ -6,6 +6,7 @@ use serde_json::{json, Map, Value};
 
 use super::maps::{MapInfo, Maps, CAVE, DUNGEON, INDOOR};
 use super::rom::GbcRom;
+use crate::reach::{Cell, Ground};
 use crate::pyrandom::{round1, PyRandom};
 
 pub const COLL_WALL: u8 = 0x07;
@@ -42,6 +43,20 @@ pub fn grid(rom: &GbcRom, m: &MapInfo) -> Grid {
     }
     let walk = coll.iter().map(|&c| !BLOCKING.contains(&c) && c < 0x90 && c != COLL_WATER).collect();
     Grid { w, h, coll, walk }
+}
+
+/// What a collision type is to someone walking: the sides of 0xB0..0xB7 are railings and cliff edges.
+pub fn cell(coll: u8, walk: bool) -> Cell {
+    use crate::reach::{DOWN, LEFT, RIGHT, UP};
+    let pair = [1 << RIGHT, 1 << LEFT, 1 << UP, 1 << DOWN, 1 << DOWN | 1 << RIGHT, 1 << DOWN | 1 << LEFT, 1 << UP | 1 << RIGHT, 1 << UP | 1 << LEFT][(coll & 7) as usize];
+    match coll {
+        COLL_WATER => Cell::new(Ground::Water),
+        COLL_WHIRLPOOL => Cell::new(Ground::Whirlpool),
+        COLL_WATERFALL => Cell::new(Ground::Waterfall),
+        0xA0..=0xA7 => Cell::new(Ground::Edge(pair)),
+        0xB0..=0xB7 => Cell { shut: pair, ..Cell::new(Ground::Floor) },
+        _ => Cell::new(if walk { Ground::Floor } else { Ground::Wall }),
+    }
 }
 
 pub fn is_cave(m: &MapInfo) -> bool {

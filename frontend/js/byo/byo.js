@@ -55,7 +55,7 @@ function byoWhyNot(f) {
 
 // ---------- the welcome window: what this is, and choosing your files ----------
 // `open`: a game is on the map behind it, so the window can be closed again (it answers null).
-function byoWelcome(stored = [], open = false) {
+function byoWelcome(stored = [], open = false, moved = "") {
   return new Promise((resolve) => {
     const box = document.createElement("div");
     box.id = "byo";
@@ -65,6 +65,7 @@ function byoWelcome(stored = [], open = false) {
       <b id="byo-title">Better Town Map</b>
       <p>The whole world of your Pokémon game as one map: every route, cave and building, with its
         wild Pokémon, trainers, items and people.</p>
+      ${moved ? `<p class="byo-moved"><b>You're at our new address.</b> ${moved === "came" ? "Your pins, checklists, teams and saves came along. " : ""}Choose your game file once more: that stays behind.</p>` : ""}
       <label class="byo-pick"><input type="file" multiple accept=".gb,.gbc,.gba,.nds" hidden>Choose your game file</label>
       <small class="byo-drop">or drop it here</small>
       ${stored.length ? "" : `<small><a href="${VIDEO_URL}" target="_blank" rel="noopener">See it first in a 20-second video</a> (on GitHub)</small>`}
@@ -73,7 +74,8 @@ function byoWelcome(stored = [], open = false) {
           ${byoUnread.has(f.name) ? `<small class="byo-why" role="alert"><b>Can't read this file.</b> ${esc(byoUnread.get(f.name))}</small>` : ""}</div>`).join("")}
         ${stored.every((f) => byoUnread.has(f.name)) ? "" : `<button type="button" class="byo-go">${open ? "Back to the map" : "Open Better Town Map"}</button>`}</div>` : ""}
       <p class="byo-note"><b>Your file stays on your device.</b> Better Town Map reads it right here in your
-        browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.</p>
+        browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.
+        We count visits, without cookies, and nothing about you or your games.</p>
       <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
         Crystal</b> (.gbc), <b>Ruby, Sapphire, Emerald, FireRed, LeafGreen</b> (.gba), <b>Platinum, HeartGold, SoulSilver,
         Black</b> and <b>White</b> (.nds). Unzip it first if
@@ -151,6 +153,7 @@ async function byoClaim() {
 }
 
 async function byoStart() {
+  const moved = await window.POKEMAP_MOVED; // never answers at the old address: the page is going away (moved.js)
   if (!("serviceWorker" in navigator)) {
     showEmpty("This browser can't run Better Town Map", "It needs a browser that supports service workers: a recent Chrome, Edge, Firefox or Safari, outside a private window.");
     return false;
@@ -159,7 +162,7 @@ async function byoStart() {
   const engine = new Worker(`js/byo/rsworker.js${window.POKEMAP_VERSION}`); // about 1 MB compressed
   let files = await byoFiles();
   let box = null;
-  if (!files.length) ({ box, files } = await byoWelcome());
+  if (!files.length) ({ box, files } = await byoWelcome([], false, moved));
   else box = byoLoading();
   for (;;) {
     box.querySelector(".byo-status").textContent = `Reading your game${files.length > 1 ? "s" : ""}…`;

@@ -97,7 +97,13 @@ be at most 25 MiB there; the biggest, `pokemap.wasm`, is about 4 MB.
 **GitHub Pages**, at `https://<user>.github.io/<repo>/`. Turn it on once in the repository:
 **Settings → Pages → Source: GitHub Actions**.
 
-Browsers keep saves, pins and game files per address, so they don't move along to a new one.
+Browsers keep saves, pins and game files per address. `frontend/js/byo/moved.js` sends visitors of the first
+address (`OLD_HOME`) on to `NEW_HOME` and takes everything but the game files along, packed behind the `#` of the
+link, which never reaches a server. The new address takes it only when the browser says the visitor comes from the
+old one. A copy of the site at any other address stays where it is.
+
+**Counting visits.** In Cloudflare, under **Workers & Pages → better-town-map → Metrics → Web Analytics**, press
+Enable: Cloudflare adds its cookie-free counter from the next deploy on. There's nothing to add to the code.
 
 ## Changing it
 

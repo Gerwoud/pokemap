@@ -216,11 +216,25 @@ TILEINFO = {
 # /api/{rom}/music/{song}.wav is the song itself, looping from the "smpl" chunk's loop
 MUSIC = {"maps": Map(STR)}  # map key -> song (a map without music is left out)
 
+# ----- /api/{rom}/reach: the moves that clear the way (the Rust engine, Red to Emerald; 404 elsewhere) -----
+REACH = {"moves": [{"id": STR, "moveName": STR, "hm?": INT, "hmItem?": INT, "badge?": INT, "leader?": STR}]}
+# /api/{rom}/reach/{have}/{new}: what the move `new` opens for someone who has `have` (ids joined by commas, or
+# "none"). Places are in the order you'd get to them.
+REACH_OPENED = {
+    "opened": [{
+        "map": STR, "new": BOOL,  # new: nothing of this map was reachable before
+        "rows": [[INT]],  # the new ground, as [y, first x, last x]
+        "things": [[INT]],  # [x, y] of each item, person, trainer and special Pokémon now within reach
+        "land": BOOL, "water": BOOL,  # its first ground or water where wild Pokémon can appear
+    }],
+    "round": [{"map": STR, "x": INT, "y": INT}],  # obstacles it clears where another way round already led
+}
+
 # Route name (as in routes.py, with its path parts) -> schema
 ROUTES = {
     "roms": ROMS, "world": WORLD, "encounters": ENCOUNTERS, "trainers": TRAINERS, "npcs": NPCS,
     "events": EVENTS, "items": ITEMS, "dex": DEX, "dex/{species}": DEX_ENTRY, "tileinfo/{map}": TILEINFO, "savelayout": SAVE_LAYOUT,
-    "music": MUSIC, "move/{id}": MOVE_DETAIL,
+    "music": MUSIC, "reach": REACH, "reach/{have}/{new}": REACH_OPENED, "move/{id}": MOVE_DETAIL,
 }
 
 

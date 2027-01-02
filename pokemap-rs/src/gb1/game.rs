@@ -15,6 +15,7 @@ use super::dex::{Ctx, Dex};
 use super::pics::{self, Rgba, Sprites};
 use super::wild::{self, Grid};
 use crate::api::Reply;
+use crate::reach::{self, Area, Atlas, Cell, Gate, Ground};
 use crate::spawns::place_spawns;
 use crate::tiles::{self, Pyramid, MAX_ZOOM, MIN_ZOOM, TILE};
 
@@ -23,6 +24,14 @@ const ROUTE: i32 = 3;
 const UNDERGROUND: i32 = 4;
 const INDOOR: i32 = 8;
 const CAVE_TILESET: u8 = 17;
+const PALLET_TOWN: u8 = 0;
+const SURF_HM: usize = 3;
+// What blocks the way until you've been somewhere (reach.rs). The thirsty guards around Saffron want a drink,
+// which Celadon sells; Snorlax sleeps until you have the Poké Flute, from Lavender.
+const LAVENDER_TOWN: u8 = 4;
+const CELADON_CITY: u8 = 6;
+const SAFFRON_GATES: [u8; 4] = [70, 73, 76, 79]; // ROUTE_5_GATE, ROUTE_6_GATE, ROUTE_7_GATE, ROUTE_8_GATE
+const SNORLAX: i64 = 143;
 const FRAME_MS: f64 = 1000.0 / 59.7275;
 
 pub struct Gb1Game {
@@ -39,6 +48,7 @@ pub struct Gb1Game {
     things: Things,
     dex: Dex,
     dex_of: [u8; 191],
+    atlas: Option<Atlas>,
     sprites: Sprites,
     pyramid: Pyramid,
     anim_tiles: HashMap<(String, i32, i64, i64), Option<Vec<u8>>>,
@@ -80,7 +90,7 @@ impl Gb1Game {
         let dex = Dex::new(&Ctx { rom: &rom, dex_of: &dex_of, species_names: &species_names, item_name: &item_name });
         let sprites = Sprites::new(&rom);
         Ok(Gb1Game {
-            rom, maps, worlds, drawing, world_of_map, map_order, grids, wild, species_names, escapes: None, things, dex, dex_of, sprites,
+            rom, maps, worlds, drawing, world_of_map, map_order, grids, wild, species_names, escapes: None, things, dex, dex_of, atlas: None, sprites,
             pyramid: Pyramid::default(), anim_tiles: HashMap::new(),
         })
     }
@@ -240,6 +250,41 @@ impl Gb1Game {
             p.x <= x && x < p.x + m.width() && p.y <= y && y < p.y + m.height()
         }).map(|p| self.map(p.map).name.clone()).unwrap_or_else(|| there.name.clone());
         json!({"world": there.id, "name": place, "x": x, "y": y})
+    }
+
+    // ----- what a field move opens (reach.rs) -----
+    fn atlas(&self) -> Atlas {
+        let mut out = Atlas::new(PALLET_TOWN.to_string());
+        for &id in &self.map_order {
+            let (m, g) = (self.map(id), &self.grids[&id]);
+            let (wi, x, y) = self.world_of_map[&id];
+            let land = wild::land_mask(m, g);
+            let (water, tiles) = (wild::surfable(&self.rom, m), wild::standing(&self.rom, m));
+            let mut cells: Vec<Cell> = (0..g.w * g.h).map(|i| {
+                let ground = if g.walk[i] { Ground::Floor } else if water[i] { Ground::Water } else { Ground::Wall };
+                Cell { tile: tiles[i], wild: if g.water[i] { 2 } else { land[i] as u8 }, ..Cell::new(ground) }
+            }).collect();
+            for (ly, lx, way) in self.ledges_of(m) {
+                cells[ly * g.w + lx].ground = Ground::Over(match way { "down" => reach::DOWN, "up" => reach::UP, "left" => reach::LEFT, _ => reach::RIGHT });
+            }
+            out.areas.push(Area { key: m.key(), world: self.worlds[wi].id.clone(), x, y, w: m.width(), h: m.height(), town: Self::map_type(m) == TOWN,
+                                  cells, apart: wild::floors_apart(&self.rom, m.tileset) });
+            for wp in &m.warps {
+                let Some((dk, n)) = self.warp_dest(m, wp) else { continue };
+                let (Some(&(dwi, dx, dy)), Some(t)) = (self.world_of_map.get(&dk), self.map(dk).warps.get(n)) else { continue };
+                out.doors.push(((self.worlds[wi].id.clone(), x + wp.x, y + wp.y), (self.worlds[dwi].id.clone(), dx + t.x, dy + t.y), 0));
+            }
+        }
+        let people = Value::Object(self.things.npcs_by_map.clone());
+        out.note_obstacles(&people);
+        out.add_move("surf", &self.things.hm(SURF_HM));
+        out.note_things(&people, &["npcs"]);
+        for maps in [&self.things.items_by_map, &self.things.events_by_map, &self.things.trainers_by_map] {
+            out.note_things(&Value::Object(maps.clone()), &[]);
+        }
+        out.gates = SAFFRON_GATES.iter().map(|g| Gate { map: g.to_string(), step: None, key: CELADON_CITY.to_string() }).collect();
+        out.sleeper(&Value::Object(self.things.events_by_map.clone()), SNORLAX, &LAVENDER_TOWN.to_string());
+        out
     }
 
     // ----- a world's maps -----
@@ -415,6 +460,12 @@ impl Gb1Game {
             }
             ["music"] => return Some(Reply::Json(serde_json::json!({"maps": super::songs::map_songs(&self.rom, &self.maps)}))),
             ["music", name] => return Some(super::songs::song(&self.rom, &self.maps, name)),
+            ["reach", rest @ ..] => {
+                let mut atlas = self.atlas.take().unwrap_or_else(|| self.atlas());
+                let reply = reach::reply(&mut atlas, rest);
+                self.atlas = Some(atlas);
+                return Some(reply);
+            }
             ["savelayout"] => return Some(Reply::Json(self.save_layout())),
             // what only the GBA games have, answered as the Python server does
             ["door", ..] | ["arrow.png"] | ["battle"] | ["battleart", _] | ["summaryart", _] | ["secretbases"] | ["secretbase", _] => {

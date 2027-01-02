@@ -279,7 +279,7 @@ impl Things {
         self.item_names.iter().position(|n| n.starts_with(prefix)).map(|k| k + 1).unwrap_or(0)
     }
 
-    fn needs(&self, rom: &GbcRom, hm: usize, tm: usize) -> Map<String, Value> {
+    pub fn needs(&self, rom: &GbcRom, hm: usize, tm: usize) -> Map<String, Value> {
         let k = if hm != 0 { NUM_TMS + hm - 1 } else { tm - 1 };
         let mv = self.tmhm_moves[k];
         let mut out = Map::new();

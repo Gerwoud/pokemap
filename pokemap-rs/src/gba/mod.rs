@@ -8,6 +8,7 @@ pub mod buildings;
 pub mod dex;
 pub mod encounters;
 pub mod events;
+pub mod ground;
 pub mod items;
 pub mod game;
 pub mod mirage;

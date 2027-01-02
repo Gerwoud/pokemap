@@ -10,6 +10,8 @@ use crate::pyrandom::round1;
 
 const FOREST: u8 = 3;
 const WATER_TILE: u8 = 0x14;
+const BANKS: [u8; 2] = [0x32, 0x48];
+const SHIP_PORT: u8 = 14;
 const NO_GRASS: u8 = 0xFF;
 const GRASS_ODDS: [u32; 10] = [51, 51, 39, 25, 25, 25, 13, 13, 11, 3];
 const YELLOW_SUPER_ROD_ODDS: [u32; 4] = [102, 76, 51, 27];
@@ -62,6 +64,40 @@ pub fn grid(rom: &Gb1Rom, m: &MapInfo) -> Grid {
         }
     }
     g
+}
+
+/// The tile under your feet on each step, which decides what you can walk on.
+pub fn standing(rom: &Gb1Rom, m: &MapInfo) -> Vec<u8> {
+    let (t, w) = (tiles_of(rom, m), m.width() as usize);
+    (0..w * m.height() as usize).map(|i| t[(2 * (i / w) + 1) * w * 2 + 2 * (i % w)]).collect()
+}
+
+/// Where you can surf: water and the banks drawn into it (IsNextTileShoreOrWater).
+pub fn surfable(rom: &Gb1Rom, m: &MapInfo) -> Vec<bool> {
+    let sets = rom.at("WaterTilesets");
+    let wet = rom.data[sets..].iter().take_while(|s| **s != 0xFF).any(|s| *s == m.tileset);
+    standing(rom, m).iter().map(|&t| wet && (t == WATER_TILE || (m.tileset != SHIP_PORT && BANKS.contains(&t)))).collect()
+}
+
+/// Tiles you can't step between, a cave's upper and lower floor (TilePairCollisionsLand and ...Water, which
+/// follow each other: tileset and two tiles each, found by how the first starts).
+pub fn floors_apart(rom: &Gb1Rom, tileset: u8) -> Vec<(u8, u8)> {
+    let home = &rom.data[..0x8000]; // bank 0, or 1 in Yellow
+    let Some(at) = home.windows(6).position(|w| w == [CAVERN, 0x20, 0x05, CAVERN, 0x41, 0x05]) else { return vec![] };
+    let mut out = Vec::new();
+    let (mut o, mut ends) = (at, 0);
+    while ends < 2 && o + 2 < home.len() {
+        if home[o] == 0xFF {
+            ends += 1;
+            o += 1;
+            continue;
+        }
+        if home[o] == tileset {
+            out.push((home[o + 1], home[o + 2]));
+        }
+        o += 3;
+    }
+    out
 }
 
 /// Inside, every step can find one, except in Viridian Forest and the Safari Zone.

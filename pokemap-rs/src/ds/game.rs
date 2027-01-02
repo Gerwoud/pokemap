@@ -558,7 +558,7 @@ impl DsGame {
             }
             ["arrow.png"] | ["door", _, _, _] | ["dex" | "move" | "pokepic", ..] | ["battle"] | ["battleart", _]
             | ["summaryart", _] | ["savelayout"] | ["secretbases"] | ["secretbase", _] => Some(Reply::NotFound("not available for this game".into())),
-            ["terrain", _] | ["tileinfo", _] => Some(Reply::NotFound("no terrain for this game".into())),
+            ["terrain", _] | ["tileinfo", _] | ["reach", ..] => Some(Reply::NotFound("no terrain for this game".into())),
             ["mirage"] | ["mirage.png"] => Some(Reply::NotFound("no Mirage Island".into())),
             ["encounters"] => Some(Reply::Json(self.enc.as_ref().map(|e| e.to_json()).unwrap_or_else(|| json!({"maps": {}, "species": {}})))),
             [kind @ ("icon" | "iconsheet"), name] => {

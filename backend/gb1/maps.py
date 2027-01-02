@@ -23,6 +23,7 @@ CEMETERY, CAVERN = 15, 17  # tilesets with their own colours
 # Palette numbers (constants/palette_constants.asm)
 PAL_ROUTE, PAL_GRAYMON, PAL_CAVE = 0x00, 0x19, 0x23
 TILESET_SIZE = 12
+COLLISION_BANK = 1  # the lists of walkable tiles: bank 1 in Yellow; Red and Blue have them in the home bank, where any bank will do
 GFX_TILES = 128
 # UpdateMovingBgTiles: every 20 frames (21 with flowers) the water tile turns one pixel, 8 steps a
 # round (right while the counter's bit 2 is clear, left while set); the flower tile follows the
@@ -261,7 +262,7 @@ class Renderer:
         rom, d = self.rom, self.rom.data
         o = rom.at("Tilesets") + TILESET_SIZE * t
         bank = d[o]
-        return rom.offset(bank, rom.u16(o + 1)), rom.offset(bank, rom.u16(o + 3)), rom.offset(bank, rom.u16(o + 5)), d[o + 10]
+        return rom.offset(bank, rom.u16(o + 1)), rom.offset(bank, rom.u16(o + 3)), rom.offset(COLLISION_BANK, rom.u16(o + 5)), d[o + 10]
 
     def palette(self, m: MapInfo) -> np.ndarray:
         p = palette_of(m, self.outside.get(m.key))

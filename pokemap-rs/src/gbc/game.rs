@@ -16,6 +16,7 @@ use super::wild::{self, Grid, Wild};
 use crate::api::Reply;
 use crate::escape::{self, WorldView};
 use crate::gb1::text::nice_name;
+use crate::reach::{self, Area, Atlas, Cell, Gate};
 use crate::tiles::{self, Pyramid, MAX_ZOOM, MIN_ZOOM, TILE};
 
 pub struct GbcGame {
@@ -29,11 +30,24 @@ pub struct GbcGame {
     grids: HashMap<String, Grid>,
     things: Things,
     dex: Dex,
+    atlas: Option<Atlas>,
     var_sprites: BTreeMap<u8, u8>,
     escapes: Option<HashMap<String, (String, i32, i32)>>,
     pyramid: Pyramid,
     anim_tiles: HashMap<(String, i32, i64, i64), Option<Vec<u8>>>,
 }
+
+const NEW_BARK_TOWN: &str = "24.4";
+const SURF_HM: usize = 3;
+// What blocks the way until you've been somewhere (reach.rs): the train and the ship to Kanto run for champions,
+// Snorlax wakes up to a radio channel you get in Lavender, and the odd tree on Route 36 to the Squirtbottle
+// from Goldenrod.
+const WAYS_TO_KANTO: [&str; 2] = ["11.7", "15.1"]; // GOLDENROD_MAGNET_TRAIN_STATION, OLIVINE_PORT
+const INDIGO_PLATEAU: &str = "16.2";
+const LAVENDER_TOWN: &str = "18.4";
+const GOLDENROD_CITY: &str = "11.2";
+const SNORLAX: i64 = 143;
+const SUDOWOODO: i64 = 185;
 
 /// The GBA games' map types, which the page goes by, from the environment.
 fn map_type(rom: &GbcRom, m: &MapInfo) -> i64 {
@@ -73,7 +87,7 @@ impl GbcGame {
         let dex = Dex::new(&rom, &things);
         Ok(GbcGame {
             rom, maps, worlds, drawing: Renderer::new(), world_of_map, map_order, events, grids, things, dex, var_sprites,
-            escapes: None, pyramid: Pyramid::default(), anim_tiles: HashMap::new(),
+            atlas: None, escapes: None, pyramid: Pyramid::default(), anim_tiles: HashMap::new(),
         })
     }
 
@@ -247,6 +261,35 @@ impl GbcGame {
         json!({"maps": self.things.wild, "species": species, "held": held})
     }
 
+    // ----- what a field move opens (reach.rs) -----
+    fn atlas(&self) -> Atlas {
+        let mut out = Atlas::new(NEW_BARK_TOWN.to_string());
+        for key in &self.map_order {
+            let (m, g) = (&self.maps[key.as_str()], &self.grids[key]);
+            let (wi, x, y) = self.world_of_map[key];
+            let land = wild::land_mask(m, g);
+            let cells = (0..g.w * g.h).map(|i| Cell { wild: if g.coll[i] == wild::COLL_WATER { 2 } else { land[i] as u8 }, ..wild::cell(g.coll[i], g.walk[i]) }).collect();
+            out.areas.push(Area { key: key.clone(), world: self.worlds[wi].id.clone(), x, y, w: m.width(), h: m.height(), town: map_type(&self.rom, m) == 1, cells, apart: vec![] });
+            for wp in &self.events[key].warps {
+                let Some(&(dwi, dx, dy)) = self.world_of_map.get(&wp.dest) else { continue };
+                let (tx, ty) = self.arrival(&wp.dest, wp.warp_id);
+                out.doors.push(((self.worlds[wi].id.clone(), x + wp.x, y + wp.y), (self.worlds[dwi].id.clone(), dx + tx, dy + ty), 0));
+            }
+        }
+        let people = Value::Object(self.things.npcs_by_map.clone());
+        out.note_obstacles(&people);
+        out.add_move("surf", &Value::Object(self.things.needs(&self.rom, SURF_HM, 0)));
+        out.note_things(&people, &["npcs"]);
+        for maps in [&self.things.items_by_map, &self.things.events_by_map, &self.things.trainers_by_map] {
+            out.note_things(&Value::Object(maps.clone()), &[]);
+        }
+        out.gates = WAYS_TO_KANTO.iter().map(|g| Gate { map: g.to_string(), step: None, key: INDIGO_PLATEAU.into() }).collect();
+        let events = Value::Object(self.things.events_by_map.clone());
+        out.sleeper(&events, SNORLAX, LAVENDER_TOWN);
+        out.sleeper(&events, SUDOWOODO, GOLDENROD_CITY);
+        out
+    }
+
     fn terrain_parts(&self, m: &MapInfo) -> (Vec<bool>, Vec<bool>, Vec<bool>, Vec<(usize, usize, &'static str)>) {
         let g = &self.grids[&m.key];
         let hop = |c: u8| match c { 0xA0 => Some("right"), 0xA1 => Some("left"), 0xA2 | 0xA6 | 0xA7 => Some("up"), 0xA3..=0xA5 => Some("down"), _ => None };
@@ -357,6 +400,12 @@ impl GbcGame {
                 let (b, w, g, l) = self.terrain_parts(m);
                 let grid = &self.grids[&m.key];
                 return Some(Self::png(Some(crate::terrain::paint(grid.w, grid.h, &b, &w, &g, &l)), "no image"));
+            }
+            ["reach", rest @ ..] => {
+                let mut atlas = self.atlas.take().unwrap_or_else(|| self.atlas());
+                let reply = reach::reply(&mut atlas, rest);
+                self.atlas = Some(atlas);
+                return Some(reply);
             }
             ["tileinfo", key] => return Some(match self.maps.get(key) {
                 Some(m) => Reply::Json(self.tile_info(m)),
