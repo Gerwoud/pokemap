@@ -35,6 +35,7 @@ const PUSH_FLAG: u16 = 0x10;
 const COMPARE: u16 = 0x11;
 const EQUAL: u32 = 1;
 const IF_NOT: u32 = 0xFF; // GOTO_IF: when the comparison doesn't hold
+const KNOWS: u16 = 0x116; // who in your party knows a move
 const SPEAK: u16 = 0x3C;
 const NAME_SPECIES: u16 = 0x57;
 const BATTLE: u16 = 0x85;
@@ -179,6 +180,32 @@ impl Scripts {
             at = next;
         }
         ITEM_VARS.iter().find_map(|(i, n)| Some((*vars.get(i)?, *vars.get(n)?))).filter(|g| 0 < g.0 && (g.0 as usize) < self.items.len())
+    }
+
+    /// The move a tree, a boulder or the water asks for.
+    pub fn asks_move(&self, rom: &NdsRom, number: u16) -> Option<u16> {
+        let (d, _, start) = self.start_of(rom, 0, number)?;
+        let (mut seen, mut todo) = (HashSet::new(), VecDeque::from([start]));
+        while let Some(mut at) = todo.pop_front() {
+            while seen.len() < MAX_STEPS && seen.insert(at) {
+                let Some((op, a, next)) = self.command(0, d, at) else { break };
+                let jump = |k: usize| next.wrapping_add_signed(a[k] as i32 as isize);
+                at = next;
+                match op {
+                    KNOWS => return Some(a[1] as u16),
+                    END | RETURN | SHARED_END => break,
+                    GOTO => at = jump(0),
+                    GOTO_IF => todo.push_back(jump(1)),
+                    CALL => todo.push_back(jump(0)),
+                    _ => {}
+                }
+            }
+        }
+        None
+    }
+
+    pub fn move_name(&self, mv: u16) -> Option<&String> {
+        self.moves.get(mv as usize)
     }
 
     fn find(&self, rom: &NdsRom, header: usize, number: u16) -> Option<Vec<Found>> {

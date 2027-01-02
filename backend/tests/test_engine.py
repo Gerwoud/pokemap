@@ -305,6 +305,10 @@ OPENS = {
               ("cut,rocksmash,strength", "surf", ["Fortree City", "Mossdeep City"], ["Sootopolis City", "Mauville City"], []),
               ("cut,rocksmash,strength,surf", "dive", ["Sootopolis City", "Underwater"], ["Fortree City"], []),
               ("cut,rocksmash,strength,surf,dive", "waterfall", ["Victory Road"], ["Sootopolis City"], [("Route 119", "Rare Candy")])],
+    "Unova": [("none", "cut", [], ["Mistralton Cave", "Route 17", "Abundant Shrine"], []),
+              ("cut,strength", "surf", ["Route 17", "Route 18", "Wellspring Cave (2)"], ["Abundant Shrine", "Abyssal Ruins", "Nimbasa City"], []),
+              ("cut,strength,surf", "waterfall", ["Abundant Shrine"], ["Route 18", "Abyssal Ruins"], []),
+              ("cut,strength,surf,waterfall", "dive", ["Abyssal Ruins"], ["Abundant Shrine"], [])],
 }
 
 
@@ -320,6 +324,11 @@ def test_what_a_move_opens(library):
         items = _json(library, f"{rid}/items")[1]["maps"]
         ids = [m["id"] for m in _json(library, f"{rid}/reach")[1]["moves"]]
         assert {"cut", "strength", "surf"} <= set(ids), (rid, ids)
+        if rom["region"] == "Unova":
+            assert ids == ["cut", "strength", "surf", "waterfall", "dive"], rid  # no badges: the order you get them
+            blocks = [o for m in _json(library, f"{rid}/npcs")[1]["maps"].values() for o in m["obstacles"]]
+            assert {(o["name"], o["moveName"], "badge" in o) for o in blocks} == {("Small tree", "Cut", False), ("Boulder", "Strength", False)}
+            assert all(library.engine.request(f"{rid}/npc/{o['gfx']}/down.png")[2][:4] == b"\x89PNG" for o in blocks if o["gfx"] is not None)
         for have, new, opens, closed, finds in OPENS[rom["region"]]:
             if new == "rockclimb" and new not in ids:
                 continue  # not in Gold, Silver and Crystal
@@ -336,6 +345,18 @@ def test_what_a_move_opens(library):
         assert _json(library, f"{rid}/reach/none/nothing")[0] == 404
     if not done:
         pytest.skip("no game that can tell")
+
+
+def test_every_menu_icon(library):
+    """Every Pokémon a DS game knows has its icon: Black 2's archive starts a file later than Black's."""
+    ds = [r for r in library.to_json()["roms"] if r["region"] in ("Sinnoh", "Johto", "Unova") and r["id"] in library.rust and not r.get("gb")]
+    if not ds:
+        pytest.skip("no DS game")
+    for rom in ds:
+        rid = rom["id"]
+        bad = [d["species"] for d in _json(library, f"{rid}/dex")[1]["species"] for kind in ("icon", "iconsheet")
+               if library.engine.request(f"{rid}/{kind}/{d['species']}.png")[2][:4] != b"\x89PNG"]
+        assert not bad, (rid, len(bad), bad[:10])
 
 
 def test_walls_are_walls(library):

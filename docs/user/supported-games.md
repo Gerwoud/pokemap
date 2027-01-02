@@ -99,6 +99,10 @@ Normal Mode and Challenge Mode teams, and your rival has a team for each starter
 the White Treehollow and the Pokémon World Tournament aren't shown, nor are the Hidden Grottoes, and levels are those of Normal Mode
 unless a team says otherwise.
 
+In all four, small trees and boulders say the HM they need (no badge: Unova's HMs work right away), and "What
+opened up?" follows ledges, currents, bridges and dive spots. Places only the story, a train or a boat takes you
+to, like Anville Town and the Royal Unova, aren't counted.
+
 All seven have their shops, with what every clerk sells and for how much. The shop every town has sells more as
 you win badges: each item says from how many. Shops that work another way aren't marked: the ones that take Battle
 Points, seals and things for the Underground in Platinum, and the five traders of Black City, whose stock changes.

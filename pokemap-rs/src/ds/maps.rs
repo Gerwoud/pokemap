@@ -217,8 +217,15 @@ pub struct Warp {
     pub y: i64,
     pub dest: i64,
     pub anchor: usize,
+    /// Gen 5: how many steps wide and deep.
+    pub size: (i64, i64),
+    /// Gen 5: on a curved walkway, where x and y say how far along it, not which step.
+    pub walkway: bool,
 }
 
+const LAYER: usize = (CHUNK * CHUNK * 8) as usize; // bytes
+const LONG_STEP: usize = 24;
+const SIDES: &[u8] = b"\x20\x00\x20\x00"; // 32 by 32: how a layer starts
 const MAP_TEX: u8 = 0;
 const BUILD_TEX: u8 = 1;
 const INDOOR_TEX: u8 = 2;
@@ -733,7 +740,7 @@ impl Maps {
                 }
                 let (dest, anchor) = (d.u16_at(e).unwrap(), d.u16_at(e + 2).unwrap());
                 let (x, y) = (d.u16_at(e + 8).unwrap(), d.u16_at(e + 12).unwrap());
-                out.push(Warp { x: (x >> 4) as i64, y: (y >> 4) as i64, dest: dest as i64, anchor: anchor as usize });
+                out.push(Warp { x: (x >> 4) as i64, y: (y >> 4) as i64, dest: dest as i64, anchor: anchor as usize, size: (d.u16_at(e + 14).unwrap() as i64, d.u16_at(e + 16).unwrap() as i64), walkway: d[e + 6] != 0 });
             }
             return out;
         }
@@ -747,11 +754,16 @@ impl Maps {
             let mut out = Vec::with_capacity(n.min(1024));
             for k in 0..n {
                 let e = o + 4 + k * 12;
-                out.push(Warp { x: d.u16_at(e)? as i64, y: d.u16_at(e + 2)? as i64, dest: d.u16_at(e + 4)? as i64, anchor: d.u16_at(e + 6)? as usize });
+                out.push(Warp { x: d.u16_at(e)? as i64, y: d.u16_at(e + 2)? as i64, dest: d.u16_at(e + 4)? as i64, anchor: d.u16_at(e + 6)? as usize, size: (1, 1), walkway: false });
             }
             Some(out)
         };
         read().unwrap_or_default()
+    }
+
+    /// Whether a header is one of those a world shows, not an unused copy's.
+    pub fn in_use(&self, w: &World, hid: i64) -> bool {
+        w.placed.iter().any(|p| p.map.header == hid) || w.matrix.headers.as_ref().is_some_and(|hs| hs.contains(&hid))
     }
 
     /// The id of the world a header's map is drawn in.
@@ -781,19 +793,33 @@ impl Maps {
 
     /// Gen 5: the chunk's collision layers, 32×32×4 u16 each: slope, height, behaviour, flags.
     pub fn collision(&self, cid: usize) -> Vec<Vec<u16>> {
-        let d = self.rom.sub(&self.land, cid).unwrap_or(&[]);
-        let n = d.u16_at(2).unwrap_or(0) as usize;
-        let mut out = Vec::new();
-        for k in 1..n {
-            let Some(o) = d.u32_at(4 + k * 4).map(|o| o as usize) else { continue };
-            if d.get(o..o + 4) == Some(b"\x20\x00\x20\x00") {
-                let count = (CHUNK * CHUNK * 4) as usize;
-                if d.len() >= o + 4 + count * 2 {
-                    out.push((0..count).map(|i| d.u16_at(o + 4 + i * 2).unwrap()).collect());
-                }
-            }
+        if let Some(d) = self.long_steps(cid) {
+            return vec![d.chunks_exact(LONG_STEP).flat_map(|s| [0, 0, s.u16_at(20).unwrap(), s.u16_at(22).unwrap()]).collect()];
         }
-        out
+        self.layers(cid).into_iter().map(|d| (0..LAYER / 2).map(|i| d.u16_at(i * 2).unwrap()).collect()).collect()
+    }
+
+    /// Gen 5: what comes after each of those layers, 8 bytes for each step that has two slopes.
+    pub fn corners(&self, cid: usize) -> Vec<&[u8]> {
+        self.layers(cid).into_iter().map(|d| &d[LAYER..]).collect()
+    }
+
+    /// Gen 5: a few maps (Black City, Join Avenue) have one layer with the slopes written out: two
+    /// directions (three 16-bit numbers each), two distances (32 bits), then behaviour and flags.
+    pub fn long_steps(&self, cid: usize) -> Option<&[u8]> {
+        let d = self.rom.sub(&self.land, cid).filter(|d| d.starts_with(b"RD"))?;
+        let at = d.u32_at(8)? as usize;
+        d.get(at..)?.strip_prefix(SIDES)?.get(..LAYER / 8 * LONG_STEP)
+    }
+
+    fn layers(&self, cid: usize) -> Vec<&[u8]> {
+        let d = self.rom.sub(&self.land, cid).unwrap_or(&[]);
+        let start = |k: usize| d.u32_at(4 + k * 4).map(|o| o as usize);
+        (1..d.u16_at(2).unwrap_or(0) as usize).filter_map(|k| {
+            let o = start(k)?;
+            let end = start(k + 1).filter(|&e| e >= o + 4 + LAYER).unwrap_or(d.len());
+            d.get(o..end.min(d.len()))?.strip_prefix(SIDES).filter(|l| l.len() >= LAYER)
+        }).collect()
     }
 
     /// Height of the ground at the middle of a world tile, in tiles: the highest level surface of

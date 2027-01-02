@@ -212,7 +212,7 @@ impl DsGame {
         self.dex.as_ref().unwrap().as_ref()
     }
 
-    fn people5(&mut self) -> Option<&(People5, DsTrainers, Things5)> {
+    pub(super) fn people5(&mut self) -> Option<&(People5, DsTrainers, Things5)> {
         if self.people5.is_none() {
             self.dex();
             self.people5 = Some(self.read_people5());
@@ -564,7 +564,7 @@ impl DsGame {
             | ["summaryart", _] | ["savelayout"] | ["secretbases"] | ["secretbase", _] => Some(Reply::NotFound("not available for this game".into())),
             ["terrain", _] | ["tileinfo", _] => Some(Reply::NotFound("no terrain for this game".into())),
             ["reach", rest @ ..] => {
-                let Some(mut atlas) = self.atlas.take().or_else(|| self.atlas4()) else { return Some(Reply::NotFound("not available for this game".into())) };
+                let Some(mut atlas) = self.atlas.take().or_else(|| self.atlas4()).or_else(|| self.atlas5()) else { return Some(Reply::NotFound("not available for this game".into())) };
                 let reply = crate::reach::reply(&mut atlas, rest);
                 self.atlas = Some(atlas);
                 Some(reply)

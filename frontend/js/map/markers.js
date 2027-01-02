@@ -187,7 +187,7 @@ function drawOverlays(w) {
     }
     const people = state.npcs.maps[m.key] || { npcs: [], signs: [] };
     for (const ob of people.obstacles || []) {
-      // Trees, boulders and rocks stand on their tile like people; a waterfall gets a tag.
+      // Trees, boulders and rocks stand on their tile like people; a waterfall gets a tag, and so do Unova's boulders (3D models).
       const html = ob.gfx === null
         ? `<div class="hm-tag">HM${String(ob.hm || "").padStart(2, "0")}</div>`
         : `<img src="api/${state.rom.id}/npc/${ob.gfx}/down.png" alt="">`;

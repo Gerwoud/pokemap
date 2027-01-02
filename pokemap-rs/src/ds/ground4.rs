@@ -175,7 +175,7 @@ fn ramps(maps: &Maps, w: &World, p: &Placed, out: &mut Atlas) {
 fn doors(maps: &Maps, out: &mut Atlas) {
     for h in 0..maps.headers.len() as i64 {
         let Some(w) = maps.world_of_header(h).map(|i| &maps.worlds[i]) else { continue };
-        if !w.placed.iter().any(|p| p.map.header == h) && !w.matrix.headers.as_ref().is_some_and(|hs| hs.contains(&h)) {
+        if !maps.in_use(w, h) {
             continue;
         }
         for wp in maps.warps(h).iter() {
@@ -188,7 +188,7 @@ fn doors(maps: &Maps, out: &mut Atlas) {
 }
 
 impl DsGame {
-    /// The maps as reach.rs walks them; None for Black and White, whose ground isn't read yet.
+    /// The maps as reach.rs walks them; None for the Unova games, which ground5.rs reads.
     pub(super) fn atlas4(&mut self) -> Option<Atlas> {
         let story = match self.code().get(..3)? {
             "IPK" | "IPG" => &HGSS,

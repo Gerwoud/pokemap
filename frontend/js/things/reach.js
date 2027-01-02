@@ -7,8 +7,12 @@ const reachLayer = L.layerGroup().addTo(map);
 let reach = null; // {moves, pick, have: Set, opened: Map(map key -> what opened there), round, all, turn}
 
 const reachMove = (id) => reach.moves.find((m) => m.id === id);
-// What you'd normally have by then: the moves whose badge comes first, and those that need none.
-const reachBefore = (move) => new Set(reach.moves.filter((m) => m.id !== move.id && (m.badge || 0) < (move.badge || 9)).map((m) => m.id));
+// What you'd normally have by then: the moves whose badge comes first, and those that need none. Where no move
+// needs a badge, they're listed in the order you get them.
+const reachBefore = (move) => {
+  const before = reach.moves.some((m) => m.badge) ? reach.moves.filter((m) => m !== move && (m.badge || 0) < (move.badge || 9)) : reach.moves.slice(0, reach.moves.indexOf(move));
+  return new Set(before.map((m) => m.id));
+};
 
 async function loadReach() {
   closeReach();

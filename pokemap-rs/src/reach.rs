@@ -97,6 +97,7 @@ pub struct Atlas {
     pub start: String, // the town you start in
     pub areas: Vec<Area>,
     pub doors: Vec<(Spot, Spot, u8)>, // from, to, the moves it takes
+    pub any_side: bool, // doors and waterfalls can face any way, not only towards you (Unova)
     pub moves: Vec<(&'static str, Value)>, // id, what the page shows (moveName, hm, hmItem, badge, leader)
     pub blocks: Vec<(String, i32, i32, u8)>, // map, x, y, the move that clears it
     pub gates: Vec<Gate>,
@@ -123,7 +124,7 @@ struct Reached {
 
 impl Atlas {
     pub fn new(start: String) -> Self {
-        Atlas { start, areas: vec![], doors: vec![], moves: vec![], blocks: vec![], gates: vec![], rides: vec![], things: HashMap::new(), ready: None }
+        Atlas { start, areas: vec![], doors: vec![], any_side: false, moves: vec![], blocks: vec![], gates: vec![], rides: vec![], things: HashMap::new(), ready: None }
     }
 
     /// A Pokémon standing in the way (one of /events' battles) until you've been to `key`.
@@ -268,6 +269,14 @@ impl Atlas {
         (far(k) < limit || moving || steep(a, c) || steep(next.0, next.1)).then_some(k as u8)
     }
 
+    /// Whether a step onto a waterfall goes up it.
+    fn climbs(&self, (a, c, h): (usize, usize, u8), next: (usize, usize), way: Way) -> bool {
+        match (self.floors(a, c), self.floors(next.0, next.1)) {
+            (Some(from), Some(to)) if self.any_side => to[0].saturating_sub(from[h as usize]) >= TOO_HIGH,
+            _ => way == UP,
+        }
+    }
+
     /// On the water, or under a bridge over it.
     fn afloat(&self, (a, c, h): (usize, usize, u8)) -> bool {
         let cell = self.areas[a].cells[c];
@@ -359,8 +368,8 @@ impl Atlas {
                     }
                     continue;
                 }
-                if there.ground == Ground::Wall && way == UP {
-                    doors(seen, todo, next); // a door in a wall opens as you walk up to it
+                if there.ground == Ground::Wall && (way == UP || self.any_side) {
+                    doors(seen, todo, next); // a door in a wall opens as you walk into it
                 }
                 if there.shut & (1 << back(way)) != 0 || !can(r.blocks.get(&next).copied().unwrap_or(0)) {
                     continue;
@@ -371,7 +380,7 @@ impl Atlas {
                     Ground::Water | Ground::Current(_) => surf,
                     Ground::Climb => bit("rockclimb"),
                     Ground::Whirlpool => surf | bit("whirlpool"),
-                    Ground::Waterfall if way == UP => surf | bit("waterfall"),
+                    Ground::Waterfall if self.climbs((a, c, h), next, way) => surf | bit("waterfall"),
                     Ground::Waterfall => surf,
                 };
                 if !can(wet) {
@@ -463,7 +472,10 @@ impl Atlas {
 
     pub fn moves_json(&self) -> Value {
         let mut list: Vec<&(&str, Value)> = self.moves.iter().collect();
-        list.sort_by_key(|m| (m.1["badge"].as_i64().unwrap_or(99), MOVES.iter().position(|x| *x == m.0)));
+        // Without badges (Unova), the game has listed them in the order you get them.
+        if list.iter().any(|m| m.1["badge"].is_i64()) {
+            list.sort_by_key(|m| (m.1["badge"].as_i64().unwrap_or(99), MOVES.iter().position(|x| *x == m.0)));
+        }
         json!({"moves": list.iter().map(|m| &m.1).collect::<Vec<_>>()})
     }
 

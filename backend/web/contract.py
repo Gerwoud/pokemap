@@ -217,7 +217,7 @@ TILEINFO = {
 # /api/{rom}/music/{song}.wav is the song itself, looping from the "smpl" chunk's loop
 MUSIC = {"maps": Map(STR)}  # map key -> song (a map without music is left out)
 
-# ----- /api/{rom}/reach: the moves that clear the way (the Rust engine; 404 for Black and White) -----
+# ----- /api/{rom}/reach: the moves that clear the way, in the order you get them (the Rust engine) -----
 REACH = {"moves": [{"id": STR, "moveName": STR, "hm?": INT, "hmItem?": INT, "badge?": INT, "leader?": STR}]}
 # /api/{rom}/reach/{have}/{new}: what the move `new` opens for someone who has `have` (ids joined by commas, or
 # "none"). Places are in the order you'd get to them.

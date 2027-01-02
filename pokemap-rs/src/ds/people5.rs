@@ -25,6 +25,12 @@ pub const FACING: [&str; 4] = ["up", "down", "left", "right"];
 /// The page's sheet has a row per direction in this order, and standing and two steps in each.
 const SHEET: [&str; 4] = ["down", "up", "left", "right"];
 
+// Scripts every map shares, for what a move clears or crosses. None asks for a badge.
+const TREE: u16 = 10004;
+const BOULDER: u16 = 10000;
+/// All of them, in the order you get the moves.
+const FIELD_SCRIPTS: [u16; 5] = [TREE, BOULDER, 10002, 10006, 10011]; // Surf, Waterfall, Dive
+
 pub type Picture = (usize, usize, Vec<u8>);
 
 /// How a person moves about, by the movement number in the event file.
@@ -50,6 +56,8 @@ pub struct People5 {
     sprites: Narc,
     pub items: DsItems,
     pub by_map: BTreeMap<String, Value>,
+    /// Each move that gets you further, and its name and HM, in the order you get them.
+    pub field_moves: Vec<(u16, Value)>,
 }
 
 impl People5 {
@@ -58,28 +66,40 @@ impl People5 {
         let files = gen5::files(&rom.code)?;
         let table = rom.sub(&rom.narc(files.sprite_table)?, 0)?.to_vec();
         let rows = (0..table.u16_at(0)? as usize).map_while(|k| Some((table.u16_at(4 + k * SPRITE_ROW)?, 4 + k * SPRITE_ROW))).collect();
-        let mut p = People5 { table, rows, sprites: rom.narc(files.sprites)?, items, by_map: BTreeMap::new() };
+        let mut p = People5 { table, rows, sprites: rom.narc(files.sprites)?, items, by_map: BTreeMap::new(), field_moves: vec![] };
+        let needs: Vec<(u16, u16, Value)> = FIELD_SCRIPTS.iter().filter_map(|&s| p.needs(maps, scripts, s).map(|(mv, v)| (s, mv, v))).collect();
+        let clears: HashMap<u16, Value> = needs.iter().filter(|n| n.0 == TREE || n.0 == BOULDER).map(|n| (n.0, n.2.clone())).collect();
         let mut by_map = BTreeMap::new();
         for w in &maps.worlds {
             for placed in &w.placed {
-                let (npcs, signs) = p.map(maps, scripts, w, placed);
-                if !npcs.is_empty() || !signs.is_empty() {
-                    by_map.insert(placed.map.key.clone(), json!({"npcs": npcs, "signs": signs, "obstacles": []}));
+                let (npcs, signs, obstacles) = p.map(maps, scripts, &clears, w, placed);
+                if !npcs.is_empty() || !signs.is_empty() || !obstacles.is_empty() {
+                    by_map.insert(placed.map.key.clone(), json!({"npcs": npcs, "signs": signs, "obstacles": obstacles}));
                 }
             }
         }
         p.by_map = by_map;
+        p.field_moves = needs.into_iter().map(|n| (n.1, n.2)).collect();
         Some(p)
     }
 
-    fn map(&self, maps: &Maps, scripts: &Scripts, w: &World, p: &Placed) -> (Vec<Value>, Vec<Value>) {
+    /// The move one of FIELD_SCRIPTS asks for, its name and its HM.
+    fn needs(&self, maps: &Maps, scripts: &Scripts, script: u16) -> Option<(u16, Value)> {
+        let mv = scripts.asks_move(&maps.rom, script)?;
+        let name = scripts.move_name(mv)?;
+        let (item, hm) = self.items.items.iter().find(|(_, v)| v.0.starts_with("HM") && v.0.get(5..) == Some(name))?;
+        Some((mv, json!({"move": mv, "moveName": name, "hm": hm.0.get(2..4)?.parse::<i64>().ok()?, "hmItem": item})))
+    }
+
+    /// The people, the signs, and the trees and boulders in the way.
+    fn map(&self, maps: &Maps, scripts: &Scripts, clears: &HashMap<u16, Value>, w: &World, p: &Placed) -> (Vec<Value>, Vec<Value>, Vec<Value>) {
         let hid = p.map.header;
         let d = maps.event_data(hid).unwrap_or(&[]);
-        let (Some(n_signs), Some(n_people)) = (d.u8_at(4), d.u8_at(5)) else { return (vec![], vec![]) };
+        let (Some(n_signs), Some(n_people)) = (d.u8_at(4), d.u8_at(5)) else { return (vec![], vec![], vec![]) };
         let people_at = 8 + n_signs as usize * SIGN_SIZE;
         let place = |x: i64, y: i64| spot(w, p, x, y);
         let lift = |x: i64, y: i64| ground(maps, w, x, y);
-        let (mut npcs, mut signs) = (Vec::new(), Vec::new());
+        let (mut npcs, mut signs, mut obstacles) = (Vec::new(), Vec::new(), Vec::new());
         let mut taken: HashSet<(i64, i64)> = HashSet::new();
         let mut walkers: Vec<Walker> = Vec::new();
         let mut sign = |x: i64, y: i64, said: &[String], given: &[Value]| {
@@ -102,6 +122,18 @@ impl People5 {
             let Some((mx, my)) = place(x, y) else { continue };
             taken.insert((mx, my));
             if NOT_TALK.contains(&script) {
+                continue;
+            }
+            if let Some(needs) = clears.get(&script) {
+                let mut ob = needs.clone();
+                ob["name"] = json!(if script == TREE { "Small tree" } else { "Boulder" });
+                (ob["x"], ob["y"], ob["hidden"]) = (json!(mx), json!(my), json!(false));
+                ob["gfx"] = if self.sprite_file(maps, gfx).is_some() { json!(gfx) } else { Value::Null };
+                let l = lift(x, y);
+                if l != 0.0 {
+                    ob["lift"] = json!(l);
+                }
+                obstacles.push(ob);
                 continue;
             }
             // Who battles you is a trainer, and a Pokémon to battle a special one: things5 has those.
@@ -135,7 +167,7 @@ impl People5 {
         if !walkers.is_empty() {
             walk_about(maps, w, p, &mut npcs, walkers, &self.walkable(maps, w, p), &taken);
         }
-        (npcs, signs)
+        (npcs, signs, obstacles)
     }
 
     pub fn talk(&self, maps: &Maps, scripts: &Scripts, hid: i64, script: u16) -> (Vec<String>, Vec<Value>) {

@@ -37,7 +37,7 @@ const FORM_SHIFT: i64 = 11; // species words: number in the low 11 bits, form ab
 const SEASON_FORMS: [i64; 2] = [585, 586]; // Deerling and Sawsbuck: the form is just the season's coat
 pub const BW_BLOCKED: u16 = 0x01;
 pub const BW_WATER: u16 = 0x02;
-const BW_WILD: u16 = 0x04;
+pub const BW_WILD: u16 = 0x04;
 const DARK_GRASS: [u16; 3] = [6, 9, 34];
 const TALL_GRASS: [u16; 2] = [0x02, 0x03];
 pub const WATER: [u16; 7] = [0x10, 0x11, 0x12, 0x15, 0x16, 0x17, 0x19];
@@ -74,6 +74,7 @@ pub struct DsEncounters {
     layout: Layout,
     pub species_names: BTreeMap<i64, String>,
     icons: Narc,
+    first_icon: usize,
     icon_colors: Vec<[u8; 3]>,
     icon_pal: Vec<u8>,
     pub by_map: Vec<(String, Value)>,
@@ -134,13 +135,15 @@ impl DsEncounters {
             })
             .collect();
         let pattern: Vec<u8> = if gen5 { ICON_PAL_PATTERN.iter().map(|b| b * 0x11).collect() } else { ICON_PAL_PATTERN.to_vec() };
-        let n = (icons.len().saturating_sub(ICON_FIRST)) / if gen5 { 2 } else { 1 };
+        // Black 2 and White 2 have a file more in front: theirs start at the first picture.
+        let first_icon = if gen5 { (0..icons.len()).find(|&i| maps.rom.sub(&icons, i).is_some_and(|d| d.starts_with(b"RGCN")))? } else { ICON_FIRST };
+        let n = (icons.len().saturating_sub(first_icon)) / if gen5 { 2 } else { 1 };
         let a9 = maps.rom.arm9();
         let icon_pal = match memchr::memmem::find(a9, &pattern) {
             Some(at) => a9.cut(at, at + n).iter().map(|b| b & 0xF).collect(),
             None => vec![0; n],
         };
-        let mut enc = DsEncounters { layout, species_names, icons, icon_colors, icon_pal, by_map: Vec::new() };
+        let mut enc = DsEncounters { layout, species_names, icons, first_icon, icon_colors, icon_pal, by_map: Vec::new() };
         let arc = maps.rom.narc(wild_path)?;
         enc.load_wild(maps, &arc)?;
         Some(enc)
@@ -150,7 +153,7 @@ impl DsEncounters {
     /// A menu icon as RGBA: 32×32 for one frame, 32×64 (two stacked frames) for frames=2.
     pub fn icon_rgba(&self, maps: &Maps, species: i64, frames: usize) -> Option<(usize, usize, Vec<u8>)> {
         let gen5 = self.layout == Layout::Bw;
-        let i = ICON_FIRST as i64 + species * if gen5 { 2 } else { 1 };
+        let i = self.first_icon as i64 + species * if gen5 { 2 } else { 1 };
         if !(0 < species && species < self.icon_pal.len() as i64) || i >= self.icons.len() as i64 {
             return None;
         }
