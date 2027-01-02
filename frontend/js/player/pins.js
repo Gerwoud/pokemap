@@ -112,15 +112,21 @@ $("#pins-export").addEventListener("click", (e) => {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 });
 
+// A pin from a file, if it is one.
+function readPin(p) {
+  if (!p || !p.id || !p.world || !Number.isFinite(p.x) || !Number.isFinite(p.y)) return null;
+  return { id: String(p.id), world: String(p.world), map: p.map ? String(p.map) : null, x: p.x, y: p.y, text: String(p.text || "").slice(0, 500), color: PIN_COLORS.includes(p.color) ? p.color : PIN_COLORS[0] };
+}
+
 $("#pins-import").addEventListener("change", async (e) => {
   const file = e.target.files[0];
   e.target.value = "";
   if (!file || !state.rom) return;
   try {
     const got = JSON.parse(await file.text());
-    const incoming = (Array.isArray(got) ? got : got.pins || []).filter((p) => p && p.id && p.world && Number.isFinite(p.x) && Number.isFinite(p.y));
+    const incoming = (Array.isArray(got) ? got : got.pins || []).map(readPin).filter(Boolean);
     const pins = pinData(), have = new Set(pins.map((p) => p.id));
-    for (const p of incoming) if (!have.has(p.id)) pins.push({ id: String(p.id), world: String(p.world), map: p.map ? String(p.map) : null, x: p.x, y: p.y, text: String(p.text || "").slice(0, 500), color: PIN_COLORS.includes(p.color) ? p.color : PIN_COLORS[0] });
+    for (const p of incoming) if (!have.has(p.id)) pins.push(p);
     $("#opt-pins").checked = true;
     pinSave(pins);
   } catch {

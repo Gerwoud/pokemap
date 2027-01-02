@@ -101,6 +101,11 @@ the game's own description, its effect's chance and (on the GBA) whether it goes
   loaded, the items and trainers it knows about are ticked already; gifts from people you tick yourself.
 - **Nuzlocke mode.** Record the first encounter of every area (caught, fainted or missed); the map
   colours each area by how it went and shows which are still open.
+- **Going on somewhere else.** "Save my progress" (Show, then More) downloads one file with your ticks, checklists,
+  Nuzlocke runs, pins, teams, secret bases and loaded saves, for all your games. On the other device, open your game,
+  then choose "Load progress" in the same place. It's added to what's already there; where there's room for one thing
+  only, like your team or an area's first encounter, the file's is used, and it tells you so first. Your game file
+  isn't in it.
 
 ## Your own game
 

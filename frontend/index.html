@@ -89,6 +89,9 @@
         <label class="gamedata has-enc" title="Outline the areas with Pokémon you haven't ticked off in the Pokédex"><input type="checkbox" id="opt-missing"> Still to catch</label>
         <label class="gamedata has-enc" title="Track the first encounter of every area"><input type="checkbox" id="opt-nuzlocke"> Nuzlocke</label>
         <label class="save-load gamedata" title="Your save is read in this browser and never uploaded">Load save file (.sav)<input type="file" id="save-file" accept=".sav,.srm,.fla,.sa1" hidden></label>
+        <h4>Your progress</h4>
+        <a id="progress-save" href="#" title="One file with what you ticked off, your checklists, Nuzlocke runs, pins and teams, for all your games">Save my progress</a>
+        <label class="save-load" title="Adds the progress from a file you saved, here or on another device">Load progress<input type="file" id="progress-file" accept=".json,application/json" hidden></label>
         <h4>Download</h4>
         <a id="download" class="gba-only" href="#" download>Picture of this map</a>
         <a id="poster" class="gba-only" href="#" title="The whole map with names, Fly tags and your pins">Poster with names</a>
@@ -158,6 +161,7 @@
   <script src="js/sim/guide.js"></script>
   <script src="js/sim/summary.js"></script>
   <script src="js/sim/story.js"></script>
+  <script src="js/player/progress.js"></script>
   <script src="js/panels/keyboard.js"></script>
   <script src="js/byo/byo.js"></script>
   <script src="js/boot.js"></script>

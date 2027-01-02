@@ -51,6 +51,11 @@ checklists, teams and saves come along. You choose your game file once more.
 No. A save file is read in your browser, on your own computer. The same goes for your pins, your
 Pokédex checklist, what you ticked off and your Nuzlocke: they're kept in your browser, per game.
 
+### How do I take my progress to my phone, or keep a copy?
+
+In Show, under More, choose "Save my progress". You get a small file. Put it on the other device, open your game there,
+and choose "Load progress". Keep the file as a copy too: clearing your browser's data also clears your progress.
+
 ### Can other people use my Better Town Map?
 
 Only on your computer, unless you share it. See

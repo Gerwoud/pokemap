@@ -20,7 +20,7 @@ frontend/
   js/map/          drawing the map and moving around
   js/things/       wild Pokémon, items, trainers, people: their layers and tooltips
   js/panels/       sidebar, place panel, Pokédex, options
-  js/player/       save files, ticking off, Nuzlocke, pins, poster
+  js/player/       save files, ticking off, Nuzlocke, pins, poster, progress in a file
   js/sim/          the team simulator: battle engine, AI, team, battle screen
   css/
 engine-rs/         the battle engine ported to Rust, for long simulation runs
