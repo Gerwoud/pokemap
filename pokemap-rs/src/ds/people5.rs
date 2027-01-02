@@ -19,12 +19,12 @@ pub const SIGN_SIZE: usize = 20;
 pub const PERSON_SIZE: usize = 36;
 const NOT_TALK: std::ops::Range<u16> = 3000..9000; // trainers, item balls, hidden items
 const SPRITE_ROW: usize = 28;
-const MAX_TEXTS: usize = 12;
+pub const MAX_TEXTS: usize = 12;
 pub const FACING: [&str; 4] = ["up", "down", "left", "right"];
 /// The page's sheet has a row per direction in this order, and standing and two steps in each.
 const SHEET: [&str; 4] = ["down", "up", "left", "right"];
 
-type Picture = (usize, usize, Vec<u8>);
+pub type Picture = (usize, usize, Vec<u8>);
 
 /// How a person moves about, by the movement number in the event file.
 enum Moves {
@@ -79,20 +79,10 @@ impl People5 {
         let lift = |x: i64, y: i64| ground(maps, w, x, y);
         let (mut npcs, mut signs) = (Vec::new(), Vec::new());
         let mut taken: HashSet<(i64, i64)> = HashSet::new();
-        let mut walkers: Vec<(usize, (i64, i64), (i64, i64))> = Vec::new();
+        let mut walkers: Vec<Walker> = Vec::new();
         let mut sign = |x: i64, y: i64, said: &[String], given: &[Value]| {
-            let Some((mx, my)) = place(x, y).filter(|_| !said.is_empty()) else { return };
-            let mut s = json!({"x": mx, "y": my, "texts": said});
-            let l = lift(x, y);
-            if l != 0.0 {
-                s["lift"] = json!(l);
-            }
-            if !given.is_empty() {
-                s["gives"] = json!(given);
-            }
-            // A wide sign is several spots with the same text: one marker will do.
-            if !signs.iter().any(|o: &Value| o["texts"] == s["texts"] && (o["x"].as_i64().unwrap() - mx).abs() + (o["y"].as_i64().unwrap() - my).abs() <= 1) {
-                signs.push(s);
+            if let Some((mx, my)) = place(x, y) {
+                put_sign(&mut signs, mx, my, lift(x, y), said, given);
             }
         };
         for k in 0..n_signs as usize {
@@ -141,14 +131,7 @@ impl People5 {
             npcs.push(npc);
         }
         if !walkers.is_empty() {
-            let free = self.walkable(maps, w, p);
-            for (i, at, range) in walkers {
-                let height = lift(at.0 + p.x, at.1 + p.y);
-                // Only where the ground is as high: the picture moves them with the ground they start on.
-                let tiles = wander(at, range, |x, y| free.contains(&(x, y)) && !taken.contains(&(x, y)) && lift(x + p.x, y + p.y) == height);
-                npcs[i]["move"] = json!("wander");
-                npcs[i]["tiles"] = json!(tiles);
-            }
+            walk_about(maps, w, p, &mut npcs, walkers, &self.walkable(maps, w, p), &taken);
         }
         (npcs, signs)
     }
@@ -229,20 +212,7 @@ impl People5 {
 
     /// Every pose of a person in one picture, cut off where the lowest one stands.
     pub fn sheet(&self, maps: &Maps, gfx: u16) -> Option<Picture> {
-        let frames = self.frames(maps, gfx)?;
-        let (w, h) = (frames[0][0].0, frames[0][0].1);
-        let drawn = |p: &Picture, y: usize| (0..w).any(|x| p.2[(y * w + x) * 4 + 3] != 0);
-        let bottom = (0..h).rev().find(|&y| frames.iter().flatten().any(|p| drawn(p, y)))? + 1;
-        let mut out = vec![0u8; w * 3 * bottom * 4 * 4];
-        for (r, row) in frames.iter().enumerate() {
-            for (c, p) in row.iter().enumerate() {
-                for y in 0..bottom {
-                    let at = ((r * bottom + y) * w * 3 + c * w) * 4;
-                    out[at..at + w * 4].copy_from_slice(&p.2[y * w * 4..(y + 1) * w * 4]);
-                }
-            }
-        }
-        Some((w * 3, bottom * 4, out))
+        sheet_of(&self.frames(maps, gfx)?)
     }
 
     /// A person standing, facing one way.
@@ -251,6 +221,55 @@ impl People5 {
         let (w, h, px) = self.sheet(maps, gfx)?;
         let (fw, fh) = (w / 3, h / 4);
         Some((fw, fh, (0..fh).flat_map(|y| px[(row * fh + y) * w * 4..][..fw * 4].to_vec()).collect()))
+    }
+}
+
+/// Poses by direction, standing and two steps, in one picture, cut off where the lowest one stands.
+pub fn sheet_of(frames: &[[Picture; 3]]) -> Option<Picture> {
+    let (w, h) = (frames[0][0].0, frames[0][0].1);
+    let drawn = |p: &Picture, y: usize| (0..w).any(|x| p.2[(y * w + x) * 4 + 3] != 0);
+    let bottom = (0..h).rev().find(|&y| frames.iter().flatten().any(|p| drawn(p, y)))? + 1;
+    let mut out = vec![0u8; w * 3 * bottom * 4 * 4];
+    for (r, row) in frames.iter().enumerate() {
+        for (c, p) in row.iter().enumerate() {
+            for y in 0..bottom {
+                let at = ((r * bottom + y) * w * 3 + c * w) * 4;
+                out[at..at + w * 4].copy_from_slice(&p.2[y * w * 4..(y + 1) * w * 4]);
+            }
+        }
+    }
+    Some((w * 3, bottom * 4, out))
+}
+
+/// Add a sign. A wide one is several spots with the same text: one marker will do.
+pub fn put_sign(signs: &mut Vec<Value>, x: i64, y: i64, lift: f64, said: &[String], given: &[Value]) {
+    if said.is_empty() {
+        return;
+    }
+    let mut s = json!({"x": x, "y": y, "texts": said});
+    if lift != 0.0 {
+        s["lift"] = json!(lift);
+    }
+    if !given.is_empty() {
+        s["gives"] = json!(given);
+    }
+    if !signs.iter().any(|o| o["texts"] == s["texts"] && (o["x"].as_i64().unwrap() - x).abs() + (o["y"].as_i64().unwrap() - y).abs() <= 1) {
+        signs.push(s);
+    }
+}
+
+/// Someone who walks: which of the map's people, where they start and how far they go each way.
+pub type Walker = (usize, (i64, i64), (i64, i64));
+
+/// Give everyone who walks the tiles they can get to.
+pub fn walk_about(maps: &Maps, w: &World, p: &Placed, npcs: &mut [Value], walkers: Vec<Walker>, free: &HashSet<(i64, i64)>, taken: &HashSet<(i64, i64)>) {
+    for (i, at, range) in walkers {
+        let lift = |x: i64, y: i64| ground(maps, w, x + p.x, y + p.y);
+        let height = lift(at.0, at.1);
+        // Only where the ground is as high: the picture moves them with the ground they start on.
+        let tiles = wander(at, range, |x, y| free.contains(&(x, y)) && !taken.contains(&(x, y)) && lift(x, y) == height);
+        npcs[i]["move"] = json!("wander");
+        npcs[i]["tiles"] = json!(tiles);
     }
 }
 

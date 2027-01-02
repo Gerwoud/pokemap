@@ -1,0 +1,30 @@
+name: Something is wrong or missing
+description: A wrong place, a missing Pokémon, a file that won't open, a page that hangs
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for telling us! **Please don't attach or link to game files (ROMs).** A screenshot is welcome.
+  - type: input
+    id: game
+    attributes:
+      label: Which game?
+      placeholder: Pokémon Emerald
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Where on the map?
+      placeholder: Route 119
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you see, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Phone or computer, and which browser?
+      placeholder: Android phone, Chrome

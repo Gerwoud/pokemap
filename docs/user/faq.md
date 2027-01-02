@@ -10,14 +10,21 @@ affiliated with or endorsed by Nintendo, Game Freak or The Pokémon Company.
 Open <http://localhost:8000/api/roms>: games Better Town Map couldn't read are listed under `errors` with
 the reason. The usual ones:
 
-- **Not a supported version.** The Game Boy and Game Boy Color games are recognised by their exact file
-  (checksum), so a different revision, a hack or a translation isn't known yet. See
-  [Supported games](supported-games.md).
+- **Not a supported version.** Of the Game Boy and Game Boy Color games only the English releases in
+  [Supported games](supported-games.md) are known: another revision, a translation or a hack that moved
+  things around isn't. (Without the Rust engine it has to be the exact original file.)
 - **Wrong extension.** The file must end in `.gb`, `.gbc`, `.gba` or `.nds`, not `.zip`.
 - **Wrong folder.** It goes in the `roms` folder next to `backend/` (or where `POKEMAP_ROM_DIR`
   points).
 
 Restart Better Town Map after adding a game: it looks in the folder when it starts.
+
+### Does a randomized game work?
+
+Usually. A randomizer writes other numbers in the same places, and Better Town Map reads what's there: the
+wild Pokémon, trainers, stats and moves it shows are your copy's. We've tried it with copies changed the
+way randomizers do it, not with every randomizer and setting, so something may be off. Hacks that add
+maps or rebuild the game often won't work.
 
 ### A game in another language loads, but the names are missing.
 

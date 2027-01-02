@@ -136,7 +136,7 @@ NPCS = {
                        "ivs": (NULL, {"HP": INT, "Atk": INT, "Def": INT, "SpA": INT, "SpD": INT, "Spe": INT})},
         }],
         "signs": [{"x": INT, "y": INT, "lift?": NUM, "texts": [STR], "gives?": [GIVE]}],
-        "obstacles": [{"x": INT, "y": INT, "name": STR, "gfx": (INT, NULL), "hidden": BOOL, "move": INT,
+        "obstacles": [{"x": INT, "y": INT, "lift?": NUM, "name": STR, "gfx": (INT, NULL), "hidden": BOOL, "move": INT,
                        "moveName": STR, "hm": INT, "hmItem": INT, "badge?": INT, "leader?": STR}],
     }),
     "badges": [{"flag": INT, "badge": INT, "leader": STR}],

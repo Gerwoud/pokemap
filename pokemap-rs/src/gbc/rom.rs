@@ -3,6 +3,7 @@
 //! ROM's SHA-1). A port of backend/gbc/rom.py.
 
 use super::tables;
+use crate::gb1::rom::original;
 
 pub struct Layout {
     pub addrs: &'static [(&'static str, u8, u16)],
@@ -31,7 +32,7 @@ pub struct GbcRom {
 }
 
 pub fn known(data: &[u8]) -> bool {
-    data.len() <= crate::gb1::rom::GB_MAX && tables::layout(&crate::gb1::rom::sha1_hex(data)).is_some()
+    original(data).and_then(tables::layout).is_some()
 }
 
 /// For each command byte: the Gold/Silver command it is and how many bytes follow (0xFF: none).
@@ -59,8 +60,7 @@ fn script_ops(crystal: bool) -> Vec<(u8, usize)> {
 
 impl GbcRom {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
-        let sha = crate::gb1::rom::sha1_hex(&data);
-        let layout = tables::layout(&sha).ok_or_else(|| format!("unknown Game Boy Color ROM (sha1 {sha})"))?;
+        let layout = original(&data).and_then(tables::layout).ok_or("unknown Game Boy Color ROM")?;
         let raw = &data[0x134..0x143];
         let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
         let title = String::from_utf8_lossy(&raw[..end]).trim().to_string();

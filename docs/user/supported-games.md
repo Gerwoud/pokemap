@@ -11,9 +11,10 @@ your file while it runs, and includes none of it.
 | FireRed, LeafGreen | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Emerald | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 | Ruby, Sapphire | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | not tested | ✓ |
-| Platinum, HeartGold, SoulSilver (US) | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – |
+| Platinum, HeartGold, SoulSilver (US) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
 | Black, White (US) | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – |
 
+Randomized copies usually work too ([more](faq.md#does-a-randomized-game-work)).
 Games Better Town Map doesn't know are skipped and listed on the page.
 
 ## Game Boy: Red, Blue, Yellow
@@ -67,7 +68,8 @@ The whole overworld (Sinnoh, Johto with Kanto, Unova) and the indoor maps its do
 the games' 3D models as the games' camera sees them, with doors and exits that lead to the right spot.
 Gyms, Pokémon Centers and Poké Marts have their name; other buildings are numbered ("Castelia City
 House 3"), and a few maps stay "Unnamed map". Black and White need the Rust engine for everything but
-the maps and wild Pokémon.
+the maps and wild Pokémon, and the other three for their people, signs and
+Pokédex.
 
 All five have their wild Pokémon, drawn on the grass, cave floor and water: by morning, day and
 night in Platinum and HeartGold/SoulSilver, with the radio's extra Pokémon, swarms, the Poké Radar
@@ -75,7 +77,11 @@ and the Pokémon a GBA game in the DS's slot brings. Black and White have dark g
 dust clouds and rippling water, and a table per season where those differ.
 
 Platinum, HeartGold and SoulSilver show their trainers (with teams, pictures, what they say, how far
-they see and rematch teams) and their items.
+they see and rematch teams), their items, one-time battles and the Pokémon people give, lend, sell for coins or
+trade, and their people and signs, with what they
+say and the items they give. Small trees, cracked rocks and boulders say the HM and badge they need.
+Their Pokédex has all 493 with their stats, moves, evolutions, entries and pictures, in the region's
+own order or the National one.
 
 Black and White show their people and signs, with what they say and the items they give, and have the
 Pokédex: all 649 with their stats, moves, evolutions, entries and pictures. Trainers are there with
@@ -85,5 +91,4 @@ the legendaries and the Pokémon you're given are marked too. The teams of the B
 visitors to Nimbasa's sports domes, which change by the day, aren't shown, and some gift TMs and the
 trainers on the Royal Unova are missing.
 
-**Not yet:** people, signs and the Pokédex in Platinum, HeartGold and SoulSilver; shops in
-any of the five; Diamond, Pearl, Black 2 and White 2.
+**Not yet:** shops in any of the five; Diamond, Pearl, Black 2 and White 2.

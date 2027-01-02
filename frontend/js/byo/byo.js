@@ -48,40 +48,58 @@ function byoWhyNot(f) {
     return "This looks like the right game, but the file seems damaged or incomplete, or changed too much to read.";
   }
   if (/^gbc?$/.test(kind) && /^POKEMON|^PM_CRYSTAL/.test(text(0x134, 0x144))) {
-    return "This copy is changed (randomized, patched), translated or another release. For the Game Boy games, only the original English files listed below work.";
+    return "This copy is translated, another release, or changed too much to read. Better Town Map reads the English Game Boy games listed below, and most randomized copies of them.";
   }
   return "This isn't one of the games Better Town Map reads. They're listed below.";
 }
 
 // ---------- the welcome window: what this is, and choosing your files ----------
-function byoWelcome(stored = []) {
+// `open`: a game is on the map behind it, so the window can be closed again (it answers null).
+function byoWelcome(stored = [], open = false) {
   return new Promise((resolve) => {
     const box = document.createElement("div");
     box.id = "byo";
     box.innerHTML = `<div class="state byo-box" role="dialog" aria-labelledby="byo-title">
+      ${open ? '<button type="button" class="byo-close" aria-label="Close" title="Close">×</button>' : ""}
       <img src="logo.svg" alt="" width="48" height="48">
       <b id="byo-title">Better Town Map</b>
       <p>The whole world of your Pokémon game as one map: every route, cave and building, with its
         wild Pokémon, trainers, items and people.</p>
       <label class="byo-pick"><input type="file" multiple accept=".gb,.gbc,.gba,.nds" hidden>Choose your game file</label>
       <small class="byo-drop">or drop it here</small>
+      ${stored.length ? "" : `<small><a href="${VIDEO_URL}" target="_blank" rel="noopener">See it first in a 20-second video</a> (on GitHub)</small>`}
       ${stored.length ? `<div class="byo-list"><small>Your games in this browser</small>${stored.map((f) => `
         <div><span>${esc(f.name)}</span><button type="button" data-remove="${esc(f.name)}" title="Forget this file">Remove</button>
           ${byoUnread.has(f.name) ? `<small class="byo-why" role="alert"><b>Can't read this file.</b> ${esc(byoUnread.get(f.name))}</small>` : ""}</div>`).join("")}
-        ${stored.every((f) => byoUnread.has(f.name)) ? "" : '<button type="button" class="byo-go">Open Better Town Map</button>'}</div>` : ""}
+        ${stored.every((f) => byoUnread.has(f.name)) ? "" : `<button type="button" class="byo-go">${open ? "Back to the map" : "Open Better Town Map"}</button>`}</div>` : ""}
       <p class="byo-note"><b>Your file stays on your device.</b> Better Town Map reads it right here in your
         browser and never uploads it. It's kept in this browser for next time; remove it whenever you like.</p>
       <p class="byo-note">Works with the English <b>Red, Blue, Yellow</b> (.gb), <b>Gold, Silver,
         Crystal</b> (.gbc), <b>Ruby, Sapphire, Emerald, FireRed, LeafGreen</b> (.gba), <b>Platinum, HeartGold, SoulSilver,
         Black</b> and <b>White</b> (.nds). Unzip it first if
         it's a .zip. On a phone, your emulator keeps its games in a folder (often "ROMs"): pick it from there.</p>
-      <p class="byo-note">Why your own? The games belong to Nintendo, Game Freak and The Pokémon
-        Company. Better Town Map contains none of them, so it can only show a game you have.</p>
+      <p class="byo-note">A free, unofficial fan project, not made or endorsed by Nintendo, Game Freak, Creatures or
+        The Pokémon Company, who own Pokémon and its games. Better Town Map contains none of the games, which is
+        why it asks for your own copy, and it can't help you find one.</p>
+      <p class="byo-note">Something wrong or missing? <a href="${REPORT_URL}" target="_blank" rel="noopener">Report a problem</a>
+        on GitHub. Describe it in words: please never attach a game file.</p>
       <span class="busy" aria-hidden="true"></span>
       <p class="byo-status" aria-live="polite"></p>
     </div>`;
     document.body.appendChild(box);
     const status = box.querySelector(".byo-status");
+    let changed = false; // a file was removed: the map behind may show that game
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      if (changed) { resolve({ box, files: stored }); return; }
+      box.remove();
+      resolve(null);
+    };
+    const onKey = (e) => { if (e.key === "Escape") close(); };
+    if (open) {
+      document.addEventListener("keydown", onKey);
+      box.querySelector(".byo-close").focus();
+    }
     const take = async (list) => {
       const files = [...list].filter((f) => BYO_KINDS.test(f.name) && f.size <= BYO_MAX);
       const skipped = [...list].length - files.length;
@@ -104,11 +122,13 @@ function byoWelcome(stored = []) {
         await byoRemove(rm.dataset.remove);
         byoForgetPictures();
         stored = stored.filter((f) => f.name !== rm.dataset.remove);
+        changed = true;
         rm.parentNode.remove();
         if (stored.every((f) => byoUnread.has(f.name))) box.querySelector(".byo-go")?.remove();
         if (!stored.length) box.querySelector(".byo-list")?.remove();
       }
-      if (e.target.closest(".byo-go")) resolve({ box, files: stored });
+      if (open && e.target.closest(".byo-close, .byo-go")) close();
+      else if (e.target.closest(".byo-go")) resolve({ box, files: stored });
     });
   });
 }
@@ -182,7 +202,9 @@ function byoLoading() {
 
 // "Your game files": add or remove games, then start again with them.
 async function byoManage() {
-  const { box } = await byoWelcome(await byoFiles());
+  const chosen = await byoWelcome(await byoFiles(), true);
+  if (!chosen) return; // closed without changing anything
+  const { box } = chosen;
   box.firstElementChild.classList.add("working");
   box.querySelector(".byo-status").textContent = "Opening…";
   location.reload();

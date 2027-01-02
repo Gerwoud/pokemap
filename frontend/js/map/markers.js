@@ -191,7 +191,7 @@ function drawOverlays(w) {
       const html = ob.gfx === null
         ? `<div class="hm-tag">HM${String(ob.hm || "").padStart(2, "0")}</div>`
         : `<img src="api/${state.rom.id}/npc/${ob.gfx}/down.png" alt="">`;
-      const mk = L.marker(ll((m.x + ob.x) * MT + MT / 2, (m.y + ob.y + 1) * MT), {
+      const mk = L.marker(ll((m.x + ob.x) * MT + MT / 2, (m.y + ob.y + 1 - (ob.lift || 0)) * MT), {
         icon: L.divIcon({ className: `npc obstacle${ob.gfx === null ? " waterfall" : ""}`, html, iconSize: [0, 0] }),
         riseOnHover: true,
       });

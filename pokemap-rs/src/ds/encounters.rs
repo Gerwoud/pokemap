@@ -39,9 +39,9 @@ pub const BW_WATER: u16 = 0x02;
 const BW_WILD: u16 = 0x04;
 const DARK_GRASS: [u16; 3] = [6, 9, 34];
 const TALL_GRASS: [u16; 2] = [0x02, 0x03];
-const WATER: [u16; 7] = [0x10, 0x11, 0x12, 0x15, 0x16, 0x17, 0x19];
+pub const WATER: [u16; 7] = [0x10, 0x11, 0x12, 0x15, 0x16, 0x17, 0x19];
 const CAVE_FLOOR: u16 = 0x08;
-const BLOCKED: u16 = 0x8000;
+pub const BLOCKED: u16 = 0x8000;
 const ICON_FIRST: usize = 7; // icon archive: palette and animation files come first
 const ICON_PAL_PATTERN: [u8; 10] = [0, 1, 1, 1, 0, 0, 0, 0, 2, 2];
 

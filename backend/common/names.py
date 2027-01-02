@@ -19,7 +19,7 @@ def nice_name(s: str) -> str:
 
 def title_name(name: str) -> str:
     """"FARFETCH'D" -> "Farfetch'd": title case that leaves the letter after an apostrophe small."""
-    return name.title().replace("'D", "'d").replace("'S", "'s")
+    return name.title().replace("'D", "'d").replace("'S", "'s").replace("’D", "’d")
 
 
 # The cartridges fit a move or ability into 12 letters by running words together ("POISONPOWDER",

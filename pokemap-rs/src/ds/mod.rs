@@ -2,15 +2,19 @@
 //! The maps are 3D models, drawn here by a software rasterizer as the Python reader draws them.
 
 pub mod buildings;
-pub mod dex5;
+pub mod dex;
+pub mod dex4;
+pub mod gifts4;
 pub mod encounters;
 pub mod game;
 pub mod maps;
 pub mod nds;
 pub mod nsbmd;
 pub mod people;
+pub mod people4;
 pub mod people5;
 pub mod raster;
+pub mod script4;
 pub mod script5;
 pub mod text;
 pub mod things5;

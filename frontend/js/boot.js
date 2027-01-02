@@ -39,7 +39,7 @@ async function openRom(entry, view) {
   loadMusic(); // which song each map plays, if the game has music here
   await Promise.all([loadBases(), loadMirage()]); // Emerald's secret bases, Mirage Island
   if (state.rom.id !== rom) return;
-  document.body.classList.toggle("no-npcs", !Object.keys(state.npcs.maps).length); // Platinum, HeartGold and SoulSilver have none here yet
+  document.body.classList.toggle("no-npcs", !Object.keys(state.npcs.maps).length);
   document.body.classList.toggle("no-enc", !Object.keys(state.enc.maps).length);
   computeExclusives();
   sheetSizes.clear();

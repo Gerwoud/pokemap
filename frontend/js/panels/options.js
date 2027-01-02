@@ -19,6 +19,13 @@ $("#opt-terrain").addEventListener("change", () => drawTerrain(state.world));
 $("#opt-anim").addEventListener("change", () => { animTiles.clear(); if (tileLayer) tileLayer.redraw(); });
 $("#opt-grid").addEventListener("change", (e) => e.target.checked ? gridLayer.addTo(map) : map.removeLayer(gridLayer));
 
+// The form, with the game and the place you're looking at filled in.
+$("#report").addEventListener("click", (e) => {
+  const sel = state.selected && state.world && state.world.maps.find((m) => m.key === state.selected);
+  const place = (sel && sel.name) || (state.world && state.world.name) || "";
+  e.currentTarget.href = `${REPORT_URL}&game=${encodeURIComponent($("#rom-select").selectedOptions[0]?.textContent || "")}&place=${encodeURIComponent(place)}`;
+});
+
 // ---------- phones ----------
 // On narrow screens the sidebar is a drawer and the layers panel folds away behind a button.
 const narrow = () => window.matchMedia("(max-width: 760px)").matches;

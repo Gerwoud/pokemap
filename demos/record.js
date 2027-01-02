@@ -4,7 +4,7 @@
 //
 //   npm install puppeteer-core@22
 //   (cd backend && python3 server.py 8123) &
-//   node demos/record.js firered          # or red, crystal, emerald: writes demos/<name>.mp4 and .gif
+//   node demos/record.js firered          # or any other scene: writes demos/<name>.mp4 and .gif
 //
 // The ROMs the scenes use must be in roms/. Scenes are at the bottom of this file.
 const fs = require("fs");
@@ -58,6 +58,7 @@ const frames = fs.mkdtempSync(path.join(os.tmpdir(), `pokemap-${name}-`));
     const id = await p.evaluate((f) => [...document.querySelectorAll("#rom-select option")].find((o) => o.value.includes(f)).value, frag);
     await p.select("#rom-select", id);
     await new Promise((r) => setTimeout(r, 3500));
+    await p.evaluate(() => { map._fadeAnimated = false; }); // tiles fade in by the real clock, which runs on between frames
     await tidy();
   };
   // the world holding a map, and a point in it (steps from the map's corner) in world pixels
@@ -202,5 +203,53 @@ const SCENES = {
     await hold(1.8);
     await fly("Sootopolis City", 0, 30, 40, 2.6);
     await hover(".dive-spot", 2.6);
+  },
+  async platinum({ pickGame, jump, fly, hold, hover, panel }) {
+    await pickGame("platinum");
+    await jump("Jubilife City", -2);
+    await hold(1.2);
+    await fly("Twinleaf Town", 1, 16, 18, 3);
+    await hold(0.8);
+    await hover(".npc.person", 3.4);   // what people say
+    const r = await fly("Route 203", 1, 30, 14, 3);
+    await hover(".npc:not(.event):not(.obstacle):not(.person)", 2.8); // a trainer
+    await panel(r.key, 2.4);
+  },
+  // HeartGold and SoulSilver: the same places, each with its own starter's page
+  async johto({ pickGame, jump, fly, hold, hover, click, js }, game, starter) {
+    await pickGame(game);
+    await jump("New Bark Town", -2);
+    await hold(1.2);
+    await fly("New Bark Town", 1, 16, 16, 2);
+    await hover(".npc.person", 3.4);
+    await fly("Ecruteak City", 0, 32, 32, 4);
+    await hold(1.6);
+    await js((sp) => openDex(sp), starter); await hold(3);
+    await click(".shiny-btn", 1.8);
+  },
+  heartgold: (api) => SCENES.johto(api, "heartgold", 155), // Cyndaquil
+  soulsilver: (api) => SCENES.johto(api, "soulsilver", 158), // Totodile
+  async unova({ pickGame, jump, fly, hold, hover, click, js }, game, legendary) {
+    await pickGame(game);
+    await jump("Castelia City", -2);
+    await hold(1.2);
+    await fly("Nuvema Town", 0, 16, 16, 3);
+    await hover(".npc.person", 3);
+    const r = await fly("Route 3", 0, 30, 20, 3);
+    await hover(".npc:not(.event):not(.obstacle):not(.person)", 2.8);
+    await js((key) => selectMap(key), r.key); await hold(2);
+    await js((sp) => openDex(sp), legendary); await hold(3);
+    await click(".shiny-btn", 1.8);
+  },
+  black: (api) => SCENES.unova(api, "black", 643), // Reshiram
+  white: (api) => SCENES.unova(api, "white", 644), // Zekrom
+  async leafgreen({ pickGame, jump, fly, hold, hover, event, js }) {
+    await pickGame("leaf");
+    await jump("Pallet Town", -1);
+    await hold(1.2);
+    await fly("Cerulean City", 0, 24, 20, 3);
+    await hover(".npc.person", 3);
+    await event(150, 0, 2.6);          // Mewtwo in Cerulean Cave
+    await js(() => openDex(150)); await hold(3);
   },
 };

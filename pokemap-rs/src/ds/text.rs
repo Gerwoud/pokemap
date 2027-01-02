@@ -224,8 +224,45 @@ pub fn dialogue5(d: &[u8], i: usize, names: &HashMap<u16, String>) -> Option<Str
         }
         j += 1;
     }
+    paragraphs(&s)
+}
+
+/// Each paragraph on one line, with a blank line between them; None if nothing is left.
+fn paragraphs(s: &str) -> Option<String> {
     let paragraphs: Vec<String> = s.split("\n\n").map(|p| p.split_whitespace().collect::<Vec<_>>().join(" ")).filter(|p| !p.is_empty()).collect();
     (!paragraphs.is_empty()).then(|| paragraphs.join("\n\n"))
+}
+
+/// The same for Gen 4: the game clears its text box at 0x25BC.
+pub fn dialogue4(d: &[u8], i: usize, names: &HashMap<u16, String>) -> Option<String> {
+    if i >= d.u16_at(0)? as usize {
+        return None;
+    }
+    let codes = gen4_codes(d, i, d.u16_at(2)? as u32)?;
+    let mut s = String::new();
+    let mut j = 0;
+    while j < codes.len() {
+        match codes[j] {
+            0xFFFF => break,
+            0xFFFE if j + 2 < codes.len() => {
+                let (kind, n) = (codes[j + 1], codes[j + 2] as usize);
+                let blank = codes.get(j + 3).copied().unwrap_or(0) as u16;
+                match kind {
+                    0x0103 => s.push_str(names.get(&blank).map_or("{PLAYER}", |n| n)),
+                    0x0100..=0x01FF => s.push_str(names.get(&blank).map_or("…", |n| n)),
+                    _ => {} // pauses, colours, sizes, sounds
+                }
+                j += 3 + n;
+                continue;
+            }
+            0x25BC => s.push_str("\n\n"),
+            0x1A8 => s.push('₽'),
+            0x1D2 => s.push('%'),
+            c => s.push_str(gen4_char(c)),
+        }
+        j += 1;
+    }
+    paragraphs(&s)
 }
 
 /// Python's str.strip(): whitespace off both ends.

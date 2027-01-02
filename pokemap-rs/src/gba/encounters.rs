@@ -15,7 +15,7 @@ const FISH_RODS: [(&str, usize, &[i64]); 3] = [("old_rod", 0, &[70, 30]), ("good
 
 /// "FARFETCH'D" -> "Farfetch'd" (common/names.py: title_name).
 pub fn title_name(s: &str) -> String {
-    py_title(s).replace("'D", "'d").replace("'S", "'s")
+    py_title(s).replace("'D", "'d").replace("'S", "'s").replace("’D", "’d")
 }
 
 pub struct Encounters {

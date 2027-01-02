@@ -6,11 +6,12 @@ use std::collections::{HashMap, VecDeque};
 
 use serde_json::{json, Value};
 
-use super::dex5::Dex5;
+use super::dex::Dex;
 use super::encounters::{DsEncounters, Masks};
 use super::maps::{Maps, World, CHUNK};
 use super::nds::NdsRom;
 use super::people::{has_people, DsItems, DsPeople, DsTrainers};
+use super::people4::{people4, sheet, People4};
 use super::people5::People5;
 use super::script5::Scripts;
 use super::things5::Things5;
@@ -33,8 +34,10 @@ pub struct DsGame {
     masks: HashMap<String, std::rc::Rc<Masks>>,
     escapes: Option<HashMap<i64, (i64, i64, i64)>>,
     people: Option<Option<DsPeople>>,
-    /// Black and White's Pokédex, and their people and signs, each read when first asked for.
-    dex5: Option<Option<Dex5>>,
+    /// What everyone else there says, and the signs.
+    talk: Option<People4>,
+    /// The Pokédex, and Black and White's people and signs, each read when first asked for.
+    dex: Option<Option<Dex>>,
     people5: Option<Option<(People5, DsTrainers, Things5)>>,
 }
 
@@ -58,7 +61,7 @@ impl DsGame {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
         let mut maps = Maps::new(NdsRom::new(data)?)?;
         let enc = DsEncounters::new(&mut maps);
-        Ok(DsGame { maps, pyramid: Pyramid::default(), quick: HashMap::new(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None, dex5: None, people5: None })
+        Ok(DsGame { maps, pyramid: Pyramid::default(), quick: HashMap::new(), cells: HashMap::new(), cell_order: VecDeque::new(), enc, masks: HashMap::new(), escapes: None, people: None, talk: None, dex: None, people5: None })
     }
 
     pub fn code(&self) -> &str {
@@ -188,24 +191,33 @@ impl DsGame {
         self.people.as_mut().unwrap().as_mut()
     }
 
-    fn dex5(&mut self) -> Option<&Dex5> {
-        if self.dex5.is_none() {
-            self.maps.rom.arm9(); // unpacked once, for the tables in it
-            self.dex5 = Some(Dex5::new(&self.maps.rom));
+    fn talk(&mut self) -> &People4 {
+        if self.talk.is_none() {
+            self.people();
+            let found = self.people.as_mut().and_then(|p| p.as_mut()).and_then(|p| Some(people4(&self.maps, &p.talk_scripts(&self.maps)?, p)));
+            self.talk = Some(found.unwrap_or_default());
         }
-        self.dex5.as_ref().unwrap().as_ref()
+        self.talk.as_ref().unwrap()
+    }
+
+    fn dex(&mut self) -> Option<&Dex> {
+        if self.dex.is_none() {
+            self.maps.rom.arm9(); // unpacked once, for the tables in it
+            self.dex = Some(Dex::new(&self.maps.rom));
+        }
+        self.dex.as_ref().unwrap().as_ref()
     }
 
     fn people5(&mut self) -> Option<&(People5, DsTrainers, Things5)> {
         if self.people5.is_none() {
-            self.dex5();
+            self.dex();
             self.people5 = Some(self.read_people5());
         }
         self.people5.as_ref().unwrap().as_ref()
     }
 
     fn read_people5(&self) -> Option<(People5, DsTrainers, Things5)> {
-        let (maps, dex) = (&self.maps, self.dex5.as_ref()?.as_ref()?);
+        let (maps, dex) = (&self.maps, self.dex.as_ref()?.as_ref()?);
         let headers = maps.rom.sub(&maps.rom.narc("a/0/1/2")?, 0)?;
         let items = DsItems::gen5(maps, &dex.item_names, &dex.item_texts, &dex.machine_names())?;
         let names = (0..dex.item_names.len() as i64).map(|i| items.name(i)).collect();
@@ -216,29 +228,36 @@ impl DsGame {
         Some((people, teams, things))
     }
 
+    /// The Pokédex; None for other routes, and for a game without one.
+    fn answer_dex(&mut self, parts: &[&str]) -> Option<Reply> {
+        let number = |name: &str| name.trim_end_matches(".png").parse::<usize>().ok();
+        Some(match parts {
+            ["dex"] => {
+                self.dex()?;
+                Reply::Json(self.dex.as_ref()?.as_ref()?.index(&self.maps.rom))
+            }
+            ["dex", sp] | ["move", sp] => {
+                self.dex()?;
+                let dex = self.dex.as_ref()?.as_ref()?;
+                let found = number(sp).and_then(|n| if parts[0] == "dex" { dex.detail(&self.maps.rom, n) } else { dex.move_detail(&self.maps.rom, n) });
+                found.map_or_else(|| Reply::NotFound("not found".into()), Reply::Json)
+            }
+            ["pokepic", name] => {
+                self.dex()?;
+                let (sp, shiny) = name.trim_end_matches(".png").split_once('-').map_or((number(name), false), |(n, _)| (number(n), true));
+                png_of(sp.and_then(|sp| self.dex.as_ref()?.as_ref()?.picture(&self.maps.rom, sp, shiny)), "no image")
+            }
+            _ => return None,
+        })
+    }
+
     /// The routes of Black and White's own readers; None for the other games and routes.
     fn answer5(&mut self, parts: &[&str]) -> Option<Reply> {
         if !self.maps.gen5 {
             return None;
         }
         let number = |name: &str| name.trim_end_matches(".png").parse::<usize>().ok();
-        let missing = || Reply::NotFound("not found".into());
         Some(match parts {
-            ["dex"] => {
-                self.dex5()?;
-                Reply::Json(self.dex5.as_ref()?.as_ref()?.index(&self.maps.rom))
-            }
-            ["dex", sp] | ["move", sp] => {
-                self.dex5()?;
-                let dex = self.dex5.as_ref()?.as_ref()?;
-                let found = number(sp).and_then(|n| if parts[0] == "dex" { dex.detail(&self.maps.rom, n) } else { dex.move_detail(&self.maps.rom, n) });
-                found.map_or_else(missing, Reply::Json)
-            }
-            ["pokepic", name] => {
-                self.dex5()?;
-                let (sp, shiny) = name.trim_end_matches(".png").split_once('-').map_or((number(name), false), |(n, _)| (number(n), true));
-                png_of(sp.and_then(|sp| self.dex5.as_ref()?.as_ref()?.picture(&self.maps.rom, sp, shiny)), "no image")
-            }
             ["npcs"] => Reply::Json(json!({"maps": self.people5()?.0.by_map, "badges": [], "fly": [], "roamers": {"routes": [], "who": {}, "level": 0}})),
             ["trainers"] => Reply::Json(json!({"maps": self.people5()?.2.trainers})),
             ["events"] => Reply::Json(json!({"maps": self.people5()?.2.events})),
@@ -473,7 +492,7 @@ impl DsGame {
     }
 
     pub fn answer(&mut self, parts: &[&str], query: &str) -> Option<Reply> {
-        if let Some(r) = self.answer5(parts) {
+        if let Some(r) = self.answer_dex(parts).or_else(|| self.answer5(parts)) {
             return Some(r);
         }
         match parts {
@@ -499,9 +518,12 @@ impl DsGame {
                 };
                 Some(Reply::Json(json!({"maps": maps, "rope": rope})))
             }
-            ["npcs"] => Some(Reply::Json(json!({"maps": {}, "badges": [], "fly": [], "roamers": {"routes": [], "who": {}, "level": 0}}))),
+            ["npcs"] => Some(Reply::Json(json!({"maps": self.talk().0, "badges": [], "fly": [], "roamers": {"routes": [], "who": {}, "level": 0}}))),
             ["events"] => {
-                let maps: serde_json::Map<String, Value> = self.people().map(|p| p.events.iter().map(|(k, v)| (k.clone(), json!(v))).collect()).unwrap_or_default();
+                let mut maps: serde_json::Map<String, Value> = self.people().map(|p| p.events.iter().map(|(k, v)| (k.clone(), json!(v))).collect()).unwrap_or_default();
+                for (key, gifts) in &self.talk().1 {
+                    maps.entry(key.clone()).or_insert_with(|| json!([])).as_array_mut().unwrap().extend(gifts.iter().cloned());
+                }
                 Some(Reply::Json(json!({"maps": maps})))
             }
             ["trainerpic", name] => {
@@ -528,8 +550,14 @@ impl DsGame {
                 let img = gfx.parse::<i64>().ok().and_then(|g| p.sprites.render(&self.maps, g, facing.trim_end_matches(".png")));
                 Some(png_of(img, "no image"))
             }
-            ["npcsheet", _] | ["arrow.png"] | ["door", _, _, _] | ["dex"] | ["dex", _] | ["move", _] | ["battle"] | ["battleart", _]
-            | ["summaryart", _] | ["pokepic", _] | ["savelayout"] | ["secretbases"] | ["secretbase", _] => Some(Reply::NotFound("not available for this game".into())),
+            ["npcsheet", name] => {
+                let gfx = name.trim_end_matches(".png").parse::<i64>().ok();
+                self.people();
+                let Some(Some(p)) = self.people.as_ref() else { return Some(Reply::NotFound("not available for this game".into())) };
+                Some(png_of(gfx.and_then(|g| sheet(&p.sprites, &self.maps, g)), "no image"))
+            }
+            ["arrow.png"] | ["door", _, _, _] | ["dex" | "move" | "pokepic", ..] | ["battle"] | ["battleart", _]
+            | ["summaryart", _] | ["savelayout"] | ["secretbases"] | ["secretbase", _] => Some(Reply::NotFound("not available for this game".into())),
             ["terrain", _] | ["tileinfo", _] => Some(Reply::NotFound("no terrain for this game".into())),
             ["mirage"] | ["mirage.png"] => Some(Reply::NotFound("no Mirage Island".into())),
             ["encounters"] => Some(Reply::Json(self.enc.as_ref().map(|e| e.to_json()).unwrap_or_else(|| json!({"maps": {}, "species": {}})))),

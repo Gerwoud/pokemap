@@ -10,6 +10,10 @@ const $ = (sel) => document.querySelector(sel);
 const tok = (name) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
+// The project's form for problems (.github/ISSUE_TEMPLATE/problem.yml).
+const VIDEO_URL = "https://github.com/Gerwoud/pokemap/blob/main/demos/firered.mp4";
+const REPORT_URL = "https://github.com/Gerwoud/pokemap/issues/new?template=problem.yml";
+
 const state = {
   roms: [],
   rom: null,          // rom summary

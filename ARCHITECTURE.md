@@ -33,7 +33,8 @@ requests to it. The frontend
 can't tell the difference. See [docs/technical/static-site.md](docs/technical/static-site.md).
 `pokemap-rs/` is the same engine in Rust for Red to Emerald and the DS games (Platinum, HeartGold,
 SoulSilver, Black, White), compared answer for answer with the Python one. Python is frozen: it gets
-fixes, not features. What only Rust reads (most of Black and White, the names of DS buildings, the items
+fixes, not features. What only Rust reads (most of Black and White, the
+people, signs, gifts and Pokédex of the other DS games, the names of DS buildings, the items
 people give in the Game Boy games, the badge for waterfalls) is left out of the comparison. The server
 (`web/engine.py`, when it's built) asks it first and the Python readers answer anything it doesn't (a
 501); the static site has only this engine. It also has what Python
@@ -139,7 +140,8 @@ analysis notebooks and the paper) sit outside the app and use it, not the other 
 ## Adding a game
 
 - **Same engine, another version or language** (Gold after Silver): a new layout in `rom.py`, keyed
-  by checksum. Derive the addresses from pret's symbol file by name. Then run the tests.
+  by checksum. Derive the addresses from pret's symbol file by name. Then write the Rust tables again
+  (`pokemap-rs/tools/gen_*.py`, `gen_gb_prints.py` too) and run the tests.
 - **A new generation**: a new package with the files above, a `web/<generation>_game.py`, an entry
   in `library.py`'s `KINDS`, and its answers passing the contract. Missing kinds of data stay `None`
   on the `Game`, and the routes answer 404 for them.

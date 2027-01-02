@@ -362,7 +362,7 @@ impl State {
     }
 }
 
-fn push(out: &mut Vec<Found>, f: Found) {
+pub fn push(out: &mut Vec<Found>, f: Found) {
     if !out.contains(&f) {
         out.push(f);
     }

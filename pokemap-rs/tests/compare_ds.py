@@ -57,10 +57,11 @@ def ask_py(gid, *parts, query=None):
         return 404, b""
 
 
-# Black and White's people, trainers, items and Pokédex are read by Rust alone: nothing to compare with.
+# Black and White's people, trainers, items and Pokédex are read by Rust alone, and so are the people
+# and signs of the other three: nothing to compare with.
 # backend/tests/test_engine.py checks their shape and pictures.
 RUST_ONLY = {"npcs", "npcsheet", "npc", "itemicon", "dex", "move", "pokepic", "trainers", "trainerpic", "items", "itemball.png", "events"}
-rust_only = lambda gid, name: games[gid].rom.code[:3] in ("IRB", "IRA") and name in RUST_ONLY
+rust_only = lambda gid, name: name in (RUST_ONLY if games[gid].rom.code[:3] in ("IRB", "IRA") else {"npcs", "npcsheet", "dex", "move", "pokepic"})
 
 px = lambda b: np.asarray(Image.open(io.BytesIO(b)).convert("RGBA"))
 # What a building is called ("Castelia City Gym") is worked out by Rust alone.
@@ -161,6 +162,9 @@ for gid, g in games.items() if part("people") else []:
             continue
         s1, a = ask_rs(f"{gid}/{name}")
         s2, b = ask_py(gid, name)
+        if name == "events":  # the gifts, prizes and eggs are only in the Rust engine
+            wild = {k: [e for e in l if e["kind"] == "wild"] for k, l in json.loads(a)["maps"].items()}
+            a = json.dumps({"maps": {k: l for k, l in wild.items() if l}}).encode()
         check(f"{gid}/{name}", s1, a, s2, b)
     if not rust_only(gid, "itemball.png"):
         s1, a = ask_rs(f"{gid}/itemball.png")

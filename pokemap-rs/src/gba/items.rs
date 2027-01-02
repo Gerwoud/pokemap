@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{json, Map, Value};
 
+use super::dex::Dex;
 use super::rom::{find, decode_text, lz77, py_title, Rom};
 
 const ITEM_SIZE: usize = 44;
@@ -117,7 +118,7 @@ impl Items {
     fn load_tm_moves(&mut self, rom: &Rom) {
         let d = &rom.data;
         let sig: Vec<u8> = [264u16, 337, 352].iter().flat_map(|v| v.to_le_bytes()).collect();
-        let tm = find(d, &sig, 0);
+        let tm = find(d, &sig, 0).or_else(|| Dex::find_tms(rom)); // (a randomizer gives the TMs other moves)
         let mut pound = encode("POUND");
         pound.push(0xFF);
         let mut mv = find(d, &pound, 0);

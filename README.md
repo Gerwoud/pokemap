@@ -14,6 +14,8 @@ A "Google Maps" for Pokémon games. Point it at your own game files and it reads
 graphics and data, and serves the whole world as one zoomable map in your browser: every route,
 building and cave, with the wild Pokémon, trainers, items and people where they really are.
 
+**Try it at [bettertownmap.com](https://bettertownmap.com)**: pick your own game files and they stay on your device.
+
 [![Better Town Map in FireRed: Kanto, a trainer's team, wild Pokémon and the Pokédex](demos/firered.gif)](demos/firered.mp4)
 
 *FireRed: from all of Kanto down to Nugget Bridge, a trainer's team, Route 24's wild Pokémon and
@@ -69,7 +71,7 @@ and the special Pokémon with what they wait for (here: Sudowoodo needs the Squi
 
 Everything Better Town Map does, including your save file and the team simulator. Here Emerald: the ash on
 Route 113 and diving into Sootopolis. Videos: [FireRed](demos/firered.mp4) ·
-[Emerald](demos/emerald.mp4) · [LeafGreen](demos/leafgreen.mp4) (an earlier version)
+[Emerald](demos/emerald.mp4) · [LeafGreen](demos/leafgreen.mp4)
 </details>
 
 <details>
@@ -78,8 +80,8 @@ Route 113 and diving into Sootopolis. Videos: [FireRed](demos/firered.mp4) ·
 
 [![Better Town Map in Platinum: Sinnoh drawn from the game's 3D models](demos/platinum.gif)](demos/platinum.mp4)
 
-The whole map drawn from the games' 3D models at their own camera angle, wild Pokémon, trainers and
-items. Videos: [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4) ·
+The whole map drawn from the games' 3D models at their own camera angle, wild Pokémon, trainers,
+items, people and what they say, gifts and trades, and the Pokédex. Videos: [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4) ·
 [SoulSilver](demos/soulsilver.mp4)
 </details>
 
@@ -89,7 +91,7 @@ items. Videos: [Platinum](demos/platinum.mp4) · [HeartGold](demos/heartgold.mp4
 
 [![Better Town Map in Black: Unova](demos/black.gif)](demos/black.mp4)
 
-Unova's map, people, trainers and wild Pokémon, by season where they differ. Videos: [Black](demos/black.mp4) ·
+Unova's map, people, trainers, the Pokédex and wild Pokémon, by season where they differ. Videos: [Black](demos/black.mp4) ·
 [White](demos/white.mp4)
 </details>
 

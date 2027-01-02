@@ -1,6 +1,7 @@
 //! A Game Boy Pokémon ROM of the first generation (Red, Blue, Yellow): banked addresses and where
 //! the tables are (src/gb1/tables.rs, by the ROM's SHA-1). A port of backend/gb1/rom.py.
 
+use super::prints::PRINTS;
 use super::tables;
 
 pub struct Layout {
@@ -25,6 +26,9 @@ impl Layout {
 /// The biggest Game Boy game read here, so a 256 MB DS game isn't fingerprinted to find out it isn't one.
 pub const GB_MAX: usize = 2 << 20;
 
+/// How much of a changed copy must be as in the original, in percent.
+const ALIKE: usize = 70;
+
 pub struct Gb1Rom {
     pub data: Vec<u8>,
     pub layout: Layout,
@@ -34,20 +38,27 @@ pub struct Gb1Rom {
     pub version: u8,
 }
 
-pub fn sha1_hex(data: &[u8]) -> String {
-    sha1_smol::Sha1::from(data).digest().to_string()
+/// The SHA-1 of the original a Game Boy game is, or is a changed copy of: a randomizer writes other
+/// numbers in the same places, so most of the cartridge is as it was and every table is where it
+/// was. In a translation or a game built anew nearly everything has moved.
+pub fn original(data: &[u8]) -> Option<&'static str> {
+    if data.len() < 0x8000 || data.len() > GB_MAX {
+        return None;
+    }
+    let same = |at: u32, sum: u32| data.get(at as usize..at as usize + 32).is_some_and(|b| b.iter().fold(0x811C9DC5u32, |h, &x| (h ^ x as u32).wrapping_mul(0x01000193)) == sum);
+    PRINTS.iter().filter(|p| data[0x134..].starts_with(p.1.as_bytes()) && data[0x14C] == p.2).find(|p| {
+        p.3.iter().filter(|&&(at, sum)| same(at, sum)).count() * 100 >= p.3.len() * ALIKE
+    }).map(|p| p.0)
 }
 
-/// Whether these bytes are one of the Red, Blue or Yellow ROMs Better Town Map knows.
+/// Whether these bytes are Red, Blue or Yellow (USA, Europe), or a changed copy.
 pub fn known(data: &[u8]) -> bool {
-    data.len() <= GB_MAX && tables::layout(&sha1_hex(data)).is_some()
+    original(data).and_then(tables::layout).is_some()
 }
 
 impl Gb1Rom {
     pub fn new(data: Vec<u8>) -> Result<Self, String> {
-        let sha = sha1_hex(&data);
-        let layout = tables::layout(&sha)
-            .ok_or_else(|| format!("unknown Game Boy ROM (sha1 {sha}); only Pokémon Red, Blue and Yellow (USA, Europe)"))?;
+        let layout = original(&data).and_then(tables::layout).ok_or("unknown Game Boy ROM; only Pokémon Red, Blue and Yellow (USA, Europe)")?;
         let raw = &data[0x134..0x144];
         let end = raw.iter().position(|&b| b == 0).unwrap_or(raw.len());
         let title = String::from_utf8_lossy(&raw[..end]).trim().to_string();

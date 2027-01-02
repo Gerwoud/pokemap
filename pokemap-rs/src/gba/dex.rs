@@ -28,6 +28,43 @@ const GROWTH: [&str; 6] = ["Medium Fast", "Erratic", "Fluctuating", "Medium Slow
 const EGG_GROUPS: [&str; 16] = ["", "Monster", "Water 1", "Bug", "Flying", "Field", "Fairy", "Grass", "Human-Like",
                                 "Water 3", "Mineral", "Amorphous", "Water 2", "Ditto", "Dragon", "Undiscovered"];
 
+/// Where the tables are that a randomizer fills with other numbers, so their first rows can't be
+/// searched for: base stats, learnsets, moves, evolutions, and which TMs a Pokémon learns.
+struct Places {
+    stats: usize,
+    learnsets: usize,
+    moves: usize,
+    evolutions: usize,
+    tmhm_compat: usize,
+}
+
+fn places(rom: &Rom) -> Option<Places> {
+    let [stats, learnsets, moves, evolutions, tmhm_compat] = match (rom.code.as_str(), rom.version) {
+        ("BPRE", 0) => [0x254784, 0x25D7B4, 0x250C04, 0x259754, 0x252BC8],
+        ("BPGE", 1) => [0x2547D0, 0x25D804, 0x250C50, 0x2597A4, 0x252C14],
+        ("BPEE", 0) => [0x3203CC, 0x32937C, 0x31C898, 0x32531C, 0x31E898],
+        ("AXVE", 1) => [0x1FEC30, 0x207BE0, 0x1FB144, 0x203B80, 0x1FD108],
+        ("AXPE", 2) => [0x1FEBC0, 0x207B70, 0x1FB0D4, 0x203B10, 0x1FD098],
+        _ => return None,
+    };
+    Some(Places { stats, learnsets, moves, evolutions, tmhm_compat }).filter(|p| p.fits(rom))
+}
+
+impl Places {
+    /// Whether the tables really are there (a hack may have moved them): every Pokémon has stats,
+    /// types that exist and a list of moves, and the first two evolve into something.
+    fn fits(&self, rom: &Rom) -> bool {
+        self.learnsets + 412 * 4 <= rom.size()
+            && self.stats + 412 * STATS_SIZE <= rom.size()
+            && (1..=MEW).all(|sp| {
+                let s = self.stats + sp * STATS_SIZE;
+                (0..6).all(|k| rom.u8(s + k) > 0) && rom.u8(s + 6) < 18 && rom.u8(s + 7) < 18 && rom.ptr(self.learnsets + sp * 4).is_some()
+            })
+            && (1..=2).all(|sp| matches!(rom.u16(self.evolutions + sp * EVO_SIZE), 1..=15))
+            && (1..=50).all(|m| rom.u8(self.moves + m * MOVE_SIZE + 2) < 18)
+    }
+}
+
 /// Python's " ".join(w.capitalize() for w in s.split(" ")).
 pub fn title_words(s: &str) -> String {
     s.split(' ').map(|w| {
@@ -81,18 +118,20 @@ impl Dex {
             }
             None
         };
+        let known = places(rom);
+        let at = |found: Option<usize>, place: fn(&Places) -> usize| found.or_else(|| known.as_ref().map(place));
         let count = species.len() as i64; // names 1..=411 and the unused 0: max + 1
         let mut dex = Dex {
             descriptions: None,
-            stats: find(d, &[45, 49, 49, 45, 65, 65, 12, 3], 0).and_then(|i| i.checked_sub(STATS_SIZE)),
+            stats: at(find(d, &[45, 49, 49, 45, 65, 65, 12, 3], 0).and_then(|i| i.checked_sub(STATS_SIZE)), |p| p.stats),
             types: names(&["NORMAL", "FIGHT"], TYPE_NAME_LEN),
             abilities: names(&["-------", "STENCH", "DRIZZLE"], ABILITY_NAME_LEN),
-            moves: Self::find_moves(d),
-            learnsets: Self::find_learnsets(d),
-            tmhm_compat: Self::find_tmhm_compat(rom),
+            moves: at(Self::find_moves(d), |p| p.moves),
+            learnsets: at(Self::find_learnsets(d), |p| p.learnsets),
+            tmhm_compat: at(Self::find_tmhm_compat(rom), |p| p.tmhm_compat),
             tmhm_moves: vec![],
             egg_moves: Self::find_egg_moves(rom),
-            evolutions: Self::find_evolutions(d),
+            evolutions: at(Self::find_evolutions(d), |p| p.evolutions),
             national: Self::find_national(rom),
             entry_size: if rom.emerald { 32 } else { 36 },
             entries: None,
@@ -145,6 +184,11 @@ impl Dex {
     }
 
     fn find_tmhm_moves(rom: &Rom) -> Vec<u16> {
+        Self::find_tms(rom).map(|at| (0..NUM_TMS + NUM_HMS).map(|k| rom.u16(at + k * 2)).collect()).unwrap_or_default()
+    }
+
+    /// Where the moves of the TMs and HMs are listed: the HMs close the list, whatever the TMs are.
+    pub fn find_tms(rom: &Rom) -> Option<usize> {
         let d = &rom.data;
         let hms = u16s(&GEN3_HM_MOVES);
         let mut i = find(d, &hms, 0);
@@ -156,12 +200,12 @@ impl Dex {
                 sorted.sort();
                 sorted.dedup();
                 if table.iter().all(|&m| (1..=MAX_MOVE).contains(&m)) && sorted.len() == table.len() {
-                    return table;
+                    return Some(start);
                 }
             }
             i = find(d, &hms, at + 1);
         }
-        vec![]
+        None
     }
 
     fn find_egg_moves(rom: &Rom) -> BTreeMap<i64, Vec<i64>> {

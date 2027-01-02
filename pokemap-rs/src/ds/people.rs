@@ -12,8 +12,9 @@ use serde_json::{json, Value};
 
 use super::maps::{Maps, World, CHUNK, HEADER_SIZE};
 use super::nds::{blz_decompress, Bytes, Narc};
-use super::dex5::{front, unpack};
-use super::nsbmd::load_texset;
+use super::dex::{front, unpack};
+use super::nsbmd::{load_texset, TexSet};
+use super::script4::{Names, Scripts4};
 use super::text::{decode_msgs, decode_msgs5, decode_names, dialogue5, py_strip};
 
 struct Profile {
@@ -32,7 +33,9 @@ struct Profile {
     scripts: &'static str,
     item_icons: &'static str,
     ball_scripts: usize,
+    /// Where a header has its script file, and where its texts.
     script_field: usize,
+    text_field: usize,
     battle: u16,
     setvar: u16,
     /// The commands that start a one-time wild battle: species, level.
@@ -46,21 +49,21 @@ struct Profile {
 const HGSS: Profile = Profile {
     text: "a/0/2/7", names: 729, classes: 730, items: 222, item_text: 221, moves: 750, talk: 728, trainers: "a/0/5/5", parties: "a/0/5/6",
     talk_table: "a/0/5/7", pics: "a/0/5/8", sprites: "a/0/8/1", scripts: "a/0/1/2", item_icons: "a/0/1/8", ball_scripts: 141,
-    script_field: 6, battle: 0xD5, setvar: 0x29, wild: &[0x24D], get_version: Some(0x1EF), headers_at: 0xF6BE0, pics_forward: false,
+    script_field: 6, text_field: 10, battle: 0xD5, setvar: 0x29, wild: &[0x24D], get_version: Some(0x1EF), headers_at: 0xF6BE0, pics_forward: false,
 };
 const PT: Profile = Profile {
     text: "msgdata/pl_msg.narc", names: 618, classes: 619, items: 392, item_text: 391, moves: 647, talk: 613,
     trainers: "poketool/trainer/trdata.narc", parties: "poketool/trainer/trpoke.narc", talk_table: "poketool/trmsg/trtbl.narc",
     pics: "poketool/trgra/trfgra.narc", sprites: "data/mmodel/mmodel.narc", scripts: "fielddata/script/scr_seq.narc",
-    item_icons: "itemtool/itemdata/item_icon.narc", ball_scripts: 404, script_field: 4, battle: 0xE5, setvar: 0x28, wild: &[0x2BD, 0x124], get_version: None, headers_at: 0xE601C,
+    item_icons: "itemtool/itemdata/item_icon.narc", ball_scripts: 404, script_field: 4, text_field: 8, battle: 0xE5, setvar: 0x28, wild: &[0x2BD, 0x124], get_version: None, headers_at: 0xE601C,
     pics_forward: true,
 };
 
-const TRAINER_SCRIPT: i64 = 3000;
+pub const TRAINER_SCRIPT: i64 = 3000;
 const TRAINER_SCRIPT_2: i64 = 5000;
-const BALL_SCRIPT: i64 = 7000;
+pub const BALL_SCRIPT: i64 = 7000;
 const HIDDEN_SCRIPT: i64 = 8000;
-const HIDDEN_ITEM: i64 = 2; // kind of a sign event
+pub const HIDDEN_ITEM: i64 = 2; // kind of a sign event
 const FLAG_COMMANDS: [u16; 3] = [0x1E, 0x1F, 0x20]; // set, clear, check a flag: one number after them
 // Compare a variable with a number; jump on the result; jump.
 const COMPARE: u16 = 0x11;
@@ -95,11 +98,11 @@ const VAR_ITEM: u16 = 0x8008;
 const VAR_COUNT: u16 = 0x8009;
 const VAR_GIVE: u16 = 0x8004;
 const VAR_GIVE_COUNT: u16 = 0x8005;
-const DIRS: [&str; 4] = ["up", "down", "left", "right"];
+pub const DIRS: [&str; 4] = ["up", "down", "left", "right"];
 /// The rival picks the starter strong against yours: a member of its family -> your choice.
 const RIVAL_STARTERS: [(i64, &str); 6] = [(152, "Totodile"), (155, "Chikorita"), (158, "Cyndaquil"), (387, "Piplup"), (390, "Turtwig"), (393, "Chimchar")];
 
-fn looks(movement: i64) -> Option<Vec<&'static str>> {
+pub fn looks(movement: i64) -> Option<Vec<&'static str>> {
     let (u, d, l, r) = ("up", "down", "left", "right");
     Some(match movement {
         2 => vec![d, u, l, r],
@@ -168,6 +171,23 @@ fn untile32(pix: &[u8]) -> Vec<u8> {
         }
     }
     out
+}
+
+/// The first pose of a Gen 4 battle picture (160×80, two poses). Each pixel word is XOR-ed with a
+/// running key, which starts from the first word, or from the last one going backwards.
+pub fn scrambled_picture(d: &[u8], pal: &[u8], forward: bool) -> Option<(usize, usize, Vec<u8>)> {
+    let words: Vec<u32> = (0..3200).map(|i| d.u16_at(0x30 + i * 2).map(|v| v as u32)).collect::<Option<_>>()?;
+    let order: Vec<usize> = if forward { (0..3200).collect() } else { (0..3200).rev().collect() };
+    let mut key = words[order[0]];
+    let mut stream = vec![0u32; 3200];
+    for &i in &order {
+        stream[i] = key & 0xFFFF;
+        key = key.wrapping_mul(0x41C64E6D).wrapping_add(0x6073);
+    }
+    let bytes: Vec<u8> = words.iter().zip(&stream).flat_map(|(w, s)| ((w ^ s) as u16).to_le_bytes()).collect();
+    let pix = nibbles(&bytes);
+    let left: Vec<u8> = (0..80).flat_map(|y| pix[y * 160..y * 160 + 80].to_vec()).collect();
+    Some((80, 80, rgba(&left, &palette16(pal)?)))
 }
 
 /// Overworld sprites: a table in the field code links sprite ids to texture files.
@@ -248,7 +268,8 @@ impl DsSprites {
         v
     }
 
-    fn draw(&self, maps: &Maps, gfx: i64, facing: &str) -> Option<(usize, usize, Vec<u8>)> {
+    /// A sprite's textures, and their names in the order of their numbers.
+    fn open(&self, maps: &Maps, gfx: i64) -> Option<(TexSet, Vec<String>)> {
         let file = *self.table.get(&gfx)?;
         let ts = load_texset(maps.rom.sub(&self.files, file)?)?;
         if ts.textures.is_empty() || ts.palettes.is_empty() {
@@ -256,11 +277,26 @@ impl DsSprites {
         }
         let num_re = regex::Regex::new(r"\.(\d+)").unwrap();
         let num = |s: &str| num_re.captures(s).and_then(|c| c[1].parse::<u64>().ok()).unwrap_or(0);
-        let mut names: Vec<&String> = ts.textures.iter().map(|t| &t.0).collect();
+        let mut names: Vec<String> = ts.textures.iter().map(|t| t.0.clone()).collect();
         names.sort_by_key(|s| num(s));
+        Some((ts, names))
+    }
+
+    /// Every picture of a sprite, in order and uncut; None for an unseen one or a 3D model.
+    pub fn pictures(&self, maps: &Maps, gfx: i64) -> Option<Vec<(usize, usize, Vec<u8>)>> {
+        if maps.rom.sub(&self.files, *self.table.get(&gfx)?)?.get(..4) != Some(b"BTX0") {
+            return None;
+        }
+        let (ts, names) = self.open(maps, gfx)?;
+        let all: Vec<_> = names.iter().map(|n| ts.rgba(n, Some(&ts.palettes[0].0)).map(|i| (i.w, i.h, i.px.clone()))).collect::<Option<_>>()?;
+        (all[0].2.chunks_exact(4).any(|c| c[3] != 0) && all.iter().all(|p| (p.0, p.1) == (all[0].0, all[0].1))).then_some(all)
+    }
+
+    fn draw(&self, maps: &Maps, gfx: i64, facing: &str) -> Option<(usize, usize, Vec<u8>)> {
+        let (ts, names) = self.open(maps, gfx)?;
         let per = names.len() / 4; // frames per direction; sprites that never turn have fewer than four
         let dir = DIRS.iter().position(|d| *d == facing)?;
-        let img = ts.rgba(names[if per > 0 { dir * per } else { 0 }], Some(&ts.palettes[0].0))?;
+        let img = ts.rgba(&names[if per > 0 { dir * per } else { 0 }], Some(&ts.palettes[0].0))?;
         let rows: Vec<usize> = (0..img.h).filter(|&y| (0..img.w).any(|x| img.px[(y * img.w + x) * 4 + 3] != 0)).collect();
         let (&first, &last) = (rows.first()?, rows.last()?);
         // the marker stands on the sprite's bottom edge
@@ -423,6 +459,14 @@ impl DsTrainers {
         })
     }
 
+    pub fn name(&self, tid: u16) -> Option<&String> {
+        self.names.get(tid as usize).filter(|n| !n.is_empty())
+    }
+
+    pub fn move_name(&self, mv: u16) -> Option<&String> {
+        self.moves.get(mv as usize)
+    }
+
     pub fn count(&self) -> i64 {
         self.data.len() as i64
     }
@@ -534,20 +578,8 @@ impl DsTrainers {
             return None;
         }
         let f = maps.rom.sub(&self.pics, cls as usize * 5 + 4)?;
-        let words: Vec<u32> = (0..3200).map(|i| f.u16_at(0x30 + i * 2).map(|v| v as u32)).collect::<Option<_>>()?;
-        // The key is the first pixel word in Platinum and the last in HeartGold/SoulSilver.
-        let order: Vec<usize> = if self.pics_forward { (0..3200).collect() } else { (0..3200).rev().collect() };
-        let mut key = words[order[0]];
-        let mut stream = vec![0u32; 3200];
-        for &i in &order {
-            stream[i] = key & 0xFFFF;
-            key = key.wrapping_mul(0x41C64E6D).wrapping_add(0x6073);
-        }
-        let bytes: Vec<u8> = words.iter().zip(&stream).flat_map(|(w, s)| ((w ^ s) as u16).to_le_bytes()).collect();
-        let pix = nibbles(&bytes);
-        let left: Vec<u8> = (0..80).flat_map(|y| pix[y * 160..y * 160 + 80].to_vec()).collect();
-        let pal = palette16(maps.rom.sub(&self.pics, cls as usize * 5 + 1)?)?;
-        Some((80, 80, rgba(&left, &pal)))
+        // the key is the first pixel word in Platinum and the last in HeartGold/SoulSilver
+        scrambled_picture(f, maps.rom.sub(&self.pics, cls as usize * 5 + 1)?, self.pics_forward)
     }
 }
 
@@ -619,6 +651,26 @@ impl DsPeople {
         people.hidden = people.find_hidden(&a9);
         people.load(maps)?;
         Some(people)
+    }
+
+    /// What everyone says: the reader for the map's scripts.
+    pub fn talk_scripts(&self, maps: &Maps) -> Option<Scripts4> {
+        let pf = profile(&maps.rom.code)?;
+        let at = pf.headers_at + pf.text_field;
+        let files = self.script_file.iter().enumerate().map(|(h, &f)| Some((f, maps.rom.arm9_ref().u16_at(at + h * HEADER_SIZE)? as usize))).collect::<Option<_>>()?;
+        let names = Names {
+            items: self.items.items.iter().map(|(&k, v)| (k as u16, v.0.clone())).collect(),
+            species: self.trainers.species.iter().map(|(&k, v)| (k as u16, v.clone())).collect(),
+            moves: self.trainers.moves.clone(),
+        };
+        Some(Scripts4::new(maps.rom.code == "CPUE", self.version.1 as u16, maps.rom.narc(pf.scripts)?, maps.rom.narc(pf.text)?, files, names))
+    }
+
+    /// Who battles you is a trainer, and a Pokémon to battle a special one: those have their own marker.
+    pub fn starts_battle(&mut self, maps: &Maps, hid: i64, script: i64) -> bool {
+        let Some(&file) = self.script_file.get(hid as usize) else { return false };
+        let code = self.script(maps, file, if script < 1000 { script } else { 0 });
+        !self.battles(code).is_empty() || !self.wild(code).is_empty()
     }
 
     // ---------- scripts ----------
@@ -785,7 +837,7 @@ impl DsPeople {
 
     // ---------- maps ----------
     /// (signs, people, triggers) of a map header.
-    fn events(maps: &Maps, hid: i64) -> (Vec<Sign>, Vec<Person>, Vec<Trigger>) {
+    pub fn events(maps: &Maps, hid: i64) -> (Vec<Sign>, Vec<Person>, Vec<Trigger>) {
         let d = maps.event_data(hid).unwrap_or(&[]);
         let mut lists: Vec<Vec<Vec<i64>>> = Vec::new();
         let mut o = 0;
